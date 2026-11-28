@@ -119,4 +119,4 @@ Nothing else changes: how the load goes arrives as it does for any load.
 - [x] The core.
 - [x] The adapters, WebKit's and the System WebView's.
 - [x] The apps' tests, on the Mac, the iPhone simulator and the emulator.
-- [ ] The gate over it.
+- [x] The gate over it: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-28: `lint`, `core` (846, and the strings tool's 24), `unit` (434 on the Mac), `build`, the Mac's UI suite (71), `ios` (415 on the iPhone simulator), the iPhone's UI suite (60), `android` (549 and 37 on the JVM) and `android-device` (229 on the emulator).
