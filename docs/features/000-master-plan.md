@@ -1107,6 +1107,16 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 6. On a Mac a link in a frame clicked with ⌘ held opens in a tab of its own, as one in the page does.
 7. What the script says is the addresses under the finger, and nothing else.
 
+**A pressed link, cleaned** ([074](074-a-pressed-link-cleaned.md) §6, put on 2026-11-28; designed, not built: the engines are to be measured first). It is link cleaning's last step:
+
+1. The core answers on the fast path with the clean address; the adapter stops the link's navigation and sends the page on.
+2. Only a link a person pressed that takes the whole page to another site: not a script's own navigation, a form, or a redirect.
+3. The page is sent on as the page's own navigation, so that the visit carries the cookies the click would have.
+4. It says where it came from as the click would have, where the engine says what that was; where the engine does not say, nothing.
+5. A link that says it is a download is left as it is.
+6. When it cannot be done, the link goes as it was written.
+7. Under Guard's switch for the page that has the link.
+
 **Global Privacy Control** ([069](069-global-privacy-control.md) §6, put on 2026-11-25; built on these, in the core and on both engines):
 
 1. On, for everybody, from the first run.
