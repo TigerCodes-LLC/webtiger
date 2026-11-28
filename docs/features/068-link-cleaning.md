@@ -154,4 +154,4 @@ Nothing for the first two steps (the core cleans what it loads).
 - [x] Copy clean link: the request, the core, and the menu of each shell, with their tests.
 - [ ] A page's own navigation.
 - [x] The gate over the first two steps: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-25: `lint`, `core` (831, and the strings tool's 24), `unit` (407 on the Mac), `build`, the Mac's UI suite (67), `ios` (391 on the iPhone simulator), the iPhone's UI suite (56), `android` (542 and 34 on the JVM) and `android-device` (201 on the emulator).
-- [ ] The gate over copying a link clean.
+- [x] The gate over copying a link clean: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-28: `lint`, `core` (841, and the strings tool's 24), `unit` (429 on the Mac), `build`, the Mac's UI suite (70), `ios` (410 on the iPhone simulator), the iPhone's UI suite (59), `android` (547 and 37 on the JVM) and `android-device` (223 on the emulator).
