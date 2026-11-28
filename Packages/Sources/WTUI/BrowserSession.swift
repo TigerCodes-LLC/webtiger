@@ -32,7 +32,7 @@ public final class BrowserSession {
         self.core = core
         self.engine = engine
         self.preview = preview
-        engine.linkMenu = .words(copyingTo: clipboard)
+        engine.linkMenu = .words(copyingTo: clipboard, cleanedBy: core)
         engine.attach(core)
         let events = core.events
         listening = Task { [weak self] in

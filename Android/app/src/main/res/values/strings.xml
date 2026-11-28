@@ -377,6 +377,8 @@
     <string name="link_cancel">Cancel</string>
     <!-- In a link's menu: copy the link's address. -->
     <string name="link_copy">Copy Link</string>
+    <!-- In a link's menu, under Copy Link: copy the link's address without the parts that are there to follow a click from one site to another (tracking parameters). -->
+    <string name="link_copy_clean">Copy Clean Link</string>
     <!-- In a link's menu: save what the link leads to as a file, with the person's downloads. -->
     <string name="link_download">Download Linked File</string>
     <!-- In a picture's menu: save the picture as a file, with the person's downloads. -->

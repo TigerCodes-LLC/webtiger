@@ -374,6 +374,16 @@ enum TestSitePages {
             authorization: ""
         ),
         TestSitePage(
+            path: "/followed-links",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>Followed links</title><h1>Followed links</h1><p><a id=\"followed\" href=\"/landed?utm_source=mail&amp;id=7&amp;fbclid=AbC123#part\">a link that follows a click</a></p>\n<p><a id=\"plain\" href=\"/landed?id=7#part\">a link with nothing to take out</a></p>\n<script>\nif ('"), .query("menu", or: "engine"), .text("' === 'own') {\n  window.addEventListener('contextmenu', function (event) {\n    event.preventDefault();\n    event.stopImmediatePropagation();\n    document.title = 'own menu';\n  }, true);\n}\n</script>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
             path: "/tiger.svg",
             status: "200 OK",
             type: "image/svg+xml",

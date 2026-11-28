@@ -1781,6 +1781,25 @@ pub mod set_guard {
         TabId(u64),
     }
 }
+/// Since 1.58. Asks for a link's address without what is there to follow a
+/// click from one site to another (068): for a shell whose menu copies a link
+/// clean. The address is the link's, as the page has it. Whatever site it
+/// leads to, and whatever Guard's switches say: it is asked for by name.
+/// Answered with CleanedLink, always: nothing is refused, nothing is loaded,
+/// and nothing is kept.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CleanLink {
+    #[prost(string, tag = "1")]
+    pub url: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CleanedLink {
+    /// The address without the parts of its query the core's list names; or as
+    /// it was given, to the letter, when it has none of them or is no address
+    /// of the web.
+    #[prost(string, tag = "1")]
+    pub url: ::prost::alloc::string::String,
+}
 /// The layout of a window (043). Since 1.33.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -3220,7 +3239,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -3385,6 +3404,9 @@ pub mod request {
         /// Since 1.55
         #[prost(message, tag = "62")]
         SetGuard(super::SetGuard),
+        /// Since 1.58
+        #[prost(message, tag = "63")]
+        CleanLink(super::CleanLink),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.
@@ -3392,7 +3414,7 @@ pub mod request {
 pub struct Response {
     #[prost(
         oneof = "response::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20"
     )]
     pub kind: ::core::option::Option<response::Kind>,
 }
@@ -3451,6 +3473,9 @@ pub mod response {
         /// Since 1.54
         #[prost(message, tag = "19")]
         GuardRules(super::GuardRules),
+        /// Since 1.58
+        #[prost(message, tag = "20")]
+        CleanedLink(super::CleanedLink),
     }
 }
 /// Core → shell, unasked.

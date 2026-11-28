@@ -15,10 +15,10 @@ use wt_core::{
     zoom_in, zoom_out,
 };
 use wt_proto::v1::{
-    Ack, ActivateTab, AddressSuggestion, AddressSuggestions, CloseTab, CloseWindow, EngineEvent,
-    EngineKind, FindInPage, ForgetHistory, GroupMade, HistoryEntry, HistoryPage, KeepTab,
-    LetGoSite, LinkOpenRequested, LoginSet, MakeGroup, MoveGroup, MoveTab, MoveToGroup,
-    NavigationCommand, OfferedCommand, OpenAddress, OpenOutside, OpenTab, OpenWindow,
+    Ack, ActivateTab, AddressSuggestion, AddressSuggestions, CleanLink, CleanedLink, CloseTab,
+    CloseWindow, EngineEvent, EngineKind, FindInPage, ForgetHistory, GroupMade, HistoryEntry,
+    HistoryPage, KeepTab, LetGoSite, LinkOpenRequested, LoginSet, MakeGroup, MoveGroup, MoveTab,
+    MoveToGroup, NavigationCommand, OfferedCommand, OpenAddress, OpenOutside, OpenTab, OpenWindow,
     OutsideLinkRequested, QueryHistory, RemoveGroup, RowPart, RowStep, SearchRequested,
     SearchWords, SendSiteHome, SetFavourite, StepTab, SubmitAddress, SuggestAddresses, TabCommand,
     TabOpened, Undo, UndoArrangement, WebViewCommand, WebViewCreate, WebViewDestroy, WebViewFind,
@@ -305,6 +305,7 @@ impl App {
             request::Kind::SetGuardRules(set) => answer(self.set_guard_rules(&set)),
             request::Kind::QueryGuardRules(_) => answer(Ok(self.query_guard_rules())),
             request::Kind::SetGuard(set) => self.set_guard(&set),
+            request::Kind::CleanLink(asked) => answer(Ok(clean_link(&asked))),
             request::Kind::Ping(_)
             | request::Kind::Subscribe(_)
             | request::Kind::Unsubscribe(_)
@@ -1642,6 +1643,19 @@ pub(crate) fn refuse(error: AppError) -> AppFuture {
 /// The answer to a request that waits for nothing.
 fn answer(result: Result<response::Kind, AppError>) -> AppFuture {
     Box::pin(std::future::ready(result))
+}
+
+/// A link's address without what is there to follow a click from one site
+/// to another (068), for a shell whose menu copies a link clean. Whatever
+/// site it leads to and whatever Guard's switches say: it is asked for by
+/// name, and it is for somewhere else. What has nothing of the kind, or is
+/// no address of the web, is answered as it was given, to the letter.
+/// Nothing is loaded and nothing is kept.
+fn clean_link(asked: &CleanLink) -> response::Kind {
+    let url = Address::web(&asked.url)
+        .and_then(|address| address.cleaned())
+        .map_or_else(|| asked.url.clone(), |clean| clean.as_str().to_owned());
+    response::Kind::CleanedLink(CleanedLink { url })
 }
 
 /// As many of two lists as there is room for, each in its order: the first

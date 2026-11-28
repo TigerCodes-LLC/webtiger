@@ -11,6 +11,7 @@ import com.tigercodes.webtiger.core.v1.AddressSuggestion
 import com.tigercodes.webtiger.core.v1.AddressView
 import com.tigercodes.webtiger.core.v1.AnswerPrompt
 import com.tigercodes.webtiger.core.v1.ChooseSearchEngine
+import com.tigercodes.webtiger.core.v1.CleanLink
 import com.tigercodes.webtiger.core.v1.CloseTab
 import com.tigercodes.webtiger.core.v1.ColourSpace
 import com.tigercodes.webtiger.core.v1.CreateSpace
@@ -964,6 +965,7 @@ class BrowserModel(
             open = ::openPressedLink,
             download = ::downloadPressedLink,
             copy = ::copyPressedLink,
+            copyClean = ::copyPressedLinkClean,
             openPicture = ::openPressedPicture,
             downloadPicture = ::downloadPressedPicture,
             dismiss = ::dismissLinkMenu,
@@ -1002,6 +1004,26 @@ class BrowserModel(
         val link = pressedLink ?: return
         pressedLink = null
         session.clipboard.copy(link.url)
+    }
+
+    /**
+     * "Copy Clean Link" (068): the link's address without what is there to follow a click from
+     * one site to another. What that is, is the core's to say: it is asked, and its answer is
+     * what is copied. When it does not answer, nothing is copied: an item of this name does
+     * not copy the address as it is.
+     */
+    fun copyPressedLinkClean() {
+        val link = pressedLink ?: return
+        pressedLink = null
+        session.scope.launch {
+            val clean =
+                try {
+                    session.core.request(Request(clean_link = CleanLink(url = link.url))).cleaned_link
+                } catch (_: CoreError) {
+                    null
+                }
+            if (clean != null) session.clipboard.copy(clean.url)
+        }
     }
 
     fun dismissLinkMenu() {

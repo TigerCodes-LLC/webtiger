@@ -332,6 +332,24 @@
       "note": "A link in words, a link that is a picture, words that are no link (one of them an element of its own, to press and hold), and a link for the system. For a link's menu, a link the person asks for in a new tab, and words that are selected."
     },
     {
+      "path": "/followed-links",
+      "title": "Followed links",
+      "body": [
+        "<p><a id=\"followed\" href=\"/landed?utm_source=mail&amp;id=7&amp;fbclid=AbC123#part\">a link that follows a click</a></p>",
+        "<p><a id=\"plain\" href=\"/landed?id=7#part\">a link with nothing to take out</a></p>",
+        "<script>",
+        "if ('{query:menu|engine}' === 'own') {",
+        "  window.addEventListener('contextmenu', function (event) {",
+        "    event.preventDefault();",
+        "    event.stopImmediatePropagation();",
+        "    document.title = 'own menu';",
+        "  }, true);",
+        "}",
+        "</script>"
+      ],
+      "note": "A link whose address has, in its query, what the mailing and advertising systems add to follow a click (utm_source, fbclid) beside a part of the site's own, and a fragment; and a link to the same place with nothing of the kind. With ?menu=own the page takes the menu's event for itself, as /pictures does. For copying a link clean (068)."
+    },
+    {
       "path": "/tiger.svg",
       "type": "image/svg+xml",
       "content": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"80\"><rect width=\"160\" height=\"80\" fill=\"#c60\"/></svg>",

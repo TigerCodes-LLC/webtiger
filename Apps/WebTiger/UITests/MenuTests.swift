@@ -2,7 +2,8 @@
 // fake mode: with the real core and WebKit, against the test site. On a Mac the menu is
 // WebKit's own, opened with the mouse; on an iPhone it is the shell's, for a link pressed and
 // held. What is saved goes to a folder of the engine's own among the temporary files, never
-// to anybody's Downloads. No search is made.
+// to anybody's Downloads. No search is made. And a link copied clean (068): what is copied
+// goes to a clipboard of the app's own, never to the person's.
 import XCTest
 
 final class MenuTests: AppTestCase {
@@ -203,4 +204,43 @@ final class MenuTests: AppTestCase {
             XCTAssertTrue(pageShows("Downloads", in: app), "and the page that offered the file is still the page")
         }
     #endif
+
+    /// A link copied clean (068), with the real core and WebKit: the menu of a link has the
+    /// item, under the one that copies the link as it is; chosen, the menu goes, and the
+    /// page is where it was, with nothing loaded and no tab opened. (What was copied is in a
+    /// clipboard of the app's own, which is not another process's to read: that it is the
+    /// link without what follows a click is the package's test, with the real core.)
+    func testTheMenuOfALinkCopiesItClean() {
+        let app = launch(start: site.url("/followed-links"))
+        XCTAssertTrue(pageShows("Followed links", in: app), "the page of links loaded")
+        let link = app.webViews.links["a link that follows a click"]
+        XCTAssertTrue(link.waitForExistence(timeout: 30), "the page's link is there to press")
+
+        #if os(macOS)
+            // The link's menu is WebKit's own: the shell's item stands under its "Copy Link".
+            link.rightClick()
+            let item = app.menuItems["Copy Clean Link"]
+            XCTAssertTrue(item.waitForExistence(timeout: 30), "the menu's item; WebKit's are \(webKitsItems(in: app))")
+            let copies = app.menuItems.matching(NSPredicate(format: "identifier == 'WKMenuItemIdentifierCopyLink'")).firstMatch
+            XCTAssertTrue(copies.exists, "WebKit's own item that copies the link is still there")
+            let (above, below) = (copies.frame, item.frame)
+            item.click()
+        #else
+            // A finger held on the link: the shell's menu.
+            link.press(forDuration: 1.2)
+            let item = app.buttons["Copy Clean Link"]
+            XCTAssertTrue(item.waitForExistence(timeout: 30), "the link's menu")
+            let copies = app.buttons["Copy Link"]
+            XCTAssertTrue(copies.exists)
+            let (above, below) = (copies.frame, item.frame)
+            item.tap()
+        #endif
+        // Under "Copy Link", and next to it: where each was before the menu went.
+        XCTAssertGreaterThanOrEqual(below.minY, above.maxY - 1, "under Copy Link: \(above) and \(below)")
+        XCTAssertLessThan(below.minY - above.maxY, above.height, "and next to it: \(above) and \(below)")
+        XCTAssertTrue(pageShows("Followed links", in: app), "the page is where it was")
+        XCTAssertFalse(item.waitForExistence(timeout: 2), "the menu has gone")
+        XCTAssertEqual(app.buttons.matching(identifier: "tab").count, 1, "no tab opened")
+        XCTAssertFalse(site.requests.contains { $0.hasPrefix("/landed") }, "nobody asked the site for the link's page: \(site.requests)")
+    }
 }

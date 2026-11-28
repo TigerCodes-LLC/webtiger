@@ -157,6 +157,7 @@
     "link.image_menu": { "en": "Image", "note": "Accessibility name of the menu shown for a picture of a page that was pressed and held." },
     "link.download_image": { "en": "Download Image", "note": "In a picture's menu: save the picture as a file, with the person's downloads." },
     "link.copy": { "en": "Copy Link", "note": "In a link's menu: copy the link's address." },
+    "link.copy_clean": { "en": "Copy Clean Link", "note": "In a link's menu, under Copy Link: copy the link's address without the parts that are there to follow a click from one site to another (tracking parameters)." },
     "link.cancel": { "en": "Cancel", "note": "In a link's menu: close the menu and do nothing." },
     "prompt.permission": { "en": "%1$@ wants to use %2$@.", "note": "The sentence in the bar a tab shows when a page asks to use something of the device's. %1$@ is the site, as the address field shows it; %2$@ is what it wants: one or more of the prompt.kind strings, joined as a list by the system (in English: “your camera and your microphone”)." },
     "prompt.says": { "en": "%@ says:", "note": "The first line of the bar a tab shows when a page says something or asks (alert, confirm, prompt). %@ is the site, as the address field shows it; the page's own words follow on the next lines." },

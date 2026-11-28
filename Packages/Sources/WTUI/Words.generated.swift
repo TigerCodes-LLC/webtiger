@@ -943,6 +943,11 @@ enum Words {
     /// In a link's menu: copy the link's address.
     static let linkCopy = Word(key: "link.copy")
 
+    /// Copy Clean Link
+    ///
+    /// In a link's menu, under Copy Link: copy the link's address without the parts that are there to follow a click from one site to another (tracking parameters).
+    static let linkCopyClean = Word(key: "link.copy_clean")
+
     /// Download Linked File
     ///
     /// In a link's menu: save what the link leads to as a file, with the person's downloads.
@@ -1885,6 +1890,7 @@ extension Word {
         "layout.top",
         "link.cancel",
         "link.copy",
+        "link.copy_clean",
         "link.download",
         "link.download_image",
         "link.image_menu",

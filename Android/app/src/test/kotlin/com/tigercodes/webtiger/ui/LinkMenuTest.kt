@@ -1,5 +1,6 @@
 // A link's menu (018) and a picture's (022), drawn against a scripted core: when it is shown,
-// what it says, and what each choice does.
+// what it says, and what each choice does. Copying a link clean (068) is the one choice that
+// waits on the core: what the core answers is what is copied.
 package com.tigercodes.webtiger.ui
 
 import androidx.compose.ui.geometry.Offset
@@ -13,11 +14,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import com.tigercodes.webtiger.core.ScriptedCore
+import com.tigercodes.webtiger.core.v1.Ack
+import com.tigercodes.webtiger.core.v1.CleanedLink
 import com.tigercodes.webtiger.core.v1.DownloadRequested
 import com.tigercodes.webtiger.core.v1.EngineKind
+import com.tigercodes.webtiger.core.v1.Error
 import com.tigercodes.webtiger.core.v1.HostRequest
 import com.tigercodes.webtiger.core.v1.LinkOpenRequested
 import com.tigercodes.webtiger.core.v1.LoginSet
+import com.tigercodes.webtiger.core.v1.Response
 import com.tigercodes.webtiger.core.v1.WebViewCreate
 import com.tigercodes.webtiger.core.v1.WindowSnapshot
 import com.tigercodes.webtiger.design.WebTigerTheme
@@ -40,12 +45,18 @@ import org.robolectric.RobolectricTestRunner
 private const val LINK = "https://example.org/articles/a-long-read?from=the-front-page"
 private const val PICTURE = "https://example.org/pictures/a-tiger.jpg"
 
+/** A link with what follows a click in it, and what a core says it is without. */
+private const val FOLLOWED = "https://example.org/articles/a-long-read?utm_source=mail&id=7&fbclid=AbC123#part"
+private const val CLEAN = "https://example.org/articles/a-long-read?id=7#part"
+
 @RunWith(RobolectricTestRunner::class)
 class LinkMenuTest {
     @get:Rule val compose = createComposeRule()
 
     private val scope = CoroutineScope(Dispatchers.Unconfined)
-    private val core = ScriptedCore(::windowScript)
+    /** What the core answers when it is asked for a link's address clean: by itself, nothing of the kind. */
+    private var cleaned: (String) -> Response = { Response(ack = Ack()) }
+    private val core = ScriptedCore { request -> request.clean_link?.let { cleaned(it.url) } ?: windowScript(request) }
     private val pages = FakePages()
     private val engine = SystemWebViewEngine(pages)
     private val clipboard = MemoryClipboard()
@@ -88,6 +99,9 @@ class LinkMenuTest {
 
     private fun menus(): Int = compose.onAllNodesWithTag("link-menu").fetchSemanticsNodes().size
 
+    /** The links the core was asked for clean, as they were asked. */
+    private fun askedClean(): List<String> = core.requests.mapNotNull { it.clean_link?.url }
+
     /** What the core was told was asked for in a new tab. */
     private fun asked(): List<Pair<Long, LinkOpenRequested>> = core.reports.mapNotNull { report -> report.link_open_requested?.let { report.web_view_id to it } }
 
@@ -103,12 +117,18 @@ class LinkMenuTest {
         compose.onNodeWithTag("link-open").assertTextEquals("Open in New Tab")
         compose.onNodeWithTag("link-download").assertTextEquals("Download Linked File")
         compose.onNodeWithTag("link-copy").assertTextEquals("Copy Link")
+        compose.onNodeWithTag("link-copy-clean").assertTextEquals("Copy Clean Link")
         compose.onNodeWithTag("link-cancel").assertTextEquals("Cancel")
+        // "Copy Clean Link" is the item under "Copy Link", and nothing is between them.
+        val tops = listOf("link-open", "link-download", "link-copy", "link-copy-clean", "link-cancel").map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.top }
+        assertEquals("the items, from the top", tops.sorted(), tops)
+        assertEquals("each on a line of its own", tops.size, tops.toSet().size)
         // It is a link in words: nothing is offered for a picture there is not.
         assertEquals(0, items("picture-open") + items("picture-download"))
         // Nothing is asked of the core, and nothing copied, until something is chosen.
         assertEquals(emptyList<Pair<Long, LinkOpenRequested>>(), asked())
         assertEquals(emptyList<Pair<Long, DownloadRequested>>(), saved())
+        assertEquals(emptyList<String>(), askedClean())
         assertNull(clipboard.copied)
     }
 
@@ -124,7 +144,7 @@ class LinkMenuTest {
         compose.onNodeWithTag("picture-download").assertTextEquals("Download Image")
         compose.onNodeWithTag("link-cancel").assertTextEquals("Cancel")
         // It is no link: nothing is offered for one.
-        assertEquals(0, items("link-open") + items("link-download") + items("link-copy"))
+        assertEquals(0, items("link-open") + items("link-download") + items("link-copy") + items("link-copy-clean"))
         assertEquals(emptyList<Pair<Long, LinkOpenRequested>>(), asked())
         assertEquals(emptyList<Pair<Long, DownloadRequested>>(), saved())
     }
@@ -137,7 +157,7 @@ class LinkMenuTest {
 
         // Where the link leads, as for any link; and every choice of either.
         compose.onNodeWithTag("link-address").assertTextEquals(LINK)
-        for (tag in listOf("link-open", "link-download", "link-copy", "picture-open", "picture-download", "link-cancel")) {
+        for (tag in listOf("link-open", "link-download", "link-copy", "link-copy-clean", "picture-open", "picture-download", "link-cancel")) {
             assertEquals(tag, 1, items(tag))
         }
     }
@@ -150,7 +170,7 @@ class LinkMenuTest {
         press(page, url = LINK, picture = PICTURE)
 
         // Each choice can be brought into view, down to the last, and back to the first.
-        for (tag in listOf("link-open", "link-download", "link-copy", "picture-open", "picture-download", "link-cancel", "link-open")) {
+        for (tag in listOf("link-open", "link-download", "link-copy", "link-copy-clean", "picture-open", "picture-download", "link-cancel", "link-open")) {
             compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
         }
         compose.onNodeWithTag("link-cancel").performScrollTo().performClick()
@@ -228,13 +248,66 @@ class LinkMenuTest {
     @Test
     fun copyLinkCopiesTheAddressAndAsksNothingOfTheCore() {
         val page = aWindow()
-        press(page)
+        cleaned = { Response(cleaned_link = CleanedLink(url = CLEAN)) }
+        press(page, url = FOLLOWED)
 
         compose.onNodeWithTag("link-copy").performScrollTo().performClick()
         compose.waitForIdle()
 
-        assertEquals(LINK, clipboard.copied)
+        // As the page has it, with whatever it has: "Copy Link" is the link.
+        assertEquals(FOLLOWED, clipboard.copied)
+        assertEquals(emptyList<String>(), askedClean())
         assertEquals(emptyList<Pair<Long, LinkOpenRequested>>(), asked())
+        assertEquals(0, menus())
+    }
+
+    @Test
+    fun copyCleanLinkAsksTheCoreAndCopiesWhatItAnswers() {
+        val page = aWindow()
+        cleaned = { Response(cleaned_link = CleanedLink(url = CLEAN)) }
+        press(page, url = FOLLOWED, picture = PICTURE)
+
+        compose.onNodeWithTag("link-copy-clean").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        // The core is asked about the link as the page has it, and no shell's rule is in it:
+        // what the core answers is what is copied.
+        assertEquals(listOf(FOLLOWED), askedClean())
+        assertEquals(CLEAN, clipboard.copied)
+        assertEquals(0, menus())
+        assertEquals(emptyList<Pair<Long, LinkOpenRequested>>(), asked())
+        assertEquals(emptyList<Pair<Long, DownloadRequested>>(), saved())
+
+        // Whatever the core answers: its word, and not the link's.
+        cleaned = { asked -> Response(cleaned_link = CleanedLink(url = "$asked&said=the-core")) }
+        press(page)
+        compose.onNodeWithTag("link-copy-clean").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("$LINK&said=the-core", clipboard.copied)
+    }
+
+    @Test
+    fun whenTheCoreDoesNotSayWhatALinkIsCleanNothingIsCopied() {
+        val page = aWindow()
+
+        // A core that refuses, and one that answers something else: an item called "Copy
+        // Clean Link" does not copy the link as it is.
+        for (answer in listOf(Response(error = Error(code = "request.unsupported")), Response(ack = Ack()))) {
+            cleaned = { answer }
+            press(page, url = FOLLOWED)
+            compose.onNodeWithTag("link-copy-clean").performScrollTo().performClick()
+            compose.waitForIdle()
+            assertNull("after $answer", clipboard.copied)
+            assertEquals("the menu is put away all the same", 0, menus())
+        }
+        assertEquals(listOf(FOLLOWED, FOLLOWED), askedClean())
+
+        // And a core that has stopped.
+        core.stop()
+        press(page, url = FOLLOWED)
+        compose.onNodeWithTag("link-copy-clean").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertNull(clipboard.copied)
         assertEquals(0, menus())
     }
 
@@ -254,6 +327,7 @@ class LinkMenuTest {
         assertEquals(0, menus())
 
         assertEquals(emptyList<Pair<Long, LinkOpenRequested>>(), asked())
+        assertEquals(emptyList<String>(), askedClean())
         assertNull(clipboard.copied)
     }
 

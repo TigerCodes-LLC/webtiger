@@ -6,7 +6,7 @@
 | **Phase** | W1 of [000](000-master-plan.md) §9: "context menus". The first of them, and the one a day's browsing cannot do without: the menu of a link |
 | **Contract** | 1.14: `LinkOpenRequested` |
 | **Builds on** | [005](005-tabs.md): tabs, and a tab opened behind another. [006](006-new-windows.md): a tab that remembers the tab it was opened from |
-| **Last updated** | 2026-11-20 |
+| **Last updated** | 2026-11-28 |
 
 ## 1. User story
 
@@ -62,6 +62,8 @@ message LinkOpenRequested {
 |---|---|---|---|
 | The menu | WebKit's own, which WebKit builds and shows. Its "Open Link in New Window" asks for a window (006), and the core opens a tab in front: the item is renamed "Open Link in New Tab". "Copy Link" is WebKit's | WebTiger's, given to WebKit when it asks what a long press on a link shows: "Open in New Tab", "Copy Link". No preview | WebTiger's, drawn by the shell when the WebView reports a long press on a link: the link's address, "Open in New Tab", "Copy Link" |
 | ⌘-click | The navigation is refused in its own tab and reported as `LinkOpenRequested`, behind; with ⇧, in front | The same, with a keyboard | Not told apart from a click |
+
+**Since:** each of these menus has gained "Download Linked File" ([022](022-picture-menu.md)) and, under "Copy Link", "Copy Clean Link" ([068](068-link-cleaning.md) §3), which copies the link without what is there to follow a click; on the Mac it is an item of the adapter's own, put under WebKit's.
 
 **As built on Apple** (`WebKitLinks.swift`: the page's navigation delegate, `LinkMenu`, `MenuWebView`; `LinkClipboard` in the shell), and as seen against real WebKit:
 

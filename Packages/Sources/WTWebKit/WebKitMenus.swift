@@ -168,7 +168,8 @@ public extension WebKitEngine {
     /// given the address the adapter's script named, or taken out when it named none; so is
     /// the one that saves a film or a sound. One searches for the words that are selected,
     /// with the system's search engine and in the system's browser: in its place stands the
-    /// shell's, which tells the core (023).
+    /// shell's, which tells the core (023). And under the one that copies a link stands one
+    /// of the shell's, which copies it clean (068).
     final class MenuWebView: WKWebView {
         /// WebKit's own names for its items. They are not declared constants: should WebKit
         /// rename one, that item is left as WebKit made it, and the app's test of the menu
@@ -179,6 +180,9 @@ public extension WebKitEngine {
         static let downloadsLinkedFile = "WKMenuItemIdentifierDownloadLinkedFile"
         static let downloadsMedia = "WKMenuItemIdentifierDownloadMedia"
         static let searchesWeb = "WKMenuItemIdentifierSearchWeb"
+        static let copiesLink = "WKMenuItemIdentifierCopyLink"
+        /// The name of the adapter's own item, which WebKit has none like.
+        static let copiesCleanLink = "WebTigerMenuItemCopyCleanLink"
 
         override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
             super.willOpenMenu(menu, with: event)
@@ -195,7 +199,9 @@ public extension WebKitEngine {
         /// the items that save, the address to save, with `save` to do it; and in place of
         /// the item that searches, the shell's, with `search` to do it. An item that has
         /// nothing to save or to search for, or no words of the shell's to say what it does,
-        /// is taken out: it would do nothing, or go where the person did not choose.
+        /// is taken out: it would do nothing, or go where the person did not choose. Under
+        /// WebKit's item that copies a link, the shell's that copies it clean: where the
+        /// shell has words for it, and the click was on a link of the web.
         static func arrange(
             _ menu: NSMenu,
             pressed: Pressed?,
@@ -222,6 +228,11 @@ public extension WebKitEngine {
                     let known = !selected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     let title = words?.searchWords
                     put(known && title != nil ? MenuChoice { search(selected) } : nil, titled: title ?? "", for: item, of: menu)
+                case copiesLink:
+                    if let words, let title = words.copyCleanLink, let link = pressed?.link {
+                        let copyClean = words.copyClean
+                        add(MenuChoice { copyClean(link) }, titled: title, named: copiesCleanLink, after: item, of: menu)
+                    }
                 default:
                     break
                 }
@@ -241,6 +252,16 @@ public extension WebKitEngine {
             // An item does not hold its target: this does.
             own.representedObject = choice
             menu.insertItem(own, at: place)
+        }
+
+        /// Puts an item of the adapter's own under one of WebKit's, which stays.
+        private static func add(_ choice: MenuChoice, titled title: String, named name: String, after item: NSMenuItem, of menu: NSMenu) {
+            let own = NSMenuItem(title: title, action: #selector(MenuChoice.chosen(_:)), keyEquivalent: "")
+            own.identifier = NSUserInterfaceItemIdentifier(name)
+            own.target = choice
+            // An item does not hold its target: this does.
+            own.representedObject = choice
+            menu.insertItem(own, at: menu.index(of: item) + 1)
         }
 
         /// Leaves no line at either end of the menu, nor two together, where items went.

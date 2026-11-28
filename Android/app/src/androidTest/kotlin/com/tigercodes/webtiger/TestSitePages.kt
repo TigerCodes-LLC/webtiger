@@ -376,6 +376,16 @@ internal object TestSitePages {
                 authorization = "",
             ),
             TestSitePage(
+                path = "/followed-links",
+                status = "200 OK",
+                type = "text/html",
+                headers = listOf(listOf(TestSitePiece.Text("Cache-Control: no-store"))),
+                body = listOf(TestSitePiece.Text("<!doctype html><title>Followed links</title><h1>Followed links</h1><p><a id=\"followed\" href=\"/landed?utm_source=mail&amp;id=7&amp;fbclid=AbC123#part\">a link that follows a click</a></p>\n<p><a id=\"plain\" href=\"/landed?id=7#part\">a link with nothing to take out</a></p>\n<script>\nif ('"), TestSitePiece.Query("menu", or = "engine"), TestSitePiece.Text("' === 'own') {\n  window.addEventListener('contextmenu', function (event) {\n    event.preventDefault();\n    event.stopImmediatePropagation();\n    document.title = 'own menu';\n  }, true);\n}\n</script>")),
+                bytes = "",
+                delayMilliseconds = 0,
+                authorization = "",
+            ),
+            TestSitePage(
                 path = "/tiger.svg",
                 status = "200 OK",
                 type = "image/svg+xml",

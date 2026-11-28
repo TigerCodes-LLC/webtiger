@@ -48,6 +48,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.tigercodes.webtiger.ui.LaunchOptions
+import com.tigercodes.webtiger.ui.MemoryClipboard
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -912,6 +914,70 @@ internal class AppWindowTest {
     }
 
     /**
+     * A link copied clean (068), with the real core and WebView: the menu of a link whose
+     * address has what follows a click in it says where it leads, as it is; "Copy Clean Link"
+     * copies it without, and "Copy Link" as it is; and a link with nothing of the kind is
+     * copied clean as it is. What is copied is in the session's own clipboard: this is fake
+     * mode, and nobody's clipboard is touched. Nothing is loaded by any of it.
+     */
+    @Test
+    fun aLinkIsCopiedCleanFromItsMenu() {
+        fun menus(): Int = compose.onAllNodesWithTag("link-menu").fetchSemanticsNodes().size
+
+        fun copied(): String? {
+            var held: String? = null
+            scenario.onActivity { activity ->
+                val session = (activity.application as WebTigerApp).session(LaunchOptions(fake = true)).getOrNull()
+                held = (session?.clipboard as? MemoryClipboard)?.copied
+            }
+            return held
+        }
+
+        /** Presses and holds a link of the page, and chooses an item of its menu. */
+        fun choose(link: String, item: String) {
+            PageTouch.longPress(checkNotNull(shownWebView()), link)
+            compose.waitUntil(15_000) { menus() == 1 }
+            compose.onNodeWithTag(item).performClick()
+            compose.waitUntil(15_000) { menus() == 0 }
+        }
+        awaitPage("Home")
+        type(site.url("/followed-links"))
+        awaitPage("Followed links")
+        // The site is every test's: how often it had been asked for the link's page before.
+        val asked = site.requests.count { it == "/landed" }
+        val followed = site.url("/landed?utm_source=mail&id=7&fbclid=AbC123#part")
+        val clean = site.url("/landed?id=7#part")
+
+        // A finger held on the link: the menu says where it leads, with all it has, and
+        // offers to copy it clean, under "Copy Link".
+        PageTouch.longPress(checkNotNull(shownWebView()), "followed")
+        compose.waitUntil(15_000) { menus() == 1 }
+        compose.onNodeWithTag("link-address").assertTextEquals(followed)
+        compose.onNodeWithTag("link-copy").assertTextEquals("Copy Link")
+        compose.onNodeWithTag("link-copy-clean").assertTextEquals("Copy Clean Link")
+        compose.onRoot().tryPerformAccessibilityChecks()
+
+        // "Copy Clean Link": the core says what the link is without what follows a click,
+        // and that is what is copied.
+        compose.onNodeWithTag("link-copy-clean").performClick()
+        compose.waitUntil(15_000) { copied() == clean }
+        assertEquals(0, menus())
+
+        // "Copy Link": the link, as the page has it.
+        choose("followed", "link-copy")
+        compose.waitUntil(15_000) { copied() == followed }
+
+        // A link with nothing to take out is copied clean as it is.
+        choose("plain", "link-copy-clean")
+        compose.waitUntil(15_000) { copied() == clean }
+
+        // The page is where it was, in its one tab, and nobody asked the site for the link's.
+        assertEquals("Followed links", pageTitle())
+        compose.onAllNodesWithTag("tab").assertCountEquals(1)
+        assertEquals("nobody asked the site for the link's page", asked, site.requests.count { it == "/landed" })
+    }
+
+    /**
      * A picture's menu (022), with the real core, the real WebView and the system's own
      * fetcher: a finger pressed and held on a picture shows its address and what can be done
      * with it; "Download Image" saves it, with nobody asked whether the site may download.
@@ -954,7 +1020,7 @@ internal class AppWindowTest {
         PageTouch.longPress(checkNotNull(shownWebView()), "linked")
         compose.waitUntil(15_000) { menus() == 1 }
         compose.onNodeWithTag("link-address").assertTextEquals(site.url("/landed?from=picture"))
-        for (tag in listOf("link-open", "link-download", "link-copy", "picture-open", "picture-download")) {
+        for (tag in listOf("link-open", "link-download", "link-copy", "link-copy-clean", "picture-open", "picture-download")) {
             compose.onAllNodesWithTag(tag).assertCountEquals(1)
         }
         compose.onRoot().tryPerformAccessibilityChecks()

@@ -1,8 +1,9 @@
 // A link's menu (018) and a picture's (022): what the window shows when the person presses and
 // holds a link or a picture of the page. Where the link leads, or the picture's address, and
 // what can be done with it: opened in a new tab or saved, which are the core's to do, or
-// copied, which is the shell's. A picture that is a link has both. There is no preview: a
-// preview loads a page nobody chose to load.
+// copied, which is the shell's; copied clean (068), the core says what is copied and the shell
+// copies it. A picture that is a link has both. There is no preview: a preview loads a page
+// nobody chose to load.
 package com.tigercodes.webtiger.ui
 
 import android.content.ClipData
@@ -48,13 +49,14 @@ internal class LinkChoices(
     val open: () -> Unit,
     val download: () -> Unit,
     val copy: () -> Unit,
+    val copyClean: () -> Unit,
     val openPicture: () -> Unit,
     val downloadPicture: () -> Unit,
     val dismiss: () -> Unit,
 )
 
 /**
- * Where "Copy Link" puts an address. The system's clipboard is the person's own: in fake mode,
+ * Where "Copy Link" and "Copy Clean Link" put an address. The system's clipboard is the person's own: in fake mode,
  * and in every session a test makes, a link is copied to a clipboard of the session's instead,
  * so that no test changes what somebody had copied.
  */
@@ -122,6 +124,7 @@ internal fun LinkMenu(link: PressedLink, choices: LinkChoices) {
                 Item(R.string.link_open_new_tab, "link-open", choices.open)
                 Item(R.string.link_download, "link-download", choices.download)
                 Item(R.string.link_copy, "link-copy", choices.copy)
+                Item(R.string.link_copy_clean, "link-copy-clean", choices.copyClean)
             }
             if (link.picture.isNotEmpty()) {
                 Item(R.string.link_open_image_new_tab, "picture-open", choices.openPicture)

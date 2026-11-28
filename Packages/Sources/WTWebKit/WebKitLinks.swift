@@ -2,12 +2,14 @@
 // by ⌘-click, which WebKit reports with the navigation; by the menu an iPhone shows for a long
 // press on a link, which is the shell's; and by WebKit's own menu on a Mac, whose item for it
 // is given the shell's words (WebKitMenus.swift). The adapter reports the wish; whether a tab
-// opens is the core's.
+// opens is the core's. A link's menu also copies it, as it is or clean (068): where to, and
+// what clean is, are the shell's to say.
 public import Foundation
 import WebKit
 import WTContract
 
-/// A link's menu, and a picture's: the shell's words, and where "Copy Link" copies to.
+/// A link's menu, and a picture's: the shell's words, where "Copy Link" copies to, and what
+/// "Copy Clean Link" does.
 public struct LinkMenu {
     /// "Open in New Tab", as this system says it.
     public var openInNewTab: String
@@ -21,8 +23,15 @@ public struct LinkMenu {
     /// that searches for what is selected. Nil until the shell knows where searches go:
     /// until then no such item is shown.
     public var searchWords: String?
+    /// "Copy Clean Link" (068): the words of the item that copies a link without what is
+    /// there to follow a click from one site to another. Nil where the shell has no such
+    /// item: none is shown.
+    public var copyCleanLink: String?
     /// Puts a link's address where it can be pasted from.
     public var copy: @MainActor (URL) -> Void
+    /// Copies a link's address clean. What clean is, is not the adapter's to say, nor the
+    /// shell's: the shell asks the core, and copies what it answers.
+    public var copyClean: @MainActor (URL) -> Void = { _ in }
 
     public init(
         openInNewTab: String,
@@ -110,19 +119,31 @@ extension Page {
             guard let engine, let menu = engine.linkMenu, let link = element.linkURL else { return nil }
             let webViewID = id
             return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
-                UIMenu(children: [
-                    UIAction(title: menu.openInNewTab, image: UIImage(systemName: "plus.square.on.square")) { _ in
-                        engine.openLink(webViewID: webViewID, url: link, background: true)
-                    },
-                    // What the link leads to, saved (022): a download the person asked for.
-                    UIAction(title: menu.downloadLinkedFile, image: UIImage(systemName: "arrow.down.circle")) { _ in
-                        engine.saveFile(webViewID: webViewID, url: link)
-                    },
-                    UIAction(title: menu.copyLink, image: UIImage(systemName: "doc.on.doc")) { _ in
-                        menu.copy(link)
-                    },
-                ])
+                UIMenu(children: Self.items(of: menu, for: link, in: webViewID, engine: engine))
             }
+        }
+
+        /// The items of the shell's menu for a link, in their order, each with its work.
+        static func items(of menu: LinkMenu, for link: URL, in webViewID: UInt64, engine: WebKitEngine) -> [UIAction] {
+            var items = [
+                UIAction(title: menu.openInNewTab, image: UIImage(systemName: "plus.square.on.square")) { _ in
+                    engine.openLink(webViewID: webViewID, url: link, background: true)
+                },
+                // What the link leads to, saved (022): a download the person asked for.
+                UIAction(title: menu.downloadLinkedFile, image: UIImage(systemName: "arrow.down.circle")) { _ in
+                    engine.saveFile(webViewID: webViewID, url: link)
+                },
+                UIAction(title: menu.copyLink, image: UIImage(systemName: "doc.on.doc")) { _ in
+                    menu.copy(link)
+                },
+            ]
+            // Under "Copy Link", where the shell has words for it: the link copied clean (068).
+            if let clean = menu.copyCleanLink {
+                items.append(UIAction(title: clean, image: UIImage(systemName: "doc.on.clipboard")) { _ in
+                    menu.copyClean(link)
+                })
+            }
+            return items
         }
     }
 

@@ -1348,3 +1348,20 @@ message SetGuard {
   }
   GuardSwitch switch = 4;
 }
+
+// Since 1.58. Asks for a link's address without what is there to follow a
+// click from one site to another (068): for a shell whose menu copies a link
+// clean. The address is the link's, as the page has it. Whatever site it
+// leads to, and whatever Guard's switches say: it is asked for by name.
+// Answered with CleanedLink, always: nothing is refused, nothing is loaded,
+// and nothing is kept.
+message CleanLink {
+  string url = 1 [(wt.redact) = true];
+}
+
+message CleanedLink {
+  // The address without the parts of its query the core's list names; or as
+  // it was given, to the letter, when it has none of them or is no address
+  // of the web.
+  string url = 1 [(wt.redact) = true];
+}

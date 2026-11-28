@@ -256,6 +256,13 @@
             }
             XCTAssertFalse(search.engines.isEmpty)
             XCTAssertTrue(search.chosen, "fake mode has nobody to ask")
+            // A link for a menu that copies it clean (068): the core's own answer, an address.
+            var link = WTCleanLink()
+            link.url = "https://shop.example.org/item?utm_source=mail&id=42&fbclid=AbC123#part"
+            guard case let .cleanedLink(cleaned) = try await core.request(.cleanLink(link)) else {
+                return XCTFail("expected the link, clean")
+            }
+            XCTAssertEqual(cleaned.url, "https://shop.example.org/item?id=42#part")
         }
 
         func testARefusalIsThrownWithItsCode() async throws {

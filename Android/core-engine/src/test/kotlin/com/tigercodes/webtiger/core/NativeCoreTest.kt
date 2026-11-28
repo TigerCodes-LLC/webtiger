@@ -4,6 +4,7 @@ package com.tigercodes.webtiger.core
 
 import com.tigercodes.webtiger.core.v1.Ack
 import com.tigercodes.webtiger.core.v1.AddressView
+import com.tigercodes.webtiger.core.v1.CleanLink
 import com.tigercodes.webtiger.core.v1.CloseTab
 import com.tigercodes.webtiger.core.v1.CoreConfig
 import com.tigercodes.webtiger.core.v1.CreateSpace
@@ -258,6 +259,10 @@ class NativeCoreTest {
             assertNotNull("where searches go is an answer", search)
             assertTrue(search!!.engines.isNotEmpty())
             assertTrue("fake mode has nobody to ask", search.chosen)
+            // A link for a menu that copies it clean (068): the core's own answer, an address.
+            val cleaned = core.request(Request(clean_link = CleanLink(url = "https://shop.example.org/item?utm_source=mail&id=42&fbclid=AbC123#part"))).cleaned_link
+            assertNotNull("a link's address, clean, is an answer", cleaned)
+            assertEquals("https://shop.example.org/item?id=42#part", cleaned!!.url)
             val spaces = core.request(Request(query_spaces = QuerySpaces())).spaces_page
             assertNotNull("the list of Spaces is an answer", spaces)
             assertEquals("the app's own Space is always there", 1, spaces!!.spaces.size)

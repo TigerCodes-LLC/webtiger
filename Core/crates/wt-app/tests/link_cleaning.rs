@@ -11,7 +11,8 @@
 )]
 
 use wt_proto::v1::{
-    GuardSwitch, OpenAddress, QueryHistory, SetGuard, host_request, request, response, set_guard,
+    CleanLink, GuardSwitch, OpenAddress, QueryHistory, SetGuard, host_request, request, response,
+    set_guard,
 };
 use wt_testkit::{FakeEngine, FakeShell, run};
 
@@ -62,6 +63,19 @@ async fn set_guard(shell: &mut FakeShell, of: set_guard::Of, switch: GuardSwitch
         }))
         .await;
     assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
+}
+
+/// What the core says a link's address is when it is copied clean.
+async fn copied_clean(shell: &mut FakeShell, url: &str) -> String {
+    let answer = shell
+        .request(request::Kind::CleanLink(CleanLink {
+            url: url.to_owned(),
+        }))
+        .await;
+    match answer {
+        response::Kind::CleanedLink(cleaned) => cleaned.url,
+        other => panic!("{other:?}"),
+    }
 }
 
 /// Opens a link of the page in front in a new tab in front, as a person does.
@@ -191,5 +205,110 @@ fn nothing_is_cleaned_where_guard_is_off() {
         set_guard(&mut shell, set_guard::Of::TabId(tab), Unspecified).await;
         open_link(&mut shell, subscription, SHOP_FOLLOWED).await;
         assert_eq!(loads(&shell).last().unwrap(), SHOP_CLEAN);
+    });
+}
+
+#[test]
+fn a_link_is_copied_clean_whatever_site_it_leads_to_and_whatever_guard_says() {
+    use GuardSwitch::{Off, On};
+    const NEWS_OWN_CLEAN: &str = "https://www.example.com/other?id=7";
+    run(async {
+        let mut shell = FakeShell::fake();
+        web(&mut shell);
+        // With no window at all: it is a question about an address.
+        assert_eq!(copied_clean(&mut shell, SHOP_FOLLOWED).await, SHOP_CLEAN);
+
+        let (window, tab, subscription) = shell.open_window().await;
+        shell.submit(tab, NEWS).await;
+        // To another site, and within the page's own: what is copied is for
+        // somewhere else.
+        assert_eq!(copied_clean(&mut shell, SHOP_FOLLOWED).await, SHOP_CLEAN);
+        assert_eq!(
+            copied_clean(&mut shell, NEWS_OWN_FOLLOWED).await,
+            NEWS_OWN_CLEAN
+        );
+        // What comes after the query stays, and a query left empty goes.
+        assert_eq!(
+            copied_clean(
+                &mut shell,
+                "https://shop.example.org/item?utm_source=mail&id=7&fbclid=AbC123#part"
+            )
+            .await,
+            "https://shop.example.org/item?id=7#part"
+        );
+        assert_eq!(
+            copied_clean(
+                &mut shell,
+                "http://shop.example.org/item?UTM_Source=mail#part"
+            )
+            .await,
+            "http://shop.example.org/item#part"
+        );
+
+        // Where Guard is off, for the page's site or everywhere: it is asked
+        // for by name, and is clean all the same.
+        set_guard(&mut shell, set_guard::Of::TabId(tab), Off).await;
+        assert_eq!(copied_clean(&mut shell, SHOP_FOLLOWED).await, SHOP_CLEAN);
+        assert_eq!(
+            copied_clean(&mut shell, NEWS_OWN_FOLLOWED).await,
+            NEWS_OWN_CLEAN
+        );
+        set_guard(&mut shell, set_guard::Of::Everywhere(true), Off).await;
+        assert_eq!(copied_clean(&mut shell, SHOP_FOLLOWED).await, SHOP_CLEAN);
+        set_guard(&mut shell, set_guard::Of::Everywhere(true), On).await;
+
+        // Asking loads nothing, shows nothing and keeps nothing: the page in
+        // front is the one that was, and history has that page alone.
+        assert_eq!(loads(&shell), [NEWS]);
+        assert_eq!(
+            shell.window(subscription).tab.unwrap().address.unwrap().url,
+            NEWS
+        );
+        let answer = shell
+            .request(request::Kind::QueryHistory(QueryHistory {
+                window_id: window,
+                limit: 10,
+                ..QueryHistory::default()
+            }))
+            .await;
+        let response::Kind::HistoryPage(history) = answer else {
+            panic!("history, not {answer:?}");
+        };
+        let visited: Vec<&str> = history
+            .entries
+            .iter()
+            .map(|entry| entry.url.as_str())
+            .collect();
+        assert_eq!(visited, [NEWS]);
+    });
+}
+
+#[test]
+fn a_link_with_nothing_to_take_out_is_copied_as_it_was_given() {
+    run(async {
+        let mut shell = FakeShell::fake();
+        // An address of the web with nothing the list names: to the letter,
+        // and not as the core would write it.
+        // An address that is none of the web's, whatever it has that looks
+        // like the list's: a link that writes a letter, a script, a file.
+        // And what is no address at all.
+        for given in [
+            "https://shop.example.org/item?id=42&colour=sea%20green",
+            "HTTPS://Shop.Example.ORG/Item?ID=42#Part",
+            "https://shop.example.org",
+            "https://shop.example.org/utm_source=mail/gclid?source=utm_source&mutm_source=1",
+            "https://shop.example.org/item#utm_source=mail",
+            "mailto:ada@example.com?subject=hello&utm_source=mail",
+            "javascript:void(0)?utm_source=mail",
+            "ftp://files.example.com/a?utm_source=mail",
+            "file:///tmp/a?fbclid=1",
+            "/item?utm_source=mail",
+            "shop.example.org/item?utm_source=mail",
+            "not an address",
+            "",
+        ] {
+            assert_eq!(copied_clean(&mut shell, given).await, given, "{given}");
+        }
+        assert!(shell.host_requests.is_empty(), "{:?}", shell.host_requests);
     });
 }
