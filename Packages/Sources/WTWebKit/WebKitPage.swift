@@ -41,6 +41,9 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
         webView.uiDelegate = self
         observe()
         engine.activity.attend(self)
+        #if os(iOS)
+            engine.touches.watch(webView)
+        #endif
     }
 
     /// A frame of the page said what it is doing (052): that it plays sound, and that it was

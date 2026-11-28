@@ -27,6 +27,9 @@ internal class SystemWebViewLinkTest : AdapterTestCase() {
         await(id, "the page to load") { finished(it) && hasTitle("Pictures")(it) }
     }
 
+    /** The page's own document, as the WebView says whose a pressed link is (073). */
+    private val own get() = InDocument(site.url("/").trimEnd('/'), framed = false)
+
     private fun awaitPressed(count: Int = 1) {
         await(1, "a long press on a link to be told of; told: $pressed") { pressed.size >= count }
     }
@@ -38,7 +41,7 @@ internal class SystemWebViewLinkTest : AdapterTestCase() {
         longPress(1, "words")
 
         awaitPressed()
-        assertEquals(listOf(1L to Pressed(link = site.url("/landed"))), pressed.toList())
+        assertEquals(listOf(1L to Pressed(link = site.url("/landed"), document = own)), pressed.toList())
         // The press was the menu's: the page is where it was, and nothing was asked of the core.
         Thread.sleep(500)
         assertEquals(listOf(site.url("/links")), addresses(1))
@@ -53,7 +56,7 @@ internal class SystemWebViewLinkTest : AdapterTestCase() {
 
         awaitPressed()
         // Where the link leads is the link's address, not the picture's; the picture's is its own.
-        assertEquals(listOf(1L to Pressed(link = site.url("/landed?from=picture"), picture = site.url("/pixel"))), pressed.toList())
+        assertEquals(listOf(1L to Pressed(link = site.url("/landed?from=picture"), picture = site.url("/pixel"), document = own)), pressed.toList())
     }
 
     @Test
@@ -63,7 +66,7 @@ internal class SystemWebViewLinkTest : AdapterTestCase() {
         longPress(1, "plain")
 
         awaitPressed()
-        assertEquals(listOf(1L to Pressed(picture = site.url("/tiger.svg"))), pressed.toList())
+        assertEquals(listOf(1L to Pressed(picture = site.url("/tiger.svg"), document = own)), pressed.toList())
         // The press was the menu's: the page is where it was, and nothing was said to the core.
         Thread.sleep(500)
         assertEquals(listOf(site.url("/pictures")), addresses(1))

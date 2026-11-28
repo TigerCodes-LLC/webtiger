@@ -3,7 +3,9 @@
 // without the cookie that site keeps for visits begun at itself, as it does when it is
 // clicked; and the same address typed arrives with it. What the engine does, and what the
 // adapter does with a load the core says is a page's, is the adapter's suite's; this is the
-// app as it is put together.
+// app as it is put together. And the frame a link is in (073): a link is held against the
+// document that has it, so another site's frame in a site's own page does not have its link
+// opened as the site's own, and the page's own link is.
 import XCTest
 
 @MainActor
@@ -76,5 +78,43 @@ final class WhoseNavigationTests: AppTestCase {
             )
             XCTAssertEqual(site.headers(of: "/arrived").last?["cookie"]?.contains("strict=ada"), true)
         #endif
+    }
+
+    /// The frame a link is in (073). A site's own page holds another site's frame, whose
+    /// link leads back to the site, to the very address a link of the page's own leads to.
+    func testALinkIsHeldAgainstTheDocumentThatHasIt() {
+        // The site keeps a cookie of each kind.
+        let app = launch(start: site.url("/keep-kinds?v=ada"))
+        XCTAssertTrue(pageShows("Kept kinds", in: app), "the site kept its cookies")
+        let field = app.textFields["address-field"]
+        #if os(macOS)
+            // The frame's link, opened in a tab of its own, arrives as a visit another site
+            // sent: without the cookie the site keeps for visits begun at itself. (On a Mac
+            // only: an iPhone's menu keeps a test waiting minutes (018 §8), and this test
+            // has the one there that needs the adapter to have heard the touch.)
+            openLocation(field, in: app)
+            field.typeText("127.0.0.1:\(site.port)/holds-a-link\n")
+            XCTAssertTrue(pageShows("Holds a link, ready", in: app), "the page, and its frame's link")
+            let framed = app.webViews.links["the frame's link"]
+            XCTAssertTrue(framed.waitForExistence(timeout: 30), "the frame's link is there to press")
+            openInANewTab(framed, in: app)
+            XCTAssertTrue(pageShows("strict=none lax=ada plain=ada", in: app), "the frame's link, as a visit another site sent")
+            XCTAssertEqual(site.headers(of: "/arrived").map { $0["sec-fetch-site"] }, ["cross-site"])
+            let shown = "Holds a link, ready"
+        #else
+            let shown = "Holds a link"
+        #endif
+
+        // The page's own link, to the same address, opened the same way, arrives as the
+        // site's own: the adapter said whose document has it, and it is the page's.
+        openLocation(field, in: app)
+        field.typeText("127.0.0.1:\(site.port)/holds-a-link\n")
+        XCTAssertTrue(pageShows(shown, in: app), "the page with the link")
+        let own = app.webViews.links["the page's own link"]
+        XCTAssertTrue(own.waitForExistence(timeout: 30), "the page's link is there to press")
+        openInANewTab(own, in: app)
+        XCTAssertTrue(pageShows("strict=ada lax=ada plain=ada", in: app), "the page's own link, as the site's own visit")
+        XCTAssertEqual(site.headers(of: "/arrived").last?["sec-fetch-site"], "none")
+        XCTAssertEqual(site.headers(of: "/arrived").last?["cookie"]?.contains("strict=ada"), true)
     }
 }

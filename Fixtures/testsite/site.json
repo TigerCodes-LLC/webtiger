@@ -909,6 +909,32 @@
         "</script>"
       ],
       "note": "A link to /arrived at another site (072): the same server by its other name, localhost (or the host ?at= names), which is another site to an engine. And the same link within the page's own site. Asked for at 127.0.0.1 its first link leads to another site; at localhost with ?at=127.0.0.1, the same."
+    },
+    {
+      "path": "/framed-link",
+      "title": "A link, alone",
+      "body": [
+        "<a id=\"framed\" target=\"{query:target|_top}\" href=\"/arrived\" style=\"position: fixed; inset: 0\">the frame's link</a>",
+        "<script>",
+        "document.getElementById('framed').href = 'http://{query:to|127.0.0.1}:' + location.port + '/arrived';",
+        "if ('{query:quiet|}') { Event.prototype.composedPath = function () { return []; }; }",
+        "if (window.parent !== window) { window.parent.postMessage('the link is ready', '*'); }",
+        "</script>"
+      ],
+      "note": "One link, which fills the page (073): to /arrived at 127.0.0.1 (or the host ?to= names), and taking the whole window there (or the frame ?target= names: _self is the page's own). For a frame: whatever is pressed in the frame is the link. With ?quiet= it keeps a script that shares its world from learning what an event was on: a page that would have nothing said of its link. In a frame it tells the page that holds it when its link is ready."
+    },
+    {
+      "path": "/holds-a-link",
+      "title": "Holds a link",
+      "body": [
+        "<p><a id=\"own\" href=\"/arrived\">the page's own link</a></p>",
+        "<iframe id=\"frame\" width=\"320\" height=\"120\"></iframe>",
+        "<script>",
+        "addEventListener('message', function (said) { if (said.data === 'the link is ready') { document.title = 'Holds a link, ready'; } });",
+        "document.getElementById('frame').src = 'http://{query:at|localhost}:' + location.port + '/framed-link?to={query:to|127.0.0.1}&target={query:target|_top}&quiet={query:quiet|}';",
+        "</script>"
+      ],
+      "note": "Holds /framed-link in a frame (073): of another site, the same server by its other name, localhost (or the host ?at= names), whose link leads to 127.0.0.1 (or the host ?to= names). And a link of its own to /arrived, within its site. Asked for at 127.0.0.1 it holds another site's frame whose link leads back to the page's own site, to the very address its own link leads to; at localhost with ?at=127.0.0.1, a frame of the link's site in another site's page. ?quiet= is handed on to the frame. Its title is 'Holds a link, ready' once the frame has said its link is."
     }
   ],
   "not_found": {

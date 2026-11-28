@@ -857,6 +857,30 @@ impl FakeEngine {
                 url: url.to_owned(),
                 background,
                 user_gesture,
+                ..LinkOpenRequested::default()
+            }),
+        )
+    }
+
+    /// The same, the person's own doing, with what a shell says of the
+    /// document that has the link (073): its origin, and whether it is a
+    /// frame's and not the page's own.
+    #[must_use]
+    pub fn link_open_requested_in(
+        id: u64,
+        url: &str,
+        background: bool,
+        from: &str,
+        framed: bool,
+    ) -> EngineEvent {
+        event(
+            id,
+            engine_event::Kind::LinkOpenRequested(LinkOpenRequested {
+                url: url.to_owned(),
+                background,
+                user_gesture: true,
+                from: from.to_owned(),
+                framed,
             }),
         )
     }

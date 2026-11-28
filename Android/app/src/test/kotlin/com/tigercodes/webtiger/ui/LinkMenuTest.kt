@@ -28,6 +28,7 @@ import com.tigercodes.webtiger.core.v1.WindowSnapshot
 import com.tigercodes.webtiger.design.WebTigerTheme
 import com.tigercodes.webtiger.webview.FakePage
 import com.tigercodes.webtiger.webview.FakePages
+import com.tigercodes.webtiger.webview.InDocument
 import com.tigercodes.webtiger.webview.Pressed
 import com.tigercodes.webtiger.webview.SystemWebViewEngine
 import kotlinx.coroutines.CoroutineScope
@@ -86,8 +87,8 @@ class LinkMenuTest {
     }
 
     /** The person presses and holds a link of a web view's page, or a picture, as the adapter says it. */
-    private fun press(page: FakePage, url: String = LINK, picture: String = "") {
-        page.host.pressed(page.id, Pressed(link = url, picture = picture))
+    private fun press(page: FakePage, url: String = LINK, picture: String = "", document: InDocument? = null) {
+        page.host.pressed(page.id, Pressed(link = url, picture = picture, document = document))
         compose.waitForIdle()
     }
 
@@ -243,6 +244,40 @@ class LinkMenuTest {
         assertEquals(true, link.user_gesture)
         assertEquals(0, menus())
         assertNull("and nothing is copied", clipboard.copied)
+        // The engine did not say whose document has the link: nothing is said for it.
+        assertEquals("", link.from)
+        assertEquals(false, link.framed)
+    }
+
+    @Test
+    fun whatIsOpenedInATabGoesWithWhoseDocumentTheEngineSaidHasIt() {
+        val page = aWindow()
+
+        // A link in the page's own document, as the engine said when it was pressed.
+        press(page, document = InDocument("https://example.com", framed = false))
+        compose.onNodeWithTag("link-open").performScrollTo().performClick()
+        compose.waitForIdle()
+        // A picture that is a link, in a frame of another site: the picture is in the
+        // document the link is in.
+        press(page, url = LINK, picture = PICTURE, document = InDocument("https://frames.example.net", framed = true))
+        compose.onNodeWithTag("picture-open").performScrollTo().performClick()
+        compose.waitForIdle()
+        // And the link of such a press.
+        press(page, url = LINK, picture = PICTURE, document = InDocument("https://frames.example.net", framed = true))
+        compose.onNodeWithTag("link-open").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        val links = asked().map { it.second }
+        assertEquals(listOf(LINK, PICTURE, LINK), links.map { it.url })
+        assertEquals(listOf("https://example.com", "https://frames.example.net", "https://frames.example.net"), links.map { it.from })
+        assertEquals(listOf(false, true, true), links.map { it.framed })
+
+        // What one press was said to be in is not the next one's.
+        press(page)
+        compose.onNodeWithTag("link-open").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("", asked().last().second.from)
+        assertEquals(false, asked().last().second.framed)
     }
 
     @Test

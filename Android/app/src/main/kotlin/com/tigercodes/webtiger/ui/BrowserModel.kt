@@ -956,7 +956,7 @@ class BrowserModel(
 
     /** The engine says a link or a picture of a page was pressed and held. Only of the page in front: a page behind is not being touched. */
     private fun pressed(webViewId: Long, pressed: Pressed) {
-        if (webViewId != 0L && webViewId == tab.web_view_id) pressedLink = PressedLink(webViewId, pressed.link, pressed.picture)
+        if (webViewId != 0L && webViewId == tab.web_view_id) pressedLink = PressedLink(webViewId, pressed.link, pressed.picture, pressed.document)
     }
 
     /** What each choice in the menu does. */
@@ -982,7 +982,7 @@ class BrowserModel(
     fun openPressedPicture() {
         val link = pressedLink ?: return
         pressedLink = null
-        session.engine.openLink(link.webViewId, link.picture, background = true)
+        session.engine.openLink(link.webViewId, link.picture, background = true, document = link.document)
     }
 
     /** "Download Image" (022). */
@@ -996,7 +996,7 @@ class BrowserModel(
     fun openPressedLink() {
         val link = pressedLink ?: return
         pressedLink = null
-        session.engine.openLink(link.webViewId, link.url, background = true)
+        session.engine.openLink(link.webViewId, link.url, background = true, document = link.document)
     }
 
     /** "Copy Link". */

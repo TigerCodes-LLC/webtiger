@@ -794,6 +794,22 @@ public nonisolated struct WTLinkOpenRequested: Sendable {
   /// it look so is not obeyed.
   public var userGesture: Bool = false
 
+  /// Whose document has the link, as that document's origin
+  /// (`https://example.com`, with a port where it is not the scheme's own):
+  /// the page's own, or a frame's. The engine's word for it, never the
+  /// page's, and never a guess: empty when the shell does not know. The core
+  /// holds the link against it (073): a link that leads within its
+  /// document's site is loaded as the person's own, and any other, or one
+  /// whose document is not known, as a page's (`WebViewLoad.as_a_page`).
+  /// Since 1.60.
+  public var from: String = String()
+
+  /// That document is a frame's, and not the page's own. A link in a frame
+  /// is loaded as a page's whatever the frame's site: of a click in a frame
+  /// an engine asks about the documents the frame is in as well, and a shell
+  /// is not told of those. Since 1.60.
+  public var framed: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2171,7 +2187,7 @@ nonisolated extension WTSignInRequested: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension WTLinkOpenRequested: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".LinkOpenRequested"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}url\0\u{1}background\0\u{3}user_gesture\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}url\0\u{1}background\0\u{3}user_gesture\0\u{1}from\0\u{1}framed\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2182,6 +2198,8 @@ nonisolated extension WTLinkOpenRequested: SwiftProtobuf.Message, SwiftProtobuf.
       case 1: try { try decoder.decodeSingularStringField(value: &self.url) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.background) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.userGesture) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.from) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.framed) }()
       default: break
       }
     }
@@ -2197,6 +2215,12 @@ nonisolated extension WTLinkOpenRequested: SwiftProtobuf.Message, SwiftProtobuf.
     if self.userGesture != false {
       try visitor.visitSingularBoolField(value: self.userGesture, fieldNumber: 3)
     }
+    if !self.from.isEmpty {
+      try visitor.visitSingularStringField(value: self.from, fieldNumber: 4)
+    }
+    if self.framed != false {
+      try visitor.visitSingularBoolField(value: self.framed, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2204,6 +2228,8 @@ nonisolated extension WTLinkOpenRequested: SwiftProtobuf.Message, SwiftProtobuf.
     if lhs.url != rhs.url {return false}
     if lhs.background != rhs.background {return false}
     if lhs.userGesture != rhs.userGesture {return false}
+    if lhs.from != rhs.from {return false}
+    if lhs.framed != rhs.framed {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

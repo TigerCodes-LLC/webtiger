@@ -2761,6 +2761,22 @@ pub struct LinkOpenRequested {
     /// it look so is not obeyed.
     #[prost(bool, tag = "3")]
     pub user_gesture: bool,
+    /// Whose document has the link, as that document's origin
+    /// (`<https://example.com`,> with a port where it is not the scheme's own):
+    /// the page's own, or a frame's. The engine's word for it, never the
+    /// page's, and never a guess: empty when the shell does not know. The core
+    /// holds the link against it (073): a link that leads within its
+    /// document's site is loaded as the person's own, and any other, or one
+    /// whose document is not known, as a page's (`WebViewLoad.as_a_page`).
+    /// Since 1.60.
+    #[prost(string, tag = "4")]
+    pub from: ::prost::alloc::string::String,
+    /// That document is a frame's, and not the page's own. A link in a frame
+    /// is loaded as a page's whatever the frame's site: of a click in a frame
+    /// an engine asks about the documents the frame is in as well, and a shell
+    /// is not told of those. Since 1.60.
+    #[prost(bool, tag = "5")]
+    pub framed: bool,
 }
 /// The person asked to search for words of the page (023): words they had
 /// selected, by the shell's item in the menu that selecting gives. The web

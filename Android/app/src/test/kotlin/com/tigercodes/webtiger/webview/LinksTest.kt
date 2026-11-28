@@ -91,6 +91,45 @@ class LinksTest {
             assertEquals(listOf(LINK, LINK), asked.map { it.link_open_requested?.url })
             assertEquals("behind, or in front, as was chosen", listOf(true, false), asked.map { it.link_open_requested?.background })
             assertTrue("chosen from a menu: the person did it", asked.all { it.link_open_requested?.user_gesture == true })
+            // Nobody said whose document has the link: nothing is said of it, and the
+            // page's is not said in its place.
+            assertEquals(listOf("", ""), asked.map { it.link_open_requested?.from })
+            assertEquals(listOf(false, false), asked.map { it.link_open_requested?.framed })
+        }
+
+    @Test
+    fun aLinkAskedForInANewTabSaysWhoseDocumentHasItAsTheEngineSaid() =
+        runTest {
+            aWebView(4)
+
+            engine.openLink(4, LINK, background = true, document = InDocument("https://example.com", framed = false))
+            engine.openLink(4, LINK, background = true, document = InDocument("https://frames.example.net:8443", framed = true))
+
+            val asked = core.reports.mapNotNull { it.link_open_requested }
+            assertEquals(listOf("https://example.com", "https://frames.example.net:8443"), asked.map { it.from })
+            assertEquals("the page's own document, and a frame's", listOf(false, true), asked.map { it.framed })
+            assertEquals(listOf(LINK, LINK), asked.map { it.url })
+            assertTrue(asked.all { it.user_gesture && it.background })
+        }
+
+    @Test
+    fun whoeverShowsTheMenuIsToldWhoseDocumentHasWhatWasPressed() =
+        runTest {
+            val page = aWebView(4)
+            engine.onPressed = { webView, what -> pressed.add(webView to what) }
+            val own = InDocument("https://example.com", framed = false)
+            val frames = InDocument("https://frames.example.net", framed = true)
+
+            page.host.pressed(4, Pressed(link = LINK, document = own))
+            page.host.pressed(4, Pressed(picture = PICTURE, document = frames))
+            // A picture the page made itself is dropped from what is told; the link stays,
+            // and whose document it is in with it.
+            page.host.pressed(4, Pressed(link = LINK, picture = "data:image/png;base64,AAAA", document = frames))
+
+            assertEquals(
+                listOf(4L to Pressed(link = LINK, document = own), 4L to Pressed(picture = PICTURE, document = frames), 4L to Pressed(link = LINK, document = frames)),
+                pressed,
+            )
         }
 
     @Test

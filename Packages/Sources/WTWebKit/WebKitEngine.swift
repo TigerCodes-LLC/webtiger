@@ -65,6 +65,10 @@ public final class WebKitEngine: HostServices {
     #if os(macOS)
         /// What was right-clicked, as the adapter's own script says (022).
         let pressed = PressedReports()
+    #else
+        /// What a touch began on, as the adapter's own script says, and whose document
+        /// WebKit says that script spoke in (073).
+        let touches = TouchReports()
     #endif
     /// What each page is doing that would keep its tab awake, as the adapter's own script
     /// says of sound and of typing (052).
@@ -353,6 +357,8 @@ public final class WebKitEngine: HostServices {
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         #if os(macOS)
             pressed.listen(in: configuration.userContentController)
+        #else
+            touches.listen(in: configuration.userContentController)
         #endif
         activity.listen(in: configuration.userContentController)
         // Global Privacy Control (069), when the core says this web view's pages are told it.

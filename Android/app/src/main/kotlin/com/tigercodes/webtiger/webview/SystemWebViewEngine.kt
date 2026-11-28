@@ -116,10 +116,20 @@ class SystemWebViewEngine internal constructor(
 
     /**
      * The person asked, by a link's menu, for the link in a new tab (018). The core is told:
-     * whether a tab opens is its to say.
+     * whether a tab opens is its to say. With whose document has the link (073), as the engine
+     * said when it was pressed: what the core holds the link against. Nothing is said of a
+     * document that is not known, and the page's is never said in its place.
      */
-    fun openLink(webViewId: Long, url: String, background: Boolean) {
-        core?.report(EngineEvent(web_view_id = webViewId, link_open_requested = LinkOpenRequested(url = url, background = background, user_gesture = true)))
+    fun openLink(webViewId: Long, url: String, background: Boolean, document: InDocument? = null) {
+        val asked =
+            LinkOpenRequested(
+                url = url,
+                background = background,
+                user_gesture = true,
+                from = document?.origin.orEmpty(),
+                framed = document?.framed ?: false,
+            )
+        core?.report(EngineEvent(web_view_id = webViewId, link_open_requested = asked))
     }
 
     /** A tick is on its way: asking after the downloads is not asked for twice. */

@@ -36,13 +36,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.tigercodes.webtiger.R
 import com.tigercodes.webtiger.design.Tokens
+import com.tigercodes.webtiger.webview.InDocument
 
 /**
  * What the person pressed and held: the web view whose page has it, where the link leads, and
  * the picture's address. `url` is empty for a picture that is no link, `picture` for a link in
- * words.
+ * words. `document` is whose document has it (073), as the engine said: it goes back to the
+ * engine with what is opened in a tab, and is nothing the menu shows.
  */
-internal data class PressedLink(val webViewId: Long, val url: String, val picture: String = "")
+internal data class PressedLink(val webViewId: Long, val url: String, val picture: String = "", val document: InDocument? = null)
 
 /** What a choice in the menu does. */
 internal class LinkChoices(

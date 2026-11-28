@@ -813,6 +813,26 @@ enum TestSitePages {
             delayMilliseconds: 0,
             authorization: ""
         ),
+        TestSitePage(
+            path: "/framed-link",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>A link, alone</title><h1>A link, alone</h1><a id=\"framed\" target=\""), .query("target", or: "_top"), .text("\" href=\"/arrived\" style=\"position: fixed; inset: 0\">the frame's link</a>\n<script>\ndocument.getElementById('framed').href = 'http://"), .query("to", or: "127.0.0.1"), .text(":' + location.port + '/arrived';\nif ('"), .query("quiet", or: ""), .text("') { Event.prototype.composedPath = function () { return []; }; }\nif (window.parent !== window) { window.parent.postMessage('the link is ready', '*'); }\n</script>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/holds-a-link",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>Holds a link</title><h1>Holds a link</h1><p><a id=\"own\" href=\"/arrived\">the page's own link</a></p>\n<iframe id=\"frame\" width=\"320\" height=\"120\"></iframe>\n<script>\naddEventListener('message', function (said) { if (said.data === 'the link is ready') { document.title = 'Holds a link, ready'; } });\ndocument.getElementById('frame').src = 'http://"), .query("at", or: "localhost"), .text(":' + location.port + '/framed-link?to="), .query("to", or: "127.0.0.1"), .text("&target="), .query("target", or: "_top"), .text("&quiet="), .query("quiet", or: ""), .text("';\n</script>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
     ]
 
     /// What every other path is answered with.

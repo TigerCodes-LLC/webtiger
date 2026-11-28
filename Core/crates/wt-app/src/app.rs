@@ -654,11 +654,11 @@ impl App {
         } else {
             address
         };
-        // And one that leads to another site is loaded as a page's
-        // navigation, whatever Guard says (072): the cookies that site
-        // keeps for visits begun at itself stay behind, as they do when
-        // the link is clicked.
-        let elsewhere = self.state.borrow().leads_elsewhere(web_view, &address);
+        // And one that leads to another site than its document's is loaded
+        // as a page's navigation, whatever Guard says (072, 073): the
+        // cookies that site keeps for visits begun at itself stay behind,
+        // as they do when the link is clicked.
+        let elsewhere = leads_elsewhere(asked, &address);
         let opened = self
             .state
             .borrow_mut()
@@ -1677,6 +1677,32 @@ fn clean_link(asked: &CleanLink) -> response::Kind {
         .and_then(|address| address.cleaned())
         .map_or_else(|| asked.url.clone(), |clean| clean.as_str().to_owned());
     response::Kind::CleanedLink(CleanedLink { url })
+}
+
+/// Whether a link a person asked for in a tab of its own leads to another
+/// site than its document's (072, 073), whatever Guard's switches say. It
+/// is held against the document the shell says has it, and not against the
+/// page the core has for the tab: the engine knows whose document a link is
+/// in, and a page may have gone elsewhere since. By site, as link cleaning
+/// has it, and by scheme too, as the engines have it for the cookies this
+/// is about: a page that came in the clear is not of the site its secure
+/// pages are of.
+///
+/// A link in a frame leads elsewhere whatever the frame's site: of a click
+/// in a frame an engine asks about the documents the frame is in as well
+/// (and the engines do not ask alike), so that a frame's link opened in a
+/// tab of its own is never loaded with more than a click would carry. And a
+/// link whose document the shell did not say, or said as something that is
+/// no origin of the web, leads elsewhere wherever it leads: not known is
+/// another site.
+fn leads_elsewhere(asked: &LinkOpenRequested, to: &Address) -> bool {
+    if asked.framed {
+        return true;
+    }
+    let Some(from) = Address::web(&asked.from) else {
+        return true;
+    };
+    !(from.site() == to.site() && from.scheme() == to.scheme())
 }
 
 /// As many of two lists as there is room for, each in its order: the first

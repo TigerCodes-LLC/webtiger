@@ -50,12 +50,16 @@ public struct LinkMenu {
 
 public extension WebKitEngine {
     /// The person asked for a link of a web view's page in a new tab. The core is told:
-    /// whether a tab opens is its to say.
-    func openLink(webViewID: UInt64, url: URL, background: Bool) {
+    /// whether a tab opens is its to say. With whose document has the link (073), as WebKit
+    /// said: what the core holds the link against. Nothing is said of a document that is
+    /// not known, and the page's is never said in its place.
+    func openLink(webViewID: UInt64, url: URL, background: Bool, document: InDocument? = nil) {
         var asked = WTLinkOpenRequested()
         asked.url = url.absoluteString
         asked.background = background
         asked.userGesture = true
+        asked.from = document?.origin ?? ""
+        asked.framed = document?.framed ?? false
         report(webViewID, .linkOpenRequested(asked))
     }
 }
@@ -79,12 +83,16 @@ extension Page {
         }
         switch verdict {
         case .allow:
-            // A link of the page pressed with ⌘ held is the person asking for it in a new
-            // tab (018): behind, or with ⇧ in front. The page stays where it is, and nothing
-            // of its own was going anywhere, so nothing is said to have ended.
-            if mainFrame, action.targetFrame != nil, action.navigationType == .linkActivated, action.modifierFlags.contains(.command),
+            // A link pressed with ⌘ held is the person asking for it in a new tab (018):
+            // behind, or with ⇧ in front. The page stays where it is, and nothing of its
+            // own was going anywhere, so nothing is said to have ended. A link in a frame
+            // too, wherever it would have taken the frame or the page (073); WebKit says
+            // which frame the click came from, and the core is told whose document that is.
+            if action.targetFrame != nil, action.navigationType == .linkActivated, action.modifierFlags.contains(.command),
                let link = action.request.url {
-                engine?.openLink(webViewID: id, url: link, background: !action.modifierFlags.contains(.shift))
+                engine?.openLink(
+                    webViewID: id, url: link, background: !action.modifierFlags.contains(.shift), document: InDocument(action.sourceFrame)
+                )
                 return .cancel
             }
             // A link that says "download" is one (013), once the core has allowed its address.
@@ -115,19 +123,29 @@ extension Page {
     /// one. No preview: a preview loads a page nobody chose to load. Anything that is not a
     /// link, and every link when the shell has no menu, is left to WebKit.
     extension Page {
-        func webView(_: WKWebView, contextMenuConfigurationFor element: WKContextMenuElementInfo) async -> UIContextMenuConfiguration? {
+        func webView(
+            _ webView: WKWebView,
+            contextMenuConfigurationFor element: WKContextMenuElementInfo
+        ) async -> UIContextMenuConfiguration? {
             guard let engine, let menu = engine.linkMenu, let link = element.linkURL else { return nil }
             let webViewID = id
+            // Whose document has the link (073), as far as was said of the touch that the
+            // menu is for: read now, while that touch is the last there was.
+            let document = engine.touches.document(of: link, in: webView)
             return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
-                UIMenu(children: Self.items(of: menu, for: link, in: webViewID, engine: engine))
+                UIMenu(children: Self.items(of: menu, for: link, in: webViewID, engine: engine, document: document))
             }
         }
 
         /// The items of the shell's menu for a link, in their order, each with its work.
-        static func items(of menu: LinkMenu, for link: URL, in webViewID: UInt64, engine: WebKitEngine) -> [UIAction] {
+        /// `document` is whose document has the link, where that is known: it goes to the
+        /// core with a link that is opened in a tab.
+        static func items(
+            of menu: LinkMenu, for link: URL, in webViewID: UInt64, engine: WebKitEngine, document: InDocument? = nil
+        ) -> [UIAction] {
             var items = [
                 UIAction(title: menu.openInNewTab, image: UIImage(systemName: "plus.square.on.square")) { _ in
-                    engine.openLink(webViewID: webViewID, url: link, background: true)
+                    engine.openLink(webViewID: webViewID, url: link, background: true, document: document)
                 },
                 // What the link leads to, saved (022): a download the person asked for.
                 UIAction(title: menu.downloadLinkedFile, image: UIImage(systemName: "arrow.down.circle")) { _ in

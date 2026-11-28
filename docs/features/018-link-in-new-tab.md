@@ -67,7 +67,7 @@ message LinkOpenRequested {
 
 **As built on Apple** (`WebKitLinks.swift`: the page's navigation delegate, `LinkMenu`, `MenuWebView`; `LinkClipboard` in the shell), and as seen against real WebKit:
 
-- **⌘-click.** WebKit says with each navigation which keys were held. A link of the page, pressed with ⌘ held, that would have loaded in the page's own frame at the top, is reported as `LinkOpenRequested` (behind; in front with ⇧ as well) and refused in its own tab; the page stays, and nothing is said to have ended there. A click with no key held follows the link as before.
+- **⌘-click.** WebKit says with each navigation which keys were held. A link pressed with ⌘ held is reported as `LinkOpenRequested` (behind; in front with ⇧ as well) and refused where it would have loaded; the page stays, and nothing is said to have ended there. A click with no key held follows the link as before. At first this was only a link that would have loaded in the page's own frame at the top; since [073](073-the-frame-a-link-is-in.md) it is a link in a frame too, wherever it would have taken the frame or the page, and the report says whose document has the link.
 - **A click a page makes by itself**, saying in its script that ⌘ was held: WebKit followed the link in its own tab and said nothing of a key. A page cannot ask for a tab this way.
 - **The iPhone's menu** is the shell's, given to WebKit when it asks what a long press on a link shows: "Open in New Tab", which reports the wish, behind; and "Copy Link". No preview is given, and the site was asked for nothing while the menu was open. Anything that is not a link is left to WebKit.
 - **The Mac's menu** is WebKit's own: WebKit builds it and does not tell an app what link it is for. Its "Open Link in New Window" asks for a window, which the core opens as a tab in front (006); the item is given the shell's words, "Open Link in New Tab", by the name WebKit gives the item. That name is not a declared constant: should WebKit change it, the item keeps WebKit's words and the app's test says so. "Copy Link" on a Mac is WebKit's.
@@ -111,10 +111,10 @@ message LinkOpenRequested {
 - **The login set of the new tab.** It is the asking tab's. With one Space every tab has the same one, and a core that used the window's instead passes every test: it is a test for W2.
 - **The system's clipboard.** No test copies to it: every session a test makes has a clipboard of its own, and the two lines that copy to the system's were read, not run.
 - **A long press with a mouse, a pen or a keyboard's menu key** on Android: not tried. A finger was.
-- **A link inside a frame**, and one that a page's script follows instead of the browser: the WebView is asked the same way; not tried.
+- **A link inside a frame** is asked for the same way, and is tried in [073](073-the-frame-a-link-is-in.md), on the emulator. One that a page's script follows instead of the browser: the WebView is asked the same way; not tried.
 - **Android: a phone.** It ran on an emulator.
 - **⌘-click on an iPad**, with a keyboard: the same code as the Mac's, where it ran; no test holds a key on the simulator.
-- **A link in a frame**, with ⌘ held: left to load in its frame, as before. Not tried.
+- **A link in a frame**, with ⌘ held, was left to load in its frame. Since [073](073-the-frame-a-link-is-in.md) it opens in a tab, and is tried there, on the Mac.
 - **A link that asks for a window of its own** (`target="_blank"`), with ⌘ held: WebKit asks for a window, and the core opens a tab in front (006), not behind.
 - **"Copy Link" on an iPhone.** The app's test opens the menu and chooses "Open in New Tab"; that the other item copies is the shell's test of where it copies to, not a press on the item.
 - **The iPhone's menu keeps a UI test waiting.** While the system's menu is open on the simulator, the test runner is never told that the app has come to rest, and waits a minute before each thing it does: the app's test of the menu takes over two minutes. Nothing of the shell's animates without end; what does was not found.

@@ -73,9 +73,10 @@ internal interface Page {
 
 /**
  * What the person pressed and held in a page (018, 022): where the link leads, and the
- * picture's address. A link, a picture, or a picture that is a link.
+ * picture's address. A link, a picture, or a picture that is a link. And whose document has
+ * it (073), as the engine said; null when the engine did not say.
  */
-data class Pressed(val link: String = "", val picture: String = "")
+data class Pressed(val link: String = "", val picture: String = "", val document: InDocument? = null)
 
 /** An address of the web: one a tab can start from, and a download can be fetched from. */
 internal fun isOfTheWeb(url: String): Boolean = url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)

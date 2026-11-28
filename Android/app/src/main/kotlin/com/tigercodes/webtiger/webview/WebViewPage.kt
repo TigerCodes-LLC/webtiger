@@ -20,6 +20,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -188,6 +189,12 @@ internal class WebViewPage(
      * the web view, which is given its ear for it as it is made.
      */
     private val doing = PageDoing()
+
+    /**
+     * Whose document the touch that is on the page began in (073), as far as is known. Before
+     * the web view, which is given its ear for it as it is made.
+     */
+    private val pressedIn = PressedIn()
 
     /** Null once the renderer has died, until the page is loaded again. */
     private var webView: WebView? = create()
@@ -366,14 +373,14 @@ internal class WebViewPage(
             WebView.HitTestResult.IMAGE_TYPE -> {
                 // A picture a page made itself can be neither opened in a tab nor fetched:
                 // the press stays the WebView's.
-                if (isOfTheWeb(picture)) host.pressed(id, Pressed(picture = picture))
+                if (isOfTheWeb(picture)) host.pressed(id, inItsDocument(Pressed(picture = picture)))
                 isOfTheWeb(picture)
             }
             WebView.HitTestResult.SRC_ANCHOR_TYPE, WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
                 val shown = if (under.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) picture else ""
                 val answer =
                     Handler(Looper.getMainLooper()) { said ->
-                        if (view === webView) host.pressed(id, Pressed(link = said.data.getString("url").orEmpty(), picture = shown))
+                        if (view === webView) host.pressed(id, inItsDocument(Pressed(link = said.data.getString("url").orEmpty(), picture = shown)))
                         true
                     }
                 view.requestFocusNodeHref(answer.obtainMessage())
@@ -421,6 +428,30 @@ internal class WebViewPage(
             return view
         }
         throw IllegalStateException("engine.no_profiles")
+    }
+
+    /** What was pressed, with whose document has it (073): where a script said so of this very touch, and the WebView whose it was. */
+    private fun inItsDocument(pressed: Pressed): Pressed = pressed.copy(document = pressedIn.document(pressed))
+
+    /**
+     * Has the adapter told whose document a touch begins in (073): a script in every page and
+     * frame says what the touch began on, the WebView says which document's script it was,
+     * and the adapter sees for itself when a finger comes down, so that nothing said of an
+     * earlier touch is taken for this one's. A WebView that cannot be given a script, or an
+     * ear for one, leaves every pressed link nobody's: the careful way.
+     */
+    @SuppressLint("ClickableViewAccessibility") // The touch is only seen: it is the WebView's still.
+    private fun listenForPresses(view: WebView) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        WebViewCompat.addWebMessageListener(view, PressedIn.NAME, setOf("*")) { _, message, origin, mainFrame, _ ->
+            val said = PressedIn.parse(message.data.orEmpty(), origin.toString(), mainFrame)
+            if (said != null && view === webView) pressedIn.heard(said)
+        }
+        WebViewCompat.addDocumentStartJavaScript(view, PressedIn.SCRIPT, setOf("*"))
+        view.setOnTouchListener { _, touch ->
+            if (touch.actionMasked == MotionEvent.ACTION_DOWN) pressedIn.touched()
+            false
+        }
     }
 
     /**
@@ -478,6 +509,7 @@ internal class WebViewPage(
         view.webViewClient = Client()
         view.webChromeClient = Chrome()
         listenForDoings(view)
+        listenForPresses(view)
         if (privacySignal) PrivacySignal.tell(view)
         // A frame of another site than the page's has no storage of its site's own (071): the
         // WebView does not keep it apart, so a script of the adapter's does, in the frames the
