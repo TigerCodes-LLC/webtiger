@@ -31,6 +31,18 @@ internal class FakePage(
         return true
     }
 
+    /** The addresses the page was sent to as a page sends a web view (072), in order. */
+    val loadedAsAPage = ArrayList<String>()
+
+    /** Whether a script can be run in the page: it can, until a test says. */
+    var runsScripts = true
+
+    override suspend fun loadAsAPage(url: String): Boolean {
+        if (!runsScripts) return false
+        loadedAsAPage.add(url)
+        return true
+    }
+
     override fun command(command: NavigationCommand) {
         commands.add(command)
     }

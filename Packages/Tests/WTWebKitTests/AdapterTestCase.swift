@@ -66,11 +66,13 @@ class AdapterTestCase: XCTestCase {
         return answer
     }
 
+    /// Loads an address as the core asks for it: as the person's own, or (072) as a page's.
     @discardableResult
-    func load(_ id: UInt64, _ url: String) async -> WTHostResponse.OneOf_Kind {
+    func load(_ id: UInt64, _ url: String, asAPage: Bool = false) async -> WTHostResponse.OneOf_Kind {
         var load = WTWebViewLoad()
         load.webViewID = id
         load.url = url
+        load.asAPage = asAPage
         return await engine.answer(.webViewLoad(load))
     }
 

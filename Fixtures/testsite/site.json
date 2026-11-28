@@ -882,6 +882,33 @@
         "</script>"
       ],
       "note": "Looks in the site's database from a worker of the page's own making (071): a worker has stores of its own, which nothing put in a page reaches. Says 'worker: ' and the name /stores kept in the database, 'none', 'refused', 'failed' when the worker could not run, 'none to be had' when none could be made, or 'silent'. In its title and its words; or, in a frame, to the page that holds it."
+    },
+    {
+      "path": "/keep-kinds",
+      "title": "Kept kinds",
+      "headers": [
+        "Set-Cookie: strict={query:v|someone}; Path=/; Max-Age=3600; SameSite=Strict",
+        "Set-Cookie: lax={query:v|someone}; Path=/; Max-Age=3600; SameSite=Lax",
+        "Set-Cookie: plain={query:v|someone}; Path=/; Max-Age=3600"
+      ],
+      "note": "Keeps ?v= in a cookie of each kind a site can say where it goes with (072): one that goes only with visits begun at the site itself (SameSite=Strict), one that also goes with a visit another site sends (SameSite=Lax), and one that says nothing."
+    },
+    {
+      "path": "/arrived",
+      "title": "strict={cookie:strict|none} lax={cookie:lax|none} plain={cookie:plain|none}",
+      "note": "Says, in its title, which of the cookies of /keep-kinds the request for it came with (072): what a site knows of whoever arrives, by each kind of cookie."
+    },
+    {
+      "path": "/sends-elsewhere",
+      "title": "Sends elsewhere",
+      "body": [
+        "<p><a id=\"go\" href=\"/arrived\">a link to another site</a></p>",
+        "<p><a id=\"stay\" href=\"/arrived\">a link within this site</a></p>",
+        "<script>",
+        "document.getElementById('go').href = 'http://{query:at|localhost}:' + location.port + '/arrived';",
+        "</script>"
+      ],
+      "note": "A link to /arrived at another site (072): the same server by its other name, localhost (or the host ?at= names), which is another site to an engine. And the same link within the page's own site. Asked for at 127.0.0.1 its first link leads to another site; at localhost with ?at=127.0.0.1, the same."
     }
   ],
   "not_found": {

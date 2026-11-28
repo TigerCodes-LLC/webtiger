@@ -151,7 +151,7 @@ public final class WebKitEngine: HostServices {
             pong.payload = ping.payload
             return .pong(pong)
         case let .webViewCreate(create): return self.create(create)
-        case let .webViewLoad(load): return self.load(load.url, in: load.webViewID)
+        case let .webViewLoad(load): return await self.load(load)
         case let .webViewCommand(command):
             guard let page = pages[command.webViewID] else { return failure("webview.unknown") }
             switch command.command {
@@ -230,7 +230,20 @@ public final class WebKitEngine: HostServices {
         ))
     }
 
-    /// Loads an address in a web view, as the core asked.
+    /// Loads an address in a web view, as the core asked: as the person's own, or, where
+    /// the core says the load is a page's (072), as a page sends a web view somewhere. A
+    /// page's load that could not be begun so is not begun the other way.
+    private func load(_ load: WTWebViewLoad) async -> WTHostResponse.OneOf_Kind {
+        guard load.asAPage else { return self.load(load.url, in: load.webViewID) }
+        guard let page = pages[load.webViewID] else { return failure("webview.unknown") }
+        guard let url = URL(string: load.url) else { return failure("webview.bad_address") }
+        if let code = await PageLoad.send(page.webView, to: url) {
+            return failure(code)
+        }
+        return .ack(WTAck())
+    }
+
+    /// Loads an address in a web view as the person's own.
     private func load(_ address: String, in webViewID: UInt64) -> WTHostResponse.OneOf_Kind {
         guard let page = pages[webViewID] else { return failure("webview.unknown") }
         guard let url = URL(string: address) else { return failure("webview.bad_address") }

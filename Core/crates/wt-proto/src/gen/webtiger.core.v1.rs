@@ -2979,6 +2979,18 @@ pub struct WebViewLoad {
     pub web_view_id: u64,
     #[prost(string, tag = "2")]
     pub url: ::prost::alloc::string::String,
+    /// Since 1.59. The load is a page's, and not the person's own (072): a link
+    /// of a page that the browser loads for it, and that leads to another site.
+    /// The shell sends the web view there as a page sends it, by a script in
+    /// the document the web view has (for one just made, the empty document it
+    /// begins with), and does not hand the engine the address: to an engine a
+    /// load that is handed to it is the person's own, and goes with the
+    /// cookies a site keeps for visits begun at itself. A shell that cannot
+    /// run the script loads nothing and answers with an error: it never loads
+    /// such an address the other way. A shell that does not know this field
+    /// loads as it always did.
+    #[prost(bool, tag = "3")]
+    pub as_a_page: bool,
 }
 /// WebViews: back, forward, reload or stop. Answered with Ack, also when the
 /// web view had nowhere to go.

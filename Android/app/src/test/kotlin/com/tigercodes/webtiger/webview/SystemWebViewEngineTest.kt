@@ -178,6 +178,74 @@ class SystemWebViewEngineTest {
             assertTrue(pages.made[0].loaded.isEmpty())
         }
 
+    /**
+     * A load the core says is a page's (072) is begun as a page begins one, by a script in
+     * the web view's document, and never handed to the WebView as the person's own: not even
+     * when the script cannot be run.
+     */
+    @Test
+    fun aLoadThatIsAPagesIsSentAsAPageSendsItAndNeverTheOtherWay() =
+        runTest {
+            engine.answer(create(4))
+            engine.answer(create(5))
+            val bank = "https://bank.example.org/pay?to=someone"
+            assertDone(engine.answer(HostRequest(web_view_load = WebViewLoad(web_view_id = 5, url = bank, as_a_page = true))))
+            assertEquals(listOf(bank), pages.made[1].loadedAsAPage)
+            assertEquals("not handed to the WebView as well", emptyList<String>(), pages.made[1].loaded)
+            assertEquals(emptyList<String>(), pages.made[0].loadedAsAPage)
+
+            // A load that is the person's own is handed over, as it always was.
+            assertDone(engine.answer(load(5, bank)))
+            assertEquals(listOf(bank), pages.made[1].loaded)
+            assertEquals(listOf(bank), pages.made[1].loadedAsAPage)
+
+            // The script could not be run: the load failed, and nothing was loaded either way.
+            pages.made[0].runsScripts = false
+            assertRefused("net.failed", engine.answer(HostRequest(web_view_load = WebViewLoad(web_view_id = 4, url = bank, as_a_page = true))))
+            assertEquals(emptyList<String>(), pages.made[0].loaded)
+            assertEquals(emptyList<String>(), pages.made[0].loadedAsAPage)
+            assertRefused("webview.unknown", engine.answer(HostRequest(web_view_load = WebViewLoad(web_view_id = 9, url = bank, as_a_page = true))))
+        }
+
+    /**
+     * Only an address of the web, and one the core's policy allows, is assigned by a script:
+     * any other could be run as one, in whatever document the web view has.
+     */
+    @Test
+    fun onlyAnAddressOfTheWebThatTheCoreAllowsIsSentAsAPages() =
+        runTest {
+            engine.answer(create(4))
+            core.setVerdict(NavigationVerdict.CANCEL, "https://refused.example.com/")
+            core.setVerdict(NavigationVerdict.EXTERNAL, "mailto:ada@example.com")
+            val none =
+                listOf(
+                    // The core's policy allows these in this test, as it does anything it was not told of: they
+                    // are refused for what they are.
+                    "javascript:alert(document.cookie)",
+                    "data:text/html,<script>alert(1)</script>",
+                    "file:///data/data/secret",
+                    "about:blank",
+                    "intent://scan/#Intent;scheme=zxing;end",
+                    // And these the core's policy refuses.
+                    "https://refused.example.com/",
+                    "mailto:ada@example.com",
+                    "",
+                )
+            for (address in none) {
+                val answer = engine.answer(HostRequest(web_view_load = WebViewLoad(web_view_id = 4, url = address, as_a_page = true)))
+                assertRefused("webview.bad_address", answer)
+            }
+            assertTrue(pages.made[0].loadedAsAPage.isEmpty())
+            assertTrue(pages.made[0].loaded.isEmpty())
+
+            // Before a core is attached nothing is sent so either.
+            val alone = SystemWebViewEngine(pages)
+            assertDone(alone.answer(create(6)))
+            val asked = HostRequest(web_view_load = WebViewLoad(web_view_id = 6, url = "https://example.com/", as_a_page = true))
+            assertRefused("webview.bad_address", alone.answer(asked))
+            assertTrue(pages.made.last().loadedAsAPage.isEmpty())
+        }
+
     @Test
     fun beforeACoreIsAttachedNothingIsLoaded() =
         runTest {

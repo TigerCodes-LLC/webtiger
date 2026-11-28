@@ -52,6 +52,9 @@ import com.tigercodes.webtiger.core.v1.IconReceived
 import com.tigercodes.webtiger.core.v1.NavigationCommand
 import com.tigercodes.webtiger.core.v1.PermissionKind
 import java.io.ByteArrayInputStream
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+import org.json.JSONObject
 import okio.ByteString.Companion.toByteString
 
 /** Makes pages over this device's WebView. */
@@ -202,6 +205,24 @@ internal class WebViewPage(
         // no way to add to.
         if (privacySignal) view.loadUrl(url, PrivacySignal.HEADERS) else view.loadUrl(url)
         return true
+    }
+
+    /**
+     * To the WebView an address handed to it is the person's own: it is asked for as one typed
+     * is, and goes with the cookies its site keeps for visits begun at itself
+     * (`SameSite=Strict`). A script's navigation is the document's: from the empty document a
+     * WebView begins with, which is of no site, it is one that another site began. The adapter
+     * suite holds the WebView to it (SystemWebViewWhoseNavigationTest). The address is written
+     * into the script as a string, quoted: nothing of it is the script's own text. The header
+     * of Global Privacy Control (069) goes only with a load handed to the WebView, and so not
+     * with this one, as it does not go with a link that is touched.
+     */
+    override suspend fun loadAsAPage(url: String): Boolean {
+        val view = webView ?: recreate() ?: return false
+        val script = "(function () { try { location.assign(${JSONObject.quote(url)}); return true; } catch (e) { return false; } })()"
+        return suspendCancellableCoroutine { waiting ->
+            view.evaluateJavascript(script) { said -> if (waiting.isActive) waiting.resume(said == "true") }
+        }
     }
 
     /**

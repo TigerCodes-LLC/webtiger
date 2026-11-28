@@ -3821,6 +3821,21 @@ impl State {
         tab.site() != to.site() && self.guard.for_page(tab.space, tab.login_set, tab.site()).0
     }
 
+    /// Whether a link of the page in a web view leads to another site than
+    /// the page's (072), whatever Guard's switches say. By site, as link
+    /// cleaning has it, and by scheme too, as the engines have it for the
+    /// cookies this is about: a page that came in the clear is not of the
+    /// site its secure pages are of. A page of no site, and a web view
+    /// with no page, lead to another site wherever they lead.
+    pub(crate) fn leads_elsewhere(&self, web_view: WebViewId, to: &Address) -> bool {
+        let page = self
+            .web_views
+            .get(&web_view)
+            .and_then(|id| self.tabs.get(id))
+            .and_then(|tab| tab.committed.as_ref());
+        !page.is_some_and(|page| page.site() == to.site() && page.scheme() == to.scheme())
+    }
+
     /// Sets everywhere's switch for Guard (067). Every window is told.
     pub(crate) fn set_guard_everywhere(&mut self, on: bool) {
         self.guard.off_everywhere = !on;

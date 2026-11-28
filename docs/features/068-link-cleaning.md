@@ -94,7 +94,7 @@ Nothing for the first two steps (the core cleans what it loads).
 1. **The rule,** in `wt-core`: the list, and an address cleaned. **Built.**
 2. **What the core loads by itself:** an address from another app; a link opened in a new tab that leads to another site. **Built.**
 3. **Copy clean link:** the request; then each shell's menu: Android's and the iPhone's, which are the shell's own, and the Mac's, where the item stands under WebKit's "Copy Link". **Built.**
-4. **A page's own navigation to another site:** the navigation check, and each engine's adapter, which must stop the navigation and begin the clean one. Not built.
+4. **A page's own navigation to another site:** the navigation check, and each engine's adapter, which must stop the navigation and begin the clean one. Not built. How an adapter begins a navigation that is the page's, and not the person's own, is built and measured ([072](072-whose-navigation-it-is.md)): by a script in the page's document, which to both engines is the page's navigation (without the cookies a site keeps for visits begun at itself, and with the page behind it in the history). One thing found there is to be measured here first: on the System WebView a page that a script sent on with nobody having touched it is not one the WebView goes back to, and here a person has touched the link.
 
 ## 6. Decisions
 

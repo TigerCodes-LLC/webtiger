@@ -785,6 +785,36 @@ internal object TestSitePages {
                 delayMilliseconds = 0,
                 authorization = "",
             ),
+            TestSitePage(
+                path = "/keep-kinds",
+                status = "200 OK",
+                type = "text/html",
+                headers = listOf(listOf(TestSitePiece.Text("Cache-Control: no-store")), listOf(TestSitePiece.Text("Set-Cookie: strict="), TestSitePiece.Query("v", or = "someone"), TestSitePiece.Text("; Path=/; Max-Age=3600; SameSite=Strict")), listOf(TestSitePiece.Text("Set-Cookie: lax="), TestSitePiece.Query("v", or = "someone"), TestSitePiece.Text("; Path=/; Max-Age=3600; SameSite=Lax")), listOf(TestSitePiece.Text("Set-Cookie: plain="), TestSitePiece.Query("v", or = "someone"), TestSitePiece.Text("; Path=/; Max-Age=3600"))),
+                body = listOf(TestSitePiece.Text("<!doctype html><title>Kept kinds</title><h1>Kept kinds</h1>")),
+                bytes = "",
+                delayMilliseconds = 0,
+                authorization = "",
+            ),
+            TestSitePage(
+                path = "/arrived",
+                status = "200 OK",
+                type = "text/html",
+                headers = listOf(listOf(TestSitePiece.Text("Cache-Control: no-store"))),
+                body = listOf(TestSitePiece.Text("<!doctype html><title>strict="), TestSitePiece.Cookie("strict", or = "none"), TestSitePiece.Text(" lax="), TestSitePiece.Cookie("lax", or = "none"), TestSitePiece.Text(" plain="), TestSitePiece.Cookie("plain", or = "none"), TestSitePiece.Text("</title><h1>strict="), TestSitePiece.Cookie("strict", or = "none"), TestSitePiece.Text(" lax="), TestSitePiece.Cookie("lax", or = "none"), TestSitePiece.Text(" plain="), TestSitePiece.Cookie("plain", or = "none"), TestSitePiece.Text("</h1>")),
+                bytes = "",
+                delayMilliseconds = 0,
+                authorization = "",
+            ),
+            TestSitePage(
+                path = "/sends-elsewhere",
+                status = "200 OK",
+                type = "text/html",
+                headers = listOf(listOf(TestSitePiece.Text("Cache-Control: no-store"))),
+                body = listOf(TestSitePiece.Text("<!doctype html><title>Sends elsewhere</title><h1>Sends elsewhere</h1><p><a id=\"go\" href=\"/arrived\">a link to another site</a></p>\n<p><a id=\"stay\" href=\"/arrived\">a link within this site</a></p>\n<script>\ndocument.getElementById('go').href = 'http://"), TestSitePiece.Query("at", or = "localhost"), TestSitePiece.Text(":' + location.port + '/arrived';\n</script>")),
+                bytes = "",
+                delayMilliseconds = 0,
+                authorization = "",
+            ),
         )
 
     /** What every other path is answered with. */

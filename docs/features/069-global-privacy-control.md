@@ -59,6 +59,7 @@ As tried, 2026-11-28: WebKit on macOS 27.2 and on the iOS 27 simulator; the Syst
 | A load the shell begins | The request carries `Sec-GPC: 1`, each time |
 | What the page fetches of its own accord (a picture) | Without the header |
 | A link of the page, followed in the page | Without the header; the page that arrives reads `true` all the same, since the script is the web view's |
+| A link of the page opened in a tab of its own, that leads to another site (since [072](072-whose-navigation-it-is.md)) | Without the header: the shell sends the tab there as a page sends it, and does not begin the load itself, so that the load is not taken for the person's own. The page that arrives reads `true`. Within a site, such a link is the shell's own load still, with the header |
 | A window a page opens by itself | Its pages read `true`, as the opener's do; and a load the shell begins in it carries the header. Opened by a page that is not told: neither |
 | A web view the core did not say it for | The page reads nothing (`undefined`), what it then writes is its own, and no header |
 
@@ -90,7 +91,7 @@ As tried, 2026-11-28: WebKit on macOS 27.2 and on the iOS 27 simulator; the Syst
 
 - **The choices of §6** are the recommendations, used on the owner's word; the owner has not looked at them.
 - **Whether any site heeds it.** No test loads anybody's site.
-- **Most requests go without the header:** everything a page fetches, and every link followed inside a page. It is what the engines allow (§5.1), and the plan said so. A site that looks for the signal in its own scripts has it everywhere; one that looks only at the header sees it on the first page of a visit and not after.
+- **Most requests go without the header:** everything a page fetches, every link followed inside a page, and since 072 a link opened in a tab of its own that leads to another site. It is what the engines allow (§5.1), and the plan said so. A site that looks for the signal in its own scripts has it everywhere; one that looks only at the header sees it on the first page of a visit and not after.
 - **A reload, going back, and a redirect:** whether the engine sends the header again on its own second asking for an address the shell began. Not tried.
 - **A tab that wakes from its kept state** (051): the engine begins that load from the state, and the shell adds nothing to it. Not tried; expected to go without the header.
 - **Workers:** a script in a worker has a `navigator` of its own, which a script added to pages does not reach. Not told, and not tried.

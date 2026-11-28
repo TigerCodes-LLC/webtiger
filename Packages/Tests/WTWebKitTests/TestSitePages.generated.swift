@@ -783,6 +783,36 @@ enum TestSitePages {
             delayMilliseconds: 0,
             authorization: ""
         ),
+        TestSitePage(
+            path: "/keep-kinds",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")], [.text("Set-Cookie: strict="), .query("v", or: "someone"), .text("; Path=/; Max-Age=3600; SameSite=Strict")], [.text("Set-Cookie: lax="), .query("v", or: "someone"), .text("; Path=/; Max-Age=3600; SameSite=Lax")], [.text("Set-Cookie: plain="), .query("v", or: "someone"), .text("; Path=/; Max-Age=3600")]],
+            body: [.text("<!doctype html><title>Kept kinds</title><h1>Kept kinds</h1>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/arrived",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>strict="), .cookie("strict", or: "none"), .text(" lax="), .cookie("lax", or: "none"), .text(" plain="), .cookie("plain", or: "none"), .text("</title><h1>strict="), .cookie("strict", or: "none"), .text(" lax="), .cookie("lax", or: "none"), .text(" plain="), .cookie("plain", or: "none"), .text("</h1>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/sends-elsewhere",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>Sends elsewhere</title><h1>Sends elsewhere</h1><p><a id=\"go\" href=\"/arrived\">a link to another site</a></p>\n<p><a id=\"stay\" href=\"/arrived\">a link within this site</a></p>\n<script>\ndocument.getElementById('go').href = 'http://"), .query("at", or: "localhost"), .text(":' + location.port + '/arrived';\n</script>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
     ]
 
     /// What every other path is answered with.

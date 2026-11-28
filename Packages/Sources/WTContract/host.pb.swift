@@ -411,6 +411,18 @@ public nonisolated struct WTWebViewLoad: Sendable {
 
   public var url: String = String()
 
+  /// Since 1.59. The load is a page's, and not the person's own (072): a link
+  /// of a page that the browser loads for it, and that leads to another site.
+  /// The shell sends the web view there as a page sends it, by a script in
+  /// the document the web view has (for one just made, the empty document it
+  /// begins with), and does not hand the engine the address: to an engine a
+  /// load that is handed to it is the person's own, and goes with the
+  /// cookies a site keeps for visits begun at itself. A shell that cannot
+  /// run the script loads nothing and answers with an error: it never loads
+  /// such an address the other way. A shell that does not know this field
+  /// loads as it always did.
+  public var asAPage: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1392,7 +1404,7 @@ nonisolated extension WTWebViewCreate: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension WTWebViewLoad: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".WebViewLoad"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_view_id\0\u{1}url\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_view_id\0\u{1}url\0\u{3}as_a_page\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1402,6 +1414,7 @@ nonisolated extension WTWebViewLoad: SwiftProtobuf.Message, SwiftProtobuf._Messa
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.webViewID) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.asAPage) }()
       default: break
       }
     }
@@ -1414,12 +1427,16 @@ nonisolated extension WTWebViewLoad: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if !self.url.isEmpty {
       try visitor.visitSingularStringField(value: self.url, fieldNumber: 2)
     }
+    if self.asAPage != false {
+      try visitor.visitSingularBoolField(value: self.asAPage, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: WTWebViewLoad, rhs: WTWebViewLoad) -> Bool {
     if lhs.webViewID != rhs.webViewID {return false}
     if lhs.url != rhs.url {return false}
+    if lhs.asAPage != rhs.asAPage {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

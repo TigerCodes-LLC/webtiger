@@ -20,6 +20,13 @@ internal interface Page {
     /** Loads an address. False when no web view could be made to load it in. */
     fun load(url: String): Boolean
 
+    /**
+     * Sends the web view to an address as a page sends it (072), and not as the person's own:
+     * by a script in the document the web view has, which for one just made is the empty
+     * document it begins with. Whether the script ran: when it did not, nothing is loaded.
+     */
+    suspend fun loadAsAPage(url: String): Boolean
+
     /** Back, forward, reload or stop. Nothing happens when the web view has nowhere to go. */
     fun command(command: NavigationCommand)
 

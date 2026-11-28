@@ -57,6 +57,15 @@ const COMMANDS_READ: usize = 64;
 /// thing.
 pub const OUTSIDE_LINK_INTERVAL: Duration = Duration::from_secs(1);
 
+/// Whose a load is (072): the person's own (what they typed or chose, a tab
+/// that comes back, a link from another app), or where a link of a page
+/// leads (018), and then whether that is to another site than the page's.
+#[derive(Clone, Copy)]
+enum Whose {
+    Person,
+    Link { elsewhere: bool },
+}
+
 /// A request's answer, when it is ready. Whatever the request changes in the
 /// models it changes before this is returned, so requests take effect in the
 /// order they arrive; the future is only the wait for the shell.
@@ -645,6 +654,11 @@ impl App {
         } else {
             address
         };
+        // And one that leads to another site is loaded as a page's
+        // navigation, whatever Guard says (072): the cookies that site
+        // keeps for visits begun at itself stay behind, as they do when
+        // the link is clicked.
+        let elsewhere = self.state.borrow().leads_elsewhere(web_view, &address);
         let opened = self
             .state
             .borrow_mut()
@@ -654,7 +668,7 @@ impl App {
         };
         // The tab is there whatever becomes of its page: a load that fails
         // shows in the tab.
-        if let Some(loading) = self.begin_load_as(tab, address, false, None) {
+        if let Some(loading) = self.begin_load_as(tab, address, Whose::Link { elsewhere }, None) {
             tokio::task::spawn_local(async move {
                 let _ = loading.await;
             });
@@ -684,7 +698,7 @@ impl App {
         };
         // The person's own search, as one typed in the address field is:
         // the tab says where it goes from the start.
-        if let Some(loading) = self.begin_load_as(tab, address, true, None) {
+        if let Some(loading) = self.begin_load_as(tab, address, Whose::Person, None) {
             tokio::task::spawn_local(async move {
                 let _ = loading.await;
             });
@@ -768,7 +782,7 @@ impl App {
         let opened = response::Kind::TabOpened(TabOpened { tab_id: tab.get() });
         // The person's own, as an address typed in the field is: the tab
         // says where it goes from the start.
-        let Some(loading) = self.begin_load_as(tab, address, true, None) else {
+        let Some(loading) = self.begin_load_as(tab, address, Whose::Person, None) else {
             return Box::pin(std::future::ready(Ok(opened)));
         };
         Box::pin(async move {
@@ -911,7 +925,7 @@ impl App {
                         store.kept_picture(id).ok().flatten(),
                     )
                 });
-                let loading = self.begin_load_as(tab, address, true, state)?;
+                let loading = self.begin_load_as(tab, address, Whose::Person, state)?;
                 if let (Some(id), Some(picture)) = (kept, picture) {
                     self.wake_with_picture(tab, id, picture);
                 }
@@ -1541,11 +1555,15 @@ impl App {
         tab: TabId,
         address: Address,
     ) -> Option<impl Future<Output = Result<(), AppError>> + use<>> {
-        self.begin_load_as(tab, address, true, None)
+        self.begin_load_as(tab, address, Whose::Person, None)
     }
 
     /// The same, for an address that is the user's own (typed, chosen from
     /// history) or, when it is not, where a page's link leads (018).
+    ///
+    /// A link that leads to another site than its page's is loaded as a
+    /// page's navigation (072): the shell is told so with the load, and
+    /// sends the web view there as a page does.
     ///
     /// With `kept`, a state and the engine it is of, the web view is made
     /// from it where it is of the engine the tab has (051): the shell is
@@ -1555,10 +1573,12 @@ impl App {
         &self,
         tab: TabId,
         address: Address,
-        users: bool,
+        whose: Whose,
         kept: Option<(i32, Vec<u8>)>,
     ) -> Option<impl Future<Output = Result<(), AppError>> + use<>> {
         let url = address.as_str().to_owned();
+        let users = matches!(whose, Whose::Person);
+        let as_a_page = matches!(whose, Whose::Link { elsewhere: true });
         let target = self
             .state
             .borrow_mut()
@@ -1603,6 +1623,7 @@ impl App {
             None => host_request::Kind::WebViewLoad(WebViewLoad {
                 web_view_id: web_view.get(),
                 url,
+                as_a_page,
             }),
         });
         let state = Rc::clone(&self.state);

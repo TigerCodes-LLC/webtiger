@@ -344,7 +344,22 @@ class SystemWebViewEngine internal constructor(
         return page
     }
 
-    private fun load(load: WebViewLoad): HostResponse = go(load.web_view_id, load.url) { page -> page.load(load.url) }
+    /**
+     * Loads an address: as the person's own or, where the core says the load is a page's
+     * (072), as a page sends a web view somewhere. A page's load that could not be begun so
+     * is not begun the other way: the cookies a site keeps for visits begun at itself would
+     * go with it. Only an address of the web is sent as a page's, and only one the core's
+     * policy allows: any other, assigned by a script, could be run as one.
+     */
+    private suspend fun load(load: WebViewLoad): HostResponse {
+        if (!load.as_a_page) return go(load.web_view_id, load.url) { page -> page.load(load.url) }
+        val page = pages[load.web_view_id] ?: return failure("webview.unknown")
+        val allowed =
+            isOfTheWeb(load.url) &&
+                core?.navigationVerdict(load.url, load.web_view_id, mainFrame = true, userGesture = true) == NavigationVerdict.ALLOW
+        if (!allowed) return failure("webview.bad_address")
+        return if (page.loadAsAPage(load.url)) done else failure("net.failed")
+    }
 
     /**
      * Sends a web view to an address: by a load, or by a state that is at it (051), as `how`

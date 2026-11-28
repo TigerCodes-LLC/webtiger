@@ -63,7 +63,7 @@ message LinkOpenRequested {
 | The menu | WebKit's own, which WebKit builds and shows. Its "Open Link in New Window" asks for a window (006), and the core opens a tab in front: the item is renamed "Open Link in New Tab". "Copy Link" is WebKit's | WebTiger's, given to WebKit when it asks what a long press on a link shows: "Open in New Tab", "Copy Link". No preview | WebTiger's, drawn by the shell when the WebView reports a long press on a link: the link's address, "Open in New Tab", "Copy Link" |
 | ⌘-click | The navigation is refused in its own tab and reported as `LinkOpenRequested`, behind; with ⇧, in front | The same, with a keyboard | Not told apart from a click |
 
-**Since:** each of these menus has gained "Download Linked File" ([022](022-picture-menu.md)) and, under "Copy Link", "Copy Clean Link" ([068](068-link-cleaning.md) §3), which copies the link without what is there to follow a click; on the Mac it is an item of the adapter's own, put under WebKit's.
+**Since:** each of these menus has gained "Download Linked File" ([022](022-picture-menu.md)) and, under "Copy Link", "Copy Clean Link" ([068](068-link-cleaning.md) §3), which copies the link without what is there to follow a click; on the Mac it is an item of the adapter's own, put under WebKit's. And a link that leads to another site than the page's is loaded in its new tab as a page's navigation and not as the person's own ([072](072-whose-navigation-it-is.md)): it arrives without the cookie its site keeps for visits begun at itself, as it does when it is clicked. Within one site it is loaded as it always was.
 
 **As built on Apple** (`WebKitLinks.swift`: the page's navigation delegate, `LinkMenu`, `MenuWebView`; `LinkClipboard` in the shell), and as seen against real WebKit:
 

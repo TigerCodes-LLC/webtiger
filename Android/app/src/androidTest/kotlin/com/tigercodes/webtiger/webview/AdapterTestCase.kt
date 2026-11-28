@@ -107,7 +107,9 @@ internal abstract class AdapterTestCase {
         return answer
     }
 
-    protected fun load(id: Long, url: String): HostResponse = answer(HostRequest(web_view_load = WebViewLoad(web_view_id = id, url = url)))
+    /** Loads an address as the core asks for it: as the person's own, or (072) as a page's. */
+    protected fun load(id: Long, url: String, asAPage: Boolean = false): HostResponse =
+        answer(HostRequest(web_view_load = WebViewLoad(web_view_id = id, url = url, as_a_page = asAPage)))
 
     protected fun command(id: Long, command: NavigationCommand): HostResponse =
         answer(HostRequest(web_view_command = WebViewCommand(web_view_id = id, command = command)))
