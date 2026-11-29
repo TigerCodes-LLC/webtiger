@@ -118,6 +118,15 @@ interface CoreClient {
      */
     fun storageVerdict(origin: String, topOrigin: String, pageUrl: String, webViewId: Long): StorageVerdict
 
+    /**
+     * The fast path: where a link is to lead instead (074), that a person pressed in the page
+     * at [pageUrl] and that takes the whole page somewhere: its address without what is there
+     * to follow a click from one site to another. Null when the link is to be followed as it
+     * is written. Synchronous, and callable from any thread. A core that has nothing to say
+     * of a pressed link says so.
+     */
+    fun cleanedLink(url: String, pageUrl: String, webViewId: Long): String? = null
+
     /** Stops the core. Requests still waiting throw [CoreError.Stopped]. */
     fun stop()
 }

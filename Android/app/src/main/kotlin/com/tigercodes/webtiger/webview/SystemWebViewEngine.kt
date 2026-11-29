@@ -437,6 +437,11 @@ class SystemWebViewEngine internal constructor(
         override fun storageVerdict(origin: String, topOrigin: String, pageUrl: String, webViewId: Long): StorageVerdict =
             core?.storageVerdict(origin, topOrigin, pageUrl, webViewId) ?: StorageVerdict.APART
 
+        // With no core to ask, and when what the core says is no address of the web, a
+        // pressed link is as it is written (074).
+        override fun cleanedLink(link: String, pageUrl: String, webViewId: Long): String? =
+            core?.cleanedLink(link, pageUrl, webViewId)?.takeIf(::isOfTheWeb)
+
         override fun newWindow(askingId: Long, userGesture: Boolean): Page? = this@SystemWebViewEngine.newWindow(askingId, userGesture)
 
         override fun permissionAsked(webViewId: Long, origin: String, kinds: List<PermissionKind>, answer: (Boolean) -> Unit): Long =

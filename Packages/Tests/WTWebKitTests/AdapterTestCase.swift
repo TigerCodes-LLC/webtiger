@@ -248,11 +248,13 @@ class AdapterTestCase: XCTestCase {
         }
 
         /// Where the middle of an element of the page is, as a window says where the mouse is.
+        /// An element that is out of sight is brought into it first: a click lands only on
+        /// what the window shows.
         private func middle(of element: String, in id: UInt64) async throws -> NSPoint {
             let webView = try XCTUnwrap(engine.webView(for: id))
             let middle = await run(
-                "(() => { const r = document.getElementById('\(element)').getBoundingClientRect(); "
-                    + "return [r.x + r.width / 2, r.y + r.height / 2]; })()",
+                "(() => { const e = document.getElementById('\(element)'); e.scrollIntoView({ block: 'nearest' }); "
+                    + "const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()",
                 in: id
             )
             let place = try XCTUnwrap(middle as? [Double])

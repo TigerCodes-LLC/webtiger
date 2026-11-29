@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 /** A frame whose storage a [ScriptedCore] was asked about (071): what was said of it. */
 data class FrameAsked(val origin: String, val topOrigin: String, val pageUrl: String, val webViewId: Long)
 
+/** A pressed link a [ScriptedCore] was asked about (074): the link, the page it was said to be in, and the web view. */
+data class LinkAsked(val url: String, val pageUrl: String, val webViewId: Long)
+
 /**
  * A core that answers every request with what [script] returns; the default answers Ack. A
  * script refuses by throwing [CoreError.Refused].
@@ -28,6 +31,8 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
     private val requestVerdicts = HashMap<String, RequestVerdict>()
     private val asked = ArrayList<Pair<String, ResourceType>>()
     private val framesAsked = ArrayList<FrameAsked>()
+    private val cleaned = HashMap<String, String>()
+    private val linksAskedOf = ArrayList<LinkAsked>()
     private var storage: (FrameAsked) -> StorageVerdict = { StorageVerdict.OWN }
     private var stopped = false
     private val channel = Channel<Event>(Channel.UNLIMITED)
@@ -68,6 +73,14 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
         synchronized(lock) { requestVerdicts[url] = verdict }
     }
 
+    /** Sets where a pressed link is to lead instead (074). A link not set is followed as it is written. */
+    fun setCleaned(clean: String, url: String) {
+        synchronized(lock) { cleaned[url] = clean }
+    }
+
+    /** The pressed links the core was asked about, in order. */
+    val linksAsked: List<LinkAsked> get() = synchronized(lock) { linksAskedOf.toList() }
+
     /**
      * Sets what is said of a frame's storage (071). Until it is set, every frame has its
      * site's own: an engine under this core is as it is by itself.
@@ -100,6 +113,12 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
             asked.add(url to resource)
             requestVerdicts[url]
         } ?: RequestVerdict.ALLOW
+
+    override fun cleanedLink(url: String, pageUrl: String, webViewId: Long): String? =
+        synchronized(lock) {
+            linksAskedOf.add(LinkAsked(url, pageUrl, webViewId))
+            cleaned[url]
+        }
 
     override fun storageVerdict(origin: String, topOrigin: String, pageUrl: String, webViewId: Long): StorageVerdict {
         val frame = FrameAsked(origin, topOrigin, pageUrl, webViewId)

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | **Its first three steps are built and tested, on the recommendations of §6:** the rule; its use where the core itself loads an address (a link from another app; a link of a page opened in a tab of its own, when it leads to another site); and **"Copy Clean Link"**, in a link's menu on every system, which copies what the core says the link is without what follows a click. The owner's word of 2026-11-24 was to use what is suggested where something waits on a choice, and to go on: they are built on, and stay the owner's to change. **Not built: a link pressed in a page that takes the same tab to another site, which is where most such links are pressed.** It needs each engine's adapter |
+| **Status** | **Its first three steps are built and tested, on the recommendations of §6:** the rule; its use where the core itself loads an address (a link from another app; a link of a page opened in a tab of its own, when it leads to another site); and **"Copy Clean Link"**, in a link's menu on every system, which copies what the core says the link is without what follows a click. The owner's word of 2026-11-24 was to use what is suggested where something waits on a choice, and to go on: they are built on, and stay the owner's to change. **The last step, a link pressed in a page that takes the same tab to another site, which is where most such links are pressed, is built in [074](074-a-pressed-link-cleaned.md).** It needed each engine's adapter |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "link cleaning". 000 §5.9: "Tracking parameters are removed from navigations in the core; 'Copy clean link'" |
-| **Contract** | 1.58: `CleanLink`, answered with `CleanedLink` (§4), for copying a link clean. None for the first two steps. More to come with the last step (§5) |
+| **Contract** | 1.58: `CleanLink`, answered with `CleanedLink` (§4), for copying a link clean. None for the first two steps. The last step's is 074's: 1.61, a function of the fast path's |
 | **Builds on** | [031](031-links-from-other-apps.md): an address handed in from another app. [018](018-link-in-new-tab.md): a link of a page opened in a tab, and a link's menu, with where "Copy Link" copies to. [022](022-picture-menu.md): what the Mac's adapter knows of a right-click. `wt-core`: addresses, and which site one is of. [067](067-guards-switches.md): Guard's switches, which cleaning is under, and copying clean is not |
 | **Last updated** | 2026-11-28 |
 
@@ -87,14 +87,14 @@ Nothing for the first two steps (the core cleans what it loads).
 
 (The design first foresaw the clean address told to a shell beside the link's own. A shell is not told of links by the core: it finds them in the page. So it asks.)
 
-**For a page's own navigations:** to come with that step. Foreseen: an answer of the navigation check that says "go here instead".
+**For a page's own navigations:** 074 §4. What was foreseen here, an answer of the navigation check that says "go here instead", became a question of its own beside the check.
 
 ## 5. In what order
 
 1. **The rule,** in `wt-core`: the list, and an address cleaned. **Built.**
 2. **What the core loads by itself:** an address from another app; a link opened in a new tab that leads to another site. **Built.**
 3. **Copy clean link:** the request; then each shell's menu: Android's and the iPhone's, which are the shell's own, and the Mac's, where the item stands under WebKit's "Copy Link". **Built.**
-4. **A page's own navigation to another site:** the navigation check, and each engine's adapter, which must stop the navigation and begin the clean one. Not built; designed in [074](074-a-pressed-link-cleaned.md). How an adapter begins a navigation that is the page's, and not the person's own, is built and measured ([072](072-whose-navigation-it-is.md)): by a script in the page's document, which to both engines is the page's navigation (without the cookies a site keeps for visits begun at itself, and with the page behind it in the history). One thing found there is to be measured here first: on the System WebView a page that a script sent on with nobody having touched it is not one the WebView goes back to, and here a person has touched the link.
+4. **A page's own navigation to another site: built,** for a link that is pressed, in [074](074-a-pressed-link-cleaned.md), each engine its own way as the measuring left it. How an adapter begins a navigation that is the page's, and not the person's own, is built and measured ([072](072-whose-navigation-it-is.md)): by a script in the page's document, which to both engines is the page's navigation (without the cookies a site keeps for visits begun at itself, and with the page behind it in the history). One thing found there is to be measured here first: on the System WebView a page that a script sent on with nobody having touched it is not one the WebView goes back to, and here a person has touched the link.
 
 ## 6. Decisions
 
@@ -133,7 +133,7 @@ Nothing for the first two steps (the core cleans what it loads).
 ## 8. What is not verified
 
 - **The choices of §6** are the recommendations, used on the owner's word; the owner has not looked at them.
-- **Most links are not cleaned yet.** A link pressed in a page, which takes the same tab to another site, is the engine's navigation: the core does not load it, and it is as the page wrote it (§5, step 4). What is built cleans a link from another app, and one opened in a tab of its own.
+- **A link pressed in a page** was not cleaned by the first three steps: it is the engine's navigation, which the core does not load. It is since, in 074. What a page's script or a form does, a link in a frame, and a link that opens a window of its own are still as the page wrote them (074 §8).
 - **The list** is of names that are widely known for what they are. It was written from that, and not checked name by name against each system's own documents here; a name that is wrong takes out something harmless or misses something. It has not been compared with any other browser's list.
 - **A page that needs one of these to work.** A site that reads `gclid` on its own page to credit a sale will not see it: that is the point, and for some people's own work it is a loss. Guard's switch for the page that has the link is the way round it. Not tried on a real site.
 - **The first two steps, in an app:** not seen. Nothing of a shell changed for them; the apps' own tests of links from other apps (031) and of links opened in tabs (018) run with them, with addresses that have nothing to take out.

@@ -477,6 +477,14 @@ public final class WebKitEngine: HostServices {
         guard let core, let url else { return .cancel }
         return core.navigationVerdict(for: url.absoluteString, webViewID: webViewID, mainFrame: mainFrame, userGesture: userGesture)
     }
+
+    /// Where a link somebody pressed in the page at `page` is to lead instead (074), as
+    /// the core says: nil when it is to be followed as it is written, and when what the
+    /// core said is no address.
+    func cleaned(_ link: URL, inPage page: URL?, webViewID: UInt64) -> URL? {
+        guard let core else { return nil }
+        return core.cleanedLink(link.absoluteString, inPage: page?.absoluteString ?? "", webViewID: webViewID).flatMap { URL(string: $0) }
+    }
 }
 
 /// How many web views an engine has made. The core tells a window the number of its tab's web

@@ -73,6 +73,26 @@ impl GuardSwitches {
         self.for_page(space, login_set, site).0
     }
 
+    /// Where a link a person pressed is to lead instead (074): the link's
+    /// address without what is there to follow a click from one site to
+    /// another (068). The fast path's question about a pressed link, in the
+    /// page at `page_url` in `web_view`. `None` when the link is to be
+    /// followed as it is written: it has nothing of the kind; it is no
+    /// address of the web; it leads within the page's own site, whose
+    /// addresses are its own business; or Guard is off for the page, by the
+    /// nearest switch that says anything. A page of no site leads to another
+    /// site wherever it leads.
+    #[must_use]
+    pub fn cleaned_link(&self, web_view: WebViewId, link: &str, page_url: &str) -> Option<Address> {
+        let to = Address::web(link)?;
+        let clean = to.cleaned()?;
+        let page = Address::parse(page_url).ok();
+        if page.as_ref().and_then(Address::site) == to.site() {
+            return None;
+        }
+        self.on_for(web_view, page_url).then_some(clean)
+    }
+
     /// Whether a frame is to be kept from its site's own storage (071): the
     /// fast path's question for a frame, asked as its document starts, on
     /// the engines that do not keep a third party's storage apart
@@ -375,5 +395,95 @@ mod tests {
         let mut off = switches.clone();
         off.off_everywhere = true;
         assert!(!off.keeps_apart(WebViewId(99), tracker, TOP, PAGE));
+    }
+
+    /// The address a pressed link is cleaned to, as text; `None` when it is
+    /// to be followed as it is written.
+    fn cleaned(switches: &GuardSwitches, web_view: u64, link: &str, page: &str) -> Option<String> {
+        switches
+            .cleaned_link(WebViewId(web_view), link, page)
+            .map(|clean| clean.as_str().to_owned())
+    }
+
+    const TAILED: &str = "https://shop.example.org/thing?utm_source=news&id=7&fbclid=AbC#part";
+    const CLEAN: &str = "https://shop.example.org/thing?id=7#part";
+
+    #[test]
+    fn a_pressed_link_to_another_site_is_cleaned_and_one_within_the_site_is_not() {
+        let on = switches(false, None, None);
+        assert_eq!(cleaned(&on, 7, TAILED, PAGE).as_deref(), Some(CLEAN));
+        // Nothing else of the address is touched; a query left empty goes.
+        assert_eq!(
+            cleaned(&on, 7, "http://shop.example.org:8080/?gclid=1", PAGE).as_deref(),
+            Some("http://shop.example.org:8080/")
+        );
+        // Nothing to take out: as it is written.
+        assert_eq!(cleaned(&on, 7, CLEAN, PAGE), None);
+        assert_eq!(
+            cleaned(&on, 7, "https://shop.example.org/utm_source", PAGE),
+            None
+        );
+        // Within the page's own site, by any of its hosts and either scheme: the
+        // site's addresses are its own business.
+        for own in [
+            "https://www.example.com/next?utm_source=news",
+            "https://shop.example.com/next?utm_source=news",
+            "http://example.com/next?fbclid=AbC",
+        ] {
+            assert_eq!(cleaned(&on, 7, own, PAGE), None, "{own}");
+        }
+        // What is no address of the web has nothing the list is for.
+        for other in [
+            "mailto:ada@example.org?utm_source=news",
+            "javascript:void('utm_source=news')",
+            "file:///tmp/page?utm_source=news",
+            "shop.example.org/thing?utm_source=news",
+            "utm_source=news",
+            "",
+        ] {
+            assert_eq!(cleaned(&on, 7, other, PAGE), None, "{other}");
+        }
+        // A page of no site leads to another site wherever it leads.
+        for nowhere in ["about:blank", "", "not an address"] {
+            assert_eq!(
+                cleaned(&on, 7, TAILED, nowhere).as_deref(),
+                Some(CLEAN),
+                "{nowhere}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_pressed_link_is_cleaned_only_where_guard_is_on_for_its_page() {
+        for off_everywhere in [false, true] {
+            for space in [None, Some(true), Some(false)] {
+                for site in [None, Some(true), Some(false)] {
+                    let switches = switches(off_everywhere, space, site);
+                    let on = switches.on_for(WebViewId(7), PAGE);
+                    let said = format!(
+                        "everywhere off: {off_everywhere}, the Space {space:?}, the site {site:?}"
+                    );
+                    assert_eq!(
+                        cleaned(&switches, 7, TAILED, PAGE).as_deref(),
+                        on.then_some(CLEAN),
+                        "{said}"
+                    );
+                    // It is the page's switch, not the switch of where the link leads: a
+                    // page of another site, in the same web view, is under the Space's.
+                    let elsewhere = "https://news.example.net/story";
+                    assert_eq!(
+                        cleaned(&switches, 7, TAILED, elsewhere).as_deref(),
+                        space.unwrap_or(!off_everywhere).then_some(CLEAN),
+                        "{said}"
+                    );
+                    // A web view that is not known is under everywhere's switch.
+                    assert_eq!(
+                        cleaned(&switches, 99, TAILED, PAGE).as_deref(),
+                        (!off_everywhere).then_some(CLEAN),
+                        "{said}"
+                    );
+                }
+            }
+        }
     }
 }

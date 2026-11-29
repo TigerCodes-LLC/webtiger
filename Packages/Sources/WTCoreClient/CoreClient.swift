@@ -63,8 +63,20 @@ public protocol CoreClient: AnyObject, Sendable {
     /// The fast path: whether a web view may make a navigation. Synchronous, and callable
     /// from any thread.
     func navigationVerdict(for url: String, webViewID: UInt64, mainFrame: Bool, userGesture: Bool) -> NavigationVerdict
+    /// The fast path: where a link is to lead instead (074), that a person pressed in the
+    /// page at `pageURL` and that takes the whole page somewhere: its address without what
+    /// is there to follow a click from one site to another. Nil when the link is to be
+    /// followed as it is written. Synchronous, and callable from any thread.
+    func cleanedLink(_ url: String, inPage pageURL: String, webViewID: UInt64) -> String?
     /// Stops the core. Requests still waiting throw `CoreError.stopped`.
     func stop()
+}
+
+public extension CoreClient {
+    /// A core that has nothing to say of a pressed link: it is followed as it is written.
+    func cleanedLink(_: String, inPage _: String, webViewID _: UInt64) -> String? {
+        nil
+    }
 }
 
 /// The wait for the answer to a request that has been sent.

@@ -128,6 +128,33 @@
             }
         }
 
+        public func cleanedLink(_ url: String, inPage pageURL: String, webViewID: UInt64) -> String? {
+            var url = url
+            var pageURL = pageURL
+            return url.withUTF8 { link in
+                pageURL.withUTF8 { page in
+                    var navigation = wt_navigation(
+                        url: link.baseAddress, url_len: link.count, web_view_id: webViewID,
+                        flags: UInt32(WT_NAV_MAIN_FRAME) | UInt32(WT_NAV_USER_GESTURE)
+                    )
+                    // Room for the link and a little more: what is left of an address is
+                    // seldom longer than it was. One that does not fit is not written.
+                    let capacity = link.count + Self.roomToSpare
+                    var room = [UInt8](repeating: 0, count: capacity)
+                    // The library writes 0 on any failure; this is the same answer if it writes nothing.
+                    var written = 0
+                    _ = room.withUnsafeMutableBufferPointer { out in
+                        wt_nav_clean(handle, &navigation, page.baseAddress, page.count, out.baseAddress, capacity, &written)
+                    }
+                    guard written > 0, written <= capacity else { return nil }
+                    return String(bytes: room[..<written], encoding: .utf8)
+                }
+            }
+        }
+
+        /// How much longer than the link the room for its clean address is.
+        private static let roomToSpare = 64
+
         public func stop() {
             let first = stopped.withLock { stopped in
                 defer { stopped = true }

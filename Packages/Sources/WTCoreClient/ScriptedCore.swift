@@ -5,6 +5,14 @@ public import WTContract
 import Foundation
 import Synchronization
 
+/// A pressed link a `ScriptedCore` was asked about (074): the link, the page it was said to
+/// be in, and the web view.
+public struct LinkAsked: Equatable, Sendable {
+    public let url: String
+    public let page: String
+    public let webViewID: UInt64
+}
+
 public final class ScriptedCore: CoreClient {
     public typealias Script = @Sendable (WTRequest.OneOf_Kind) throws -> WTResponse.OneOf_Kind
 
@@ -12,6 +20,8 @@ public final class ScriptedCore: CoreClient {
         var requests: [WTRequest.OneOf_Kind] = []
         var reports: [WTEngineEvent] = []
         var verdicts: [String: NavigationVerdict] = [:]
+        var cleaned: [String: String] = [:]
+        var askedClean: [LinkAsked] = []
         var stopped = false
     }
 
@@ -53,6 +63,18 @@ public final class ScriptedCore: CoreClient {
         emit(.snapshot(snapshot))
     }
 
+    /// Sets where a pressed link is to lead instead (074). A link not set is followed as it
+    /// is written.
+    public func setCleaned(_ clean: String, for url: String) {
+        state.withLock { $0.cleaned[url] = clean }
+    }
+
+    /// The pressed links the core was asked about, in order: the link, the page it was said
+    /// to be in, and the web view.
+    public var askedClean: [LinkAsked] {
+        state.withLock { $0.askedClean }
+    }
+
     /// Sets the navigation policy's answer for an address. Addresses not set are allowed.
     public func setVerdict(_ verdict: NavigationVerdict, for url: String) {
         state.withLock { $0.verdicts[url] = verdict }
@@ -74,6 +96,13 @@ public final class ScriptedCore: CoreClient {
 
     public func navigationVerdict(for url: String, webViewID _: UInt64, mainFrame _: Bool, userGesture _: Bool) -> NavigationVerdict {
         state.withLock { $0.verdicts[url] } ?? .allow
+    }
+
+    public func cleanedLink(_ url: String, inPage pageURL: String, webViewID: UInt64) -> String? {
+        state.withLock { state in
+            state.askedClean.append(LinkAsked(url: url, page: pageURL, webViewID: webViewID))
+            return state.cleaned[url]
+        }
     }
 
     public func stop() {

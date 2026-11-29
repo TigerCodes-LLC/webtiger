@@ -141,6 +141,30 @@ pub(crate) fn keeps_apart(
     })
 }
 
+/// Where a link a person pressed is to lead instead (074), by the switches
+/// of the core with this handle: the fast path's lookup. `Some(None)` when
+/// the link is to be followed as it is written; `None` when no such core
+/// runs.
+pub(crate) fn cleaned_link(
+    handle: u64,
+    web_view: u64,
+    link: &str,
+    page_url: &str,
+) -> Option<Option<String>> {
+    if handle == 0 {
+        return None;
+    }
+    SLOTS.iter().find_map(|slot| {
+        let entry = slot.load();
+        let entry = entry.as_ref().filter(|entry| entry.handle == handle)?;
+        let clean = entry
+            .switches
+            .load()
+            .cleaned_link(WebViewId(web_view), link, page_url);
+        Some(clean.map(|address| address.as_str().to_owned()))
+    })
+}
+
 /// Stops the core with a handle and frees its slot.
 pub(crate) fn stop(handle: u64) -> Status {
     for slot in &SLOTS {

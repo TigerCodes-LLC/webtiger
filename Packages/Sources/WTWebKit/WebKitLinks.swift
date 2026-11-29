@@ -95,6 +95,13 @@ extension Page {
                 )
                 return .cancel
             }
+            // A link somebody pressed, whose address has what is there to follow the click
+            // to another site (074): the page is sent to the address without it, and the
+            // link's own navigation is then refused. Nothing of the page's own was begun,
+            // so nothing is said to have ended.
+            if await sentOnClean(webView, for: action) {
+                return .cancel
+            }
             // A link that says "download" is one (013), once the core has allowed its address.
             return action.shouldPerformDownload ? .download : .allow
         case .cancel, .external, nil:

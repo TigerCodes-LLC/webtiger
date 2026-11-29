@@ -34,7 +34,7 @@ pub use fastpath::{
     WT_NAV_ALLOW, WT_NAV_CANCEL, WT_NAV_EXTERNAL, WT_NAV_MAIN_FRAME, WT_NAV_USER_GESTURE,
     WT_STORAGE_APART, WT_STORAGE_OWN, WT_VERDICT_ALLOW, WT_VERDICT_BLOCK, WtFrame, WtNavVerdict,
     WtNavigation, WtRequest, WtStorageVerdict, WtVerdict, wt_guard_check, wt_nav_check,
-    wt_storage_check,
+    wt_nav_clean, wt_storage_check,
 };
 pub use registry::MAX_CORES;
 

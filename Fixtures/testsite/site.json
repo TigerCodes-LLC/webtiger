@@ -935,6 +935,36 @@
         "</script>"
       ],
       "note": "Holds /framed-link in a frame (073): of another site, the same server by its other name, localhost (or the host ?at= names), whose link leads to 127.0.0.1 (or the host ?to= names). And a link of its own to /arrived, within its site. Asked for at 127.0.0.1 it holds another site's frame whose link leads back to the page's own site, to the very address its own link leads to; at localhost with ?at=127.0.0.1, a frame of the link's site in another site's page. ?quiet= is handed on to the frame. Its title is 'Holds a link, ready' once the frame has said its link is."
+    },
+    {
+      "path": "/reached",
+      "title": "tail={query:utm_source|none} id={query:id|none} strict={cookie:strict|none} lax={cookie:lax|none} plain={cookie:plain|none}",
+      "note": "Says, in its title, what it was asked for with (074): the tail that follows a click (?utm_source=) and a part of the site's own (?id=), each as given or 'none'; and which of the cookies of /keep-kinds the request came with."
+    },
+    {
+      "path": "/tailed-links",
+      "title": "Links with tails",
+      "body": [
+        "<p><a id=\"away\" href=\"/reached\">a link to another site, with a tail</a></p>",
+        "<p><a id=\"quiet\" rel=\"noreferrer\" href=\"/reached\">one that says nothing of where it came from</a></p>",
+        "<p><a id=\"loud\" referrerpolicy=\"unsafe-url\" href=\"/reached\">one that says the whole address it came from</a></p>",
+        "<p><a id=\"apart\" target=\"_blank\" href=\"/reached\">one that opens a window of its own</a></p>",
+        "<p><a id=\"near\" href=\"/reached?utm_source=news&amp;id=7\">a link within this site, with a tail</a></p>",
+        "<p><a id=\"saved\" download=\"kept.html\" href=\"/reached\">one that says download</a></p>",
+        "<p><a id=\"kept\" href=\"/notes\">one to a file that is to be saved</a></p>",
+        "<p><button id=\"sent\">a button whose script sends the page on</button></p>",
+        "<form id=\"asked\" action=\"/reached\"><input type=\"hidden\" name=\"utm_source\" value=\"news\"><input type=\"hidden\" name=\"id\" value=\"7\"><button id=\"submit\">a form that asks another site</button></form>",
+        "<script>",
+        "var other = 'http://{query:at|localhost}:' + location.port + '/reached';",
+        "['away', 'quiet', 'loud', 'apart', 'saved'].forEach(function (id) { document.getElementById(id).href = other + '?utm_source=news&id=7'; });",
+        "document.getElementById('kept').href = 'http://{query:at|localhost}:' + location.port + '/notes?utm_source=news&id=7';",
+        "document.getElementById('sent').onclick = function () { location.href = other + '?utm_source=news&id=7'; };",
+        "document.getElementById('asked').action = other;",
+        "var leaving = 0;",
+        "addEventListener('beforeunload', function () { leaving += 1; document.title = 'Links with tails, asked to leave ' + leaving; });",
+        "</script>"
+      ],
+      "note": "Ways a page goes to /reached with the tail that follows a click (074), ?utm_source=news, beside a part of the site's own, ?id=7. To another site, the same server by its other name, localhost (or the host ?at= names): a link; a link that says nothing is to be said of where it came from, and one that says the page's whole address is; a link that opens a window of its own; a link that says download; a link to /notes there, a file that is to be saved, which leaves the page where it is; a button whose script sends the page on; a form. And a link within the page's own site. Each time it is asked whether it may be left it says so in its title, with how many times that is."
     }
   ],
   "not_found": {

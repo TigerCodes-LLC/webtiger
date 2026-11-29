@@ -50,6 +50,7 @@ fn every_export_is_declared() {
         "int32_t wt_core_stop(uint64_t core);",
         "int32_t wt_guard_check(uint64_t core, const wt_request *request, wt_verdict *out);",
         "int32_t wt_nav_check(uint64_t core, const wt_navigation *navigation, wt_nav_verdict *out);",
+        "int32_t wt_nav_clean(uint64_t core, const wt_navigation *navigation, const uint8_t *page_url, size_t page_url_len, uint8_t *out, size_t out_cap, size_t *out_len);",
         "int32_t wt_storage_check(uint64_t core, const wt_frame *frame, wt_storage_verdict *out);",
         "typedef void (*wt_sink)(void *context, const uint8_t *envelope, size_t len);",
     ] {

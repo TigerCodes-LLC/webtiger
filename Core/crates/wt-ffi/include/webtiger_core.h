@@ -32,7 +32,7 @@ extern "C" {
  * as (major << 16) | minor; a shell refuses to start on a major mismatch, and
  * puts its own in CoreConfig. */
 #define WT_CONTRACT_MAJOR 1u
-#define WT_CONTRACT_MINOR 60u
+#define WT_CONTRACT_MINOR 61u
 
 /* What wt_core_send, wt_core_stop and the fast path return. */
 #define WT_OK 0
@@ -160,6 +160,18 @@ typedef struct wt_nav_verdict {
 /* Whether a web view may make a navigation. On any error the verdict written
  * is CANCEL. */
 int32_t wt_nav_check(uint64_t core, const wt_navigation *navigation, wt_nav_verdict *out);
+
+/* Where a link a person pressed is to lead instead (074): its address without
+ * what is there to follow a click from one site to another. `navigation` is
+ * the link's own: only one that takes the whole page somewhere and that a
+ * person pressed (WT_NAV_MAIN_FRAME | WT_NAV_USER_GESTURE) is ever answered.
+ * `page_url` is the address of the page the link is in: UTF-8, not
+ * NUL-terminated, borrowed for the call. The clean address is written to
+ * `out`, which has room for `out_cap` bytes, and its length to `*out_len`:
+ * 0 when the link is to be followed as it is written, and 0 when the clean
+ * address does not fit. On any error 0 is written: a protection that fails
+ * must not break the page. Since 1.61. */
+int32_t wt_nav_clean(uint64_t core, const wt_navigation *navigation, const uint8_t *page_url, size_t page_url_len, uint8_t *out, size_t out_cap, size_t *out_len);
 
 /* A frame whose document is starting, in a page. Origins and the address are
  * UTF-8, not NUL-terminated, and borrowed for the call. */

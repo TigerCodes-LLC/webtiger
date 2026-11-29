@@ -15,9 +15,9 @@ use prost::Message as _;
 use support::{TestShell, fake_config};
 use webtiger_core::{
     MAX_MESSAGE_LEN, Status, WT_NAV_ALLOW, WT_NAV_CANCEL, WT_NAV_EXTERNAL, WT_NAV_MAIN_FRAME,
-    WT_STORAGE_APART, WT_STORAGE_OWN, WT_VERDICT_ALLOW, WT_VERDICT_BLOCK, WtFrame, WtNavVerdict,
-    WtNavigation, WtRequest, WtStorageVerdict, WtVerdict, wt_core_send, wt_core_start,
-    wt_core_stop, wt_guard_check, wt_nav_check, wt_storage_check,
+    WT_NAV_USER_GESTURE, WT_STORAGE_APART, WT_STORAGE_OWN, WT_VERDICT_ALLOW, WT_VERDICT_BLOCK,
+    WtFrame, WtNavVerdict, WtNavigation, WtRequest, WtStorageVerdict, WtVerdict, wt_core_send,
+    wt_core_start, wt_core_stop, wt_guard_check, wt_nav_check, wt_nav_clean, wt_storage_check,
 };
 use wt_proto::v1::{
     EngineEvent, LoadState, NavigationCommitted, NavigationFinished, OpenWindow, Ping,
@@ -427,10 +427,16 @@ fn a_stopped_core_answers_no_fast_path_call() {
     let mut shell = TestShell::fake();
     let handle = shell.handle;
     assert_eq!(nav(handle, b"https://example.com/", 0).0, 0);
+    assert_eq!(pressed(handle, 1, TAILED, PAGE), (0, CLEAN.to_owned()));
     shell.stop();
     assert_eq!(
         nav(handle, b"https://example.com/", 0),
         (Status::UnknownCore as i32, WT_NAV_CANCEL)
+    );
+    // A pressed link is then as it is written.
+    assert_eq!(
+        pressed(handle, 1, TAILED, PAGE),
+        (Status::UnknownCore as i32, String::new())
     );
 }
 
@@ -1250,6 +1256,312 @@ fn the_storage_question_is_asked_from_many_threads_while_a_switch_is_turned() {
     assert_eq!(
         storage(handle, web_view, TRACKER, TOP, PAGE),
         (0, WT_STORAGE_APART),
+        "the last switch set is the one in force"
+    );
+}
+
+/// Asks where a link is to lead instead (074), as an adapter does: with
+/// what the navigation is said to be, and room for `room` bytes. The status,
+/// and what was written.
+fn clean(
+    handle: u64,
+    web_view: u64,
+    url: &[u8],
+    page: &[u8],
+    flags: u32,
+    room: usize,
+) -> (i32, String) {
+    let navigation = WtNavigation {
+        url: url.as_ptr(),
+        url_len: url.len(),
+        web_view_id: web_view,
+        flags,
+    };
+    // Marked, so that a byte written past what is said to be written shows.
+    let mut out = vec![b'#'; room];
+    let mut len = usize::MAX;
+    // SAFETY: the navigation, the room and the length are live, and each
+    // address covers its length.
+    let status = unsafe {
+        wt_nav_clean(
+            handle,
+            &raw const navigation,
+            page.as_ptr(),
+            page.len(),
+            out.as_mut_ptr(),
+            out.len(),
+            &raw mut len,
+        )
+    };
+    assert!(len <= room, "{len} written into room for {room}");
+    assert!(
+        out[len..].iter().all(|byte| *byte == b'#'),
+        "nothing is written past what is said"
+    );
+    (status, String::from_utf8(out[..len].to_vec()).unwrap())
+}
+
+/// A link a person pressed, that takes the whole page somewhere, with room
+/// for all of it.
+fn pressed(handle: u64, web_view: u64, url: &[u8], page: &[u8]) -> (i32, String) {
+    clean(
+        handle,
+        web_view,
+        url,
+        page,
+        WT_NAV_MAIN_FRAME | WT_NAV_USER_GESTURE,
+        url.len(),
+    )
+}
+
+const TAILED: &[u8] = b"https://shop.example.org/thing?utm_source=news&id=7&fbclid=AbC#part";
+const CLEAN: &str = "https://shop.example.org/thing?id=7#part";
+
+#[test]
+fn a_pressed_link_to_another_site_is_answered_with_where_it_is_to_lead_instead() {
+    let mut shell = TestShell::fake();
+    let (_, web_view, _) = a_page_in_a_web_view(&mut shell);
+    let handle = shell.handle;
+    let as_written = (0, String::new());
+    assert_eq!(
+        pressed(handle, web_view, TAILED, PAGE),
+        (0, CLEAN.to_owned())
+    );
+    // Nothing to take out; within the page's own site; no address of the web.
+    assert_eq!(
+        pressed(handle, web_view, CLEAN.as_bytes(), PAGE),
+        as_written
+    );
+    assert_eq!(
+        pressed(
+            handle,
+            web_view,
+            b"https://www.example.com/next?utm_source=news",
+            PAGE
+        ),
+        as_written
+    );
+    assert_eq!(
+        pressed(
+            handle,
+            web_view,
+            b"mailto:ada@example.org?utm_source=news",
+            PAGE
+        ),
+        as_written
+    );
+    // Only a link that takes the whole page somewhere, and that a person pressed.
+    for flags in [0, WT_NAV_MAIN_FRAME, WT_NAV_USER_GESTURE] {
+        assert_eq!(
+            clean(handle, web_view, TAILED, PAGE, flags, TAILED.len()),
+            as_written,
+            "{flags}"
+        );
+    }
+    // A page of no site leads to another site wherever it leads; and a web view
+    // that is not known is under everywhere's switch, which is on.
+    assert_eq!(
+        pressed(handle, web_view, TAILED, b"about:blank"),
+        (0, CLEAN.to_owned())
+    );
+    assert_eq!(
+        pressed(handle, web_view + 500, TAILED, PAGE),
+        (0, CLEAN.to_owned())
+    );
+    // Room for exactly the clean address is room enough; a byte less is none, and
+    // the link is then as it is written: nothing is cut short.
+    let flags = WT_NAV_MAIN_FRAME | WT_NAV_USER_GESTURE;
+    assert_eq!(
+        clean(handle, web_view, TAILED, PAGE, flags, CLEAN.len()),
+        (0, CLEAN.to_owned())
+    );
+    assert_eq!(
+        clean(handle, web_view, TAILED, PAGE, flags, CLEAN.len() - 1),
+        as_written
+    );
+    assert_eq!(clean(handle, web_view, TAILED, PAGE, flags, 0), as_written);
+}
+
+#[test]
+fn the_question_about_a_pressed_link_fails_as_written() {
+    let shell = TestShell::fake();
+    let handle = shell.handle;
+    let navigation = |url: *const u8, url_len: usize| WtNavigation {
+        url,
+        url_len,
+        web_view_id: 1,
+        flags: WT_NAV_MAIN_FRAME | WT_NAV_USER_GESTURE,
+    };
+    let ask = |handle: u64,
+               navigation: *const WtNavigation,
+               page: *const u8,
+               page_len: usize,
+               room: bool| {
+        let mut out = [b'#'; 128];
+        let mut len = usize::MAX;
+        let out_pointer = if room {
+            out.as_mut_ptr()
+        } else {
+            std::ptr::null_mut()
+        };
+        // SAFETY: the length is live; the navigation is NULL or live; each text
+        // covers its length or is NULL, which is refused before anything is read;
+        // the room is NULL or covers what it is said to.
+        let status = unsafe {
+            wt_nav_clean(
+                handle,
+                navigation,
+                page,
+                page_len,
+                out_pointer,
+                out.len(),
+                &raw mut len,
+            )
+        };
+        assert!(out.iter().all(|byte| *byte == b'#'), "nothing was written");
+        (status, len)
+    };
+    let whole = navigation(TAILED.as_ptr(), TAILED.len());
+    // The question as it should be is answered: only a failure writes nothing.
+    assert_eq!(pressed(handle, 1, TAILED, PAGE), (0, CLEAN.to_owned()));
+    assert_eq!(
+        ask(handle, std::ptr::null(), PAGE.as_ptr(), PAGE.len(), true),
+        (Status::NullArgument as i32, 0)
+    );
+    assert_eq!(
+        ask(handle, &raw const whole, PAGE.as_ptr(), PAGE.len(), false),
+        (Status::NullArgument as i32, 0)
+    );
+    // An address that is NULL with a length, and one that is not text.
+    let no_url = navigation(std::ptr::null(), 5);
+    assert_eq!(
+        ask(handle, &raw const no_url, PAGE.as_ptr(), PAGE.len(), true),
+        (Status::BadArgument as i32, 0)
+    );
+    assert_eq!(
+        ask(handle, &raw const whole, std::ptr::null(), 5, true),
+        (Status::BadArgument as i32, 0)
+    );
+    let not_text = [0xff_u8, 0xfe, 0xfd];
+    let bad = navigation(not_text.as_ptr(), not_text.len());
+    assert_eq!(
+        ask(handle, &raw const bad, PAGE.as_ptr(), PAGE.len(), true),
+        (Status::BadArgument as i32, 0)
+    );
+    // A core there is none of.
+    assert_eq!(
+        ask(
+            handle + 500,
+            &raw const whole,
+            PAGE.as_ptr(),
+            PAGE.len(),
+            true
+        ),
+        (Status::UnknownCore as i32, 0)
+    );
+    // And with nowhere to say how much was written, nothing is.
+    let mut out = [b'#'; 128];
+    // SAFETY: the navigation and the room are live; the length is NULL, which is
+    // refused before anything is read or written.
+    let status = unsafe {
+        wt_nav_clean(
+            handle,
+            &raw const whole,
+            PAGE.as_ptr(),
+            PAGE.len(),
+            out.as_mut_ptr(),
+            out.len(),
+            std::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, Status::NullArgument as i32);
+    assert!(out.iter().all(|byte| *byte == b'#'));
+}
+
+#[test]
+fn where_guard_is_off_for_the_page_a_pressed_link_is_as_written_from_the_next_question() {
+    use wt_proto::v1::GuardSwitch::{Off, On, Unspecified};
+    use wt_proto::v1::set_guard::Of;
+    let mut shell = TestShell::fake();
+    let (tab, web_view, space) = a_page_in_a_web_view(&mut shell);
+    let handle = shell.handle;
+    let cleaned = (0, CLEAN.to_owned());
+    let as_written = (0, String::new());
+    let other_page: &[u8] = b"https://www.example.net/";
+    let here = |web_view: u64| pressed(handle, web_view, TAILED, PAGE);
+    let elsewhere = || pressed(handle, web_view, TAILED, other_page);
+
+    assert_eq!(here(web_view), cleaned);
+    // Off everywhere: the very next link is as it is written, in this web view and
+    // in one that is not known. On again: cleaned again.
+    set_guard(&mut shell, Of::Everywhere(true), Off);
+    assert_eq!(here(web_view), as_written);
+    assert_eq!(here(web_view + 500), as_written);
+    set_guard(&mut shell, Of::Everywhere(true), On);
+    assert_eq!(here(web_view), cleaned);
+    // Off for the Space: whatever page the web view shows; a web view that is not
+    // known is under everywhere's switch, which is on.
+    set_guard(&mut shell, Of::SpaceId(space), Off);
+    assert_eq!(here(web_view), as_written);
+    assert_eq!(elsewhere(), as_written);
+    assert_eq!(here(web_view + 500), cleaned);
+    // On for the site, in a Space that is off: that site's pages' links are
+    // cleaned, and another site's pages' are not.
+    set_guard(&mut shell, Of::TabId(tab), On);
+    assert_eq!(here(web_view), cleaned);
+    assert_eq!(elsewhere(), as_written);
+    // The Space says nothing again: everywhere's, which is on.
+    set_guard(&mut shell, Of::SpaceId(space), Unspecified);
+    assert_eq!(elsewhere(), cleaned);
+    // Off for the site alone.
+    set_guard(&mut shell, Of::TabId(tab), Off);
+    assert_eq!(here(web_view), as_written);
+    assert_eq!(elsewhere(), cleaned);
+}
+
+#[test]
+fn a_pressed_link_is_asked_about_from_many_threads_while_a_switch_is_turned() {
+    use wt_proto::v1::GuardSwitch::{Off, On};
+    use wt_proto::v1::set_guard::Of;
+    let mut shell = TestShell::fake();
+    let (_, web_view, _) = a_page_in_a_web_view(&mut shell);
+    let handle = shell.handle;
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let threads: Vec<_> = (0..8)
+        .map(|_| {
+            let stop = std::sync::Arc::clone(&stop);
+            std::thread::spawn(move || {
+                let (mut cleaned, mut as_written, mut wrong) = (0_u32, 0_u32, 0_u32);
+                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                    match pressed(handle, web_view, TAILED, PAGE) {
+                        (0, clean) if clean == CLEAN => cleaned += 1,
+                        (0, clean) if clean.is_empty() => as_written += 1,
+                        _ => wrong += 1,
+                    }
+                }
+                (cleaned, as_written, wrong)
+            })
+        })
+        .collect();
+    for _ in 0..150 {
+        set_guard(&mut shell, Of::Everywhere(true), Off);
+        set_guard(&mut shell, Of::Everywhere(true), On);
+    }
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    let (mut cleaned, mut as_written) = (0, 0);
+    for thread in threads {
+        let (was_cleaned, was_as_written, wrong) = thread.join().unwrap();
+        assert_eq!(wrong, 0, "an answer is whole, or none");
+        cleaned += was_cleaned;
+        as_written += was_as_written;
+    }
+    assert!(
+        cleaned > 0 && as_written > 0,
+        "{cleaned} cleaned, {as_written} as written"
+    );
+    assert_eq!(
+        pressed(handle, web_view, TAILED, PAGE),
+        (0, CLEAN.to_owned()),
         "the last switch set is the one in force"
     );
 }

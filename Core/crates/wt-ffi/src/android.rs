@@ -283,6 +283,63 @@ pub extern "system" fn Java_com_tigercodes_webtiger_core_CoreLibrary_navCheck<'l
     settle(action).unwrap_or(refused)
 }
 
+/// `CoreLibrary.navClean(core, url, pageUrl, webViewId, flags, out)`:
+/// `wt_nav_clean`. Where a pressed link is to lead instead is written into
+/// `out`, as UTF-8, and its length is what is given back: 0 when the link is
+/// to be followed as it is written, when the clean address does not fit
+/// `out`, and on any failure.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_tigercodes_webtiger_core_CoreLibrary_navClean<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    core: jlong,
+    url: JString<'local>,
+    page_url: JString<'local>,
+    web_view_id: jlong,
+    flags: jint,
+    out: JByteArray<'local>,
+) -> jint {
+    let written = env
+        .with_env(|env| -> jni::errors::Result<jint> {
+            let Ok(flags) = u32::try_from(flags) else {
+                return Ok(0);
+            };
+            let url = url.mutf8_chars(env)?;
+            let page_url = page_url.mutf8_chars(env)?;
+            let (link, page) = (url.to_str(), page_url.to_str());
+            let mut room = vec![0_u8; out.len(env)?];
+            let navigation = WtNavigation {
+                url: link.as_ptr(),
+                url_len: link.len(),
+                web_view_id: unsigned(web_view_id),
+                flags,
+            };
+            let mut len = 0_usize;
+            // SAFETY: `navigation` and `len` are live for the call, the two
+            // texts cover their bytes for as long, and `room` is writable
+            // for all of its length.
+            unsafe {
+                crate::wt_nav_clean(
+                    unsigned(core),
+                    &raw const navigation,
+                    page.as_ptr(),
+                    page.len(),
+                    room.as_mut_ptr(),
+                    room.len(),
+                    &raw mut len,
+                )
+            };
+            let Some(clean) = room.get(..len).filter(|clean| !clean.is_empty()) else {
+                return Ok(0);
+            };
+            let bytes: Vec<i8> = clean.iter().map(|byte| byte.cast_signed()).collect();
+            out.set_region(env, 0, &bytes)?;
+            Ok(jint::try_from(len).unwrap_or(0))
+        })
+        .into_outcome();
+    settle(written).unwrap_or(0)
+}
+
 /// `CoreLibrary.guardCheck(core, url, sourceUrl, webViewId, resourceType)`:
 /// `wt_guard_check`'s verdict (`WT_VERDICT_*`). `WT_VERDICT_ALLOW` on any
 /// failure: a blocker that fails must not break the page.

@@ -833,6 +833,26 @@ enum TestSitePages {
             delayMilliseconds: 0,
             authorization: ""
         ),
+        TestSitePage(
+            path: "/reached",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>tail="), .query("utm_source", or: "none"), .text(" id="), .query("id", or: "none"), .text(" strict="), .cookie("strict", or: "none"), .text(" lax="), .cookie("lax", or: "none"), .text(" plain="), .cookie("plain", or: "none"), .text("</title><h1>tail="), .query("utm_source", or: "none"), .text(" id="), .query("id", or: "none"), .text(" strict="), .cookie("strict", or: "none"), .text(" lax="), .cookie("lax", or: "none"), .text(" plain="), .cookie("plain", or: "none"), .text("</h1>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/tailed-links",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>Links with tails</title><h1>Links with tails</h1><p><a id=\"away\" href=\"/reached\">a link to another site, with a tail</a></p>\n<p><a id=\"quiet\" rel=\"noreferrer\" href=\"/reached\">one that says nothing of where it came from</a></p>\n<p><a id=\"loud\" referrerpolicy=\"unsafe-url\" href=\"/reached\">one that says the whole address it came from</a></p>\n<p><a id=\"apart\" target=\"_blank\" href=\"/reached\">one that opens a window of its own</a></p>\n<p><a id=\"near\" href=\"/reached?utm_source=news&amp;id=7\">a link within this site, with a tail</a></p>\n<p><a id=\"saved\" download=\"kept.html\" href=\"/reached\">one that says download</a></p>\n<p><a id=\"kept\" href=\"/notes\">one to a file that is to be saved</a></p>\n<p><button id=\"sent\">a button whose script sends the page on</button></p>\n<form id=\"asked\" action=\"/reached\"><input type=\"hidden\" name=\"utm_source\" value=\"news\"><input type=\"hidden\" name=\"id\" value=\"7\"><button id=\"submit\">a form that asks another site</button></form>\n<script>\nvar other = 'http://"), .query("at", or: "localhost"), .text(":' + location.port + '/reached';\n['away', 'quiet', 'loud', 'apart', 'saved'].forEach(function (id) { document.getElementById(id).href = other + '?utm_source=news&id=7'; });\ndocument.getElementById('kept').href = 'http://"), .query("at", or: "localhost"), .text(":' + location.port + '/notes?utm_source=news&id=7';\ndocument.getElementById('sent').onclick = function () { location.href = other + '?utm_source=news&id=7'; };\ndocument.getElementById('asked').action = other;\nvar leaving = 0;\naddEventListener('beforeunload', function () { leaving += 1; document.title = 'Links with tails, asked to leave ' + leaving; });\n</script>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
     ]
 
     /// What every other path is answered with.

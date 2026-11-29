@@ -60,6 +60,22 @@ final class ScriptedCoreTests: XCTestCase {
         XCTAssertTrue(core.isStopped)
     }
 
+    func testAPressedLinkIsFollowedAsWrittenUnlessTheScriptSaysWhereItLeadsInstead() {
+        let core = ScriptedCore()
+        core.setCleaned("https://example.org/thing", for: "https://example.org/thing?utm_source=news")
+        XCTAssertNil(core.cleanedLink("https://example.org/other?utm_source=news", inPage: "https://example.com/", webViewID: 4))
+        XCTAssertEqual(
+            core.cleanedLink("https://example.org/thing?utm_source=news", inPage: "https://example.com/", webViewID: 4),
+            "https://example.org/thing"
+        )
+        XCTAssertEqual(
+            core.askedClean.map(\.url),
+            ["https://example.org/other?utm_source=news", "https://example.org/thing?utm_source=news"]
+        )
+        XCTAssertEqual(core.askedClean.map(\.page), ["https://example.com/", "https://example.com/"])
+        XCTAssertEqual(core.askedClean.map(\.webViewID), [4, 4])
+    }
+
     func testVerdictsDefaultToAllow() {
         let core = ScriptedCore()
         core.setVerdict(.cancel, for: "javascript:alert(1)")

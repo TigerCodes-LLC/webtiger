@@ -189,6 +189,78 @@ pub unsafe extern "C" fn wt_nav_check(
     }
 }
 
+/// Where a link a person pressed is to lead instead; see webtiger_core.h.
+///
+/// # Safety
+/// `navigation` must be NULL or point to a `wt_navigation` whose `url`
+/// covers `url_len` readable bytes for the duration of the call. `page_url`
+/// must be NULL or cover `page_url_len` readable bytes for as long. `out`
+/// must be NULL or point to `out_cap` writable bytes, and `out_len` must be
+/// NULL or point to a writable `size_t`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wt_nav_clean(
+    core: u64,
+    navigation: *const WtNavigation,
+    page_url: *const u8,
+    page_url_len: usize,
+    out: *mut u8,
+    out_cap: usize,
+    out_len: *mut usize,
+) -> i32 {
+    if out_len.is_null() {
+        return Status::NullArgument as i32;
+    }
+    // As it is written, unless the core says otherwise: a protection that
+    // fails must not break the page.
+    // SAFETY: `out_len` is non-NULL and, by the caller's contract, writable.
+    unsafe { *out_len = 0 };
+    if navigation.is_null() || out.is_null() {
+        return Status::NullArgument as i32;
+    }
+    let cleaned = catch_unwind(AssertUnwindSafe(|| {
+        if !registry::is_running(core) {
+            return Err(Status::UnknownCore);
+        }
+        // SAFETY: `navigation` is non-NULL and, by the caller's contract, a
+        // valid `wt_navigation` for this call.
+        let navigation = unsafe { &*navigation };
+        // SAFETY: the caller guarantees each pointer covers its length.
+        let texts = unsafe {
+            (
+                borrow_text(navigation.url, navigation.url_len),
+                borrow_text(page_url, page_url_len),
+            )
+        };
+        let (Some(url), Some(page_url)) = texts else {
+            return Err(Status::BadArgument);
+        };
+        // Only a link that takes the whole page somewhere, and that a
+        // person pressed.
+        let pressed = WT_NAV_MAIN_FRAME | WT_NAV_USER_GESTURE;
+        if navigation.flags & pressed != pressed {
+            return Ok(None);
+        }
+        // `None`: the core stopped between the two looks.
+        registry::cleaned_link(core, navigation.web_view_id, url, page_url)
+            .ok_or(Status::UnknownCore)
+    }));
+    match cleaned {
+        Ok(Ok(Some(clean))) if clean.len() <= out_cap => {
+            // SAFETY: `out` is non-NULL and, by the caller's contract,
+            // covers `out_cap` writable bytes, of which `clean.len()` are
+            // written; `clean` is the core's own and does not overlap it.
+            unsafe { std::ptr::copy_nonoverlapping(clean.as_ptr(), out, clean.len()) };
+            // SAFETY: as above.
+            unsafe { *out_len = clean.len() };
+            Status::Ok as i32
+        }
+        // As it is written; or clean, and too long for the room there is.
+        Ok(Ok(_)) => Status::Ok as i32,
+        Ok(Err(status)) => status as i32,
+        Err(_) => Status::Panic as i32,
+    }
+}
+
 /// Whether a frame has its site's own storage; see webtiger_core.h.
 ///
 /// # Safety

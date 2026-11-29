@@ -428,6 +428,31 @@
             XCTAssertEqual(verdict(""), .cancel)
         }
 
+        func testAPressedLinkIsAnsweredWithWhereItIsToLeadInsteadSynchronously() throws {
+            let core = try NativeCore.start(config: fakeConfig(), host: RecordingHost())
+            let page = "https://news.example.com/story"
+            let tailed = "https://shop.example.org/thing?utm_source=news&id=7&fbclid=AbC#part"
+            // To another site, with what follows a click: without it, the rest as written.
+            XCTAssertEqual(core.cleanedLink(tailed, inPage: page, webViewID: 1), "https://shop.example.org/thing?id=7#part")
+            // Nothing to take out, within the page's own site, no address of the web, and
+            // nothing at all: as it is written.
+            XCTAssertNil(core.cleanedLink("https://shop.example.org/thing?id=7#part", inPage: page, webViewID: 1))
+            XCTAssertNil(core.cleanedLink("https://www.example.com/next?utm_source=news", inPage: page, webViewID: 1))
+            XCTAssertNil(core.cleanedLink("mailto:ada@example.org?utm_source=news", inPage: page, webViewID: 1))
+            XCTAssertNil(core.cleanedLink("", inPage: page, webViewID: 1))
+            // A page of no address leads to another site wherever it leads.
+            XCTAssertEqual(core.cleanedLink(tailed, inPage: "", webViewID: 1), "https://shop.example.org/thing?id=7#part")
+            // A long address, and one with letters that are more than a byte each.
+            let long = "https://shop.example.org/" + String(repeating: "a", count: 5000) + "?utm_source=news&q=caf%C3%A9"
+            XCTAssertEqual(
+                core.cleanedLink(long, inPage: page, webViewID: 1),
+                "https://shop.example.org/" + String(repeating: "a", count: 5000) + "?q=caf%C3%A9"
+            )
+            // A stopped core has nothing to say: the link is as it is written.
+            core.stop()
+            XCTAssertNil(core.cleanedLink(tailed, inPage: page, webViewID: 1))
+        }
+
         func testAStoppedCoreRefusesEverything() async throws {
             let core = try NativeCore.start(config: fakeConfig(), host: RecordingHost())
             core.stop()

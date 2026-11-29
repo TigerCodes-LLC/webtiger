@@ -14,6 +14,7 @@ import com.tigercodes.webtiger.core.v1.WindowSnapshot
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -64,6 +65,22 @@ class ScriptedCoreTest {
                 assertEquals(CoreError.Stopped(), stopped)
             }
         }
+
+    @Test
+    fun aPressedLinkIsFollowedAsWrittenUntilAScriptSaysWhereItLeadsInstead() {
+        val core = ScriptedCore()
+        core.setCleaned("https://example.org/thing", "https://example.org/thing?utm_source=news")
+
+        assertNull(core.cleanedLink("https://example.org/other?utm_source=news", "https://example.com/", webViewId = 4))
+        assertEquals("https://example.org/thing", core.cleanedLink("https://example.org/thing?utm_source=news", "https://example.com/", webViewId = 4))
+        assertEquals(
+            listOf(
+                LinkAsked("https://example.org/other?utm_source=news", "https://example.com/", 4),
+                LinkAsked("https://example.org/thing?utm_source=news", "https://example.com/", 4),
+            ),
+            core.linksAsked,
+        )
+    }
 
     @Test
     fun verdictsDefaultToAllow() {

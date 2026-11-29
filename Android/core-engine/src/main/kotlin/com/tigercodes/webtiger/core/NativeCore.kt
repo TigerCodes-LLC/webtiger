@@ -44,7 +44,7 @@ object Status {
 }
 
 /**
- * The seven functions of the C ABI, as the JNI glue exports them: libwebtiger_core.so on Android,
+ * The eight functions of the C ABI, as the JNI glue exports them: libwebtiger_core.so on Android,
  * the same library built for this machine in the JVM tests.
  */
 internal object CoreLibrary {
@@ -86,6 +86,13 @@ internal object CoreLibrary {
 
     /** The navigation policy's verdict (`NAV_*`); [NAV_CANCEL] on any failure. Any thread. */
     @JvmStatic external fun navCheck(core: Long, url: String, webViewId: Long, flags: Int): Int
+
+    /**
+     * Where a pressed link is to lead instead (074), written into [out] as UTF-8: how many
+     * bytes of it, or 0 when the link is to be followed as it is written, when the answer
+     * does not fit [out], and on any failure. Any thread.
+     */
+    @JvmStatic external fun navClean(core: Long, url: String, pageUrl: String, webViewId: Long, flags: Int, out: ByteArray): Int
 
     /** Guard's verdict (`VERDICT_*`); [VERDICT_ALLOW] on any failure. Any thread. */
     @JvmStatic external fun guardCheck(core: Long, url: String, sourceUrl: String, webViewId: Long, resourceType: Int): Int
@@ -175,6 +182,15 @@ class NativeCore private constructor(
     override fun storageVerdict(origin: String, topOrigin: String, pageUrl: String, webViewId: Long): StorageVerdict =
         storageVerdictOf(CoreLibrary.storageCheck(handle, origin, topOrigin, pageUrl, webViewId))
 
+    override fun cleanedLink(url: String, pageUrl: String, webViewId: Long): String? {
+        // Room for the link and a little more: what is left of an address is seldom longer
+        // than it was. One that does not fit is not written.
+        val room = ByteArray(url.toByteArray(Charsets.UTF_8).size + ROOM_TO_SPARE)
+        val pressed = CoreLibrary.NAV_MAIN_FRAME or CoreLibrary.NAV_USER_GESTURE
+        val written = CoreLibrary.navClean(handle, url, pageUrl, webViewId, pressed, room)
+        return if (written in 1..room.size) String(room, 0, written, Charsets.UTF_8) else null
+    }
+
     override fun stop() {
         if (!stopped.compareAndSet(false, true)) return
         answering.cancel()
@@ -196,7 +212,10 @@ class NativeCore private constructor(
     companion object {
         /** The contract this shell was built with (`WT_CONTRACT_*` in webtiger_core.h). */
         const val CONTRACT_MAJOR = 1
-        const val CONTRACT_MINOR = 60
+        const val CONTRACT_MINOR = 61
+
+        /** How much longer than a pressed link the room for its clean address is (074). */
+        private const val ROOM_TO_SPARE = 64
 
         /**
          * Starts the core. [config] needs no contract version: it is filled in here. Host

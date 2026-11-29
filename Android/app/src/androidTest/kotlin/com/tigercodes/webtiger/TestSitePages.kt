@@ -835,6 +835,26 @@ internal object TestSitePages {
                 delayMilliseconds = 0,
                 authorization = "",
             ),
+            TestSitePage(
+                path = "/reached",
+                status = "200 OK",
+                type = "text/html",
+                headers = listOf(listOf(TestSitePiece.Text("Cache-Control: no-store"))),
+                body = listOf(TestSitePiece.Text("<!doctype html><title>tail="), TestSitePiece.Query("utm_source", or = "none"), TestSitePiece.Text(" id="), TestSitePiece.Query("id", or = "none"), TestSitePiece.Text(" strict="), TestSitePiece.Cookie("strict", or = "none"), TestSitePiece.Text(" lax="), TestSitePiece.Cookie("lax", or = "none"), TestSitePiece.Text(" plain="), TestSitePiece.Cookie("plain", or = "none"), TestSitePiece.Text("</title><h1>tail="), TestSitePiece.Query("utm_source", or = "none"), TestSitePiece.Text(" id="), TestSitePiece.Query("id", or = "none"), TestSitePiece.Text(" strict="), TestSitePiece.Cookie("strict", or = "none"), TestSitePiece.Text(" lax="), TestSitePiece.Cookie("lax", or = "none"), TestSitePiece.Text(" plain="), TestSitePiece.Cookie("plain", or = "none"), TestSitePiece.Text("</h1>")),
+                bytes = "",
+                delayMilliseconds = 0,
+                authorization = "",
+            ),
+            TestSitePage(
+                path = "/tailed-links",
+                status = "200 OK",
+                type = "text/html",
+                headers = listOf(listOf(TestSitePiece.Text("Cache-Control: no-store"))),
+                body = listOf(TestSitePiece.Text("<!doctype html><title>Links with tails</title><h1>Links with tails</h1><p><a id=\"away\" href=\"/reached\">a link to another site, with a tail</a></p>\n<p><a id=\"quiet\" rel=\"noreferrer\" href=\"/reached\">one that says nothing of where it came from</a></p>\n<p><a id=\"loud\" referrerpolicy=\"unsafe-url\" href=\"/reached\">one that says the whole address it came from</a></p>\n<p><a id=\"apart\" target=\"_blank\" href=\"/reached\">one that opens a window of its own</a></p>\n<p><a id=\"near\" href=\"/reached?utm_source=news&amp;id=7\">a link within this site, with a tail</a></p>\n<p><a id=\"saved\" download=\"kept.html\" href=\"/reached\">one that says download</a></p>\n<p><a id=\"kept\" href=\"/notes\">one to a file that is to be saved</a></p>\n<p><button id=\"sent\">a button whose script sends the page on</button></p>\n<form id=\"asked\" action=\"/reached\"><input type=\"hidden\" name=\"utm_source\" value=\"news\"><input type=\"hidden\" name=\"id\" value=\"7\"><button id=\"submit\">a form that asks another site</button></form>\n<script>\nvar other = 'http://"), TestSitePiece.Query("at", or = "localhost"), TestSitePiece.Text(":' + location.port + '/reached';\n['away', 'quiet', 'loud', 'apart', 'saved'].forEach(function (id) { document.getElementById(id).href = other + '?utm_source=news&id=7'; });\ndocument.getElementById('kept').href = 'http://"), TestSitePiece.Query("at", or = "localhost"), TestSitePiece.Text(":' + location.port + '/notes?utm_source=news&id=7';\ndocument.getElementById('sent').onclick = function () { location.href = other + '?utm_source=news&id=7'; };\ndocument.getElementById('asked').action = other;\nvar leaving = 0;\naddEventListener('beforeunload', function () { leaving += 1; document.title = 'Links with tails, asked to leave ' + leaving; });\n</script>")),
+                bytes = "",
+                delayMilliseconds = 0,
+                authorization = "",
+            ),
         )
 
     /** What every other path is answered with. */

@@ -100,6 +100,13 @@ internal interface PageHost {
     fun storageVerdict(origin: String, topOrigin: String, pageUrl: String, webViewId: Long): StorageVerdict
 
     /**
+     * Where a link a person pressed in the page is to lead instead (074), as the core says:
+     * null when it is to be followed as it is written. Asked at the click, on a thread of the
+     * WebView's own. [pageUrl] is the page's address as the adapter knows it.
+     */
+    fun cleanedLink(link: String, pageUrl: String, webViewId: Long): String?
+
+    /**
      * The page of the web view `askingId` asked for a new window (006). The engine makes the
      * page the window's web view is, in the asking page's login set, and reports it; what
      * becomes of it is the core's to say. Null when none could be made.

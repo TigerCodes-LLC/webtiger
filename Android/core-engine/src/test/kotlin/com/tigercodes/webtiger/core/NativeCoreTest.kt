@@ -66,6 +66,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -426,6 +427,32 @@ class NativeCoreTest {
         // An address outside the Basic Multilingual Plane crosses JNI as surrogates and arrives whole.
         assertEquals(NavigationVerdict.ALLOW, verdict("https://example.com/🐯"))
         assertEquals(NavigationVerdict.EXTERNAL, verdict("mailto:🐯@example.com"))
+    }
+
+    @Test
+    fun aPressedLinkIsAnsweredWithWhereItIsToLeadInsteadSynchronously() {
+        val core = start()
+        val page = "https://news.example.com/story"
+        val tailed = "https://shop.example.org/thing?utm_source=news&id=7&fbclid=AbC#part"
+
+        // To another site, with what follows a click: without it, the rest as written.
+        assertEquals("https://shop.example.org/thing?id=7#part", core.cleanedLink(tailed, page, webViewId = 1))
+        // Nothing to take out, within the page's own site, no address of the web, and
+        // nothing at all: as it is written.
+        assertNull(core.cleanedLink("https://shop.example.org/thing?id=7#part", page, webViewId = 1))
+        assertNull(core.cleanedLink("https://www.example.com/next?utm_source=news", page, webViewId = 1))
+        assertNull(core.cleanedLink("mailto:ada@example.org?utm_source=news", page, webViewId = 1))
+        assertNull(core.cleanedLink("", page, webViewId = 1))
+        // A page of no address leads to another site wherever it leads.
+        assertEquals("https://shop.example.org/thing?id=7#part", core.cleanedLink(tailed, "", webViewId = 1))
+        // A long address; and one with letters outside the Basic Multilingual Plane, which
+        // cross JNI as surrogates and come back as the address writes them.
+        val long = "https://shop.example.org/" + "a".repeat(5000)
+        assertEquals("$long?q=caf%C3%A9", core.cleanedLink("$long?utm_source=news&q=caf%C3%A9", page, webViewId = 1))
+        assertEquals("https://shop.example.org/%F0%9F%90%AF?id=7", core.cleanedLink("https://shop.example.org/🐯?gclid=1&id=7", page, webViewId = 1))
+        // A stopped core has nothing to say: the link is as it is written.
+        core.stop()
+        assertNull(core.cleanedLink(tailed, page, webViewId = 1))
     }
 
     @Test

@@ -28,6 +28,9 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
     /// committed. If that load now ends as interrupted, the refusal was of where it was
     /// redirected to, and the load's end is the refusal's.
     var refusedWhileProvisional = false
+    /// Where the adapter last sent the page on to, in place of a link that was pressed
+    /// (074): the navigation that goes there is the adapter's own, and is not asked about.
+    var sentOn: URL?
 
     init(id: UInt64, webView: WKWebView, loginSet: UUID, isPrivate: Bool, tellsPrivacySignal: Bool, engine: WebKitEngine) {
         self.id = id

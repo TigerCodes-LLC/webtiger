@@ -515,6 +515,10 @@ internal class WebViewPage(
         // WebView does not keep it apart, so a script of the adapter's does, in the frames the
         // core says. The page is the one whose commit the adapter has heard of.
         ThirdPartyStorage.keepApart(view) { origin, topOrigin -> host.storageVerdict(origin, topOrigin, topUrl, id) != StorageVerdict.OWN }
+        // A link somebody presses, that takes the page to another site, is followed without
+        // what its address has to follow the click (074): put right at the click itself, as
+        // the core says. The page is the one whose commit the adapter has heard of.
+        CleanLinks.clean(view) { link -> host.cleanedLink(link, topUrl, id) }
         // The WebView does not download: it says one was asked for (013). What it was loading
         // then comes to nothing, and the page stays. The name is what the site suggests, read
         // as the platform reads it; the core makes the name the file is saved under.

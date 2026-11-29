@@ -208,6 +208,39 @@ class CoreLibraryTest {
     }
 
     @Test
+    fun aPressedLinksCleanAddressIsWrittenIntoTheRoomGivenOrNotAtAll() {
+        val pressed = CoreLibrary.NAV_MAIN_FRAME or CoreLibrary.NAV_USER_GESTURE
+        val page = "https://news.example.com/story"
+        val tailed = "https://shop.example.org/thing?utm_source=news&id=7"
+        val clean = "https://shop.example.org/thing?id=7"
+
+        fun ask(core: Long, flags: Int, room: Int): Pair<Int, String> {
+            val out = ByteArray(room) { '#'.code.toByte() }
+            val written = CoreLibrary.navClean(core, tailed, page, 1, flags, out)
+            return written to String(out, Charsets.UTF_8)
+        }
+        // With no core, nothing is written.
+        assertEquals(0 to "#".repeat(64), ask(0, pressed, 64))
+        val core = CoreLibrary.start(config, Collector())
+        try {
+            // The clean address, and nothing past it.
+            assertEquals(clean.length to clean + "#".repeat(64 - clean.length), ask(core, pressed, 64))
+            // Room for exactly that is room enough; a byte less is none: nothing is cut short.
+            assertEquals(clean.length to clean, ask(core, pressed, clean.length))
+            assertEquals(0 to "#".repeat(clean.length - 1), ask(core, pressed, clean.length - 1))
+            assertEquals(0 to "", ask(core, pressed, 0))
+            // Only a link that takes the whole page somewhere and that a person pressed; and
+            // flags that cannot be flags are not read as either.
+            for (flags in listOf(0, CoreLibrary.NAV_MAIN_FRAME, CoreLibrary.NAV_USER_GESTURE, -1)) {
+                assertEquals("flags $flags", 0 to "#".repeat(64), ask(core, flags, 64))
+            }
+        } finally {
+            CoreLibrary.stop(core)
+        }
+        assertEquals(0 to "#".repeat(64), ask(core, pressed, 64))
+    }
+
+    @Test
     fun severalCoresRunSideBySideFromSeveralThreads() {
         val failures = CopyOnWriteArrayList<Throwable>()
         val threads =
