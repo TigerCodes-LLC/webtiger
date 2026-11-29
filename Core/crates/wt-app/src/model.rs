@@ -4618,6 +4618,33 @@ impl State {
         None
     }
 
+    /// Guard, for the page a tab shows (067): by the nearest switch that
+    /// says; and what each of the three says, with the name the page's site
+    /// goes by, for a panel that is drawn from it (078).
+    fn guard_view(&self, tab: &Tab) -> wt_proto::v1::GuardView {
+        use wt_proto::v1::{GuardLevel, GuardSwitch};
+        let switch = |says: Option<bool>| match says {
+            Some(true) => GuardSwitch::On,
+            Some(false) => GuardSwitch::Off,
+            None => GuardSwitch::Unspecified,
+        };
+        let site = tab.site();
+        let (on, said_by) = self.guard.for_page(tab.space, tab.login_set, site);
+        let says = self.guard.each(tab.space, tab.login_set, site);
+        wt_proto::v1::GuardView {
+            on,
+            said_by: match said_by {
+                wt_core::SaidBy::Everywhere => GuardLevel::Everywhere,
+                wt_core::SaidBy::Space => GuardLevel::Space,
+                wt_core::SaidBy::Site => GuardLevel::Site,
+            } as i32,
+            site: switch(says.site) as i32,
+            space: switch(says.space) as i32,
+            everywhere_on: says.everywhere,
+            site_name: site.unwrap_or_default().to_owned(),
+        }
+    }
+
     pub(crate) fn window_snapshot(&self, window_id: WindowId) -> Option<WindowSnapshot> {
         let window = self.windows.get(&window_id)?;
         let space = self.space(window.space)?;
@@ -4625,18 +4652,7 @@ impl State {
         let row = window.shown()?;
         let front = self.tabs.get(&row.front)?;
         let mut view = front.view(row.front);
-        // Guard, for the page in front (067): by the nearest switch that says.
-        let (guard_on, said_by) = self
-            .guard
-            .for_page(front.space, front.login_set, front.site());
-        view.guard = Some(wt_proto::v1::GuardView {
-            on: guard_on,
-            said_by: match said_by {
-                wt_core::SaidBy::Everywhere => wt_proto::v1::GuardLevel::Everywhere,
-                wt_core::SaidBy::Space => wt_proto::v1::GuardLevel::Space,
-                wt_core::SaidBy::Site => wt_proto::v1::GuardLevel::Site,
-            } as i32,
-        });
+        view.guard = Some(self.guard_view(front));
         // A page whose certificate the person went on past is never shown as
         // secure (026 §3), whatever its address says.
         let excepted = front

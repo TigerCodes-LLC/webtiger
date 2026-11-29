@@ -21,6 +21,15 @@ pub enum SaidBy {
     Site,
 }
 
+/// What each of the three switches says for one page: on (`true`), off, or,
+/// for a site's and a Space's, nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SwitchesSay {
+    pub site: Option<bool>,
+    pub space: Option<bool>,
+    pub everywhere: bool,
+}
+
 /// Guard's switches as they stand, and the web views there are.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GuardSwitches {
@@ -56,14 +65,28 @@ impl GuardSwitches {
         login_set: LoginSetId,
         site: Option<&str>,
     ) -> (bool, SaidBy) {
-        let of_site = site.and_then(|site| self.sites.get(&login_set)?.get(site));
-        if let Some(on) = of_site {
-            return (*on, SaidBy::Site);
+        let says = self.each(space, login_set, site);
+        if let Some(on) = says.site {
+            return (on, SaidBy::Site);
         }
-        if let Some(on) = self.spaces.get(&space) {
-            return (*on, SaidBy::Space);
+        if let Some(on) = says.space {
+            return (on, SaidBy::Space);
         }
-        (!self.off_everywhere, SaidBy::Everywhere)
+        (says.everywhere, SaidBy::Everywhere)
+    }
+
+    /// What each of the three switches says for a page of `site`, shown in
+    /// `space` with `login_set`'s logins (078): every one, and not only the
+    /// nearest that says anything.
+    #[must_use]
+    pub fn each(&self, space: SpaceId, login_set: LoginSetId, site: Option<&str>) -> SwitchesSay {
+        SwitchesSay {
+            site: site
+                .and_then(|site| self.sites.get(&login_set)?.get(site))
+                .copied(),
+            space: self.spaces.get(&space).copied(),
+            everywhere: !self.off_everywhere,
+        }
     }
 
     /// Whether Guard is on for what the page at `source_url` asks for in
@@ -339,6 +362,53 @@ mod tests {
                         switches.on_for(WebViewId(7), "https://www.example.com/a/page?x=1"),
                         expected.0,
                         "{said}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn each_switch_is_said_as_it_stands_whichever_wins() {
+        // The same eighteen: what each of the three says is said whatever the others say.
+        for off_everywhere in [false, true] {
+            for space in [None, Some(true), Some(false)] {
+                for site in [None, Some(true), Some(false)] {
+                    let switches = switches(off_everywhere, space, site);
+                    assert_eq!(
+                        switches.each(WORK, MINE, Some("example.com")),
+                        SwitchesSay {
+                            site,
+                            space,
+                            everywhere: !off_everywhere,
+                        }
+                    );
+                    // Another site with the same logins, the same site with other logins,
+                    // and a page of no site: the site's switch says nothing of them.
+                    for (login_set, of_site) in [
+                        (MINE, Some("example.org")),
+                        (OTHER, Some("example.com")),
+                        (MINE, None),
+                    ] {
+                        assert_eq!(
+                            switches.each(WORK, login_set, of_site),
+                            SwitchesSay {
+                                site: None,
+                                space,
+                                everywhere: !off_everywhere,
+                            },
+                            "{of_site:?}"
+                        );
+                    }
+                    // Another Space with the same logins: the site's switch is the same
+                    // one, and that Space's own says nothing.
+                    assert_eq!(
+                        switches.each(HOME, MINE, Some("example.com")),
+                        SwitchesSay {
+                            site,
+                            space: None,
+                            everywhere: !off_everywhere,
+                        }
                     );
                 }
             }

@@ -3007,6 +3007,28 @@ public nonisolated struct WTGuardView: Sendable {
 
   public var saidBy: WTGuardLevel = .unspecified
 
+  /// Since 1.65 (078): what each of the three switches says now, and not only
+  /// the nearest that says anything, so that a panel of Guard's is drawn from
+  /// what a window is told, and is right again when a switch is turned from
+  /// another window.
+  ///
+  /// The site's switch: that of the site of the page the tab shows, within
+  /// the tab's logins. Nothing for a tab that shows no page of a site.
+  public var site: WTGuardSwitch = .unspecified
+
+  /// The switch of the Space the tab is in. Nothing in a private window, which
+  /// has no Space.
+  public var space: WTGuardSwitch = .unspecified
+
+  /// Everywhere's switch, which is on or off.
+  public var everywhereOn: Bool = false
+
+  /// The name the site of the tab's page goes by: what someone registered, or
+  /// the host itself where nothing is registered. Empty for a tab that shows
+  /// no page of a site: there is then no site's switch to turn, and SetGuard
+  /// for the tab is refused ("guard.no_site").
+  public var siteName: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -7251,7 +7273,7 @@ nonisolated extension WTGuardRules: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 nonisolated extension WTGuardView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GuardView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}on\0\u{3}said_by\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}on\0\u{3}said_by\0\u{1}site\0\u{1}space\0\u{3}everywhere_on\0\u{3}site_name\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7261,6 +7283,10 @@ nonisolated extension WTGuardView: SwiftProtobuf.Message, SwiftProtobuf._Message
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularBoolField(value: &self.on) }()
       case 2: try { try decoder.decodeSingularEnumField(value: &self.saidBy) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.site) }()
+      case 4: try { try decoder.decodeSingularEnumField(value: &self.space) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.everywhereOn) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.siteName) }()
       default: break
       }
     }
@@ -7273,12 +7299,28 @@ nonisolated extension WTGuardView: SwiftProtobuf.Message, SwiftProtobuf._Message
     if self.saidBy != .unspecified {
       try visitor.visitSingularEnumField(value: self.saidBy, fieldNumber: 2)
     }
+    if self.site != .unspecified {
+      try visitor.visitSingularEnumField(value: self.site, fieldNumber: 3)
+    }
+    if self.space != .unspecified {
+      try visitor.visitSingularEnumField(value: self.space, fieldNumber: 4)
+    }
+    if self.everywhereOn != false {
+      try visitor.visitSingularBoolField(value: self.everywhereOn, fieldNumber: 5)
+    }
+    if !self.siteName.isEmpty {
+      try visitor.visitSingularStringField(value: self.siteName, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: WTGuardView, rhs: WTGuardView) -> Bool {
     if lhs.on != rhs.on {return false}
     if lhs.saidBy != rhs.saidBy {return false}
+    if lhs.site != rhs.site {return false}
+    if lhs.space != rhs.space {return false}
+    if lhs.everywhereOn != rhs.everywhereOn {return false}
+    if lhs.siteName != rhs.siteName {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

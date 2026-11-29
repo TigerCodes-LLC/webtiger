@@ -1763,12 +1763,34 @@ pub struct GuardRules {
     pub text: ::prost::alloc::string::String,
 }
 /// Since 1.55. Guard, for the page a tab shows (067).
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GuardView {
     #[prost(bool, tag = "1")]
     pub on: bool,
     #[prost(enumeration = "GuardLevel", tag = "2")]
     pub said_by: i32,
+    /// Since 1.65 (078): what each of the three switches says now, and not only
+    /// the nearest that says anything, so that a panel of Guard's is drawn from
+    /// what a window is told, and is right again when a switch is turned from
+    /// another window.
+    ///
+    /// The site's switch: that of the site of the page the tab shows, within
+    /// the tab's logins. Nothing for a tab that shows no page of a site.
+    #[prost(enumeration = "GuardSwitch", tag = "3")]
+    pub site: i32,
+    /// The switch of the Space the tab is in. Nothing in a private window, which
+    /// has no Space.
+    #[prost(enumeration = "GuardSwitch", tag = "4")]
+    pub space: i32,
+    /// Everywhere's switch, which is on or off.
+    #[prost(bool, tag = "5")]
+    pub everywhere_on: bool,
+    /// The name the site of the tab's page goes by: what someone registered, or
+    /// the host itself where nothing is registered. Empty for a tab that shows
+    /// no page of a site: there is then no site's switch to turn, and SetGuard
+    /// for the tab is refused ("guard.no_site").
+    #[prost(string, tag = "6")]
+    pub site_name: ::prost::alloc::string::String,
 }
 /// Since 1.55. Sets one of Guard's three switches (067): everywhere's; a
 /// Space's; or a site's, which is the site of the page a tab shows, within

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; nothing built.** Guard has three switches, kept and heeded on every engine ([067](067-guards-switches.md), [076](076-guard-on-webkit.md)), and no shell shows one or turns one: nobody can see that Guard is on for a page, or turn it off where it breaks one. This is the first place a person meets Guard. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **The core's part is built (step 1 of §5); no shell draws anything yet.** Guard has three switches, kept and heeded on every engine ([067](067-guards-switches.md), [076](076-guard-on-webkit.md)), and no shell shows one or turns one: nobody can see that Guard is on for a page, or turn it off where it breaks one. This is the first place a person meets Guard. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "the Guard panel". 000 §5.8: "The Guard mark in the address field shows a count and opens a panel with the site and Space switches. 'Site broken? Turn Guard off here' is one click and a reload" |
-| **Contract** | Designed (§4): what a window is told of Guard for the page in front says more, so that a panel can be drawn from it. No request is new: `SetGuard` (1.55) turns the switches |
+| **Contract** | 1.65 (§4): what a window is told of Guard for the page in front says more, so that a panel can be drawn from it. No request is new: `SetGuard` (1.55) turns the switches |
 | **Builds on** | [067](067-guards-switches.md): the three switches, the nearest that says anything winning; a site's switch that reloads its tab; `TabView.guard`. What is under the switches today: a suite's or a person's rules for requests ([064](064-guards-request-engine.md), [076](076-guard-on-webkit.md)), a third party's storage on Android ([071](071-a-third-partys-storage-on-android.md)), and a pressed link's cleaning ([074](074-a-pressed-link-cleaned.md)). [014](014-permissions.md), [029](029-the-mark-waits-for-the-page.md): a mark in the address row that says something of the page, only once that page is the one shown |
 | **Last updated** | 2026-11-29 |
 
@@ -54,9 +54,11 @@ Its words, for someone who does not see it: "Guard is on for this site", "Guard 
 
 ## 4. The contract
 
-**Designed.**
+**1.65, built.**
 
-- **`TabView.guard` says more** (fields added to `GuardView`): what each of the three switches says now (`site`, `space`: on, off or nothing said; `everywhere_on`), and the name the site goes by (`site`'s name: its registrable domain, a person's, and marked so). With `on` and `said_by`, which are there since 1.55, a panel is drawn from what a window is told, and is right again when a switch is turned in another window.
+- **`TabView.guard` says more** (four fields added to `GuardView`): what each of the three switches says now, and not only the nearest that says anything (`site` and `space`, each on, off or nothing said; `everywhere_on`), and the name the site goes by (`site_name`: what someone registered, or the host itself where nothing is registered; a person's, and marked so). With `on` and `said_by`, which are there since 1.55, a panel is drawn from what a window is told, and is right again when a switch is turned from another window.
+- **A tab that shows no page of a site** (an empty one; one whose first load failed) has an empty `site_name` and a site's switch that says nothing: there is no site's switch to turn, and `SetGuard` for the tab is refused as before (`guard.no_site`). The Space's switch and everywhere's are said all the same. The site is that of the page that is shown: while the next page is on its way, and after a load that failed over a page, it is still the page's that is there.
+- **In a private window** `space` says nothing, whatever any Space says: the window has none (067).
 - **No new request.** `SetGuard` turns each switch (1.55), and answers when a site's switch has asked for its reload.
 - **Words:** each shell's, from the one file ([040](040-one-catalogue-of-words.md)).
 
@@ -85,17 +87,26 @@ Its words, for someone who does not see it: "Guard is on for this site", "Guard 
 
 ## 7. Tests
 
-To be written with each step.
+**The core** (step 1). `wt-core`'s unit tests, 1 more: over the eighteen ways the three switches can stand, each is said as it stands whichever wins; another site with the same logins, the same site with other logins and a page of no site have a site's switch that says nothing; another Space with the same logins has the same site's switch and its own Space's. `wt-app/tests/guard_panel.rs`, 6, through the contract against the scripted engine:
+
+- a window is told what each switch says and the site's name, as each is turned in turn; a site's switch that only repeats the level above is still said (D6), and is said no more once it says nothing;
+- the name and the site's switch are those of the page in front: another host of the site, another site, a host with nothing registered (the host itself, whatever its port), another tab in front;
+- a tab that shows no page of a site names none and still says the Space's and everywhere's; a first load that fails names none; a load that fails over a page leaves the page's;
+- a switch turned from another window, or from none in particular, is told to this one;
+- Spaces that share logins are told one site's switch, and each its own Space's;
+- a private window is told no Space's switch, and its own site's.
+
+**The new lines broken a part at a time**, each tried against `wt-core`'s Guard tests and `wt-app`'s `guard_panel` and `guard_switches`: 13 parts (a switch not said; one said as another; on and off exchanged; nothing said as off; everywhere's always on, or said as what Guard is for the page; no name; the nearest switch ignored). **13 caught.**
 
 ## 8. What is not verified
 
-- **Everything.** Nothing is built.
+- **Every shell.** Only the core's part is built: nothing is drawn, and nothing of it has been seen on a screen.
 - **Whether the mark fits a phone's address row** beside the padlock, the reload button and the Space's chip: to be looked at in the pictures at a phone's width before anything else is drawn.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The core.
+- [x] The core: 1.65; `wt-core` 77, `wt-app` 627.
 - [ ] The Apple shell.
 - [ ] Android's shell.
 - [ ] The gate.
