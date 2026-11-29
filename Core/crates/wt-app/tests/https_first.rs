@@ -370,6 +370,37 @@ fn a_failure_somewhere_the_secure_address_sent_the_load_is_that_places() {
 }
 
 #[test]
+fn an_engines_own_page_about_the_failure_leaves_the_offer_where_it_is() {
+    run(async {
+        let mut shell = shell();
+        let (_, tab, subscription) = shell.open_window().await;
+        shell.submit(tab, OLD_PAGE).await;
+        let offered = (
+            LoadState::Failed,
+            "net.https_unavailable",
+            "old.example.net",
+        );
+        assert_eq!(offer(&front(&shell, subscription)), offered);
+        let web_view = front(&shell, subscription).web_view_id;
+
+        // An engine that shows a page of its own for a load that failed
+        // commits it at the address that failed, and finishes it: no load
+        // was begun, and the tab offers what it offered.
+        shell.report(FakeEngine::navigation_committed(
+            web_view,
+            OLD_PAGE_SECURELY,
+        ));
+        shell.report(FakeEngine::navigation_finished(web_view));
+        shell.settle().await;
+
+        assert_eq!(offer(&front(&shell, subscription)), offered);
+        acked(&shell.go_on_in_the_clear(tab).await);
+        assert_eq!(last(&shell).0, OLD_PAGE);
+        assert_eq!(front(&shell, subscription).title, "An old page");
+    });
+}
+
+#[test]
 fn once_a_page_has_come_of_it_a_failure_is_the_pages_own() {
     run(async {
         let mut shell = shell();

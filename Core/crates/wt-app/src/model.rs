@@ -776,9 +776,15 @@ impl Tab {
                 self.pending = None;
                 self.passable = None;
                 // The secure address arrived, or the site sent the load on
-                // to wherever this is (075): nothing is left to offer.
+                // to wherever this is (075): nothing is left to offer. But
+                // a commit that follows a failure, with no load begun
+                // between, is the engine's own page about that failure
+                // (the System WebView commits one, at the address that
+                // failed): what the failed tab offers is offered still.
                 self.upgraded = None;
-                self.fallback = None;
+                if self.load != Load::Failed {
+                    self.fallback = None;
+                }
                 // And is heard about its icon.
                 self.icon_heard = None;
                 self.title.clear();
