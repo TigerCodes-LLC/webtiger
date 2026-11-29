@@ -40,11 +40,21 @@ final class WebKitWhoseNavigationTests: AdapterTestCase {
         return set
     }
 
-    /// A web view at a page, loaded as the person's own.
+    /// A web view at a page, loaded as the person's own: finished, and named. (WebKit says a
+    /// page's title in its own time, on the iPhone sometimes after it says the load has
+    /// finished: a title read the moment the load finishes may not be there yet.)
     private func show(_ id: UInt64, in set: UUID, _ url: String) async {
         await create(id, loginSet: set)
         await load(id, url)
-        await wait(id, "the page to load") { self.finished($0) }
+        await wait(id, "the page to load and say its title") { reports in
+            self.finished(reports) && reports.contains {
+                if case let .titleChanged(changed) = $0 {
+                    !changed.title.isEmpty
+                } else {
+                    false
+                }
+            }
+        }
     }
 
     /// How many pages a web view has behind the one it shows.
@@ -82,14 +92,14 @@ final class WebKitWhoseNavigationTests: AdapterTestCase {
 
         await show(2, in: set, site.url("/sends-elsewhere"))
         await run("document.getElementById('go').click()", in: 2)
-        await wait(2, "the link's page") { self.finished($0, times: 2) }
+        await wait(2, "the link's page") { self.finished($0, times: 2) && self.hasTitle(Self.asSent)($0) }
         XCTAssertEqual(lastTitle(2), Self.asSent)
         XCTAssertEqual(arrival["sec-fetch-site"], "cross-site")
         XCTAssertEqual(arrival["referer"], site.url("/"), "the page's site, and no more of its address")
 
         await show(3, in: set, other("/sends-elsewhere"))
         await run("document.getElementById('stay').click()", in: 3)
-        await wait(3, "the link's page") { self.finished($0, times: 2) }
+        await wait(3, "the link's page") { self.finished($0, times: 2) && self.hasTitle(Self.asItself)($0) }
         XCTAssertEqual(lastTitle(3), Self.asItself)
         XCTAssertEqual(arrival["sec-fetch-site"], "same-origin")
         XCTAssertEqual(site.requests.count(where: { $0 == "/arrived" }), 2)
