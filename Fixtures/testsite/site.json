@@ -652,6 +652,40 @@
       "content": "{}"
     },
     {
+      "path": "/loads",
+      "title": "Loads",
+      "body": [
+        "<script>",
+        "fetch('/loads/fetched').catch(function () {});",
+        "var asked = new XMLHttpRequest(); asked.open('GET', '/loads/asked'); asked.send();",
+        "try { new WebSocket('ws://' + location.host + '/loads/socket'); } catch (e) {}",
+        "navigator.sendBeacon('/loads/beacon', 'b');",
+        "var last = new Image(); last.onload = last.onerror = function () { document.title = 'Loads made'; }; last.src = '/pixel?after=loads';",
+        "</script>"
+      ],
+      "note": "Makes one load of each kind that has no kind of its own, each to an address of its own: what a script fetches, in both ways there are; a web socket (which the site answers in plain words: the request is what matters); a beacon. Then a picture, and says so in its title when the picture has been answered: the loads before it were begun by then. For what an engine's rule lists hold for (076)."
+    },
+    {
+      "path": "/loads/fetched",
+      "type": "application/json",
+      "content": "{}"
+    },
+    {
+      "path": "/loads/asked",
+      "type": "application/json",
+      "content": "{}"
+    },
+    {
+      "path": "/loads/socket",
+      "type": "text/plain",
+      "content": "no socket"
+    },
+    {
+      "path": "/loads/beacon",
+      "type": "text/plain",
+      "content": "taken"
+    },
+    {
       "path": "/gpc",
       "title": "GPC",
       "body": [

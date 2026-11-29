@@ -3,8 +3,9 @@
 //! WebKit has no question an app can answer for each request. It takes a
 //! list of rules in a form of its own, compiles it, and applies it itself.
 //! This turns Guard's rules, in the syntax the public lists are written in,
-//! into such a list: each rule by the blocker library's own conversion,
-//! mended and checked here, and the list put together here.
+//! into such a list: each rule's pattern and sites by the blocker library's
+//! own conversion, mended and checked here; its kinds of request in
+//! WebKit's own words, and the list put together, here.
 //!
 //! **The list never refuses what the rules do not say.** A rule WebKit's
 //! form cannot say is left out whole, and counted (076 D5): half a rule
@@ -19,13 +20,17 @@
 //! undoes everything for a page's own document, which Guard never refuses
 //! (064 D5) and WebKit's form has no other way to say.
 //!
+//! **What WebKit does was measured** (076 §5.2), in the adapter's suite:
+//! the shapes of pattern it takes, the kinds it names and what each holds
+//! for, the order, and that a list of nothing is none it takes.
+//!
 //! **One rule WebKit will not compile is a list it will not compile.** So
 //! nothing leaves here but patterns of the few shapes this file makes, and
 //! sites that are hosts: `takes` and `are_hosts` are the gate.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use adblock::content_blocking::{CbRule, CbRuleEquivalent, CbType, ignore_previous_fp_documents};
+use adblock::content_blocking::{CbRule, CbRuleEquivalent, CbType};
 use adblock::filters::network::{FilterPart, NetworkFilter, NetworkFilterMask};
 use adblock::lists::{ParseOptions, ParsedLine, RuleTypes, parse_filter};
 use serde_json::Value;
@@ -116,10 +121,10 @@ impl RuleList {
 /// A list's rules as they are gathered, by where in the list they go.
 #[derive(Default)]
 struct Parts {
-    refusing: Vec<CbRule>,
-    exceptions: Vec<CbRule>,
+    refusing: Vec<Value>,
+    exceptions: Vec<Value>,
     /// Rules that refuse whatever an exception says (`$important`).
-    whatever: Vec<CbRule>,
+    whatever: Vec<Value>,
     kept: u32,
     left_out: u32,
 }
@@ -127,16 +132,29 @@ struct Parts {
 impl Parts {
     fn take(&mut self, rule: NetworkFilter<'_>) {
         let important = rule.mask.contains(NetworkFilterMask::IS_IMPORTANT);
-        let Some(converted) = converted(rule) else {
+        let converted = converted(rule).and_then(|(rules, kinds)| {
+            rules
+                .iter()
+                .map(|rule| {
+                    Some((
+                        rule.action.typ == CbType::IgnorePreviousRules,
+                        in_json(rule, &kinds)?,
+                    ))
+                })
+                .collect::<Option<Vec<_>>>()
+        });
+        let Some(converted) = converted else {
             self.left_out = self.left_out.saturating_add(1);
             return;
         };
         self.kept = self.kept.saturating_add(1);
-        for rule in converted {
-            match rule.action.typ {
-                CbType::IgnorePreviousRules => self.exceptions.push(rule),
-                _ if important => self.whatever.push(rule),
-                _ => self.refusing.push(rule),
+        for (undoes, rule) in converted {
+            if undoes {
+                self.exceptions.push(rule);
+            } else if important {
+                self.whatever.push(rule);
+            } else {
+                self.refusing.push(rule);
             }
         }
     }
@@ -148,15 +166,11 @@ impl Parts {
         let mut rules = self.refusing;
         rules.extend(self.exceptions);
         rules.extend(self.whatever);
-        rules.push(ignore_previous_fp_documents());
+        rules.push(for_a_pages_own_document());
         // (Rules of text and lists of text: there is nothing in one that
         // JSON cannot say. Were there, there is no list.)
-        let all = self.left_out.saturating_add(self.kept);
-        let Some(rules) = rules.iter().map(in_json).collect::<Option<Vec<Value>>>() else {
-            return RuleList::none(all);
-        };
         let Ok(rules) = serde_json::to_string(&rules) else {
-            return RuleList::none(all);
+            return RuleList::none(self.left_out.saturating_add(self.kept));
         };
         RuleList {
             name: name_of(&rules),
@@ -167,23 +181,80 @@ impl Parts {
     }
 }
 
-/// A rule as JSON, the same text every time: the library keeps the kinds of
-/// request a rule is for in no order, and a list's name is made from its
-/// text.
-fn in_json(rule: &CbRule) -> Option<Value> {
-    let mut rule = serde_json::to_value(rule).ok()?;
-    if let Some(Value::Array(kinds)) = rule
-        .get_mut("trigger")
-        .and_then(|trigger| trigger.get_mut("resource-type"))
-    {
-        kinds.sort_by(|one, other| one.as_str().cmp(&other.as_str()));
+/// The list's last rule: whatever the rules before it say, a page's own
+/// document is not refused. (For that document alone: a frame is a
+/// document too, and the rules hold for a frame.)
+fn for_a_pages_own_document() -> Value {
+    serde_json::json!({
+        "action": { "type": "ignore-previous-rules" },
+        "trigger": { "url-filter": ".*", "resource-type": ["top-document"] },
+    })
+}
+
+/// The kinds of request a rule is for.
+enum Kinds {
+    /// It names none: every kind.
+    Every,
+    /// These, in WebKit's words.
+    These(Vec<&'static str>),
+}
+
+impl Kinds {
+    /// A rule's kinds, in WebKit's own words for them, as WebKit was
+    /// measured to hold each (076 §5.2). `None` for a rule that is for kinds
+    /// of which WebKit names none.
+    ///
+    /// The library's conversion has fewer words than WebKit: it writes what
+    /// a script fetches as every load with no kind of its own (a web socket
+    /// among them), has no word for a web socket or a ping, and writes a
+    /// frame as any document. So the kinds are named here.
+    fn of(mask: NetworkFilterMask) -> Option<Kinds> {
+        if mask.contains(NetworkFilterMask::FROM_NETWORK_TYPES) {
+            return Some(Kinds::Every);
+        }
+        let named = [
+            (NetworkFilterMask::FROM_SUBDOCUMENT, "child-document"),
+            (NetworkFilterMask::FROM_XMLHTTPREQUEST, "fetch"),
+            (NetworkFilterMask::FROM_FONT, "font"),
+            (NetworkFilterMask::FROM_IMAGE, "image"),
+            (NetworkFilterMask::FROM_MEDIA, "media"),
+            (NetworkFilterMask::FROM_PING, "ping"),
+            (NetworkFilterMask::FROM_SCRIPT, "script"),
+            (NetworkFilterMask::FROM_STYLESHEET, "style-sheet"),
+            (NetworkFilterMask::FROM_WEBSOCKET, "websocket"),
+        ];
+        let mut kinds: Vec<&'static str> = named
+            .into_iter()
+            .filter(|(flag, _)| mask.contains(*flag))
+            .map(|(_, word)| word)
+            .collect();
+        // What WebKit calls "other" is a beacon as well, which the lists
+        // call a ping: only a rule for both is for all of it. (And what the
+        // lists call an object has no word: WebKit has none to load.)
+        if mask.contains(NetworkFilterMask::FROM_OTHER | NetworkFilterMask::FROM_PING) {
+            kinds.push("other");
+        }
+        (!kinds.is_empty()).then_some(Kinds::These(kinds))
     }
+}
+
+/// A rule as JSON, for the kinds it is for.
+fn in_json(rule: &CbRule, kinds: &Kinds) -> Option<Value> {
+    let mut rule = serde_json::to_value(rule).ok()?;
+    let trigger = rule.get_mut("trigger")?.as_object_mut()?;
+    match kinds {
+        Kinds::Every => trigger.remove("resource-type"),
+        Kinds::These(kinds) => {
+            trigger.insert("resource-type".to_owned(), Value::from(kinds.clone()))
+        }
+    };
     Some(rule)
 }
 
-/// A rule in WebKit's form: one rule, or a few that together say it. `None`
-/// for a rule WebKit's form cannot say, or can say only by refusing more.
-fn converted(rule: NetworkFilter<'_>) -> Option<Vec<CbRule>> {
+/// A rule in WebKit's form: one rule, or two that together say it, and the
+/// kinds of request it is for. `None` for a rule WebKit's form cannot say,
+/// or can say only by refusing more.
+fn converted(mut rule: NetworkFilter<'_>) -> Option<(Vec<CbRule>, Kinds)> {
     // What WebKit's form has no word for, and the conversion would drop,
     // leaving a rule for more than was written: a method (`$method=`); and
     // a rule that holds only when a shell says so (`$tag=`), which no shell
@@ -214,6 +285,10 @@ fn converted(rule: NetworkFilter<'_>) -> Option<Vec<CbRule>> {
         return None;
     }
     let shape = Shape::of(&rule);
+    // The kinds are named here, and the conversion is asked for a rule of
+    // every kind: it then names none, and refuses no rule for its kinds.
+    let kinds = Kinds::of(rule.mask)?;
+    rule.mask.insert(NetworkFilterMask::FROM_NETWORK_TYPES);
 
     // (The conversion is the library's, written for lists that are well
     // formed. What a person types need not be: a rule it stops at is left
@@ -223,14 +298,6 @@ fn converted(rule: NetworkFilter<'_>) -> Option<Vec<CbRule>> {
         .ok()?;
     let mut mended = Vec::new();
     for rule in rules {
-        // A rule for kinds of request of which WebKit's form names none
-        // comes out of the conversion with a list of no kinds, which WebKit
-        // reads as every kind: a rule for a page's own document alone
-        // (`$document`) would refuse, or except, everything it matches.
-        let kinds = rule.trigger.resource_type.as_ref();
-        if kinds.is_some_and(std::collections::HashSet::is_empty) {
-            return None;
-        }
         let sites = [&rule.trigger.if_domain, &rule.trigger.unless_domain];
         if !sites.into_iter().flatten().all(|sites| are_hosts(sites)) {
             return None;
@@ -244,7 +311,7 @@ fn converted(rule: NetworkFilter<'_>) -> Option<Vec<CbRule>> {
             mended.push(rule);
         }
     }
-    (!mended.is_empty()).then_some(mended)
+    (!mended.is_empty()).then_some((mended, kinds))
 }
 
 /// What of a rule's pattern the conversion does not carry over: where the

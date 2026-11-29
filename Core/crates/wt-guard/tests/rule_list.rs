@@ -18,27 +18,26 @@ mod webkit;
 
 use std::collections::BTreeSet;
 
-use support::{corpus, fixture};
+use support::{corpus, fixture, fixture_path};
 use webkit::List;
 use wt_guard::{Guard, Kind, RuleList, Verdict};
 
 const PAGE: &str = "https://news.example.com/story";
 
-/// A kind of request in WebKit's words, and whether it is a page's own
-/// document.
-fn in_webkits_words(kind: Kind) -> (&'static str, bool) {
+/// A kind of request in WebKit's words.
+fn in_webkits_words(kind: Kind) -> &'static str {
     match kind {
-        Kind::Document => ("document", true),
-        Kind::Subdocument => ("document", false),
-        Kind::Script => ("script", false),
-        Kind::Stylesheet => ("style-sheet", false),
-        Kind::Image => ("image", false),
-        Kind::Font => ("font", false),
-        Kind::Media => ("media", false),
-        Kind::Xhr => ("fetch", false),
-        Kind::Websocket => ("websocket", false),
-        Kind::Ping => ("ping", false),
-        Kind::Other => ("other", false),
+        Kind::Document => "top-document",
+        Kind::Subdocument => "child-document",
+        Kind::Script => "script",
+        Kind::Stylesheet => "style-sheet",
+        Kind::Image => "image",
+        Kind::Font => "font",
+        Kind::Media => "media",
+        Kind::Xhr => "fetch",
+        Kind::Websocket => "websocket",
+        Kind::Ping => "ping",
+        Kind::Other => "other",
     }
 }
 
@@ -51,8 +50,7 @@ fn list_of(rules: &str) -> Option<List> {
 /// Whether the list of some rules refuses a request. No list refuses
 /// nothing.
 fn refuses(rules: &str, address: &str, page: &str, kind: Kind) -> bool {
-    let (word, top) = in_webkits_words(kind);
-    list_of(rules).is_some_and(|list| list.refuses(address, page, word, top))
+    list_of(rules).is_some_and(|list| list.refuses(address, page, in_webkits_words(kind)))
 }
 
 /// The patterns of a list, in order.
@@ -70,58 +68,34 @@ fn patterns(rules: &str) -> Vec<String> {
 fn the_corpus_through_the_list_differs_from_the_blocker_only_where_it_is_known_to() {
     let rules = fixture("rules.txt");
     let made = RuleList::of_rules([rules.as_str()]);
-    // Twelve rules: ten are in the list, and two WebKit's form cannot say
-    // as the conversion writes it (a web socket; a page's own document).
-    assert_eq!((made.kept, made.left_out), (10, 2));
+    // Twelve rules: eleven are in the list. The one left out is for a
+    // page's own document alone, which Guard acts on nowhere (064 D5).
+    assert_eq!((made.kept, made.left_out), (11, 1));
     let list = List::read(&made.rules);
 
     let differs: BTreeSet<(String, String)> = corpus()
         .iter()
         .filter(|asked| {
-            let (word, top) = in_webkits_words(asked.kind);
-            let refused = list.refuses(&asked.url, &asked.page, word, top);
+            let refused = list.refuses(&asked.url, &asked.page, in_webkits_words(asked.kind));
             refused != (asked.answer == Verdict::Block)
         })
         .map(|asked| (format!("{:?}", asked.kind), asked.url.clone()))
         .collect();
 
-    // Each with why. The first is a rule left out; the next three are
-    // Android's guess at a kind the engine could not name (065), which
-    // WebKit has no need of: it names a request's kind itself, and a request
-    // it calls "other" is none of a script or a picture. Then a frame of
-    // the page's own site, which the list's last rule lets through with the
-    // page's own document: WebKit's form, as the conversion writes it, says
-    // "a document" of both. All of these the list allows and the blocker
-    // refuses. The last is the other way, and is a finding: the conversion
-    // writes a rule for what a script fetches as a rule for every load with
-    // no kind of its own, a web socket among them.
+    // Three, and each is Android's guess at a kind the engine could not
+    // name (065), which WebKit has no need of: it names a request's kind
+    // itself, and a request it calls "other" is none of a script or a
+    // picture. The blocker refuses these as what their addresses end like;
+    // the list allows them.
     let known: BTreeSet<(String, String)> = [
-        ("Websocket", "wss://live.tracker.example.net/feed"),
         ("Other", "https://metrics.example.org/collect.js"),
         ("Other", "https://metrics.example.org/Collect.MJS?v=2"),
         ("Other", "https://static.example.com/banners/top.png"),
-        ("Subdocument", "https://frames.example.net/ad.html"),
-        ("Websocket", "wss://api.tracker.example.net/v1"),
     ]
     .into_iter()
     .map(|(kind, url)| (kind.to_owned(), url.to_owned()))
     .collect();
     assert_eq!(differs, known);
-
-    // (The frame that differs is the one of the page's own site; the other
-    // frame of the corpus, of another site, is refused.)
-    assert!(list.refuses(
-        "https://frames.example.net/ad.html",
-        PAGE,
-        "document",
-        false
-    ));
-    assert!(!list.refuses(
-        "https://frames.example.net/ad.html",
-        "https://www.frames.example.net/page",
-        "document",
-        false
-    ));
 }
 
 #[test]
@@ -147,7 +121,7 @@ fn with_no_rules_there_is_no_list() {
     }
     assert!(RuleList::of_rules([]).is_empty());
     // Rules that are all left out: no list, and they are counted.
-    let made = RuleList::of_rules(["||a.example.com^$websocket\n||b.example.com^$ping"]);
+    let made = RuleList::of_rules(["||a.example.com^$other\n||b.example.com^$document"]);
     assert!(made.is_empty());
     assert_eq!((made.rules.as_str(), made.name.as_str()), ("", ""));
     assert_eq!((made.kept, made.left_out), (0, 2));
@@ -155,15 +129,15 @@ fn with_no_rules_there_is_no_list() {
 
 #[test]
 fn the_rules_of_several_lists_are_one_list() {
-    let one = "||ads.example.net^\n||b.example.com^$websocket";
+    let one = "||ads.example.net^\n||b.example.com^$other";
     let other = "@@||ads.example.net/ok.js\n! a comment\n||c.example.com^";
     let made = RuleList::of_rules([one, other]);
     assert_eq!((made.kept, made.left_out), (3, 1));
     let list = List::read(&made.rules);
     // An exception of one list undoes a rule of the other.
-    assert!(list.refuses("https://ads.example.net/a.js", PAGE, "script", false));
-    assert!(!list.refuses("https://ads.example.net/ok.js", PAGE, "script", false));
-    assert!(list.refuses("https://c.example.com/a.js", PAGE, "script", false));
+    assert!(list.refuses("https://ads.example.net/a.js", PAGE, "script"));
+    assert!(!list.refuses("https://ads.example.net/ok.js", PAGE, "script"));
+    assert!(list.refuses("https://c.example.com/a.js", PAGE, "script"));
     // The same as the rules in one text.
     let together = RuleList::of_rules([format!("{one}\n{other}").as_str()]);
     assert_eq!(made, together);
@@ -365,13 +339,12 @@ fn a_separator_is_what_stands_between_an_addresss_parts_or_its_end() {
 #[test]
 fn a_rule_webkits_form_cannot_say_is_left_out_whole_and_counted() {
     let left_out = [
-        // Kinds of request WebKit's form, as the conversion writes it, has
-        // no name for.
-        "||x.example.com^$websocket",
-        "||x.example.com^$ping",
-        "||x.example.com^$other",
+        // Kinds of request WebKit has no word for: an object, which it has
+        // none to load; and what has no kind, which to WebKit is a beacon
+        // as well, so that only a rule for both is for all of it.
         "||x.example.com^$object",
-        "||x.example.com^$websocket,ping",
+        "||x.example.com^$other",
+        "||x.example.com^$object,other",
         // A page's own document alone, refused or excepted: the conversion
         // makes of it a rule for every kind.
         "||x.example.com^$document",
@@ -480,10 +453,98 @@ fn a_rule_that_takes_another_away_leaves_neither_in_the_list() {
 }
 
 #[test]
+fn a_rules_kinds_are_said_in_webkits_own_words_for_them() {
+    let address = "https://ads.example.net/thing";
+    let socket = "wss://ads.example.net/thing";
+    let every = [
+        Kind::Subdocument,
+        Kind::Script,
+        Kind::Stylesheet,
+        Kind::Image,
+        Kind::Font,
+        Kind::Media,
+        Kind::Xhr,
+        Kind::Websocket,
+        Kind::Ping,
+        Kind::Other,
+    ];
+    let at = |kind: Kind| {
+        if kind == Kind::Websocket {
+            socket
+        } else {
+            address
+        }
+    };
+    // A rule for one kind alone refuses that kind and no other: the lists'
+    // name for it, and the request it is.
+    for (name, kind) in [
+        ("subdocument", Kind::Subdocument),
+        ("script", Kind::Script),
+        ("stylesheet", Kind::Stylesheet),
+        ("image", Kind::Image),
+        ("font", Kind::Font),
+        ("media", Kind::Media),
+        ("xmlhttprequest", Kind::Xhr),
+        ("websocket", Kind::Websocket),
+        ("ping", Kind::Ping),
+    ] {
+        let rules = format!("||ads.example.net^${name}");
+        for asked in every {
+            assert_eq!(
+                refuses(&rules, at(asked), PAGE, asked),
+                asked == kind,
+                "{name}: {asked:?}"
+            );
+        }
+        assert!(!refuses(&rules, address, PAGE, Kind::Document), "{name}");
+    }
+    // A rule that names none is for every kind; and never for the page's
+    // own document.
+    for asked in every {
+        assert!(
+            refuses("||ads.example.net^", at(asked), PAGE, asked),
+            "{asked:?}"
+        );
+    }
+    assert!(!refuses(
+        "||ads.example.net^",
+        address,
+        PAGE,
+        Kind::Document
+    ));
+    // All but one.
+    for asked in every {
+        assert_eq!(
+            refuses("||ads.example.net^$~script", at(asked), PAGE, asked),
+            asked != Kind::Script,
+            "{asked:?}"
+        );
+    }
+    // What has no kind is said only with a ping: to WebKit a beacon has no
+    // kind, and to the lists it is a ping.
+    let both = "||ads.example.net^$ping,other";
+    assert!(refuses(both, address, PAGE, Kind::Ping));
+    assert!(refuses(both, address, PAGE, Kind::Other));
+    assert!(!refuses(both, address, PAGE, Kind::Script));
+    // Each word as WebKit has it.
+    let words = |rules: &str| RuleList::of_rules([rules]).rules;
+    assert!(words("||a.example.com^$subdocument").contains("[\"child-document\"]"));
+    assert!(words("||a.example.com^$xmlhttprequest").contains("[\"fetch\"]"));
+    assert!(words("||a.example.com^$stylesheet").contains("[\"style-sheet\"]"));
+    assert!(words("||a.example.com^$websocket").contains("[\"websocket\"]"));
+    assert!(words("||a.example.com^$ping,other").contains("[\"ping\",\"other\"]"));
+    assert!(!words("||a.example.com^").contains("\"resource-type\":[\"c"));
+    // And the list's last rule is for a page's own document, and no frame.
+    assert!(words("||a.example.com^").ends_with(
+        "{\"action\":{\"type\":\"ignore-previous-rules\"},\"trigger\":{\"resource-type\":[\"top-document\"],\"url-filter\":\".*\"}}]"
+    ));
+}
+
+#[test]
 fn a_rule_webkit_can_say_for_some_of_its_kinds_is_kept_for_those() {
-    // A script and a web socket: kept, for the script. Less is refused than
+    // A script and an object: kept, for the script. Less is refused than
     // the rule says, and nothing it does not say.
-    let rules = "||ads.example.net^$script,websocket";
+    let rules = "||ads.example.net^$script,object";
     let made = RuleList::of_rules([rules]);
     assert_eq!((made.kept, made.left_out), (1, 0));
     assert!(refuses(
@@ -494,15 +555,35 @@ fn a_rule_webkit_can_say_for_some_of_its_kinds_is_kept_for_those() {
     ));
     assert!(!refuses(
         rules,
-        "wss://ads.example.net/feed",
-        PAGE,
-        Kind::Websocket
-    ));
-    assert!(!refuses(
-        rules,
         "https://ads.example.net/a.png",
         PAGE,
         Kind::Image
+    ));
+    assert!(!refuses(
+        rules,
+        "https://ads.example.net/a",
+        PAGE,
+        Kind::Other
+    ));
+    // A script and what has no kind: for the script, and no beacon.
+    let rules = "||ads.example.net^$script,other";
+    assert!(refuses(
+        rules,
+        "https://ads.example.net/a.js",
+        PAGE,
+        Kind::Script
+    ));
+    assert!(!refuses(
+        rules,
+        "https://ads.example.net/a",
+        PAGE,
+        Kind::Other
+    ));
+    assert!(!refuses(
+        rules,
+        "https://ads.example.net/a",
+        PAGE,
+        Kind::Ping
     ));
     // A rule for a page's own document and for scripts: for the scripts.
     let rules = "||ads.example.net^$document,script";
@@ -550,8 +631,8 @@ fn rules_of_sites_that_are_no_hosts_stop_nothing_and_are_left_out() {
         assert!(made.left_out <= 1, "{rule:?}");
         assert!(!made.rules.contains("x\\\\.example"), "{rule:?}");
         let list = List::read(&made.rules);
-        assert!(list.refuses("https://ads.example.net/a.js", PAGE, "script", false));
-        assert!(!list.refuses("https://x.example.com/a.js", PAGE, "script", false));
+        assert!(list.refuses("https://ads.example.net/a.js", PAGE, "script"));
+        assert!(!list.refuses("https://x.example.com/a.js", PAGE, "script"));
     }
     // Sites that are hosts, in other letters than ASCII and in capitals,
     // are said in the form an address has them in.
@@ -694,7 +775,7 @@ const ASKED: [Kind; 9] = [
 ];
 
 #[test]
-fn the_list_refuses_nothing_the_blocker_allows_but_what_is_known() {
+fn the_list_refuses_nothing_the_blocker_allows() {
     let mut put = 0_u32;
     let mut refused_by_both = 0_u32;
     // What the list refuses and the blocker allows, and the other way.
@@ -713,8 +794,7 @@ fn the_list_refuses_nothing_the_blocker_allows_but_what_is_known() {
                     if address.starts_with("ws") != (kind == Kind::Websocket) {
                         continue;
                     }
-                    let (word, top) = in_webkits_words(kind);
-                    let listed = list.refuses(address, page, word, top);
+                    let listed = list.refuses(address, page, in_webkits_words(kind));
                     let blocked = guard.decide(address, page, kind) == Verdict::Block;
                     put += 1;
                     refused_by_both += u32::from(listed && blocked);
@@ -730,7 +810,7 @@ fn the_list_refuses_nothing_the_blocker_allows_but_what_is_known() {
         // A page's own document, at every address: never refused.
         for address in ADDRESSES {
             assert!(
-                !list.refuses(address, PAGE, "document", true),
+                !list.refuses(address, PAGE, "top-document"),
                 "{rules}: {address}"
             );
         }
@@ -738,29 +818,16 @@ fn the_list_refuses_nothing_the_blocker_allows_but_what_is_known() {
     assert!(put > 40_000, "{put}");
     assert!(refused_by_both > 2_000, "{refused_by_both}");
 
-    // More than the blocker: one thing, the finding the corpus has too. A
-    // rule for what a script fetches is written by the conversion as a rule
-    // for every load with no kind of its own, and by this reading that is a
-    // web socket as well.
-    assert_eq!(
-        more,
-        BTreeSet::from([("||ads.example.net^$xmlhttprequest", "Websocket")])
-    );
+    // More than the blocker: nothing.
+    assert_eq!(more, BTreeSet::new());
 
     // Less than the blocker, each for a reason that is known:
     for (rules, kind, of_another_site) in less {
         let reason = match kind {
-            // A web socket and a ping, under a rule that names kinds: the
-            // conversion has no name for either, and the rule is kept for
-            // the rest. And a web socket in the clear under a rule for
-            // addresses in the clear: the blocker reads `ws:` as `http:`,
-            // and the list reads an address as it is written.
-            "Websocket" | "Ping" => {
-                (rules.contains('$') && !rules.contains("$important")) || rules == "|http://"
-            }
-            // A frame of the page's own site: let through by the list's
-            // last rule, with the page's own document.
-            "Subdocument" => !of_another_site,
+            // A web socket in the clear under a rule for addresses in the
+            // clear: the blocker reads `ws:` as `http:`, and the list reads
+            // an address as it is written.
+            "Websocket" => rules == "|http://",
             _ => false,
         };
         assert!(
@@ -806,5 +873,33 @@ fn every_rule_of_every_shape_is_kept_and_its_list_is_one_webkit_takes() {
         // The last is the one for a page's own document, and undoes.
         assert_eq!(list.actions().last(), Some(&false), "{rules}");
         assert_eq!(patterns(rules).last().map(String::as_str), Some(".*"));
+    }
+}
+
+/// The lists the adapter's suite hands to WebKit itself (076 §5.2), which
+/// cannot ask the core for one yet: made here, kept in `Fixtures/guard`, and
+/// held to be what the core makes now. `WEBTIGER_RECORD_FIXTURES=1` writes
+/// them.
+#[test]
+fn the_lists_kept_for_webkit_to_compile_are_the_lists_the_core_makes() {
+    let kept = [
+        // The corpus's rules.
+        ("rules.list.json", fixture("rules.txt")),
+        // Rules of every shape.
+        ("shapes.list.json", SHAPES.join("\n")),
+    ];
+    for (name, rules) in kept {
+        let made = RuleList::of_rules([rules.as_str()]);
+        assert!(!made.is_empty(), "{name}");
+        let path = fixture_path(name);
+        if std::env::var_os("WEBTIGER_RECORD_FIXTURES").is_some() {
+            std::fs::write(&path, format!("{}\n", made.rules)).unwrap();
+        }
+        let kept = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(
+            kept.trim_end() == made.rules,
+            "{name} is not what the core makes now: \
+             WEBTIGER_RECORD_FIXTURES=1 cargo test -p wt-guard --test rule_list"
+        );
     }
 }

@@ -1,31 +1,46 @@
 //! A reading of WebKit's rule lists, written for these tests (076): a list
-//! in the form WebKit compiles is read here as WebKit's documentation and
-//! its source say it is read, and a request is put to it.
+//! in the form WebKit compiles is read here as WebKit reads it, and a
+//! request is put to it.
 //!
-//! **It is a reading, and not WebKit.** What WebKit itself does with a list
-//! is the adapter suite's to measure, against the engine. This says what the
-//! list the core makes means *if* WebKit reads it as written here; where
-//! the two differ, this is what is wrong.
+//! **It is a reading, and not WebKit.** It was written from WebKit's
+//! documentation, and then held against WebKit itself in the adapter's
+//! suite (076 §5.2), on a Mac and an iPhone simulator: each line below
+//! marked *measured* is what WebKit was seen to do there. This says what
+//! the list the core makes means *if* WebKit reads it as written here;
+//! where the two differ, this is what is wrong.
 //!
 //! The reading:
 //!
 //! - The rules that hold for a request are acted on from the last to the
 //!   first, and one that undoes the rules before it ends that: so a request
 //!   is refused when a rule that refuses holds after the last that undoes.
+//!   *Measured.*
 //! - A rule holds when its pattern is found in the address (whatever the
-//!   case of either, unless the rule says otherwise), the request is of one
-//!   of its kinds (any, when it names none), is to the page's own site or
-//!   another's as the rule says (either, when it says neither), and the
-//!   page's host is, or is not, one of the rule's sites.
+//!   case of either, unless the rule says otherwise: *measured*), the
+//!   request is of one of its kinds (any, when it names none: *measured*),
+//!   is to the page's own site or another's as the rule says (either, when
+//!   it says neither), and the page's host is, or is not, one of the rule's
+//!   sites.
 //! - A page's own document is always to its own site: the page it belongs
-//!   to is itself.
-//! - A site written `*name` is that host and every host under it.
-//! - `raw` is every load with no kind of its own: what a script fetches, a
-//!   web socket, and what WebKit calls "other". A ping is not one of them.
+//!   to is itself. *Measured.*
+//! - A site written `*name` is that host and every host under it; written
+//!   without the `*`, that host alone. *Measured.*
+//! - The kinds, by WebKit's words. A page's own document and a frame's are
+//!   two kinds (`top-document`, `child-document`), and `document` is both.
+//!   What a script fetches, either way there is, is `fetch`; a web socket
+//!   is `websocket`; a beacon is `other`, and not `ping`; `raw` is all of
+//!   those three. *Measured, each.* (What `ping` holds for was not seen:
+//!   nothing the test site does was refused by it.)
+//! - Whose site a request goes to is by what is registered, as the core
+//!   has it. *Measured only between this device's names,* where WebKit
+//!   has its own way for names under no known suffix; for names of the
+//!   public web it is taken from WebKit's documentation.
 //! - A pattern is of the few shapes the documentation names: `.`, a
 //!   character, a mark after `\`, a set in `[` `]`, a group in `(` `)`,
 //!   `*` `+` `?` after one of them, `^` first and `$` last. Anything else
-//!   is a list WebKit does not compile, and fails the test here.
+//!   is a list WebKit does not compile (*measured*: an "or", a count, a
+//!   class by letter, a `^` or a `$` in the middle, what is not ASCII), and
+//!   fails the test here.
 
 #![allow(
     dead_code,
@@ -36,9 +51,10 @@ use regex::{Regex, RegexBuilder};
 use serde_json::Value;
 use wt_core::Address;
 
-/// The kinds of request, in WebKit's words.
-pub(crate) const KINDS: [&str; 10] = [
-    "document",
+/// The kinds of request, in WebKit's words for a request.
+pub(crate) const KINDS: [&str; 11] = [
+    "top-document",
+    "child-document",
     "image",
     "style-sheet",
     "script",
@@ -49,6 +65,15 @@ pub(crate) const KINDS: [&str; 10] = [
     "ping",
     "other",
 ];
+
+/// Whether a rule's word for a kind holds for a request of a kind.
+fn names(word: &str, kind: &str) -> bool {
+    match word {
+        "document" => matches!(kind, "top-document" | "child-document"),
+        "raw" => matches!(kind, "fetch" | "websocket" | "other"),
+        word => word == kind,
+    }
+}
 
 /// A list, read.
 pub(crate) struct List {
@@ -171,9 +196,10 @@ impl List {
     }
 
     /// Whether the list refuses a request: for `address`, of `kind` (one of
-    /// [`KINDS`]), made by the page at `page`. For a page's own document
-    /// (`top`), the page is the address itself.
-    pub(crate) fn refuses(&self, address: &str, page: &str, kind: &str, top: bool) -> bool {
+    /// [`KINDS`]), made by the page at `page`. For a page's own document,
+    /// the page is the address itself.
+    pub(crate) fn refuses(&self, address: &str, page: &str, kind: &str) -> bool {
+        let top = kind == "top-document";
         assert!(KINDS.contains(&kind), "{kind} is no kind of WebKit's");
         // What is no address is never put to a list; and an address is put
         // as an engine writes it, not as it was typed.
@@ -254,14 +280,21 @@ impl Rule {
                 matches!(
                     kind.as_str(),
                     "document"
+                        | "top-document"
+                        | "child-document"
                         | "image"
                         | "style-sheet"
                         | "script"
                         | "font"
                         | "raw"
+                        | "fetch"
+                        | "websocket"
+                        | "ping"
+                        | "other"
                         | "svg-document"
                         | "media"
                         | "popup"
+                        | "csp-report"
                 ),
                 "a kind this reading does not know: {kind}"
             );
@@ -303,10 +336,7 @@ impl Rule {
         if !self.pattern.is_match(address) {
             return false;
         }
-        let of_kind = self.kinds.is_empty()
-            || self.kinds.iter().any(|named| {
-                named == kind || (named == "raw" && matches!(kind, "fetch" | "websocket" | "other"))
-            });
+        let of_kind = self.kinds.is_empty() || self.kinds.iter().any(|word| names(word, kind));
         if !of_kind {
             return false;
         }

@@ -684,6 +684,56 @@ enum TestSitePages {
             authorization: ""
         ),
         TestSitePage(
+            path: "/loads",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>Loads</title><h1>Loads</h1><script>\nfetch('/loads/fetched').catch(function () {});\nvar asked = new XMLHttpRequest(); asked.open('GET', '/loads/asked'); asked.send();\ntry { new WebSocket('ws://' + location.host + '/loads/socket'); } catch (e) {}\nnavigator.sendBeacon('/loads/beacon', 'b');\nvar last = new Image(); last.onload = last.onerror = function () { document.title = 'Loads made'; }; last.src = '/pixel?after=loads';\n</script>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/loads/fetched",
+            status: "200 OK",
+            type: "application/json",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("{}")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/loads/asked",
+            status: "200 OK",
+            type: "application/json",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("{}")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/loads/socket",
+            status: "200 OK",
+            type: "text/plain",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("no socket")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/loads/beacon",
+            status: "200 OK",
+            type: "text/plain",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("taken")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
             path: "/gpc",
             status: "200 OK",
             type: "text/html",

@@ -9,10 +9,15 @@ use std::path::PathBuf;
 
 use wt_guard::{Kind, Verdict};
 
-pub(crate) fn fixture(name: &str) -> String {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+/// Where a file of `Fixtures/guard` is.
+pub(crate) fn fixture_path(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../../Fixtures/guard")
-        .join(name);
+        .join(name)
+}
+
+pub(crate) fn fixture(name: &str) -> String {
+    let path = fixture_path(name);
     std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("no {}", path.display()))
 }
 
