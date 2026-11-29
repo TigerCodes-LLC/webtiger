@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **The core's part is built (step 1 of §5); no shell has the page yet.** The core keeps a person's own rules for Guard and holds every request against them, on every engine ([066](066-a-persons-own-rules.md), [076](076-guard-on-webkit.md)); no shell has a place to write one, so nobody has any outside a test. Until the public lists are chosen (064 D6) a person's own rules are the only rules there are: this page is what makes Guard refuse anything for a person at all. The owner's word of 2026-11-29 is to build it, as it is designed here; the choices of §6 were not gone through one by one, are the recommendations, and stay the owner's to change |
+| **Status** | **Built in the core and in the Apple shell (steps 1 and 2 of §5); Android's shell and the gate are to come.** On the Mac and on the iPhone simulator, with the real core and the real engine, a rule a person writes on the page and saves holds a page's picture back from the next load, the page says how many of their lines are rules in force, and a rule that lets the picture by is in force as soon. Before this, the core keeps a person's own rules for Guard and holds every request against them, on every engine ([066](066-a-persons-own-rules.md), [076](076-guard-on-webkit.md)); and no shell had a place to write one, so nobody had any outside a test. Until the public lists are chosen (064 D6) a person's own rules are the only rules there are: this page is what makes Guard refuse anything for a person at all. The owner's word of 2026-11-29 is to build it, as it is designed here; the choices of §6 were not gone through one by one, are the recommendations, and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9. 000 §5.8: "The user can add lists and write rules." |
 | **Contract** | 1.66 (§4): what the core answers about a person's rules says how many of their lines are rules in force, and how many are lines it cannot use. No request is new: `SetGuardRules` and `QueryGuardRules` (1.54) set them and ask for them |
 | **Builds on** | [066](066-a-persons-own-rules.md): the rules as one text, kept whole, in force from the moment they are set, with nothing reloaded; a limit of 256 KB; its §8, "which of a person's lines are rules: for the page where rules are written". [076](076-guard-on-webkit.md): on WebKit the rules are in force as a list WebKit holds, and some rules cannot be said in WebKit's form. [078](078-the-guard-mark-and-its-panel.md): Guard's panel, where this page is reached from. [048](048-the-command-bar.md): a shell's own commands, offered by name |
@@ -37,10 +37,12 @@ And when I write something Guard cannot use, I want to be told so, and not to wo
 
 1. **Its name,** "Your Rules", and a line that says what a rule is, with one: "One rule to a line, written as the public filter lists are. `||ads.example.com^` refuses everything from ads.example.com."
 2. **The text,** in a field that takes many lines, in a font whose letters are all one width. Nothing in it is corrected, capitalised or completed: a rule is not prose. It holds what the core says the rules are when the page opens.
-3. **What the core says of the rules that are in force:** "3 rules in force." And where there are lines it cannot use: "1 line is not a rule Guard can use." Nothing while there are no rules. It speaks of what was saved, not of what is being typed.
+3. **What the core says of the rules that are in force:** "Rules in force: 3". And where there are lines it cannot use: "Lines that are not rules Guard can use: 1". (Said so, a number after its name, because the one file of words has no way yet to say "1 rule" and "3 rules" each rightly in every language.) Nothing while there are no rules. It speaks of what was saved, not of what is being typed.
 4. **"Save",** which can be pressed once the text differs from what is saved. It sends the whole text. When the core has answered, the page asks what the rules are again, and says the counts.
 5. **What saving does, in a line:** "Saved rules hold from the next thing a page asks for. Load a page again to see it without what you blocked."
-6. **"Done",** or "Cancel" while the text differs from what is saved: either closes the page, and what was not saved is gone.
+6. **"Done",** or "Cancel" while the text differs from what is saved: either closes the page, and what was not saved is gone. Opened from Guard's panel, the page is over the panel, and closing it comes back there; opened by the command bar, it is by itself.
+
+**The field** is as tall as a dozen rules, which scroll within it; the page scrolls around it, so that its buttons can be reached with a keyboard on the screen and with text at its largest. Where a page can be swiped away (a phone), it cannot be while something is not saved: "Cancel" says what it does.
 
 **Refused.** A text over the limit is refused by the core and nothing changes (066): the page says so in words ("These rules are too long to save."), and keeps what was typed, to be cut down.
 
@@ -98,17 +100,45 @@ And when I write something Guard cannot use, I want to be told so, and not to wo
 
 **The new lines broken a part at a time,** each tried against those tests: 24 parts (a blank line or a comment counted; a line not trimmed; an unusable line not counted, or a rule counted as one; the list's count never asked, or always; what a list left out not counted; an undone rule counted; each mark of a comment; the core asking for the wrong engine's count, or saying the counts exchanged, or of no text; the count not kept; the library counting for the wrong engine). **24 caught.**
 
+**The Apple shell** (step 2).
+
+`WTUITests/GuardRulesModelTests.swift`, 7, the model against a scripted core:
+
+- the page holds the rules the core has, and what it says of them; until the core has answered nothing is said and nothing can be saved, and what was typed before that is not kept;
+- with no rules, or only blank lines, nothing is said of any;
+- saving sends the whole text, once, and then asks what the rules are; the counts are of what is saved and not of what is typed; nothing is sent when nothing changed; an empty text is saved like any other;
+- what is typed while the rules are on their way is kept, unsaved, and one text is sent at a time;
+- a refusal is said, whether the core throws it or answers with it, and what was typed stays; the core is not asked again for rules that did not change; cut down and sent again, it is taken;
+- a refusal's words are its code's own, or that no more is known, and never the code's text;
+- the page is asked for from the panel and from the command bar, which offers it by name and words with no page open, and is put away.
+
+`GuardRulesFieldTests`, 2, the field as the system has it, on each system: it holds the rules as plain text in letters of one width; and it is told to correct, substitute and complete nothing (on the Mac nine of AppKit's settings, on the iPhone seven of UIKit's).
+
+`CommandBarModelTests`: the command is among what the window offers, in every list those tests have.
+
+**The catalogue's pictures** (004), on each system, light and dark: four states of the page (none; saved, with a line longer than the field is wide; changed and not saved; refused), 8 new pictures on each; and the panel's 8 on each drawn again, taller, with "Your Rules…" behind "More". All 32 were looked at. The page's are a phone's width on the iPhone.
+
+**The app's UI suite,** in fake mode with no rules at the start, with the real core and the real engine, on the Mac and on the iPhone simulator, `GuardRulesTests`, 2:
+
+- with no rules a page's picture is asked for. From the mark, "More" and "Your Rules…": an empty field, nothing to save, nothing said. A comment with a quotation and two hyphens in it, a rule that names the picture, and a line that hides content are typed: the field holds them as they were typed, "Save" can be pressed, and "Done" says "Cancel". Saved: "Rules in force: 1", "Lines that are not rules Guard can use: 1", and nothing was loaded again. "Done" comes back to the panel. The page is loaded again, and the picture is not asked for. The rules are there as saved; a rule that lets the picture by is added and saved ("Rules in force: 2"); loaded again, the picture is asked for. Apple's audit passes over the page, empty and saved;
+- from the command bar, with no page open and so no mark: "Guard Rules" is offered by its words, and chosen, the page opens by itself; what is typed and not saved is thrown away by "Cancel", and nothing was saved.
+
+**Broken a part at a time.** The model and the command, against `GuardRulesModelTests` and `CommandBarModelTests`: 27 parts. **27 caught.** The page as drawn and wired, through the app's UI tests: 17 parts. On the Mac, 15 (quotation marks made curly; two hyphens made a dash; typing not told to the model; the field not filled; "Save" saving nothing, or always to be pressed; "Done" and "Cancel" exchanged; the counts not drawn, or exchanged; the rules not asked for on opening; "Done" closing nothing; the panel's button opening nothing; the panel drawn in the page's place; the page needing the panel): **15 caught.** On the iPhone simulator, 2 (quotation marks made curly; two hyphens made a dash): **neither caught.** What a test types on the simulator is not substituted whatever the field says, so the app's test shows nothing of it there. `GuardRulesFieldTests` was written for that, and reads what the field is told: the same 2, and 3 more of the iPhone field's settings, tried against it on the simulator: **5 caught.**
+
 ## 8. What is not verified
 
-- **Every shell.** Only the core's part is built: there is no page, and nothing of it has been seen on a screen.
+- **Android's shell:** written, and neither built nor run.
+- **That an iPhone substitutes nothing as a person types.** The field is told so, and a test reads that it is; what the system then does with a person's own keyboard was not seen: a test's typing is not substituted on the simulator either way (§7). On the Mac it was seen: with either setting turned back on, the app's test fails.
+- **A phone in the hand,** and a keyboard other than the system's.
+- **The page over a failed save of the store** (066 §8): the rules hold for the run and the page says they are saved; that they are gone at the next start is not said.
 - **A rule that holds nothing and is counted as in force.** The count is of what the blocker takes as a rule, not of what a rule can ever match: a rule for a host with a port, which the blocker holds for no request (076), is counted in force where requests are asked about.
 - **How long counting takes** for a text at the limit, on the core's own thread: each line is read once more than the blocker reads it, and on a shell with WebKit the list is made once more. Not measured; 066 §8 reckons a few milliseconds for the blocker itself.
-- **Whether each system's many-line field can be told to correct nothing** (D8), on the Mac above all, where what is substituted while typing is a setting of the person's: to be measured before the page is trusted with a rule.
+- **Pointer and key in the field on a Mac:** undo, find, and the services menu are AppKit's own and were not tried.
 
 ## 9. Done checklist
 
 - [x] The owner's word: to build the page as designed (2026-11-29). §6's choices were not gone through one by one.
 - [x] The core: 1.66; `wt-guard` 6 more, `wt-app` 4, `wt-ffi` 1 (947 in all).
-- [ ] The Apple shell.
+- [x] The Apple shell: the package's suites 503 on the Mac and 484 on the iPhone simulator (10 more on each); the app's UI tests 2 more on each.
 - [ ] Android's shell.
 - [ ] The gate.

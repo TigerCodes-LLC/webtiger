@@ -83,6 +83,10 @@
   <data name="catalogue_state_prompt_sign_in" xml:space="preserve"><value>A server asks who is there</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_prompt_sign_in_again" xml:space="preserve"><value>A server asks again, over a connection that is not private</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_prompt_text" xml:space="preserve"><value>A page asks for a word</value><comment>Design catalogue: a state of the window.</comment></data>
+  <data name="catalogue_state_rules_changed" xml:space="preserve"><value>Your rules, changed and not saved</value><comment>Design catalogue: a state of the rules page.</comment></data>
+  <data name="catalogue_state_rules_none" xml:space="preserve"><value>Your rules, with none yet</value><comment>Design catalogue: a state of the rules page.</comment></data>
+  <data name="catalogue_state_rules_refused" xml:space="preserve"><value>Your rules, too long to save</value><comment>Design catalogue: a state of the rules page.</comment></data>
+  <data name="catalogue_state_rules_saved" xml:space="preserve"><value>Your rules, saved</value><comment>Design catalogue: a state of the rules page.</comment></data>
   <data name="catalogue_state_search_change" xml:space="preserve"><value>Changing where searches go</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_search_question" xml:space="preserve"><value>The first run asks where searches go</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_secure" xml:space="preserve"><value>A secure page</value><comment>Design catalogue: a state of the window.</comment></data>
@@ -133,6 +137,8 @@
   <data name="error_group_name_empty" xml:space="preserve"><value>A Group needs a name.</value><comment>Said on the page that makes or edits a Group when the name is empty.</comment></data>
   <data name="error_group_too_many" xml:space="preserve"><value>There are as many Groups as there can be.</value><comment>Said on the page that makes a Group when the row has as many as it can.</comment></data>
   <data name="error_group_unknown" xml:space="preserve"><value>That Group isn’t there any more.</value><comment>Said on the page that edits a Group when the Group has been removed meanwhile.</comment></data>
+  <data name="error_guard_rules_failed" xml:space="preserve"><value>The rules couldn’t be saved.</value><comment>Said on the rules page when saving failed and no more is known.</comment></data>
+  <data name="error_guard_rules_too_long" xml:space="preserve"><value>These rules are too long to save.</value><comment>Said on the rules page when the core refuses the text for its length (more than 256 KB). What was typed stays in the field.</comment></data>
   <data name="error_net_connect" xml:space="preserve"><value>The site couldn’t be reached.</value><comment>A load failed: connection refused or lost.</comment></data>
   <data name="error_net_dns" xml:space="preserve"><value>The site’s address couldn’t be found.</value><comment>A load failed: DNS.</comment></data>
   <data name="error_net_failed" xml:space="preserve"><value>Something went wrong while loading the page.</value><comment>A load failed for a reason without words of its own.</comment></data>
@@ -192,6 +198,7 @@
   <data name="guard_more" xml:space="preserve"><value>More</value><comment>Button in Guard&apos;s panel that shows the switches for the whole Space and for every site, and hides them again.</comment></data>
   <data name="guard_more_note" xml:space="preserve"><value>These hold from the next page that loads.</value><comment>Under the Space&apos;s and everywhere&apos;s choices in Guard&apos;s panel: changing them loads nothing again.</comment></data>
   <data name="guard_off_means" xml:space="preserve"><value>Off, this site is loaded as it was written: nothing is refused, links are followed as written, and other sites in its pages keep what they stored.</value><comment>Under the buttons of Guard&apos;s panel: what turning Guard off for a site does.</comment></data>
+  <data name="guard_rules_open" xml:space="preserve"><value>Your Rules…</value><comment>Button in Guard&apos;s panel, behind &apos;More&apos;: opens the page where a person writes their own rules for Guard. The ellipsis says a page opens.</comment></data>
   <data name="guard_says_off_everywhere" xml:space="preserve"><value>Guard is off for {0} because it is off everywhere.</value><comment>First sentence of Guard&apos;s panel where Guard is off for every site. %@ is the site&apos;s name.</comment></data>
   <data name="guard_says_off_site" xml:space="preserve"><value>Guard is off for {0} because you turned it off for this site.</value><comment>First sentence of Guard&apos;s panel where the person turned Guard off for this very site. %@ is the site&apos;s name.</comment></data>
   <data name="guard_says_off_space" xml:space="preserve"><value>Guard is off for {0} because it is off in this Space.</value><comment>First sentence of Guard&apos;s panel where Guard is off for the whole Space the window shows. %@ is the site&apos;s name.</comment></data>
@@ -272,6 +279,17 @@
   <data name="prompt_sign_in_not_private" xml:space="preserve"><value>This connection is not private. What you type could be read by others.</value><comment>In the sign-in bar, when the server is not reached over https: the name and password travel unprotected.</comment></data>
   <data name="prompt_sign_in_password" xml:space="preserve"><value>Password</value><comment>The sign-in bar&apos;s second field. Shown in the empty field and read as its label.</comment></data>
   <data name="prompt_silence" xml:space="preserve"><value>Stop This Page’s Messages</value><comment>Button in the bar that shows what a page says, from the page&apos;s second message on: this page is shown no more messages until another page loads.</comment></data>
+  <data name="rules_about" xml:space="preserve"><value>One rule to a line, written as the public filter lists are.</value><comment>Under the heading of the rules page: what a rule is. &apos;Public filter lists&apos; are the lists ad blockers share, such as EasyList.</comment></data>
+  <data name="rules_cancel" xml:space="preserve"><value>Cancel</value><comment>The same button while what is in the field differs from what is saved: closes the page, and what was not saved is gone.</comment></data>
+  <data name="rules_command" xml:space="preserve"><value>Guard Rules</value><comment>The same page as a command in the address field&apos;s list (the command bar): chosen, the page opens. No ellipsis: commands there have none.</comment></data>
+  <data name="rules_done" xml:space="preserve"><value>Done</value><comment>Button that closes the rules page when nothing in it is unsaved.</comment></data>
+  <data name="rules_example" xml:space="preserve"><value>||ads.example.com^ refuses everything from ads.example.com.</value><comment>Under that: one rule, and what it does. The rule itself (||ads.example.com^) and the site&apos;s name are not translated.</comment></data>
+  <data name="rules_field" xml:space="preserve"><value>Rules</value><comment>Accessibility label of the field on the rules page that holds the rules, one to a line.</comment></data>
+  <data name="rules_in_force" xml:space="preserve"><value>Rules in force: {0}</value><comment>On the rules page, once rules are saved: how many of the lines are rules Guard holds requests against. %ld is the number.</comment></data>
+  <data name="rules_save" xml:space="preserve"><value>Save</value><comment>Button on the rules page: puts the text in the field in the place of the rules there were.</comment></data>
+  <data name="rules_saves" xml:space="preserve"><value>Saved rules hold from the next thing a page asks for. Load a page again to see it without what you blocked.</value><comment>Under the Save button: saving loads nothing again.</comment></data>
+  <data name="rules_title" xml:space="preserve"><value>Your Rules</value><comment>Heading of the page where a person writes their own rules for Guard (what the browser refuses to fetch).</comment></data>
+  <data name="rules_unused" xml:space="preserve"><value>Lines that are not rules Guard can use: {0}</value><comment>Under that, when there are any: how many lines are neither blank, nor a comment, nor a rule in force. %ld is the number.</comment></data>
   <data name="search_change" xml:space="preserve"><value>Change…</value><comment>Button beside &apos;Searches go to …&apos; on an empty tab: opens the list of search engines.</comment></data>
   <data name="search_default" xml:space="preserve"><value>Default</value><comment>Said of the search engine that searches go to when nobody has chosen another, in the list of search engines at the first run.</comment></data>
   <data name="search_goes_to" xml:space="preserve"><value>Searches go to {0}.</value><comment>On an empty tab, under its hint. %@ is a search engine&apos;s own name, such as Ecosia.</comment></data>

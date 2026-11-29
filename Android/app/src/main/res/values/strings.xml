@@ -157,6 +157,14 @@
     <string name="catalogue_state_prompt_sign_in_again">A server asks again, over a connection that is not private</string>
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_prompt_text">A page asks for a word</string>
+    <!-- Design catalogue: a state of the rules page. -->
+    <string name="catalogue_state_rules_changed">Your rules, changed and not saved</string>
+    <!-- Design catalogue: a state of the rules page. -->
+    <string name="catalogue_state_rules_none">Your rules, with none yet</string>
+    <!-- Design catalogue: a state of the rules page. -->
+    <string name="catalogue_state_rules_refused">Your rules, too long to save</string>
+    <!-- Design catalogue: a state of the rules page. -->
+    <string name="catalogue_state_rules_saved">Your rules, saved</string>
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_search_change">Changing where searches go</string>
     <!-- Design catalogue: a state of the window. -->
@@ -257,6 +265,10 @@
     <string name="error_group_too_many">There are as many Groups as there can be.</string>
     <!-- Said on the page that edits a Group when the Group has been removed meanwhile. -->
     <string name="error_group_unknown">That Group isn’t there any more.</string>
+    <!-- Said on the rules page when saving failed and no more is known. -->
+    <string name="error_guard_rules_failed">The rules couldn’t be saved.</string>
+    <!-- Said on the rules page when the core refuses the text for its length (more than 256 KB). What was typed stays in the field. -->
+    <string name="error_guard_rules_too_long">These rules are too long to save.</string>
     <!-- A load failed: connection refused or lost. -->
     <string name="error_net_connect">The site couldn’t be reached.</string>
     <!-- A load failed: DNS. -->
@@ -375,6 +387,8 @@
     <string name="guard_more_note">These hold from the next page that loads.</string>
     <!-- Under the buttons of Guard's panel: what turning Guard off for a site does. -->
     <string name="guard_off_means">Off, this site is loaded as it was written: nothing is refused, links are followed as written, and other sites in its pages keep what they stored.</string>
+    <!-- Button in Guard's panel, behind 'More': opens the page where a person writes their own rules for Guard. The ellipsis says a page opens. -->
+    <string name="guard_rules_open">Your Rules…</string>
     <!-- First sentence of Guard's panel where Guard is off for every site. %@ is the site's name. -->
     <string name="guard_says_off_everywhere">Guard is off for %s because it is off everywhere.</string>
     <!-- First sentence of Guard's panel where the person turned Guard off for this very site. %@ is the site's name. -->
@@ -535,6 +549,28 @@
     <string name="prompt_sign_in_password">Password</string>
     <!-- Button in the bar that shows what a page says, from the page's second message on: this page is shown no more messages until another page loads. -->
     <string name="prompt_silence">Stop This Page’s Messages</string>
+    <!-- Under the heading of the rules page: what a rule is. 'Public filter lists' are the lists ad blockers share, such as EasyList. -->
+    <string name="rules_about">One rule to a line, written as the public filter lists are.</string>
+    <!-- The same button while what is in the field differs from what is saved: closes the page, and what was not saved is gone. -->
+    <string name="rules_cancel">Cancel</string>
+    <!-- The same page as a command in the address field's list (the command bar): chosen, the page opens. No ellipsis: commands there have none. -->
+    <string name="rules_command">Guard Rules</string>
+    <!-- Button that closes the rules page when nothing in it is unsaved. -->
+    <string name="rules_done">Done</string>
+    <!-- Under that: one rule, and what it does. The rule itself (||ads.example.com^) and the site's name are not translated. -->
+    <string name="rules_example">||ads.example.com^ refuses everything from ads.example.com.</string>
+    <!-- Accessibility label of the field on the rules page that holds the rules, one to a line. -->
+    <string name="rules_field">Rules</string>
+    <!-- On the rules page, once rules are saved: how many of the lines are rules Guard holds requests against. %ld is the number. -->
+    <string name="rules_in_force">Rules in force: %d</string>
+    <!-- Button on the rules page: puts the text in the field in the place of the rules there were. -->
+    <string name="rules_save">Save</string>
+    <!-- Under the Save button: saving loads nothing again. -->
+    <string name="rules_saves">Saved rules hold from the next thing a page asks for. Load a page again to see it without what you blocked.</string>
+    <!-- Heading of the page where a person writes their own rules for Guard (what the browser refuses to fetch). -->
+    <string name="rules_title">Your Rules</string>
+    <!-- Under that, when there are any: how many lines are neither blank, nor a comment, nor a rule in force. %ld is the number. -->
+    <string name="rules_unused">Lines that are not rules Guard can use: %d</string>
     <!-- Button beside 'Searches go to …' on an empty tab: opens the list of search engines. -->
     <string name="search_change">Change…</string>
     <!-- Said of the search engine that searches go to when nobody has chosen another, in the list of search engines at the first run. -->

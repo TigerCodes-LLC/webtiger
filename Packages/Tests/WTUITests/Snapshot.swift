@@ -153,6 +153,20 @@ enum Snapshot {
             }
         #endif
 
+        #if canImport(AppKit)
+            /// The system's own view that the stage's content is drawn in: for a test that
+            /// looks for one of the system's views within it (a text view, and how it is set).
+            var rootView: NSView {
+                hosting
+            }
+        #else
+            /// The system's own view that the stage's content is drawn in: for a test that
+            /// looks for one of the system's views within it (a text view, and how it is set).
+            var rootView: UIView {
+                controller.view
+            }
+        #endif
+
         /// What the stage shows now, at twice as many pixels as points. This draws what the app
         /// draws, text fields included, which SwiftUI's own `ImageRenderer` does not.
         func picture() -> Picture? {

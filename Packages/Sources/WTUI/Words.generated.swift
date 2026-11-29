@@ -393,6 +393,26 @@ enum Words {
     /// Design catalogue: a state of the window.
     static let catalogueStatePromptText = Word(key: "catalogue.state.prompt_text")
 
+    /// Your rules, changed and not saved
+    ///
+    /// Design catalogue: a state of the rules page.
+    static let catalogueStateRulesChanged = Word(key: "catalogue.state.rules_changed")
+
+    /// Your rules, with none yet
+    ///
+    /// Design catalogue: a state of the rules page.
+    static let catalogueStateRulesNone = Word(key: "catalogue.state.rules_none")
+
+    /// Your rules, too long to save
+    ///
+    /// Design catalogue: a state of the rules page.
+    static let catalogueStateRulesRefused = Word(key: "catalogue.state.rules_refused")
+
+    /// Your rules, saved
+    ///
+    /// Design catalogue: a state of the rules page.
+    static let catalogueStateRulesSaved = Word(key: "catalogue.state.rules_saved")
+
     /// Changing where searches go
     ///
     /// Design catalogue: a state of the window.
@@ -642,6 +662,16 @@ enum Words {
     ///
     /// Said on the page that edits a Group when the Group has been removed meanwhile.
     static let errorGroupUnknown = Word(key: "error.group.unknown")
+
+    /// The rules couldn’t be saved.
+    ///
+    /// Said on the rules page when saving failed and no more is known.
+    static let errorGuardRulesFailed = Word(key: "error.guard.rules_failed")
+
+    /// These rules are too long to save.
+    ///
+    /// Said on the rules page when the core refuses the text for its length (more than 256 KB). What was typed stays in the field.
+    static let errorGuardRulesTooLong = Word(key: "error.guard.rules_too_long")
 
     /// The site couldn’t be reached.
     ///
@@ -937,6 +967,11 @@ enum Words {
     ///
     /// Under the buttons of Guard's panel: what turning Guard off for a site does.
     static let guardOffMeans = Word(key: "guard.off.means")
+
+    /// Your Rules…
+    ///
+    /// Button in Guard's panel, behind 'More': opens the page where a person writes their own rules for Guard. The ellipsis says a page opens.
+    static let guardRulesOpen = Word(key: "guard.rules.open")
 
     /// Guard is off for %@ because it is off everywhere.
     ///
@@ -1337,6 +1372,61 @@ enum Words {
     ///
     /// Button in the bar that shows what a page says, from the page's second message on: this page is shown no more messages until another page loads.
     static let promptSilence = Word(key: "prompt.silence")
+
+    /// One rule to a line, written as the public filter lists are.
+    ///
+    /// Under the heading of the rules page: what a rule is. 'Public filter lists' are the lists ad blockers share, such as EasyList.
+    static let rulesAbout = Word(key: "rules.about")
+
+    /// Cancel
+    ///
+    /// The same button while what is in the field differs from what is saved: closes the page, and what was not saved is gone.
+    static let rulesCancel = Word(key: "rules.cancel")
+
+    /// Guard Rules
+    ///
+    /// The same page as a command in the address field's list (the command bar): chosen, the page opens. No ellipsis: commands there have none.
+    static let rulesCommand = Word(key: "rules.command")
+
+    /// Done
+    ///
+    /// Button that closes the rules page when nothing in it is unsaved.
+    static let rulesDone = Word(key: "rules.done")
+
+    /// ||ads.example.com^ refuses everything from ads.example.com.
+    ///
+    /// Under that: one rule, and what it does. The rule itself (||ads.example.com^) and the site's name are not translated.
+    static let rulesExample = Word(key: "rules.example")
+
+    /// Rules
+    ///
+    /// Accessibility label of the field on the rules page that holds the rules, one to a line.
+    static let rulesField = Word(key: "rules.field")
+
+    /// Rules in force: %ld
+    ///
+    /// On the rules page, once rules are saved: how many of the lines are rules Guard holds requests against. %ld is the number.
+    static let rulesInForce = Word(key: "rules.in_force")
+
+    /// Save
+    ///
+    /// Button on the rules page: puts the text in the field in the place of the rules there were.
+    static let rulesSave = Word(key: "rules.save")
+
+    /// Saved rules hold from the next thing a page asks for. Load a page again to see it without what you blocked.
+    ///
+    /// Under the Save button: saving loads nothing again.
+    static let rulesSaves = Word(key: "rules.saves")
+
+    /// Your Rules
+    ///
+    /// Heading of the page where a person writes their own rules for Guard (what the browser refuses to fetch).
+    static let rulesTitle = Word(key: "rules.title")
+
+    /// Lines that are not rules Guard can use: %ld
+    ///
+    /// Under that, when there are any: how many lines are neither blank, nor a comment, nor a rule in force. %ld is the number.
+    static let rulesUnused = Word(key: "rules.unused")
 
     /// Change…
     ///
@@ -1935,6 +2025,10 @@ extension Word {
         "catalogue.state.prompt_sign_in",
         "catalogue.state.prompt_sign_in_again",
         "catalogue.state.prompt_text",
+        "catalogue.state.rules_changed",
+        "catalogue.state.rules_none",
+        "catalogue.state.rules_refused",
+        "catalogue.state.rules_saved",
         "catalogue.state.search_change",
         "catalogue.state.search_question",
         "catalogue.state.secure",
@@ -1985,6 +2079,8 @@ extension Word {
         "error.group.name_empty",
         "error.group.too_many",
         "error.group.unknown",
+        "error.guard.rules_failed",
+        "error.guard.rules_too_long",
         "error.net.connect",
         "error.net.dns",
         "error.net.failed",
@@ -2044,6 +2140,7 @@ extension Word {
         "guard.more",
         "guard.more.note",
         "guard.off.means",
+        "guard.rules.open",
         "guard.says.off.everywhere",
         "guard.says.off.site",
         "guard.says.off.space",
@@ -2124,6 +2221,17 @@ extension Word {
         "prompt.sign_in.not_private",
         "prompt.sign_in.password",
         "prompt.silence",
+        "rules.about",
+        "rules.cancel",
+        "rules.command",
+        "rules.done",
+        "rules.example",
+        "rules.field",
+        "rules.in_force",
+        "rules.save",
+        "rules.saves",
+        "rules.title",
+        "rules.unused",
         "search.change",
         "search.default",
         "search.goes_to",

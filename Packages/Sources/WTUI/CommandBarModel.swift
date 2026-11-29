@@ -105,6 +105,8 @@ extension BrowserModel {
         if let show = windowDoes.showHistory {
             commands.append(BarCommand(name: "history.show", words: Words.historyOpen, action: show))
         }
+        // The page of a person's rules for Guard (079): it needs no page to be open.
+        commands.append(BarCommand(name: "guard.rules", words: Words.rulesCommand) { [weak self] in self?.openGuardRules() })
         return commands
     }
 

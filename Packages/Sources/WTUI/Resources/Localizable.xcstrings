@@ -937,6 +937,54 @@
         }
       }
     },
+    "catalogue.state.rules_changed": {
+      "comment": "Design catalogue: a state of the rules page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your rules, changed and not saved"
+          }
+        }
+      }
+    },
+    "catalogue.state.rules_none": {
+      "comment": "Design catalogue: a state of the rules page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your rules, with none yet"
+          }
+        }
+      }
+    },
+    "catalogue.state.rules_refused": {
+      "comment": "Design catalogue: a state of the rules page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your rules, too long to save"
+          }
+        }
+      }
+    },
+    "catalogue.state.rules_saved": {
+      "comment": "Design catalogue: a state of the rules page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your rules, saved"
+          }
+        }
+      }
+    },
     "catalogue.state.search_change": {
       "comment": "Design catalogue: a state of the window.",
       "extractionState": "manual",
@@ -1533,6 +1581,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "That Group isn’t there any more."
+          }
+        }
+      }
+    },
+    "error.guard.rules_failed": {
+      "comment": "Said on the rules page when saving failed and no more is known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rules couldn’t be saved."
+          }
+        }
+      }
+    },
+    "error.guard.rules_too_long": {
+      "comment": "Said on the rules page when the core refuses the text for its length (more than 256 KB). What was typed stays in the field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These rules are too long to save."
           }
         }
       }
@@ -2241,6 +2313,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Off, this site is loaded as it was written: nothing is refused, links are followed as written, and other sites in its pages keep what they stored."
+          }
+        }
+      }
+    },
+    "guard.rules.open": {
+      "comment": "Button in Guard's panel, behind 'More': opens the page where a person writes their own rules for Guard. The ellipsis says a page opens.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Rules…"
           }
         }
       }
@@ -3201,6 +3285,138 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stop This Page’s Messages"
+          }
+        }
+      }
+    },
+    "rules.about": {
+      "comment": "Under the heading of the rules page: what a rule is. 'Public filter lists' are the lists ad blockers share, such as EasyList.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One rule to a line, written as the public filter lists are."
+          }
+        }
+      }
+    },
+    "rules.cancel": {
+      "comment": "The same button while what is in the field differs from what is saved: closes the page, and what was not saved is gone.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "rules.command": {
+      "comment": "The same page as a command in the address field's list (the command bar): chosen, the page opens. No ellipsis: commands there have none.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard Rules"
+          }
+        }
+      }
+    },
+    "rules.done": {
+      "comment": "Button that closes the rules page when nothing in it is unsaved.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "rules.example": {
+      "comment": "Under that: one rule, and what it does. The rule itself (||ads.example.com^) and the site's name are not translated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "||ads.example.com^ refuses everything from ads.example.com."
+          }
+        }
+      }
+    },
+    "rules.field": {
+      "comment": "Accessibility label of the field on the rules page that holds the rules, one to a line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules"
+          }
+        }
+      }
+    },
+    "rules.in_force": {
+      "comment": "On the rules page, once rules are saved: how many of the lines are rules Guard holds requests against. %ld is the number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules in force: %ld"
+          }
+        }
+      }
+    },
+    "rules.save": {
+      "comment": "Button on the rules page: puts the text in the field in the place of the rules there were.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "rules.saves": {
+      "comment": "Under the Save button: saving loads nothing again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved rules hold from the next thing a page asks for. Load a page again to see it without what you blocked."
+          }
+        }
+      }
+    },
+    "rules.title": {
+      "comment": "Heading of the page where a person writes their own rules for Guard (what the browser refuses to fetch).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Rules"
+          }
+        }
+      }
+    },
+    "rules.unused": {
+      "comment": "Under that, when there are any: how many lines are neither blank, nor a comment, nor a rule in force. %ld is the number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lines that are not rules Guard can use: %ld"
           }
         }
       }

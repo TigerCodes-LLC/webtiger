@@ -92,9 +92,18 @@ final class CatalogueSnapshotTests: XCTestCase {
     /// switch.
     func testEveryStateOfGuardsPanel() async throws {
         try skipWithoutPictures()
-        let size = CGSize(width: Self.librarySize.width == 390 ? 390 : 480, height: 860)
+        let size = CGSize(width: Self.librarySize.width == 390 ? 390 : 480, height: 980)
         for state in CatalogueGuard.allCases {
             await verify(CatalogueGuardPage(state: state), size: size, named: "guard-\(state.rawValue)")
+        }
+    }
+
+    /// The page of a person's rules (079): as narrow as a phone where it is a phone's.
+    func testEveryStateOfThePageOfYourRules() async throws {
+        try skipWithoutPictures()
+        let size = CGSize(width: Self.librarySize.width == 390 ? 390 : 480, height: 720)
+        for state in CatalogueRules.allCases {
+            await verify(CatalogueRulesPage(state: state), size: size, named: "rules-\(state.rawValue)")
         }
     }
 

@@ -38,23 +38,32 @@ struct GuardMarkButton: View {
 }
 
 /// Guard's panel, over the window: there while it is asked for and the page in front has a
-/// site.
+/// site. And the page of a person's rules (079), in the same sheet: over the panel when it
+/// was opened from there, so that "Done" comes back to the panel; and by itself when it was
+/// asked for by the command bar, which needs no page.
 struct GuardSheet: ViewModifier {
     let model: BrowserModel
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: Binding(get: { model.showsGuard }, set: { shown in
+        content.sheet(isPresented: Binding(get: { model.showsGuard || model.asksForRules }, set: { shown in
             if !shown {
+                model.closeGuardRules()
                 model.closeGuard()
             }
         })) {
-            if let panel = model.guardPanel {
+            if model.asksForRules {
+                GuardRulesPage(core: model.session.core) { model.closeGuardRules() }
+                #if os(macOS)
+                    .frame(minWidth: 480, idealWidth: 560, minHeight: 480)
+                #endif
+            } else if let panel = model.guardPanel {
                 GuardPage(
                     panel: panel,
                     ways: GuardWays(
                         site: { model.setGuard(forSite: $0) },
                         space: { model.setGuard(forSpace: $0) },
                         everywhere: { model.setGuard(everywhere: $0) },
+                        rules: { model.openGuardRules() },
                         done: { model.closeGuard() }
                     )
                 )
@@ -71,6 +80,8 @@ struct GuardWays {
     var site: (WTGuardSwitch) -> Void = { _ in }
     var space: (WTGuardSwitch) -> Void = { _ in }
     var everywhere: (Bool) -> Void = { _ in }
+    /// Opens the page of a person's own rules (079).
+    var rules: () -> Void = {}
     var done: () -> Void = {}
 }
 
@@ -176,6 +187,13 @@ struct GuardPage: View {
             Text(Words.guardMoreNote)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
+            // A person's own rules (079): a page of their own.
+            Button(action: ways.rules) {
+                Text(Words.guardRulesOpen).frame(minHeight: BrowserWindowView.hitSize)
+            }
+            .buttonStyle(.bordered)
+            .tint(.primary)
+            .accessibilityIdentifier("guard-rules")
         }
     }
 
