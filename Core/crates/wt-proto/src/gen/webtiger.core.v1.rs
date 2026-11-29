@@ -2880,7 +2880,7 @@ pub struct NamedIcon {
 pub struct HostRequest {
     #[prost(
         oneof = "host_request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20"
     )]
     pub kind: ::core::option::Option<host_request::Kind>,
 }
@@ -2938,6 +2938,9 @@ pub mod host_request {
         /// Since 1.50
         #[prost(message, tag = "19")]
         WebViewSnapshot(super::WebViewSnapshot),
+        /// Since 1.63
+        #[prost(message, tag = "20")]
+        GuardRuleList(super::GuardRuleList),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3260,6 +3263,38 @@ pub struct WebViewFetchIcon {
     /// The page it is the icon of.
     #[prost(string, tag = "3")]
     pub page_url: ::prost::alloc::string::String,
+}
+/// Since 1.63. Guard's rules as a list an engine acts on by itself (076):
+/// for a shell one of whose engines is WebKit, which asks an app about no
+/// request, and holds each against a list of rules it was given instead.
+/// `rules` is that list in the form WebKit compiles (JSON), made by the core
+/// of the rules in force; `name` is made from `rules`, the same for the same
+/// list and another for another: a shell that has compiled a list of that
+/// name has this list, and need not compile it again. Sent before anything
+/// else is asked of the shell, when the core starts with rules; and each
+/// time the rules are set. With no rule that such a list can say there is no
+/// list: `name` and `rules` are empty, and the shell takes away what it had.
+///
+/// The shell attaches the list to a web view, or takes it away, by whether
+/// Guard is on for the page the web view is going to (067): the fast path's
+/// wt_guard_on, asked as a navigation of the main frame is decided.
+///
+/// Answered with Ack once the list is in the old one's place (or there is
+/// none, as asked); "guard.rule_list" when the engine would not take it: no
+/// list is then in force, and pages load as they do where Guard is off. A
+/// shell with no such engine is not sent this.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GuardRuleList {
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub rules: ::prost::alloc::string::String,
+    /// How many of the rules in force are in the list; and how many are not,
+    /// because the list's form cannot say them.
+    #[prost(uint32, tag = "3")]
+    pub kept: u32,
+    #[prost(uint32, tag = "4")]
+    pub left_out: u32,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Envelope {

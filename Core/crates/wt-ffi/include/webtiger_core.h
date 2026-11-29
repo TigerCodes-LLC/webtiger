@@ -32,7 +32,7 @@ extern "C" {
  * as (major << 16) | minor; a shell refuses to start on a major mismatch, and
  * puts its own in CoreConfig. */
 #define WT_CONTRACT_MAJOR 1u
-#define WT_CONTRACT_MINOR 62u
+#define WT_CONTRACT_MINOR 63u
 
 /* What wt_core_send, wt_core_stop and the fast path return. */
 #define WT_OK 0
@@ -208,6 +208,23 @@ typedef struct wt_storage_verdict {
  * has it. On any error the verdict written is APART: a third party is let at
  * its storage on the core's word alone. */
 int32_t wt_storage_check(uint64_t core, const wt_frame *frame, wt_storage_verdict *out);
+
+/* Guard is off for the page: the engine holds its requests against no
+ * rules. */
+#define WT_GUARD_OFF 0u
+/* Guard is on for the page. */
+#define WT_GUARD_ON 1u
+
+/* Whether Guard is on for a page in a web view, by the nearest switch that
+ * says anything (067): for an engine that holds requests against Guard's
+ * rules by itself (the host request GuardRuleList, 076), asked as a web view
+ * is about to go to the page at `page_url`, so that the rules are attached
+ * to it or taken away before the page loads. `page_url` is UTF-8, not
+ * NUL-terminated, and borrowed for the call. Writes WT_GUARD_ON or
+ * WT_GUARD_OFF to `*out`. A web view the core does not know (one a page
+ * opened a moment ago) is under everywhere's switch. On any error OFF is
+ * written: a protection that fails must not break the page. Since 1.63. */
+int32_t wt_guard_on(uint64_t core, uint64_t web_view_id, const uint8_t *page_url, size_t page_url_len, uint32_t *out);
 
 #ifdef __cplusplus
 }

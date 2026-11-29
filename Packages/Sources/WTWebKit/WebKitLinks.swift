@@ -102,6 +102,15 @@ extension Page {
             if await sentOnClean(webView, for: action) {
                 return .cancel
             }
+            // The page is going somewhere: its web view is put under Guard's rules, or under
+            // none, for the page that is to be (076), before anything of it is fetched.
+            // WebKit asks here for every way a page comes: a load the shell begins, one a
+            // page begins, a reload, each address a server sends a load on to, a window's
+            // first page, a tab that wakes, and a step back or forward (the adapter suite
+            // holds it to each).
+            if mainFrame, action.targetFrame != nil {
+                engine?.guardPage(self, at: action.request.url)
+            }
             // A link that says "download" is one (013), once the core has allowed its address.
             return action.shouldPerformDownload ? .download : .allow
         case .cancel, .external, nil:

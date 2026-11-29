@@ -13,6 +13,18 @@ public struct LinkAsked: Equatable, Sendable {
     public let webViewID: UInt64
 }
 
+/// A page a `ScriptedCore` was asked about, whether Guard is on for it (076): the page, and
+/// the web view.
+public struct GuardAsked: Equatable, Sendable {
+    public let page: String
+    public let webViewID: UInt64
+
+    public init(page: String, webViewID: UInt64) {
+        self.page = page
+        self.webViewID = webViewID
+    }
+}
+
 public final class ScriptedCore: CoreClient {
     public typealias Script = @Sendable (WTRequest.OneOf_Kind) throws -> WTResponse.OneOf_Kind
 
@@ -22,6 +34,8 @@ public final class ScriptedCore: CoreClient {
         var verdicts: [String: NavigationVerdict] = [:]
         var cleaned: [String: String] = [:]
         var askedClean: [LinkAsked] = []
+        var guardOff: [String] = []
+        var askedGuard: [GuardAsked] = []
         var stopped = false
     }
 
@@ -75,6 +89,22 @@ public final class ScriptedCore: CoreClient {
         state.withLock { $0.askedClean }
     }
 
+    /// Sets whether Guard is on for the pages whose address begins with `prefix` (076).
+    /// Guard is on for every page that nothing was set for.
+    public func setGuard(_ on: Bool, forPagesAt prefix: String) {
+        state.withLock { state in
+            state.guardOff.removeAll { $0 == prefix }
+            if !on {
+                state.guardOff.append(prefix)
+            }
+        }
+    }
+
+    /// The pages the core was asked about, whether Guard is on for them, in order.
+    public var askedGuard: [GuardAsked] {
+        state.withLock { $0.askedGuard }
+    }
+
     /// Sets the navigation policy's answer for an address. Addresses not set are allowed.
     public func setVerdict(_ verdict: NavigationVerdict, for url: String) {
         state.withLock { $0.verdicts[url] = verdict }
@@ -102,6 +132,13 @@ public final class ScriptedCore: CoreClient {
         state.withLock { state in
             state.askedClean.append(LinkAsked(url: url, page: pageURL, webViewID: webViewID))
             return state.cleaned[url]
+        }
+    }
+
+    public func guardIsOn(forPage pageURL: String, webViewID: UInt64) -> Bool {
+        state.withLock { state in
+            state.askedGuard.append(GuardAsked(page: pageURL, webViewID: webViewID))
+            return !state.guardOff.contains { pageURL.hasPrefix($0) }
         }
     }
 

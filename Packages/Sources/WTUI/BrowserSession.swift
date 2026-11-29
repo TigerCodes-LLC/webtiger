@@ -70,11 +70,15 @@ public final class BrowserSession {
             // Where downloads are saved (013). In fake mode, a folder of the engine's own among
             // the temporary files: a UI suite writes nothing into anybody's Downloads.
             let downloads: URL?
+            // Where WebKit keeps the lists of Guard's rules it compiles (076). In fake mode, a
+            // folder of the engine's own among the temporary files, which goes with it.
+            let ruleLists: URL?
             if environment["WEBTIGER_FAKE"] == "1" {
                 config.testMode = .fake
                 config.fake = fakeOptions(environment)
                 opener = .nothing
                 downloads = nil
+                ruleLists = nil
             } else {
                 config.testMode = .live
                 let profile = Self.profileName(environment["WEBTIGER_PROFILE"])
@@ -86,9 +90,14 @@ public final class BrowserSession {
                 config.dataDir = folder.path(percentEncoded: false)
                 opener = .system
                 downloads = Self.downloadsFolder(profile: profile, data: folder)
+                // With the rest of what this profile keeps: compiled once, and found again
+                // at the next start.
+                ruleLists = folder.appendingPathComponent("GuardRuleLists")
             }
             let fake = config.testMode == .fake
-            let engine = WebKitEngine(downloads: downloads, deviceAccess: deviceAccess(fake: fake), webData: webData(fake: fake))
+            let engine = WebKitEngine(
+                downloads: downloads, deviceAccess: deviceAccess(fake: fake), webData: webData(fake: fake), ruleLists: ruleLists
+            )
             engine.iconFetching = iconFetching(fake: fake, environment: environment)
             #if os(macOS)
                 // A page's file input opens the system's picker (019). Not in fake mode: its
@@ -146,6 +155,9 @@ public final class BrowserSession {
             // The limit of live tabs is this device's own, as it is outside fake mode, where
             // fake mode has none: for a run that is to be of the app as it is (063).
             fake.deviceLimits = environment["WEBTIGER_FAKE_DEVICE_LIMITS"] == "1"
+            // Rules for Guard of a suite's own, a rule to a line (064): the core hands them
+            // to the engine as a list, and the engine holds requests against it (076).
+            fake.guardRules = environment["WEBTIGER_FAKE_GUARD"] ?? ""
             return fake
         }
 

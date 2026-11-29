@@ -16,6 +16,11 @@
 //!   keep a third party's storage apart themselves (071), and answered from
 //!   the core's rule for sites and Guard's switches. It parses the three
 //!   addresses: it allocates, and locks nothing.
+//! - [`wt_guard_on`]: is Guard on for this page, in this web view? Asked as
+//!   a web view is about to go to a page, on the engines that hold requests
+//!   against Guard's rules by themselves (076), and answered from Guard's
+//!   switches. It parses the address where some site has a switch: it may
+//!   allocate, and locks nothing.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -86,6 +91,9 @@ pub struct WtStorageVerdict {
 
 pub const WT_STORAGE_OWN: u32 = 0;
 pub const WT_STORAGE_APART: u32 = 1;
+
+pub const WT_GUARD_OFF: u32 = 0;
+pub const WT_GUARD_ON: u32 = 1;
 
 /// Guard's decision for one request; see webtiger_core.h.
 ///
@@ -312,6 +320,51 @@ pub unsafe extern "C" fn wt_storage_check(
         Ok(Ok(action)) => {
             // SAFETY: as above.
             unsafe { (*out).action = action };
+            Status::Ok as i32
+        }
+        Ok(Err(status)) => status as i32,
+        Err(_) => Status::Panic as i32,
+    }
+}
+
+/// Whether Guard is on for a page; see webtiger_core.h.
+///
+/// # Safety
+/// `page_url` must be NULL or cover `page_url_len` readable bytes for the
+/// duration of the call. `out` must be NULL or point to a writable
+/// `uint32_t`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wt_guard_on(
+    core: u64,
+    web_view_id: u64,
+    page_url: *const u8,
+    page_url_len: usize,
+    out: *mut u32,
+) -> i32 {
+    if out.is_null() {
+        return Status::NullArgument as i32;
+    }
+    // Off unless the core says otherwise: an engine that is told nothing
+    // holds no request against the rules, and the page loads.
+    // SAFETY: `out` is non-NULL and, by the caller's contract, writable.
+    unsafe { *out = WT_GUARD_OFF };
+    let answered = catch_unwind(AssertUnwindSafe(|| {
+        if !registry::is_running(core) {
+            return Err(Status::UnknownCore);
+        }
+        // SAFETY: the caller guarantees `page_url` covers `page_url_len`.
+        let page_url = unsafe { borrow_text(page_url, page_url_len) }.ok_or(Status::BadArgument)?;
+        match registry::guard_on(core, web_view_id, page_url) {
+            Some(true) => Ok(WT_GUARD_ON),
+            Some(false) => Ok(WT_GUARD_OFF),
+            // The core stopped between the two looks.
+            None => Err(Status::UnknownCore),
+        }
+    }));
+    match answered {
+        Ok(Ok(on)) => {
+            // SAFETY: as above.
+            unsafe { *out = on };
             Status::Ok as i32
         }
         Ok(Err(status)) => status as i32,

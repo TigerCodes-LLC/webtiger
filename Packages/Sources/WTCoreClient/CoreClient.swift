@@ -68,6 +68,11 @@ public protocol CoreClient: AnyObject, Sendable {
     /// is there to follow a click from one site to another. Nil when the link is to be
     /// followed as it is written. Synchronous, and callable from any thread.
     func cleanedLink(_ url: String, inPage pageURL: String, webViewID: UInt64) -> String?
+    /// The fast path: whether Guard is on for the page at `pageURL` in a web view, by the
+    /// nearest switch that says anything (067). For an engine that holds requests against
+    /// Guard's rules by itself (076), asked as the web view is about to go to the page.
+    /// Synchronous, and callable from any thread.
+    func guardIsOn(forPage pageURL: String, webViewID: UInt64) -> Bool
     /// Stops the core. Requests still waiting throw `CoreError.stopped`.
     func stop()
 }
@@ -76,6 +81,11 @@ public extension CoreClient {
     /// A core that has nothing to say of a pressed link: it is followed as it is written.
     func cleanedLink(_: String, inPage _: String, webViewID _: UInt64) -> String? {
         nil
+    }
+
+    /// A core that has nothing to say of Guard: off, and no request is held against a rule.
+    func guardIsOn(forPage _: String, webViewID _: UInt64) -> Bool {
+        false
     }
 }
 

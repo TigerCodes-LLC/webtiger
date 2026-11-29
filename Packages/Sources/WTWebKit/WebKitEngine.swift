@@ -99,10 +99,18 @@ public final class WebKitEngine: HostServices {
     /// Kept, unless the engine is made otherwise.
     public let webData: WebData
 
-    public init(downloads folder: URL? = nil, deviceAccess: DeviceAccess = .never, webData: WebData = .kept) {
+    /// Guard's rules as WebKit holds requests against them (076): the list in force.
+    let guardRules: GuardRules
+
+    /// `ruleLists`: where WebKit keeps the lists of Guard's rules it compiles (076), so that
+    /// the same rules are not compiled again at the next start. With none, a folder of the
+    /// engine's own among the temporary files, which goes with it: only the app itself,
+    /// started for real, keeps a compiled list.
+    public init(downloads folder: URL? = nil, deviceAccess: DeviceAccess = .never, webData: WebData = .kept, ruleLists: URL? = nil) {
         downloadsFolder = folder ?? FileManager.default.temporaryDirectory.appendingPathComponent("webtiger-downloads-\(UUID().uuidString)")
         self.deviceAccess = deviceAccess
         self.webData = webData
+        guardRules = GuardRules(folder: ruleLists)
     }
 
     /// The system's place for downloads: the Downloads folder on a Mac; on an iPhone the app's
@@ -220,6 +228,7 @@ public final class WebKitEngine: HostServices {
         case let .webViewSaveState(save): return state(of: save.webViewID)
         case let .webViewRestore(restore): return self.restore(restore)
         case let .webViewSnapshot(asked): return await picture(asked)
+        case let .guardRuleList(handed): return await takeGuardRules(handed)
         }
     }
 
@@ -355,16 +364,7 @@ public final class WebKitEngine: HostServices {
         // A page gets a window when somebody clicked for one, and not by asking as it loads:
         // WebKit's own blocker, which is off by default on a Mac.
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
-        #if os(macOS)
-            pressed.listen(in: configuration.userContentController)
-        #else
-            touches.listen(in: configuration.userContentController)
-        #endif
-        activity.listen(in: configuration.userContentController)
-        // Global Privacy Control (069), when the core says this web view's pages are told it.
-        if create.globalPrivacyControl {
-            PrivacySignal.tell(configuration.userContentController)
-        }
+        listen(in: configuration.userContentController, tellingPrivacySignal: create.globalPrivacyControl)
         pages[create.webViewID] = Page(
             id: create.webViewID,
             webView: Self.webView(configuration),
@@ -375,6 +375,21 @@ public final class WebKitEngine: HostServices {
         )
         made.one()
         return .ack(WTAck())
+    }
+
+    /// Gives a web view's `userContentController` the adapter's own scripts and its ear for
+    /// what they say; and Global Privacy Control (069), when the core says the web view's
+    /// pages are told it.
+    private func listen(in controller: WKUserContentController, tellingPrivacySignal: Bool) {
+        #if os(macOS)
+            pressed.listen(in: controller)
+        #else
+            touches.listen(in: controller)
+        #endif
+        activity.listen(in: controller)
+        if tellingPrivacySignal {
+            PrivacySignal.tell(controller)
+        }
     }
 
     private static func webView(_ configuration: WKWebViewConfiguration) -> WKWebView {
@@ -394,8 +409,16 @@ public final class WebKitEngine: HostServices {
     func newWindow(askedBy asking: Page, configuration: WKWebViewConfiguration, url: URL?) -> WKWebView {
         ownWebViews += 1
         let id = Self.ownID | ownWebViews
-        // (The configuration is the asking page's: with its scripts, and so with the signal
-        // when the asking page's pages are told it.)
+        // The configuration is the asking page's, and with it the asking page's own
+        // `userContentController`: the two web views would share what is attached to it, and
+        // Guard's rules put on the one, or taken off it, would be put on or taken off the
+        // other (076). The new web view has one of its own, with the adapter's scripts as
+        // the asking page has them, and so with the signal when its pages are told it; and
+        // under no rules until its first navigation is decided, which WebKit asks of it as
+        // of any other.
+        let controller = WKUserContentController()
+        listen(in: controller, tellingPrivacySignal: asking.tellsPrivacySignal)
+        configuration.userContentController = controller
         let page = Page(
             id: id,
             webView: Self.webView(configuration),
@@ -476,6 +499,17 @@ public final class WebKitEngine: HostServices {
     func verdict(for url: URL?, webViewID: UInt64, mainFrame: Bool, userGesture: Bool) -> NavigationVerdict {
         guard let core, let url else { return .cancel }
         return core.navigationVerdict(for: url.absoluteString, webViewID: webViewID, mainFrame: mainFrame, userGesture: userGesture)
+    }
+
+    /// Whether Guard is on for the page at `url` in a page's web view (076), as the core
+    /// says: off with no core to say.
+    func isGuardOn(for page: Page, at url: URL?) -> Bool {
+        core?.guardIsOn(forPage: url?.absoluteString ?? "", webViewID: page.id) ?? false
+    }
+
+    /// Every web view's page.
+    var everyPage: [Page] {
+        Array(pages.values)
     }
 
     /// Where a link somebody pressed in the page at `page` is to lead instead (074), as

@@ -6,7 +6,7 @@
 | **Phase** | W4 of [000](000-master-plan.md) §9. 000 §5.8: "The user can add lists and write rules." |
 | **Contract** | 1.54: `SetGuardRules`, `QueryGuardRules`, answered with `GuardRules` |
 | **Builds on** | [064](064-guards-request-engine.md): the blocker, made from rules and never changed after; its §3, "rules change by a new blocker", which nothing does yet. 000 §5.6: `custom_rule`, the user's own rules |
-| **Last updated** | 2026-11-25 |
+| **Last updated** | 2026-11-29 |
 
 ## 1. User story
 
@@ -55,6 +55,7 @@ Both are for an ordinary window's settings; neither names a window, a Space or a
 - **No rules is no blocker.** A text that is empty, or only blank lines, makes a blocker that looks nothing up (064 §4), however it is said.
 - **A store that refuses** keeps nothing: the rules hold for the run all the same, and the ones before come back at the next start. As where searches go (020).
 - **The refusal has no words yet:** no screen shows it.
+- **Since 1.63, where the shell has WebKit** ([076](076-guard-on-webkit.md) §4): the rules are also handed to the shell as a list WebKit holds requests against, and `SetGuardRules` is answered once the shell has answered about that list. The rules are kept and are the rules whatever the shell answers; a shell that never answers holds the request no longer than any host request is waited for.
 
 ## 5. In what order
 
@@ -89,7 +90,7 @@ Both are for an ordinary window's settings; neither names a window, a Space or a
 ## 8. What is not verified
 
 - **The choices of §6** are the recommendations, used on the owner's word; the owner has not looked at them.
-- **In an app.** No shell sets or shows rules: nothing here was seen in an app, on any system. On Apple's systems nothing asks the fast path at all (064).
+- **In an app.** No shell sets or shows rules: nothing here was seen in an app, on any system. (On Apple's systems WebKit asks an app about no request: the rules reach it as a list, [076](076-guard-on-webkit.md), which is tested there with rules set through the contract.)
 - **A store that refuses** (§4): written, and not tried; no test makes a store refuse.
 - **How long a new blocker takes to make** for a text at the limit, on the core's own thread, during which the core answers nothing else: 064 §5.1 measured 40 ms for 100,000 made-up rules, which is some four megabytes of text, so a quarter megabyte should be a few milliseconds. Not measured.
 - **Which of a person's lines are rules.** A line that is no rule is ignored, silently: a person is not told that what they wrote does nothing. For the page where rules are written.

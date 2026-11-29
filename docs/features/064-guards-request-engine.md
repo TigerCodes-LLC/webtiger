@@ -19,7 +19,7 @@ A page I open asks for a hundred things from thirty places, and half of them are
 **Not in, each with where it goes:**
 
 - **The lists** (EasyList and the rest, 000 §5.8), fetching them, and the daily bundle: the next of W4. Until there are lists the blocker has no rules, and allows everything, as now.
-- **WebKit.** It has no callback for a request: its rule lists are compiled from the same rules (the WebKit compiler, later in W4). Nothing here blocks anything on Apple's systems.
+- **WebKit.** It has no callback for a request: its rule lists are compiled from the same rules (the WebKit compiler, later in W4). Nothing here blocks anything on Apple's systems. *Since:* [076](076-guard-on-webkit.md), where the same rules reach WebKit as a list.
 - **Page fixes** (hiding what is left, scripts), **stand-ins** for what is blocked, and **addresses rewritten** by a rule: later in W4. As built: rules that hide or mend a page's own content are not taken in at all; a rule that asks for a stand-in is a rule that blocks, with no stand-in; a rule that takes a part out of an address refuses nothing, and takes nothing out.
 - **The switches** (this site, this Space, everywhere), **the Guard mark, its count and its panel:** later in W4. Here Guard is on for every page.
 - **A page of the top frame that is itself blocked:** it needs a page that says so. Here a request for the top frame's own document is always allowed (D5).
@@ -135,7 +135,7 @@ Through Guard's own interface, which parses the request's address and the page's
 - **A phone.** The budget for a decision is the phone's. It was measured on a Mac, where there is twenty times the room; and the app was seen on an emulator, which is not a phone.
 - **On Android a rule for one kind of request alone does not match.** The System WebView says of a request only whether it is the page itself: everything else is asked about as a kind the engine cannot name, and a rule for scripts alone, or pictures alone, is then no rule. Most of the public lists' rules name no kind; many name one. The by-hand check used a rule that names none. Telling a request's kind from what the WebView does say (what the request accepts) is the Android adapter's next step. **Built since** ([065](065-a-requests-kind-on-android.md)): the adapter tells four kinds, and the core guesses the rest from the address.
 - **No test in the gate is of the real core with a real WebView.** The adapter's test is with a scripted core, the core's with no WebView; the two together were seen by hand (§7). The app's device tests share one core, whose rules would be the first launch's (003).
-- **Apple's systems:** nothing asks the fast path there, and nothing is blocked. WebKit's rule lists are later in W4.
+- **Apple's systems:** nothing asks this question of the fast path there. WebKit holds requests against a list made of the same rules, which is [076](076-guard-on-webkit.md).
 - **Rules that change while requests are asked:** nothing changed rules when this was built (§4). Since [066](066-a-persons-own-rules.md) a person's rules do, and eight threads asking while they change is tested there.
 - **A request's method** (§4), and **requests made by a frame of another site:** the page that asks is the top frame's, as the header has always said, and a rule that depends on the frame's own site is read against the top frame's.
 - **Many threads asking without a pause** are over the budget here (§5.1). The measurement that fails at the budget has four threads with a pause between requests.

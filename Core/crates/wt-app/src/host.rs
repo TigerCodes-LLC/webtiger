@@ -123,7 +123,8 @@ impl Expected {
             | host_request::Kind::WebViewTrustCertificate(_)
             | host_request::Kind::OpenFile(_)
             | host_request::Kind::WebViewFetchIcon(_)
-            | host_request::Kind::WebViewRestore(_) => Expected::Ack,
+            | host_request::Kind::WebViewRestore(_)
+            | host_request::Kind::GuardRuleList(_) => Expected::Ack,
             host_request::Kind::WebViewSaveState(_) => Expected::State,
             host_request::Kind::WebViewSnapshot(_) => Expected::Picture,
         }

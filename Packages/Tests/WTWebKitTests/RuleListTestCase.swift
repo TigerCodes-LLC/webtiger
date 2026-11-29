@@ -89,7 +89,11 @@ class RuleListTestCase: AdapterTestCase {
     /// not there then was not asked for.
     func asked(under prefix: String, since mark: Int, expecting expected: Set<String>) async -> Set<String> {
         let paths = { Set(self.site.requests.dropFirst(mark).filter { $0.hasPrefix(prefix) }) }
-        for _ in 0 ..< Patience.steps where !expected.isSubset(of: paths()) {
+        // (Not `for … where`: that goes on to the last step, asking each time.)
+        for _ in 0 ..< Patience.steps {
+            if expected.isSubset(of: paths()) {
+                break
+            }
             try? await Task.sleep(for: .milliseconds(10))
         }
         try? await Task.sleep(for: .milliseconds(500))

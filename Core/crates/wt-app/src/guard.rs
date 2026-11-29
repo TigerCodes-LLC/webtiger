@@ -2,18 +2,24 @@
 //! the store and in force from the moment it is set. The blocker itself is
 //! not here: whoever holds it (the fast path's side of the core) is told the
 //! text each time it changes, and makes a new blocker of it.
+//!
+//! A shell whose engine asks an app about no request (WebKit) is handed the
+//! same rules as a list that engine reads (076), each time they change. The
+//! list is not made here either: whoever has the blocker's reading of the
+//! rules makes it, when asked, and nobody in the core holds it.
 
 use std::rc::Rc;
 
 use wt_core::{GuardSwitches, LoginSetId, SpaceId, TabId};
 use wt_proto::v1::{
-    Ack, GuardRules, GuardSwitch, NavigationCommand, SetGuard, SetGuardRules, WebViewCommand,
-    host_request, response, set_guard,
+    Ack, GuardRuleList, GuardRules, GuardSwitch, NavigationCommand, SetGuard, SetGuardRules,
+    WebViewCommand, host_request, response, set_guard,
 };
 use wt_store::Store;
 
 use crate::app::{App, AppFuture, refuse};
 use crate::error::AppError;
+use crate::host::HostFuture;
 
 /// The setting a person's rules are kept in.
 const SETTING: &str = "guard.rules";
@@ -25,6 +31,11 @@ pub(crate) const MOST_RULES: usize = 256 * 1024;
 /// Who is told the rules that are in force: at once when it begins to
 /// listen, and each time they change.
 pub(crate) type RulesSink = Rc<dyn Fn(&str)>;
+
+/// Who makes of a text of rules the list an engine reads (076), as the
+/// contract carries it: with no name and no text when the rules have nothing
+/// such a list can say.
+pub(crate) type RuleListMaker = Rc<dyn Fn(&str) -> GuardRuleList>;
 
 /// Who is told Guard's switches, and which web view is whose (067): at once
 /// when it begins to listen, and each time either changes.
@@ -84,18 +95,54 @@ impl App {
 
     /// Sets a person's own rules: the whole text, in place of what there
     /// was. Kept for the next start, and in force when this returns: whoever
-    /// holds the blocker has been told. Refused over the limit, with what
-    /// there was unchanged.
-    pub(crate) fn set_guard_rules(&self, set: &SetGuardRules) -> Result<response::Kind, AppError> {
+    /// holds the blocker has been told, and a shell whose engine reads the
+    /// rules as a list has been sent it (076). Refused over the limit, with
+    /// what there was unchanged. The wait is for that shell to say the list
+    /// is in the old one's place.
+    pub(crate) fn set_guard_rules(&self, set: &SetGuardRules) -> AppFuture {
         if set.text.len() > MOST_RULES {
-            return Err(AppError::new("guard.rules_too_long").field("text"));
+            return refuse(AppError::new("guard.rules_too_long").field("text"));
         }
         // A store that refuses keeps nothing: the rules hold for this run
         // all the same, and the ones before come back at the next.
         let _ = self.store.borrow_mut().set_setting(SETTING, &set.text);
         *self.guard_rules.borrow_mut() = set.text.as_str().into();
         self.tell_guard_rules();
-        Ok(response::Kind::Ack(Ack {}))
+        let handing = self.hand_over_rule_list(false);
+        Box::pin(async move {
+            // The rules are set whatever the shell's engine makes of the
+            // list: one it will not take is no list, and Guard off there.
+            if let Some(handing) = handing {
+                let _ = handing.await;
+            }
+            Ok(response::Kind::Ack(Ack {}))
+        })
+    }
+
+    /// Has `maker` make the list of the rules that a shell's engine reads
+    /// (076), each time one is to be handed over.
+    pub(crate) fn on_guard_rule_list(&self, maker: RuleListMaker) {
+        *self.rule_list_maker.borrow_mut() = Some(maker);
+    }
+
+    /// Hands a shell whose engine reads Guard's rules as a list (076) the
+    /// list of the rules in force: sent before this returns, and what is
+    /// returned is the wait for the shell's answer. `None` when the shell
+    /// has no such engine, or nobody makes such a list; and at a start with
+    /// no rule such a list can say, where there is nothing to hand over and
+    /// nothing to take away.
+    pub(crate) fn hand_over_rule_list(&self, at_start: bool) -> Option<HostFuture> {
+        if !self.rule_lists {
+            return None;
+        }
+        // (Neither is borrowed while the maker's code runs.)
+        let maker = self.rule_list_maker.borrow().clone()?;
+        let rules = Rc::clone(&self.guard_rules.borrow());
+        let list = maker(&rules);
+        if at_start && list.rules.is_empty() {
+            return None;
+        }
+        Some(self.host.request(host_request::Kind::GuardRuleList(list)))
     }
 
     /// Has `sink` told the rules that are in force: now, and each time they

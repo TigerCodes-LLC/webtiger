@@ -52,6 +52,8 @@ message HostRequest {
     WebViewRestore web_view_restore = 18;
     // Since 1.50
     WebViewSnapshot web_view_snapshot = 19;
+    // Since 1.63
+    GuardRuleList guard_rule_list = 20;
   }
 }
 
@@ -316,4 +318,32 @@ message WebViewFetchIcon {
   string url = 2 [(wt.redact) = true];
   // The page it is the icon of.
   string page_url = 3 [(wt.redact) = true];
+}
+
+// Since 1.63. Guard's rules as a list an engine acts on by itself (076):
+// for a shell one of whose engines is WebKit, which asks an app about no
+// request, and holds each against a list of rules it was given instead.
+// `rules` is that list in the form WebKit compiles (JSON), made by the core
+// of the rules in force; `name` is made from `rules`, the same for the same
+// list and another for another: a shell that has compiled a list of that
+// name has this list, and need not compile it again. Sent before anything
+// else is asked of the shell, when the core starts with rules; and each
+// time the rules are set. With no rule that such a list can say there is no
+// list: `name` and `rules` are empty, and the shell takes away what it had.
+//
+// The shell attaches the list to a web view, or takes it away, by whether
+// Guard is on for the page the web view is going to (067): the fast path's
+// wt_guard_on, asked as a navigation of the main frame is decided.
+//
+// Answered with Ack once the list is in the old one's place (or there is
+// none, as asked); "guard.rule_list" when the engine would not take it: no
+// list is then in force, and pages load as they do where Guard is off. A
+// shell with no such engine is not sent this.
+message GuardRuleList {
+  string name = 1;
+  string rules = 2 [(wt.redact) = true];
+  // How many of the rules in force are in the list; and how many are not,
+  // because the list's form cannot say them.
+  uint32 kept = 3;
+  uint32 left_out = 4;
 }

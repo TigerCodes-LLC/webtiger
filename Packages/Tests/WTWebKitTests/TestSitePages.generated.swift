@@ -734,6 +734,16 @@ enum TestSitePages {
             authorization: ""
         ),
         TestSitePage(
+            path: "/to-kinds-elsewhere",
+            status: "302 Found",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")], [.text("Location: http://localhost:"), .query("port", or: "80"), .text("/kinds")]],
+            body: [],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
             path: "/gpc",
             status: "200 OK",
             type: "text/html",

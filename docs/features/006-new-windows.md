@@ -6,7 +6,7 @@
 | **Phase** | W1 of [000](000-master-plan.md) §9: "navigation, new windows and popups" |
 | **Contract** | 1.2: `NewWindowRequested`, `CloseRequested`; a web view the shell names. 1.3: `NavigationFailed.refused` |
 | **Builds on** | [005](005-tabs.md): tabs |
-| **Last updated** | 2026-11-19 |
+| **Last updated** | 2026-11-29 |
 
 ## 1. User story
 
@@ -84,7 +84,7 @@ A refused navigation was already reported as `net.cancelled` (engine.proto's sec
 
 **As built on WebKit** (`WebKitEngine.newWindow`, and `Page`'s `WKUIDelegate`), and what the adapter suite found there:
 
-- The web view is made from the configuration WebKit hands over, which carries the asking page's data store: the new web view is in the same login set without the adapter choosing one.
+- The web view is made from the configuration WebKit hands over, which carries the asking page's data store: the new web view is in the same login set without the adapter choosing one. *Since [076](076-guard-on-webkit.md):* that configuration also carries the asking page's own `userContentController`, which the two web views would share, with whatever is attached to it; the new web view is given one of its own, with the adapter's scripts in it as the asking page has them. The hold between the two pages does not depend on it, and is kept.
 - `window.open` keeps the hold: the new page has an `opener` and reaches it. **A link with a target does not**: WebKit gives the page such a link opens no opener, as if the link said `noopener`.
 - WebKit's blocker is switched on for every web view (it is off by default on a Mac). A page that calls `window.open` as it loads is given nothing, and a page that clicks its own link is given nothing either: in both cases WebKit never asks the adapter, so nothing is reported and no web view is made. WebKit does not tell an app whether somebody clicked, so every window it does ask for is reported with a gesture.
 - The navigation policy is asked about a link with a target in the web view that asked, before WebKit asks for a window. A refusal opens no window, and says nothing of the page that asked, which went nowhere.

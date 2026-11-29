@@ -155,6 +155,16 @@
         /// How much longer than the link the room for its clean address is.
         private static let roomToSpare = 64
 
+        public func guardIsOn(forPage pageURL: String, webViewID: UInt64) -> Bool {
+            var pageURL = pageURL
+            return pageURL.withUTF8 { page in
+                // The library writes OFF on any failure; this is the same answer if it writes nothing.
+                var on = UInt32(WT_GUARD_OFF)
+                _ = wt_guard_on(handle, webViewID, page.baseAddress, page.count, &on)
+                return on == UInt32(WT_GUARD_ON)
+            }
+        }
+
         public func stop() {
             let first = stopped.withLock { stopped in
                 defer { stopped = true }

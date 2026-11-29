@@ -10,13 +10,13 @@ use wt_app::{Dispatcher, HOST_TIMEOUT, Outbox, StartError};
 use wt_core::Clock;
 use wt_proto::v1::{
     ActivateTab, ArchiveEntry, CloseTab, ColourGroup, CoreConfig, EngineEvent, EngineInfo,
-    EngineKind, Envelope, FakeOptions, ForgetArchived, HostResponse, Icon, KeepTab, Layout,
-    LetGoSite, LoadInTheClear, MakeGroup, MoveGroup, MoveTab, MoveToGroup, OpenTab, OpenWindow,
-    PagePicture, Platform, QueryArchive, QueryIcons, QueryPictures, RemoveGroup, RenameGroup,
-    Request, RestoreArchived, SendSiteHome, SetFavourite, SetLayout, SetSpaceTidying, ShutGroup,
-    SubmitAddress, Subscribe, TestMode, UndoArrangement, WindowSnapshot, WindowTopic, envelope,
-    event, forget_archived, host_request, host_response, move_tab, request, response, snapshot,
-    subscribe,
+    EngineKind, Envelope, FakeOptions, ForgetArchived, GuardRuleList, HostResponse, Icon, KeepTab,
+    Layout, LetGoSite, LoadInTheClear, MakeGroup, MoveGroup, MoveTab, MoveToGroup, OpenTab,
+    OpenWindow, PagePicture, Platform, QueryArchive, QueryIcons, QueryPictures, RemoveGroup,
+    RenameGroup, Request, RestoreArchived, SendSiteHome, SetFavourite, SetLayout, SetSpaceTidying,
+    ShutGroup, SubmitAddress, Subscribe, TestMode, UndoArrangement, WindowSnapshot, WindowTopic,
+    envelope, event, forget_archived, host_request, host_response, move_tab, request, response,
+    snapshot, subscribe,
 };
 use wt_proto::{CONTRACT_MAJOR, CONTRACT_MINOR};
 
@@ -60,6 +60,34 @@ pub struct FakeShell {
     pub order: Vec<&'static str>,
     responses: BTreeMap<u64, response::Kind>,
     next_request: u64,
+}
+
+/// The list this shell's core is given for a text of Guard's rules (076),
+/// where the core that runs in an app is given the blocker's own. **It is no
+/// list an engine reads:** it stands where that one stands, so that what the
+/// core does with a list can be seen without the blocker. A line that begins
+/// `||` or `@@` is a rule that is kept, and one that begins `/` a rule that
+/// is left out; any other line is no rule. The list is the kept lines, and
+/// its name says how many they are and how long: the same for the same
+/// rules. With nothing kept there is no list, and no name.
+#[must_use]
+pub fn rule_list_of(text: &str) -> GuardRuleList {
+    let kept: Vec<&str> = text
+        .lines()
+        .filter(|line| line.starts_with("||") || line.starts_with("@@"))
+        .collect();
+    let left_out = text.lines().filter(|line| line.starts_with('/')).count();
+    let rules = kept.join("\n");
+    GuardRuleList {
+        name: if kept.is_empty() {
+            String::new()
+        } else {
+            format!("list-{}-{}", kept.len(), rules.len())
+        },
+        rules,
+        kept: u32::try_from(kept.len()).unwrap_or(u32::MAX),
+        left_out: u32::try_from(left_out).unwrap_or(u32::MAX),
+    }
 }
 
 /// What whoever answers the fast path was told (067), each time: Guard's
@@ -162,6 +190,8 @@ impl FakeShell {
         let sink = Rc::clone(&inbox);
         let outbox: Outbox = Rc::new(move |envelope| sink.borrow_mut().push_back(envelope));
         let dispatcher = Dispatcher::start_at(config, outbox, host_timeout, clock)?;
+        // Stands where the maker of Guard's rule list stands (076).
+        dispatcher.on_guard_rule_list(Rc::new(rule_list_of));
         let engines = config.engines.iter().map(EngineInfo::kind).collect();
         Ok(FakeShell {
             dispatcher,
@@ -308,6 +338,13 @@ impl FakeShell {
                     self.order.push("host_request");
                     let Some(kind) = request.kind else { continue };
                     self.host_requests.push(kind.clone());
+                    // A core that asks the shell for something, and asks again
+                    // when it is answered, would never be done: and this
+                    // shell writes down everything it is asked.
+                    assert!(
+                        self.host_requests.len() < 100_000,
+                        "the core asks the shell for something without end"
+                    );
                     if self.hold_host {
                         self.held.push_back((envelope.id, kind));
                     } else {
@@ -432,6 +469,7 @@ impl FakeShell {
         self.engine.states_asked = Vec::new();
         self.engine.pictures_asked = Vec::new();
         self.engine.restores = Vec::new();
+        self.engine.rule_lists = Vec::new();
     }
 
     /// Says the pictures held back while `hold_pictures` was set, each as

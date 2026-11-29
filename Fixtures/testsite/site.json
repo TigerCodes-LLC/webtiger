@@ -686,6 +686,15 @@
       "content": "taken"
     },
     {
+      "path": "/to-kinds-elsewhere",
+      "status": "302 Found",
+      "headers": [
+        "Location: http://localhost:{query:port|80}/kinds"
+      ],
+      "content": "",
+      "note": "Sends a load on to /kinds at the server's other name (localhost), on the port ?port= says: a page of another site than the one that was asked for, for what a redirect leaves an engine holding requests against (076)."
+    },
+    {
       "path": "/gpc",
       "title": "GPC",
       "body": [

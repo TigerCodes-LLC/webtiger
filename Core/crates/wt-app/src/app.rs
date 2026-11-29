@@ -92,6 +92,9 @@ pub struct AppOptions {
     /// Fake mode: a suite's rules for Guard (064), which stand where a
     /// person's would at the start (066). `None`: what the store has kept.
     pub guard_rules: Option<String>,
+    /// The shell has an engine that is handed Guard's rules as a list, and
+    /// acts on them by itself (076): WebKit.
+    pub rule_lists: bool,
     /// Fake mode: an address in the clear at [`crate::HTTPS_FIRST_FAKE_HOST`],
     /// which is this device, is tried at its secure address first too
     /// (075), for a suite that must see what follows where a site has none.
@@ -109,6 +112,10 @@ pub struct App {
     /// told when they change.
     pub(crate) guard_rules: Rc<RefCell<Rc<str>>>,
     pub(crate) guard_sink: Rc<RefCell<Option<crate::guard::RulesSink>>>,
+    /// Whether the shell is handed the rules as a list its engine reads
+    /// (076), and who makes that list.
+    pub(crate) rule_lists: bool,
+    pub(crate) rule_list_maker: Rc<RefCell<Option<crate::guard::RuleListMaker>>>,
     /// Who is told Guard's switches and which web view is whose (067), and
     /// what it was last told.
     pub(crate) guard_switches_sink: Rc<RefCell<Option<crate::guard::SwitchesSink>>>,
@@ -200,6 +207,8 @@ impl App {
             search: Rc::new(Cell::new(search)),
             guard_rules: Rc::new(RefCell::new(guard_rules)),
             guard_sink: Rc::new(RefCell::new(None)),
+            rule_lists: options.rule_lists,
+            rule_list_maker: Rc::new(RefCell::new(None)),
             guard_switches_sink: Rc::new(RefCell::new(None)),
             guard_switches_told: Rc::new(RefCell::new(None)),
             fake_start: options.fake_start.map(Into::into),
@@ -308,7 +317,7 @@ impl App {
             request::Kind::QueryAwake(query) => answer(self.query_awake(&query)),
             request::Kind::SleepOthers(asked) => answer(self.sleep_others(&asked)),
             request::Kind::QueryPictures(query) => answer(Ok(self.query_pictures(&query))),
-            request::Kind::SetGuardRules(set) => answer(self.set_guard_rules(&set)),
+            request::Kind::SetGuardRules(set) => self.set_guard_rules(&set),
             request::Kind::QueryGuardRules(_) => answer(Ok(self.query_guard_rules())),
             request::Kind::SetGuard(set) => self.set_guard(&set),
             request::Kind::CleanLink(asked) => answer(Ok(clean_link(&asked))),

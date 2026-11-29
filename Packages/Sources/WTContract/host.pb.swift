@@ -207,6 +207,15 @@ public nonisolated struct WTHostRequest: Sendable {
     set {kind = .webViewSnapshot(newValue)}
   }
 
+  /// Since 1.63
+  public var guardRuleList: WTGuardRuleList {
+    get {
+      if case .guardRuleList(let v)? = kind {return v}
+      return WTGuardRuleList()
+    }
+    set {kind = .guardRuleList(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -241,6 +250,8 @@ public nonisolated struct WTHostRequest: Sendable {
     case webViewRestore(WTWebViewRestore)
     /// Since 1.50
     case webViewSnapshot(WTWebViewSnapshot)
+    /// Since 1.63
+    case guardRuleList(WTGuardRuleList)
 
   }
 
@@ -780,13 +791,52 @@ public nonisolated struct WTWebViewFetchIcon: Sendable {
   public init() {}
 }
 
+/// Since 1.63. Guard's rules as a list an engine acts on by itself (076):
+/// for a shell one of whose engines is WebKit, which asks an app about no
+/// request, and holds each against a list of rules it was given instead.
+/// `rules` is that list in the form WebKit compiles (JSON), made by the core
+/// of the rules in force; `name` is made from `rules`, the same for the same
+/// list and another for another: a shell that has compiled a list of that
+/// name has this list, and need not compile it again. Sent before anything
+/// else is asked of the shell, when the core starts with rules; and each
+/// time the rules are set. With no rule that such a list can say there is no
+/// list: `name` and `rules` are empty, and the shell takes away what it had.
+///
+/// The shell attaches the list to a web view, or takes it away, by whether
+/// Guard is on for the page the web view is going to (067): the fast path's
+/// wt_guard_on, asked as a navigation of the main frame is decided.
+///
+/// Answered with Ack once the list is in the old one's place (or there is
+/// none, as asked); "guard.rule_list" when the engine would not take it: no
+/// list is then in force, and pages load as they do where Guard is off. A
+/// shell with no such engine is not sent this.
+public nonisolated struct WTGuardRuleList: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var name: String = String()
+
+  public var rules: String = String()
+
+  /// How many of the rules in force are in the list; and how many are not,
+  /// because the list's form cannot say them.
+  public var kept: UInt32 = 0
+
+  public var leftOut: UInt32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "webtiger.core.v1"
 
 nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1041,6 +1091,19 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
           self.kind = .webViewSnapshot(v)
         }
       }()
+      case 20: try {
+        var v: WTGuardRuleList?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .guardRuleList(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .guardRuleList(v)
+        }
+      }()
       default: break
       }
     }
@@ -1127,6 +1190,10 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .webViewSnapshot?: try {
       guard case .webViewSnapshot(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+    }()
+    case .guardRuleList?: try {
+      guard case .guardRuleList(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
     }()
     case nil: break
     }
@@ -2077,6 +2144,51 @@ nonisolated extension WTWebViewFetchIcon: SwiftProtobuf.Message, SwiftProtobuf._
     if lhs.webViewID != rhs.webViewID {return false}
     if lhs.url != rhs.url {return false}
     if lhs.pageURL != rhs.pageURL {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTGuardRuleList: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GuardRuleList"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}rules\0\u{1}kept\0\u{3}left_out\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.rules) }()
+      case 3: try { try decoder.decodeSingularUInt32Field(value: &self.kept) }()
+      case 4: try { try decoder.decodeSingularUInt32Field(value: &self.leftOut) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if !self.rules.isEmpty {
+      try visitor.visitSingularStringField(value: self.rules, fieldNumber: 2)
+    }
+    if self.kept != 0 {
+      try visitor.visitSingularUInt32Field(value: self.kept, fieldNumber: 3)
+    }
+    if self.leftOut != 0 {
+      try visitor.visitSingularUInt32Field(value: self.leftOut, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTGuardRuleList, rhs: WTGuardRuleList) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.rules != rhs.rules {return false}
+    if lhs.kept != rhs.kept {return false}
+    if lhs.leftOut != rhs.leftOut {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -31,6 +31,9 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
     /// Where the adapter last sent the page on to, in place of a link that was pressed
     /// (074): the navigation that goes there is the adapter's own, and is not asked about.
     var sentOn: URL?
+    /// The list of Guard's rules the web view is under (076): the one attached to it. None
+    /// where Guard is off for its page, and while there are no rules.
+    var guardRules: WKContentRuleList?
 
     init(id: UInt64, webView: WKWebView, loginSet: UUID, isPrivate: Bool, tellsPrivacySignal: Bool, engine: WebKitEngine) {
         self.id = id
@@ -211,6 +214,12 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
         provisional = false
         refusedWhileProvisional = false
         engine?.certificates.loadBegan(in: id)
+        // The page that has come is the one Guard is on or off for (076). Its web view was
+        // put under the rules, or under none, as the navigation was decided, which is in
+        // time for everything the page fetches; asked again here, it is too late for what
+        // the page asks for first, and is for what the decision could not know: a window a
+        // page opened is one the core has heard of by now, and had not then.
+        engine?.guardPage(self, at: webView.url)
         reportedURL = webView.url
         var committed = WTNavigationCommitted()
         committed.url = webView.url?.absoluteString ?? ""

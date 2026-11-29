@@ -736,6 +736,16 @@ internal object TestSitePages {
                 authorization = "",
             ),
             TestSitePage(
+                path = "/to-kinds-elsewhere",
+                status = "302 Found",
+                type = "text/html",
+                headers = listOf(listOf(TestSitePiece.Text("Cache-Control: no-store")), listOf(TestSitePiece.Text("Location: http://localhost:"), TestSitePiece.Query("port", or = "80"), TestSitePiece.Text("/kinds"))),
+                body = listOf(),
+                bytes = "",
+                delayMilliseconds = 0,
+                authorization = "",
+            ),
+            TestSitePage(
                 path = "/gpc",
                 status = "200 OK",
                 type = "text/html",

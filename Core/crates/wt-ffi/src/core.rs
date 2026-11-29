@@ -14,8 +14,8 @@ use prost::Message as _;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use wt_app::{Dispatcher, Outbox};
 use wt_core::GuardSwitches;
-use wt_guard::Guard;
-use wt_proto::v1::{CoreConfig, Envelope};
+use wt_guard::{Guard, RuleList};
+use wt_proto::v1::{CoreConfig, Envelope, GuardRuleList};
 
 use crate::{SinkTarget, Status};
 
@@ -135,6 +135,18 @@ fn run(
     // set, before the request that set them is answered.
     dispatcher.on_guard_rules(Rc::new(move |rules: &str| {
         guard.store(Arc::new(Guard::with_rules([rules])));
+    }));
+    // The same rules as the list an engine reads by itself (076), for a
+    // shell that has such an engine: made here too, when the core is about
+    // to hand one over, and kept by nobody.
+    dispatcher.on_guard_rule_list(Rc::new(|rules: &str| {
+        let list = RuleList::of_rules([rules]);
+        GuardRuleList {
+            name: list.name,
+            rules: list.rules,
+            kept: list.kept,
+            left_out: list.left_out,
+        }
     }));
     // And Guard's switches, with which web view is whose (067): the same
     // way. The switches the core starts with are in place before a shell is

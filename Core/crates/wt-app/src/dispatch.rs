@@ -124,6 +124,9 @@ pub struct Dispatcher {
     /// mode's word that memory is short. A core with nothing to look for
     /// has none of them going, and this stands still.
     wakeups: std::cell::Cell<u64>,
+    /// Whether the rules the core started with have been handed, as a list,
+    /// to a shell whose engine reads them so (076).
+    rule_list_handed: std::cell::Cell<bool>,
 }
 
 impl Dispatcher {
@@ -243,6 +246,10 @@ impl Dispatcher {
                 .as_ref()
                 .filter(|_| fake)
                 .map(|options| options.guard_rules.clone()),
+            rule_lists: config
+                .engines
+                .iter()
+                .any(|engine| engine.kind() == EngineKind::Webkit),
             https_first_fake_host: fake,
             new_login_set: if fake {
                 // The same ones in the same order every run: each a step
@@ -275,6 +282,7 @@ impl Dispatcher {
             tidying: std::cell::Cell::new(false),
             sleeping: std::cell::Cell::new(false),
             wakeups: std::cell::Cell::new(0),
+            rule_list_handed: std::cell::Cell::new(false),
             short_every: std::cell::Cell::new(
                 config
                     .fake
@@ -308,6 +316,8 @@ impl Dispatcher {
     /// request. Anything else a shell has no business sending, and it is
     /// dropped. Must be called from inside a `LocalSet`.
     pub fn accept(self: &Rc<Self>, envelope: Envelope) {
+        // Before whatever this is can ask the shell for a web view.
+        self.hand_over_the_rule_list();
         let id = envelope.id;
         match envelope.body {
             Some(envelope::Body::Request(Request { kind })) => self.request(id, kind),
@@ -333,6 +343,17 @@ impl Dispatcher {
         self.app.on_guard_rules(sink);
     }
 
+    /// Has `maker` make of a text of rules the list a shell's engine reads
+    /// by itself (076), as the contract carries it: with no name and no text
+    /// when the rules have nothing such a list can say. Asked each time the
+    /// rules are set, and once for the rules the core started with, at the
+    /// first thing the shell sends; and only where the shell has such an
+    /// engine. With no maker, no shell is handed a list. For whoever has the
+    /// blocker's reading of the rules.
+    pub fn on_guard_rule_list(&self, maker: Rc<dyn Fn(&str) -> wt_proto::v1::GuardRuleList>) {
+        self.app.on_guard_rule_list(maker);
+    }
+
     /// Has `sink` told Guard's switches, and which web view is whose (067):
     /// now, and each time either changes. A switch that is set is told
     /// before its request is answered; a web view that is to be made, before
@@ -351,6 +372,24 @@ impl Dispatcher {
     /// One of the core's own timers has woken it.
     fn woken(&self) {
         self.wakeups.set(self.wakeups.get().saturating_add(1));
+    }
+
+    /// The rules the core started with, as a list, to a shell whose engine
+    /// reads them so (076): at the first thing the shell sends, and before
+    /// it is looked at, so that the list is the first thing the shell is
+    /// asked for and in force before any web view is. Once; a start with no
+    /// rules hands nothing over.
+    fn hand_over_the_rule_list(&self) {
+        if self.rule_list_handed.replace(true) {
+            return;
+        }
+        if let Some(handing) = self.app.hand_over_rule_list(true) {
+            // An engine that will not take it has no list: Guard is off
+            // there, and nothing else follows.
+            tokio::task::spawn_local(async move {
+                let _ = handing.await;
+            });
+        }
     }
 
     /// Fake mode, for a suite that must see what follows (055): from the

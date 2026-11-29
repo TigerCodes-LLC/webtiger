@@ -6,7 +6,7 @@
 | **Phase** | W4 of [000](000-master-plan.md) §9: "the three levels of switch". 000 §5.8: "Three levels, the nearest wins: this site (within this Space's logins), this Space, everywhere." W4's exit: "a site's switch takes effect in one reload" |
 | **Contract** | 1.55: `SetGuard`; `TabView.guard`. The store is at schema 18: a site's switch has a table |
 | **Builds on** | [064](064-guards-request-engine.md): the blocker and the fast path. [066](066-a-persons-own-rules.md): something put in force at a stroke for every thread that asks. [012](012-zoom.md): a thing remembered for a site, in a login set. [024](024-several-spaces.md): Spaces, and logins shared between them |
-| **Last updated** | 2026-11-25 |
+| **Last updated** | 2026-11-29 |
 
 ## 1. User story
 
@@ -20,7 +20,7 @@ A site I need is broken, and I suspect my browser's blocker. I want to turn the 
 
 - **The mark, its count and the panel** (000 §5.8): a shell's design.
 - **The plan's four things a switch can set** (ads, trackers, cookie notices, third-party cookies): they are kinds of list, and there are no lists ([064](064-guards-request-engine.md) D6). One switch at each level, for Guard as a whole, until then.
-- **WebKit:** nothing there asks the fast path. A site's switch on WebKit is "a small allow-list rule list" (000 §5.8), with the WebKit compiler.
+- **WebKit:** nothing there asked the fast path when this was built. *Since ([076](076-guard-on-webkit.md)):* the WebKit adapter asks it whether Guard is on for a page, as each navigation is decided, and attaches Guard's rules to the web view or takes them away; a site's switch takes hold there in the one reload it brings, as here.
 - **A count of what was blocked:** with the mark.
 
 ## 3. The rule
@@ -95,7 +95,7 @@ A site I need is broken, and I suspect my browser's blocker. I want to turn the 
 ## 8. What is not verified
 
 - **The choices of §6** are the recommendations, used on the owner's word; the owner has not looked at them.
-- **In an app.** No shell sets a switch or shows what Guard is: nothing here was seen in an app. On Android the fast path is the adapter's, and heeds the switches through the core's own library (tested on the JVM); with the real WebView it was not tried. On Apple's systems nothing asks the fast path (064).
+- **In an app.** No shell sets a switch or shows what Guard is: nothing here was seen in an app. On Android the fast path is the adapter's, and heeds the switches through the core's own library (tested on the JVM); with the real WebView it was not tried. On Apple's systems the switches are heeded with the real engine, in the adapter's suite with the real core ([076](076-guard-on-webkit.md) §5.4).
 - **A reload that mends a page:** that a page which was broken by a rule works after its site's switch is turned off and the tab reloads is what all of this is for, and needs a real engine and a rule that breaks a page. Not tried.
 - **A web view a page opened by itself,** in the moment before the core hears of it (§4): under everywhere's switch, whatever its Space's and its site's say. Written, and not tested.
 - **A store that refuses:** the switch holds for the run, and what was there before comes back at the next start. Written, and not tried.

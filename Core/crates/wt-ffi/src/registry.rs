@@ -116,6 +116,21 @@ pub(crate) fn decide(
     })
 }
 
+/// Whether Guard is on for a page in a web view (067), by the switches of
+/// the core with this handle: the fast path's lookup, for an engine that
+/// holds requests against Guard's rules by itself (076) and must be told
+/// where they are to hold. `None` when no such core runs.
+pub(crate) fn guard_on(handle: u64, web_view: u64, page_url: &str) -> Option<bool> {
+    if handle == 0 {
+        return None;
+    }
+    SLOTS.iter().find_map(|slot| {
+        let entry = slot.load();
+        let entry = entry.as_ref().filter(|entry| entry.handle == handle)?;
+        Some(entry.switches.load().on_for(WebViewId(web_view), page_url))
+    })
+}
+
 /// Whether a frame is to be kept from its site's own storage (071), by the
 /// switches of the core with this handle: the fast path's lookup. `None`
 /// when no such core runs.

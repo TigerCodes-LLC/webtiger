@@ -14,10 +14,11 @@ use std::time::Duration;
 use prost::Message as _;
 use support::{TestShell, fake_config};
 use webtiger_core::{
-    MAX_MESSAGE_LEN, Status, WT_NAV_ALLOW, WT_NAV_CANCEL, WT_NAV_EXTERNAL, WT_NAV_MAIN_FRAME,
-    WT_NAV_USER_GESTURE, WT_STORAGE_APART, WT_STORAGE_OWN, WT_VERDICT_ALLOW, WT_VERDICT_BLOCK,
-    WtFrame, WtNavVerdict, WtNavigation, WtRequest, WtStorageVerdict, WtVerdict, wt_core_send,
-    wt_core_start, wt_core_stop, wt_guard_check, wt_nav_check, wt_nav_clean, wt_storage_check,
+    MAX_MESSAGE_LEN, Status, WT_GUARD_OFF, WT_GUARD_ON, WT_NAV_ALLOW, WT_NAV_CANCEL,
+    WT_NAV_EXTERNAL, WT_NAV_MAIN_FRAME, WT_NAV_USER_GESTURE, WT_STORAGE_APART, WT_STORAGE_OWN,
+    WT_VERDICT_ALLOW, WT_VERDICT_BLOCK, WtFrame, WtNavVerdict, WtNavigation, WtRequest,
+    WtStorageVerdict, WtVerdict, wt_core_send, wt_core_start, wt_core_stop, wt_guard_check,
+    wt_guard_on, wt_nav_check, wt_nav_clean, wt_storage_check,
 };
 use wt_proto::v1::{
     EngineEvent, LoadState, NavigationCommitted, NavigationFinished, OpenWindow, Ping,
@@ -1305,6 +1306,271 @@ fn the_storage_question_is_asked_from_many_threads_while_a_switch_is_turned() {
 /// Asks where a link is to lead instead (074), as an adapter does: with
 /// what the navigation is said to be, and room for `room` bytes. The status,
 /// and what was written.
+/// Whether Guard is on for a page in a web view (076): the fast path's
+/// answer, and its status.
+fn guard_on(handle: u64, web_view: u64, page: &[u8]) -> (i32, u32) {
+    let mut on = 99;
+    // SAFETY: `page` covers its length, and `on` is live.
+    let status = unsafe { wt_guard_on(handle, web_view, page.as_ptr(), page.len(), &raw mut on) };
+    (status, on)
+}
+
+#[test]
+fn whether_guard_is_on_for_a_page_is_answered_by_the_nearest_switch_from_the_next_question() {
+    use wt_proto::v1::GuardSwitch::{Off, On, Unspecified};
+    use wt_proto::v1::set_guard::Of;
+    let mut shell = TestShell::fake();
+    let (tab, web_view, space) = a_page_in_a_web_view(&mut shell);
+    let handle = shell.handle;
+    let on = (0, WT_GUARD_ON);
+    let off = (0, WT_GUARD_OFF);
+    let elsewhere: &[u8] = b"https://www.example.org/";
+    // The page a web view is going to need not be the one it shows: the question
+    // is about the address it is asked with.
+    let here = |web_view: u64| guard_on(handle, web_view, PAGE);
+    let there = || guard_on(handle, web_view, elsewhere);
+
+    // On, until a switch says otherwise: in this web view, and in one the core does
+    // not know.
+    assert_eq!(here(web_view), on);
+    assert_eq!(there(), on);
+    assert_eq!(here(web_view + 500), on);
+    // Off everywhere, from the very next question. And on again.
+    set_guard(&mut shell, Of::Everywhere(true), Off);
+    assert_eq!(here(web_view), off);
+    assert_eq!(here(web_view + 500), off);
+    set_guard(&mut shell, Of::Everywhere(true), On);
+    assert_eq!(here(web_view), on);
+    // Off for the Space: whatever page its web view goes to. A web view that is not
+    // known is under everywhere's switch, which is on.
+    set_guard(&mut shell, Of::SpaceId(space), Off);
+    assert_eq!(here(web_view), off);
+    assert_eq!(there(), off);
+    assert_eq!(here(web_view + 500), on);
+    // On for the site, in a Space that is off: for that site's pages, by any host
+    // of it, and no other's.
+    set_guard(&mut shell, Of::TabId(tab), On);
+    assert_eq!(here(web_view), on);
+    assert_eq!(
+        guard_on(handle, web_view, b"https://comments.example.com/thread"),
+        on
+    );
+    assert_eq!(there(), off);
+    // The Space says nothing again: everywhere's, which is on. Off for the site
+    // alone.
+    set_guard(&mut shell, Of::SpaceId(space), Unspecified);
+    set_guard(&mut shell, Of::TabId(tab), Off);
+    assert_eq!(here(web_view), off);
+    assert_eq!(there(), on);
+    // What is no address is of no site: the Space's switch, or everywhere's.
+    assert_eq!(guard_on(handle, web_view, b"about:blank"), on);
+    assert_eq!(guard_on(handle, web_view, b""), on);
+}
+
+#[test]
+fn the_question_whether_guard_is_on_fails_off() {
+    let mut shell = TestShell::fake();
+    let handle = shell.handle;
+    let ask = |handle: u64, page: *const u8, len: usize| {
+        let mut on = WT_GUARD_ON;
+        // SAFETY: `on` is live; the address is NULL or covers its length, and one
+        // that is NULL with a length is refused before anything is read.
+        let status = unsafe { wt_guard_on(handle, 1, page, len, &raw mut on) };
+        (status, on)
+    };
+    // On, where nothing fails: only a failure can have written OFF.
+    assert_eq!(guard_on(handle, 1, PAGE), (0, WT_GUARD_ON));
+    // An address that is not text, and one that is nowhere but has a length.
+    let not_text = [0xff_u8, 0xfe, 0xfd];
+    assert_eq!(
+        ask(handle, not_text.as_ptr(), not_text.len()),
+        (Status::BadArgument as i32, WT_GUARD_OFF)
+    );
+    assert_eq!(
+        ask(handle, std::ptr::null(), 4),
+        (Status::BadArgument as i32, WT_GUARD_OFF)
+    );
+    // No address at all is an empty one: of no site, and answered.
+    assert_eq!(ask(handle, std::ptr::null(), 0), (0, WT_GUARD_ON));
+    // No core of that handle, and none at all.
+    assert_eq!(
+        guard_on(handle + 1000, 1, PAGE),
+        (Status::UnknownCore as i32, WT_GUARD_OFF)
+    );
+    assert_eq!(
+        guard_on(0, 1, PAGE),
+        (Status::UnknownCore as i32, WT_GUARD_OFF)
+    );
+    // Nowhere to write the answer.
+    // SAFETY: the address covers its length; a NULL answer is refused before
+    // anything is written.
+    let status = unsafe { wt_guard_on(handle, 1, PAGE.as_ptr(), PAGE.len(), std::ptr::null_mut()) };
+    assert_eq!(status, Status::NullArgument as i32);
+    // A core that has stopped.
+    shell.stop();
+    assert_eq!(
+        guard_on(handle, 1, PAGE),
+        (Status::UnknownCore as i32, WT_GUARD_OFF)
+    );
+}
+
+#[test]
+fn whether_guard_is_on_is_asked_from_many_threads_while_a_switch_is_turned() {
+    use wt_proto::v1::GuardSwitch::{Off, On};
+    use wt_proto::v1::set_guard::Of;
+    let mut shell = TestShell::fake();
+    let (_, web_view, _) = a_page_in_a_web_view(&mut shell);
+    let handle = shell.handle;
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let threads: Vec<_> = (0..8)
+        .map(|_| {
+            let stop = std::sync::Arc::clone(&stop);
+            std::thread::spawn(move || {
+                // Each answer is on or off: never an error, and never anything else.
+                let (mut on, mut off, mut wrong) = (0_u32, 0_u32, 0_u32);
+                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                    match guard_on(handle, web_view, PAGE) {
+                        (0, WT_GUARD_ON) => on += 1,
+                        (0, WT_GUARD_OFF) => off += 1,
+                        _ => wrong += 1,
+                    }
+                }
+                (on, off, wrong)
+            })
+        })
+        .collect();
+    for round in 0..50 {
+        let switch = if round % 2 == 0 { Off } else { On };
+        set_guard(&mut shell, Of::Everywhere(true), switch);
+    }
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    let mut asked = 0;
+    for thread in threads {
+        let (on, off, wrong) = thread.join().unwrap();
+        assert_eq!(wrong, 0);
+        asked += on + off;
+    }
+    assert!(asked > 0);
+    // The last switch was on: and so is the answer, to whoever asks now.
+    assert_eq!(guard_on(handle, web_view, PAGE), (0, WT_GUARD_ON));
+}
+
+/// The lists of Guard's rules the core has handed this shell (076), in
+/// order.
+fn lists_handed(shell: &TestShell) -> Vec<wt_proto::v1::GuardRuleList> {
+    shell
+        .host_requests
+        .iter()
+        .filter_map(|request| match request {
+            host_request::Kind::GuardRuleList(list) => Some(list.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The list the blocker makes of a text of rules, as the contract carries
+/// it.
+fn list_of(rules: &str) -> wt_proto::v1::GuardRuleList {
+    let list = wt_guard::RuleList::of_rules([rules]);
+    wt_proto::v1::GuardRuleList {
+        name: list.name,
+        rules: list.rules,
+        kept: list.kept,
+        left_out: list.left_out,
+    }
+}
+
+#[test]
+fn a_shell_with_webkit_is_handed_the_blockers_own_list_of_the_rules_in_force() {
+    // A core as an app runs it, started with a suite's rules: the list is the first
+    // thing the shell is asked for, before the web view of its first page.
+    let mut config = fake_config();
+    config.fake = Some(wt_proto::v1::FakeOptions {
+        guard_rules: RULES.to_owned(),
+        start_address: "https://news.example.com/story".to_owned(),
+        ..wt_proto::v1::FakeOptions::default()
+    });
+    let mut shell = TestShell::start(&config);
+    let answer = shell.request(request::Kind::OpenWindow(OpenWindow::default()));
+    assert!(
+        matches!(answer, response::Kind::WindowOpened(_)),
+        "{answer:?}"
+    );
+    assert!(
+        matches!(
+            shell.host_requests[..],
+            [
+                host_request::Kind::GuardRuleList(_),
+                host_request::Kind::WebViewCreate(_),
+                ..
+            ]
+        ),
+        "the list, then the web view"
+    );
+    let handed = lists_handed(&shell);
+    assert_eq!(handed, [list_of(RULES)]);
+    // A list as WebKit reads one, under a name made of it; every rule in it.
+    assert!(handed[0].rules.starts_with("[{\"action\""), "JSON");
+    assert!(handed[0].name.starts_with("guard-"));
+    assert_eq!((handed[0].kept, handed[0].left_out), (3, 0));
+
+    // Rules that are set: their list, by the time the request is answered. A rule
+    // the list cannot say is counted; and rules that leave no list are none.
+    set_rules(&mut shell, "||other.example.net^\n/banner\\d+/\n");
+    set_rules(&mut shell, "/banner\\d+/");
+    set_rules(&mut shell, RULES);
+    let handed = lists_handed(&shell);
+    assert_eq!(handed.len(), 4);
+    assert_eq!(handed[1], list_of("||other.example.net^\n/banner\\d+/\n"));
+    assert_eq!(handed[1].rules, list_of("||other.example.net^").rules);
+    assert_eq!((handed[1].kept, handed[1].left_out), (1, 1));
+    let none = &handed[2];
+    assert_eq!((none.name.as_str(), none.rules.as_str()), ("", ""));
+    assert_eq!((none.kept, none.left_out), (0, 1));
+    assert_eq!(
+        handed[3], handed[0],
+        "the same rules, the same list and name"
+    );
+    // And the blocker has the same rules: both ways of acting, of one text.
+    assert_eq!(
+        guard(
+            shell.handle,
+            b"https://ads.tracker.example.net/show.js",
+            PAGE,
+            SCRIPT
+        ),
+        (0, WT_VERDICT_BLOCK)
+    );
+}
+
+#[test]
+fn a_shell_without_webkit_is_handed_no_list_and_its_blocker_has_the_rules() {
+    let mut config = fake_config();
+    config.engines[0].kind = wt_proto::v1::EngineKind::Chromium as i32;
+    config.fake = Some(wt_proto::v1::FakeOptions {
+        guard_rules: RULES.to_owned(),
+        start_address: "https://news.example.com/story".to_owned(),
+        ..wt_proto::v1::FakeOptions::default()
+    });
+    let mut shell = TestShell::start(&config);
+    let answer = shell.request(request::Kind::OpenWindow(OpenWindow::default()));
+    assert!(
+        matches!(answer, response::Kind::WindowOpened(_)),
+        "{answer:?}"
+    );
+    set_rules(&mut shell, RULES);
+    assert!(lists_handed(&shell).is_empty());
+    assert_eq!(
+        guard(
+            shell.handle,
+            b"https://ads.tracker.example.net/show.js",
+            PAGE,
+            SCRIPT
+        ),
+        (0, WT_VERDICT_BLOCK)
+    );
+}
+
 fn clean(
     handle: u64,
     web_view: u64,

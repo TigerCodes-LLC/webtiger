@@ -7,12 +7,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use wt_proto::v1::{
     Ack, AddressChanged, CloseRequested, DialogKind, DialogRequested, DownloadFailed,
     DownloadFinished, DownloadProgress, DownloadRequested, EngineEvent, EngineKind, Error,
-    FindResult, HistoryChanged, HostPong, IconNamed, IconReceived, LinkOpenRequested, NamedIcon,
-    NavigationCommand, NavigationCommitted, NavigationFailed, NavigationFinished,
-    NavigationStarted, NewWindowRequested, OutsideLinkRequested, PageActivityChanged,
-    PermissionKind, PermissionRequested, PermissionWithdrawn, ProgressChanged, RendererGone,
-    SearchRequested, SignInRequested, TitleChanged, WebViewPicture, WebViewState, engine_event,
-    host_request, host_response,
+    FindResult, GuardRuleList, HistoryChanged, HostPong, IconNamed, IconReceived,
+    LinkOpenRequested, NamedIcon, NavigationCommand, NavigationCommitted, NavigationFailed,
+    NavigationFinished, NavigationStarted, NewWindowRequested, OutsideLinkRequested,
+    PageActivityChanged, PermissionKind, PermissionRequested, PermissionWithdrawn, ProgressChanged,
+    RendererGone, SearchRequested, SignInRequested, TitleChanged, WebViewPicture, WebViewState,
+    engine_event, host_request, host_response,
 };
 
 /// A page of the scripted web.
@@ -178,6 +178,11 @@ pub struct FakeEngine {
     /// Files that are no longer where they were saved: `OpenFile` for one of
     /// these names is answered with "download.missing".
     pub missing_files: Vec<String>,
+    /// Every list of Guard's rules this shell was handed (076), in order.
+    pub rule_lists: Vec<GuardRuleList>,
+    /// This shell's engine takes no list: `GuardRuleList` is answered with
+    /// "guard.rule_list".
+    pub takes_no_rule_list: bool,
 }
 
 impl FakeEngine {
@@ -216,6 +221,8 @@ impl FakeEngine {
             icon_fetches: Vec::new(),
             nothing_opens_files: false,
             missing_files: Vec::new(),
+            rule_lists: Vec::new(),
+            takes_no_rule_list: false,
         }
     }
 
@@ -624,6 +631,15 @@ impl FakeEngine {
                     return (error("system.no_handler"), Vec::new());
                 }
                 self.opened_outside.push(open.url);
+                (ack, Vec::new())
+            }
+            // The list is in the old one's place: this shell's engine holds
+            // nothing against it, and a test reads what it was handed.
+            Kind::GuardRuleList(list) => {
+                self.rule_lists.push(list);
+                if self.takes_no_rule_list {
+                    return (error("guard.rule_list"), Vec::new());
+                }
                 (ack, Vec::new())
             }
             Kind::OpenFile(open) => {
