@@ -1320,6 +1320,21 @@ message QueryGuardRules {}
 message GuardRules {
   // The text as it was set; empty when there are none.
   string text = 1 [(wt.redact) = true];
+  // Since 1.66 (079): what the page where a person writes their rules says
+  // of them, so that a line that does nothing is not silent.
+  //
+  // How many of the text's lines are rules that are in force on this
+  // shell's engine. Where the engine is handed the rules as a list it holds
+  // requests against by itself (076), a rule that list cannot say is not in
+  // force there, and is not counted here.
+  uint32 in_force = 2;
+  // How many lines are neither blank, nor a comment, nor in force: a rule
+  // that hides or mends a page's content, which Guard does not take (064);
+  // a rule with something in it the blocker does not know; a rule the
+  // engine's list cannot say. (A rule that says another is no rule, and the
+  // rule it takes away, are neither in force nor unused: they do what was
+  // written.)
+  uint32 unused = 3;
 }
 
 // Since 1.55. What one of Guard's switches says (067).

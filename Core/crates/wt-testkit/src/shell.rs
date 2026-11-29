@@ -90,6 +90,32 @@ pub fn rule_list_of(text: &str) -> GuardRuleList {
     }
 }
 
+/// The count this shell's core is given for a text of Guard's rules (079),
+/// where the core that runs in an app is given the blocker's own: rules in
+/// force, and lines that cannot be used. **It is no blocker's reading:** it
+/// stands where that one stands, and reads lines as [`rule_list_of`] does. A
+/// line that begins `||` or `@@` is a rule; one that begins `/` is a rule
+/// too, which a list leaves out, so that it is in force only where each
+/// request is asked about; a blank line and one that begins `!` are
+/// nothing; any other line cannot be used.
+#[must_use]
+pub fn rule_count_of(text: &str, as_a_list: bool) -> (u32, u32) {
+    let mut in_force = 0_u32;
+    let mut unused = 0_u32;
+    for line in text.lines().map(str::trim) {
+        if line.is_empty() || line.starts_with('!') {
+            continue;
+        }
+        let a_rule = line.starts_with("||") || line.starts_with("@@");
+        if a_rule || (line.starts_with('/') && !as_a_list) {
+            in_force += 1;
+        } else {
+            unused += 1;
+        }
+    }
+    (in_force, unused)
+}
+
 /// What whoever answers the fast path was told (067), each time: Guard's
 /// switches with which web view is whose; and the web views the core had by
 /// then asked the shell to make or to reload, unread.
@@ -196,6 +222,7 @@ impl FakeShell {
         let dispatcher = Dispatcher::start_at(config, outbox, host_timeout, clock)?;
         // Stands where the maker of Guard's rule list stands (076).
         dispatcher.on_guard_rule_list(Rc::new(rule_list_of));
+        dispatcher.on_guard_rules_counted(Rc::new(rule_count_of));
         let engines = config.engines.iter().map(EngineInfo::kind).collect();
         Ok(FakeShell {
             dispatcher,

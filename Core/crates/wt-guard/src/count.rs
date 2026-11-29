@@ -1,0 +1,87 @@
+//! How many of a text's lines are rules in force (079): what the page where
+//! a person writes their rules says of them, so that a line that does
+//! nothing is not silent.
+//!
+//! A line that is blank or a comment is nothing. A line that is a rule for
+//! requests is in force on an engine that asks about each request; on one
+//! that reads the rules as a list (076), only if that list can say it.
+//! Every other line is one Guard cannot use: a rule that hides or mends a
+//! page's content (064 §2), a rule with something in it the blocker does
+//! not know, a rule the list cannot say.
+
+use adblock::filters::network::NetworkFilter;
+use adblock::lists::{ParseOptions, ParsedLine, RuleTypes, parse_filter};
+
+use crate::RuleList;
+
+/// How many of a text's lines are rules in force, and how many are lines
+/// Guard cannot use.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RuleCount {
+    /// Rules that hold requests back, or let them by.
+    pub in_force: u32,
+    /// Lines that are neither blank, nor a comment, nor in force.
+    pub unused: u32,
+}
+
+impl RuleCount {
+    /// The count for these rules: a text, a rule to a line, as
+    /// [`crate::Guard::with_rules`] takes it. `as_a_list`: for an engine
+    /// that reads the rules as the list [`RuleList::of_rules`] makes, where
+    /// a rule that list cannot say is not in force.
+    ///
+    /// A rule that says another is no rule, and the rule it takes away, are
+    /// counted as neither: they do what was written, which is nothing.
+    #[must_use]
+    pub fn of_rules(text: &str, as_a_list: bool) -> RuleCount {
+        crate::sites::tell_the_blocker();
+        let requests_only = ParseOptions {
+            rule_types: RuleTypes::NetworkOnly,
+            ..ParseOptions::default()
+        };
+        let mut rules: Vec<NetworkFilter<'_>> = Vec::new();
+        let mut unused = 0_u32;
+        for line in text.lines().map(str::trim) {
+            if line.is_empty() || is_comment(line) {
+                continue;
+            }
+            match parse_filter(line, true, requests_only) {
+                Ok(ParsedLine::Network(rule)) => rules.push(rule),
+                _ => unused = unused.saturating_add(1),
+            }
+        }
+        if as_a_list {
+            // The list's own count: what it kept, and what it left out.
+            let list = RuleList::of_rules([text]);
+            return RuleCount {
+                in_force: list.kept,
+                unused: unused.saturating_add(list.left_out),
+            };
+        }
+        // (A rule that says another is no rule has that one's name: both
+        // are among what is undone.)
+        let undone: Vec<_> = rules
+            .iter()
+            .filter(|rule| rule.is_badfilter())
+            .map(NetworkFilter::get_id)
+            .collect();
+        let standing = rules
+            .iter()
+            .filter(|rule| !undone.contains(&rule.get_id()))
+            .count();
+        RuleCount {
+            in_force: u32::try_from(standing).unwrap_or(u32::MAX),
+            unused,
+        }
+    }
+}
+
+/// Whether a line is a comment, as the blocker reads one: it begins `!`, or
+/// `[Adblock` (a list's first line), or `#` and a space.
+fn is_comment(line: &str) -> bool {
+    line.starts_with('!')
+        || line.starts_with("[Adblock")
+        || line
+            .strip_prefix('#')
+            .is_some_and(|rest| rest.starts_with(char::is_whitespace))
+}

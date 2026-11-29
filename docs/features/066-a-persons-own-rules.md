@@ -93,7 +93,7 @@ Both are for an ordinary window's settings; neither names a window, a Space or a
 - **In an app.** No shell sets or shows rules: nothing here was seen in an app, on any system. (On Apple's systems WebKit asks an app about no request: the rules reach it as a list, [076](076-guard-on-webkit.md), which is tested there with rules set through the contract.)
 - **A store that refuses** (§4): written, and not tried; no test makes a store refuse.
 - **How long a new blocker takes to make** for a text at the limit, on the core's own thread, during which the core answers nothing else: 064 §5.1 measured 40 ms for 100,000 made-up rules, which is some four megabytes of text, so a quarter megabyte should be a few milliseconds. Not measured.
-- **Which of a person's lines are rules.** A line that is no rule is ignored, silently: a person is not told that what they wrote does nothing. For the page where rules are written.
+- **Which of a person's lines are rules.** A line that is no rule is ignored, silently: a person is not told that what they wrote does nothing. For the page where rules are written. (Since 1.66 the core says how many lines are in force and how many cannot be used, [079](079-the-page-of-your-rules.md) §4; which line is which is still not said.)
 - **Rules that hide or mend a page's content** are kept as written and do nothing (§2).
 
 ## 9. Done checklist

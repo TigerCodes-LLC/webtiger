@@ -117,6 +117,8 @@ pub struct App {
     /// (076), and who makes that list.
     pub(crate) rule_lists: bool,
     pub(crate) rule_list_maker: Rc<RefCell<Option<crate::guard::RuleListMaker>>>,
+    /// Who counts a text of rules (079); none until somebody says.
+    pub(crate) rules_counter: Rc<RefCell<Option<crate::guard::RulesCounter>>>,
     /// Who is told Guard's switches and which web view is whose (067), and
     /// what it was last told.
     pub(crate) guard_switches_sink: Rc<RefCell<Option<crate::guard::SwitchesSink>>>,
@@ -210,6 +212,7 @@ impl App {
             guard_sink: Rc::new(RefCell::new(None)),
             rule_lists: options.rule_lists,
             rule_list_maker: Rc::new(RefCell::new(None)),
+            rules_counter: Rc::new(RefCell::new(None)),
             guard_switches_sink: Rc::new(RefCell::new(None)),
             guard_switches_told: Rc::new(RefCell::new(None)),
             fake_start: options.fake_start.map(Into::into),

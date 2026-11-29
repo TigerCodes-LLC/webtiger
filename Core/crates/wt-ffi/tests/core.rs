@@ -1798,6 +1798,75 @@ fn a_shell_without_webkit_is_handed_no_list_and_its_blocker_has_the_rules() {
     );
 }
 
+/// What the core says of the rules (079): the text, how many of its lines
+/// are rules in force, and how many cannot be used.
+fn rules_said(shell: &mut TestShell) -> (String, u32, u32) {
+    let answer = shell.request(request::Kind::QueryGuardRules(
+        wt_proto::v1::QueryGuardRules {},
+    ));
+    let response::Kind::GuardRules(rules) = answer else {
+        panic!("the rules, not {answer:?}");
+    };
+    (rules.text, rules.in_force, rules.unused)
+}
+
+#[test]
+fn a_persons_rules_are_counted_by_the_blocker_for_the_engine_the_shell_has() {
+    // A comment; a rule either engine holds; a rule only the blocker itself
+    // can hold, its pattern a regular expression WebKit's list cannot say;
+    // and a line that hides content, which Guard does not take.
+    let text = "! mine\n||ads.tracker.example.net^\n/banner\\d+/\nexample.com##.box\n";
+    for (engine, in_force, unused) in [
+        (wt_proto::v1::EngineKind::Webkit, 1, 2),
+        (wt_proto::v1::EngineKind::Chromium, 2, 1),
+    ] {
+        let mut config = fake_config();
+        config.engines[0].kind = engine as i32;
+        let mut shell = TestShell::start(&config);
+        assert_eq!(rules_said(&mut shell), (String::new(), 0, 0), "{engine:?}");
+
+        set_rules(&mut shell, text);
+        assert_eq!(
+            rules_said(&mut shell),
+            (text.to_owned(), in_force, unused),
+            "{engine:?}"
+        );
+        // It is what is so. Where the rules are a list, the list has as many.
+        if let Some(list) = lists_handed(&shell).last() {
+            assert_eq!((list.kept, list.left_out), (1, 1));
+        }
+        // And the blocker holds what is counted, on either.
+        assert_eq!(
+            guard(
+                shell.handle,
+                b"https://ads.tracker.example.net/show.js",
+                PAGE,
+                SCRIPT
+            ),
+            (0, WT_VERDICT_BLOCK)
+        );
+
+        // Counted again when they change; and asking hands nothing over.
+        let handed = lists_handed(&shell).len();
+        set_rules(
+            &mut shell,
+            "||other.example.net^\n@@||other.example.net/ok.js\n",
+        );
+        assert_eq!(
+            rules_said(&mut shell),
+            (
+                "||other.example.net^\n@@||other.example.net/ok.js\n".to_owned(),
+                2,
+                0
+            )
+        );
+        let after = lists_handed(&shell).len();
+        let _ = rules_said(&mut shell);
+        assert_eq!(lists_handed(&shell).len(), after);
+        assert!(after >= handed);
+    }
+}
+
 fn clean(
     handle: u64,
     web_view: u64,

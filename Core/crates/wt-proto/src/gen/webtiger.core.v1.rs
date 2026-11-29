@@ -1761,6 +1761,23 @@ pub struct GuardRules {
     /// The text as it was set; empty when there are none.
     #[prost(string, tag = "1")]
     pub text: ::prost::alloc::string::String,
+    /// Since 1.66 (079): what the page where a person writes their rules says
+    /// of them, so that a line that does nothing is not silent.
+    ///
+    /// How many of the text's lines are rules that are in force on this
+    /// shell's engine. Where the engine is handed the rules as a list it holds
+    /// requests against by itself (076), a rule that list cannot say is not in
+    /// force there, and is not counted here.
+    #[prost(uint32, tag = "2")]
+    pub in_force: u32,
+    /// How many lines are neither blank, nor a comment, nor in force: a rule
+    /// that hides or mends a page's content, which Guard does not take (064);
+    /// a rule with something in it the blocker does not know; a rule the
+    /// engine's list cannot say. (A rule that says another is no rule, and the
+    /// rule it takes away, are neither in force nor unused: they do what was
+    /// written.)
+    #[prost(uint32, tag = "3")]
+    pub unused: u32,
 }
 /// Since 1.55. Guard, for the page a tab shows (067).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

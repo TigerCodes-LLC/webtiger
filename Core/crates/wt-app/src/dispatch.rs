@@ -354,6 +354,16 @@ impl Dispatcher {
         self.app.on_guard_rule_list(maker);
     }
 
+    /// Has `counter` count, of a text of Guard's rules, the lines that are
+    /// rules in force and the lines that cannot be used (079): asked each
+    /// time the rules are asked for, with whether this shell's engine reads
+    /// the rules as a list (076), where a rule that list cannot say is not
+    /// in force. With no counter, nothing is said of either. For whoever has
+    /// the blocker's reading of the rules.
+    pub fn on_guard_rules_counted(&self, counter: crate::guard::RulesCounter) {
+        self.app.on_guard_rules_counted(counter);
+    }
+
     /// Has `sink` told Guard's switches, and which web view is whose (067):
     /// now, and each time either changes. A switch that is set is told
     /// before its request is answered; a web view that is to be made, before

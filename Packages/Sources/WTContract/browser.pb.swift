@@ -2992,6 +2992,23 @@ public nonisolated struct WTGuardRules: Sendable {
   /// The text as it was set; empty when there are none.
   public var text: String = String()
 
+  /// Since 1.66 (079): what the page where a person writes their rules says
+  /// of them, so that a line that does nothing is not silent.
+  ///
+  /// How many of the text's lines are rules that are in force on this
+  /// shell's engine. Where the engine is handed the rules as a list it holds
+  /// requests against by itself (076), a rule that list cannot say is not in
+  /// force there, and is not counted here.
+  public var inForce: UInt32 = 0
+
+  /// How many lines are neither blank, nor a comment, nor in force: a rule
+  /// that hides or mends a page's content, which Guard does not take (064);
+  /// a rule with something in it the blocker does not know; a rule the
+  /// engine's list cannot say. (A rule that says another is no rule, and the
+  /// rule it takes away, are neither in force nor unused: they do what was
+  /// written.)
+  public var unused: UInt32 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -7243,7 +7260,7 @@ nonisolated extension WTQueryGuardRules: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension WTGuardRules: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GuardRules"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}text\0\u{3}in_force\0\u{1}unused\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7252,6 +7269,8 @@ nonisolated extension WTGuardRules: SwiftProtobuf.Message, SwiftProtobuf._Messag
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.text) }()
+      case 2: try { try decoder.decodeSingularUInt32Field(value: &self.inForce) }()
+      case 3: try { try decoder.decodeSingularUInt32Field(value: &self.unused) }()
       default: break
       }
     }
@@ -7261,11 +7280,19 @@ nonisolated extension WTGuardRules: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if !self.text.isEmpty {
       try visitor.visitSingularStringField(value: self.text, fieldNumber: 1)
     }
+    if self.inForce != 0 {
+      try visitor.visitSingularUInt32Field(value: self.inForce, fieldNumber: 2)
+    }
+    if self.unused != 0 {
+      try visitor.visitSingularUInt32Field(value: self.unused, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: WTGuardRules, rhs: WTGuardRules) -> Bool {
     if lhs.text != rhs.text {return false}
+    if lhs.inForce != rhs.inForce {return false}
+    if lhs.unused != rhs.unused {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

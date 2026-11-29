@@ -14,7 +14,7 @@ use prost::Message as _;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use wt_app::{Dispatcher, Outbox};
 use wt_core::GuardSwitches;
-use wt_guard::{Guard, RuleList};
+use wt_guard::{Guard, RuleCount, RuleList};
 use wt_proto::v1::{CoreConfig, Envelope, GuardRuleList};
 
 use crate::{SinkTarget, Status};
@@ -147,6 +147,12 @@ fn run(
             kept: list.kept,
             left_out: list.left_out,
         }
+    }));
+    // And the count of them the page of a person's rules shows (079): by the
+    // blocker's own reading, for the engine the shell has.
+    dispatcher.on_guard_rules_counted(Rc::new(|rules: &str, as_a_list: bool| {
+        let count = RuleCount::of_rules(rules, as_a_list);
+        (count.in_force, count.unused)
     }));
     // And Guard's switches, with which web view is whose (067): the same
     // way. The switches the core starts with are in place before a shell is

@@ -37,6 +37,11 @@ pub(crate) type RulesSink = Rc<dyn Fn(&str)>;
 /// such a list can say.
 pub(crate) type RuleListMaker = Rc<dyn Fn(&str) -> GuardRuleList>;
 
+/// Who counts, of a text of rules, the lines that are rules in force and the
+/// lines that cannot be used (079): on an engine that asks about each
+/// request, or, when asked so, on one that reads the rules as a list (076).
+pub(crate) type RulesCounter = Rc<dyn Fn(&str, bool) -> (u32, u32)>;
+
 /// Who is told Guard's switches, and which web view is whose (067): at once
 /// when it begins to listen, and each time either changes.
 pub(crate) type SwitchesSink = Rc<dyn Fn(&GuardSwitches)>;
@@ -86,11 +91,26 @@ pub(crate) fn kept(store: &Store) -> Rc<str> {
 }
 
 impl App {
-    /// A person's own rules, as they were set.
+    /// A person's own rules, as they were set; and how many of their lines
+    /// are rules in force on this shell's engine, and how many cannot be
+    /// used (079), as whoever has the blocker's reading of them counts.
+    /// With nobody to count, nothing is said of either.
     pub(crate) fn query_guard_rules(&self) -> response::Kind {
+        let text = Rc::clone(&self.guard_rules.borrow());
+        // (Nothing is borrowed while the counter's code runs.)
+        let counter = self.rules_counter.borrow().clone();
+        let (in_force, unused) = counter.map_or((0, 0), |count| count(&text, self.rule_lists));
         response::Kind::GuardRules(GuardRules {
-            text: self.guard_rules.borrow().to_string(),
+            text: text.to_string(),
+            in_force,
+            unused,
         })
+    }
+
+    /// Has `counter` count a text of rules, each time the rules are asked
+    /// for (079).
+    pub(crate) fn on_guard_rules_counted(&self, counter: RulesCounter) {
+        *self.rules_counter.borrow_mut() = Some(counter);
     }
 
     /// Sets a person's own rules: the whole text, in place of what there
