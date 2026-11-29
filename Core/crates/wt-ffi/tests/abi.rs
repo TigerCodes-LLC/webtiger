@@ -12,9 +12,9 @@ use std::collections::BTreeMap;
 
 use webtiger_core::{
     MAX_CORES, MAX_MESSAGE_LEN, Status, WT_GUARD_OFF, WT_GUARD_ON, WT_NAV_ALLOW, WT_NAV_CANCEL,
-    WT_NAV_EXTERNAL, WT_NAV_MAIN_FRAME, WT_NAV_USER_GESTURE, WT_STORAGE_APART, WT_STORAGE_OWN,
-    WT_VERDICT_ALLOW, WT_VERDICT_BLOCK, WtFrame, WtNavVerdict, WtNavigation, WtRequest,
-    WtStorageVerdict, WtVerdict, wt_core_version,
+    WT_NAV_EXTERNAL, WT_NAV_MAIN_FRAME, WT_NAV_USER_GESTURE, WT_SECURE_FIRST_NO,
+    WT_SECURE_FIRST_YES, WT_STORAGE_APART, WT_STORAGE_OWN, WT_VERDICT_ALLOW, WT_VERDICT_BLOCK,
+    WtFrame, WtNavVerdict, WtNavigation, WtRequest, WtStorageVerdict, WtVerdict, wt_core_version,
 };
 use wt_proto::{CONTRACT_MAJOR, CONTRACT_MINOR};
 
@@ -53,6 +53,7 @@ fn every_export_is_declared() {
         "int32_t wt_nav_clean(uint64_t core, const wt_navigation *navigation, const uint8_t *page_url, size_t page_url_len, uint8_t *out, size_t out_cap, size_t *out_len);",
         "int32_t wt_storage_check(uint64_t core, const wt_frame *frame, wt_storage_verdict *out);",
         "int32_t wt_guard_on(uint64_t core, uint64_t web_view_id, const uint8_t *page_url, size_t page_url_len, uint32_t *out);",
+        "int32_t wt_nav_secure_first(uint64_t core, uint64_t web_view_id, const uint8_t *url, size_t url_len, uint32_t *out);",
         "typedef void (*wt_sink)(void *context, const uint8_t *envelope, size_t len);",
     ] {
         assert!(
@@ -65,7 +66,7 @@ fn every_export_is_declared() {
 #[test]
 fn every_constant_has_rusts_value() {
     let defines = defines();
-    let expected: [(&str, u64); 21] = [
+    let expected: [(&str, u64); 23] = [
         ("WT_OK", Status::Ok as u64),
         ("WT_UNKNOWN_CORE", Status::UnknownCore as u64),
         ("WT_NULL_ARGUMENT", Status::NullArgument as u64),
@@ -87,6 +88,8 @@ fn every_constant_has_rusts_value() {
         ("WT_STORAGE_APART", u64::from(WT_STORAGE_APART)),
         ("WT_GUARD_OFF", u64::from(WT_GUARD_OFF)),
         ("WT_GUARD_ON", u64::from(WT_GUARD_ON)),
+        ("WT_SECURE_FIRST_NO", u64::from(WT_SECURE_FIRST_NO)),
+        ("WT_SECURE_FIRST_YES", u64::from(WT_SECURE_FIRST_YES)),
     ];
     for (name, value) in expected {
         assert_eq!(defines.get(name), Some(&value), "{name}");

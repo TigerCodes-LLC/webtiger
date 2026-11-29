@@ -68,6 +68,12 @@ public protocol CoreClient: AnyObject, Sendable {
     /// is there to follow a click from one site to another. Nil when the link is to be
     /// followed as it is written. Synchronous, and callable from any thread.
     func cleanedLink(_ url: String, inPage pageURL: String, webViewID: UInt64) -> String?
+    /// The fast path: whether a navigation a web view is about to make, to `url`, is to be
+    /// tried at its secure address first (077): an address in the clear that has a secure
+    /// address to try, whose host the person has not gone on to in the clear. Asked of the
+    /// main frame's own new navigations that ask for a page. Synchronous, and callable
+    /// from any thread.
+    func secureFirst(_ url: String, webViewID: UInt64) -> Bool
     /// The fast path: whether Guard is on for the page at `pageURL` in a web view, by the
     /// nearest switch that says anything (067). For an engine that holds requests against
     /// Guard's rules by itself (076), asked as the web view is about to go to the page.
@@ -81,6 +87,11 @@ public extension CoreClient {
     /// A core that has nothing to say of a pressed link: it is followed as it is written.
     func cleanedLink(_: String, inPage _: String, webViewID _: UInt64) -> String? {
         nil
+    }
+
+    /// A core that has nothing to say of a navigation in the clear: it is made as written.
+    func secureFirst(_: String, webViewID _: UInt64) -> Bool {
+        false
     }
 
     /// A core that has nothing to say of Guard: off, and no request is held against a rule.

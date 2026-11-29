@@ -3,8 +3,13 @@
 //! so that whoever is asked about a request, on whatever thread, can tell
 //! which switches it is under from what an engine says of it: the web view,
 //! and the address of the page that asks.
+//!
+//! One thing more is here that is under no switch of Guard's: the hosts a
+//! person has gone on to in the clear (075). Whoever answers the fast path
+//! is asked about a page's navigations in the clear too (077), and is told
+//! this with the rest.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{Address, LoginSetId, SpaceId, WebViewId};
 
@@ -29,6 +34,14 @@ pub struct GuardSwitches {
     pub sites: BTreeMap<LoginSetId, BTreeMap<String, bool>>,
     /// Each web view's Space and its logins.
     pub web_views: BTreeMap<WebViewId, (SpaceId, LoginSetId)>,
+    /// The hosts a person has gone on to in the clear, in each login set,
+    /// since the app started (075): their addresses in the clear are loaded
+    /// as they are written.
+    pub in_the_clear: BTreeMap<LoginSetId, BTreeSet<String>>,
+    /// A host of this device whose addresses in the clear are tried at their
+    /// secure address first all the same, port and all: fake mode's, for a
+    /// suite (075). None outside fake mode.
+    pub secure_first_host: Option<String>,
 }
 
 impl GuardSwitches {
@@ -71,6 +84,43 @@ impl GuardSwitches {
             .and_then(|_| Address::parse(source_url).ok());
         let site = site.as_ref().and_then(Address::site);
         self.for_page(space, login_set, site).0
+    }
+
+    /// Whether a navigation `web_view` is about to make, to `url`, is to be
+    /// tried at its secure address first (077): the fast path's question
+    /// about a page's own navigation. So for an address that has a secure
+    /// address to try (075: in the clear, at a name of the public web, with
+    /// no port written; or at fake mode's host), unless the person has gone
+    /// on to its host in the clear in the web view's logins. A web view that
+    /// is not known has no such hosts: the core, which is then told of the
+    /// navigation, knows whose it is. The address is read only where it is
+    /// in the clear.
+    #[must_use]
+    pub fn secure_first(&self, web_view: WebViewId, url: &str) -> bool {
+        let written = url.trim_start_matches(|c: char| c <= ' ');
+        let in_the_clear = written
+            .get(..5)
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("http:"));
+        if !in_the_clear {
+            return false;
+        }
+        let Some(address) = Address::web(url) else {
+            return false;
+        };
+        let Some(host) = address.host() else {
+            return false;
+        };
+        let has_one = address.secure_first().is_some()
+            || (self.secure_first_host.as_deref() == Some(host) && address.secured().is_some());
+        if !has_one {
+            return false;
+        }
+        let gone_on_to = self
+            .web_views
+            .get(&web_view)
+            .and_then(|(_, login_set)| self.in_the_clear.get(login_set))
+            .is_some_and(|hosts| hosts.contains(host));
+        !gone_on_to
     }
 
     /// Where a link a person pressed is to lead instead (074): the link's
@@ -164,6 +214,104 @@ mod tests {
         }
         switches.web_views.insert(WebViewId(7), (WORK, MINE));
         switches
+    }
+
+    #[test]
+    fn a_navigation_in_the_clear_is_tried_securely_first_unless_its_host_was_gone_on_to() {
+        let mut switches = switches(false, None, None);
+        let yes = |switches: &GuardSwitches, web_view: u64, url: &str| {
+            switches.secure_first(WebViewId(web_view), url)
+        };
+        // An address in the clear, at a name of the public web, with no port written:
+        // however it is written, and whatever else it has.
+        for url in [
+            "http://old.example.com/",
+            "http://old.example.com",
+            "HTTP://OLD.Example.COM/Page?q=1#part",
+            "  http://old.example.com/page",
+            "http://b\u{fc}cher.example.com/",
+            "http://ada:secret@old.example.com/",
+            // The port every such address has is none written.
+            "http://old.example.com:80/x",
+        ] {
+            assert!(yes(&switches, 7, url), "{url}");
+            // A web view the core does not know has no hosts gone on to.
+            assert!(yes(&switches, 99, url), "{url}");
+        }
+        // What has no secure address to try: secure already; with a port; a host of
+        // this device or this network; and what is no address of the web at all.
+        for url in [
+            "https://old.example.com/",
+            "http://old.example.com:8080/",
+            "http://127.0.0.1/",
+            "http://[::1]/",
+            "http://localhost/",
+            "http://printer/",
+            "http://https-first.localhost:8080/",
+            "",
+            "http:",
+            "http://",
+            "httpx://old.example.com/",
+            "old.example.com",
+            "mailto:ada@example.com",
+            "javascript:location='http://old.example.com/'",
+            "about:blank",
+        ] {
+            assert!(!yes(&switches, 7, url), "{url}");
+        }
+        // Fake mode's host of this device, port and all; and no other host of it.
+        switches.secure_first_host = Some("https-first.localhost".to_owned());
+        assert!(yes(
+            &switches,
+            7,
+            "http://https-first.localhost:8080/landed"
+        ));
+        assert!(yes(&switches, 7, "http://https-first.localhost/"));
+        assert!(!yes(
+            &switches,
+            7,
+            "https://https-first.localhost:8080/landed"
+        ));
+        assert!(!yes(&switches, 7, "http://other.localhost:8080/"));
+        assert!(!yes(&switches, 7, "http://localhost:8080/"));
+
+        // A host the person has gone on to in the clear, in the web view's logins: as it
+        // is written, from then. Another host is not; nor that host in other logins, or
+        // in a web view the core does not know.
+        switches
+            .in_the_clear
+            .entry(MINE)
+            .or_default()
+            .insert("old.example.com".to_owned());
+        switches.web_views.insert(WebViewId(8), (HOME, OTHER));
+        assert!(!yes(&switches, 7, "http://old.example.com/page"));
+        assert!(!yes(&switches, 7, "HTTP://OLD.example.com/"));
+        assert!(
+            yes(&switches, 7, "http://www.old.example.com/"),
+            "another host of the site"
+        );
+        assert!(yes(&switches, 7, "http://shop.example.org/"));
+        assert!(
+            yes(&switches, 8, "http://old.example.com/page"),
+            "other logins"
+        );
+        assert!(yes(&switches, 99, "http://old.example.com/page"));
+        // And fake mode's host, gone on to, the same.
+        switches
+            .in_the_clear
+            .entry(MINE)
+            .or_default()
+            .insert("https-first.localhost".to_owned());
+        assert!(!yes(
+            &switches,
+            7,
+            "http://https-first.localhost:8080/landed"
+        ));
+        assert!(yes(
+            &switches,
+            8,
+            "http://https-first.localhost:8080/landed"
+        ));
     }
 
     #[test]

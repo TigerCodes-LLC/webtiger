@@ -324,6 +324,21 @@ pub(crate) struct Tab {
     /// ends, stopped, at another address than this, while this is held, is
     /// the one that was replaced, and nothing of this one's.
     asked: Option<Address>,
+    /// Where a navigation of the page's own was going that the shell
+    /// refused on the core's word (077), in a tab that then offers the
+    /// address in the clear and is sent nowhere: until the engine has said
+    /// that it ended, a page has come, or the tab is sent anywhere. The
+    /// engine's word that a load ended there, stopped, is the refusal
+    /// itself, and nothing of the tab's. (Where the tab is sent to the
+    /// secure address in its place, the address it was sent to says as
+    /// much: see `asked`.)
+    refused_at: Option<Address>,
+    /// The host whose secure address the tab's page came from, in place of
+    /// one in the clear (075): until another page comes. A page that came
+    /// so and then sends the tab back to the clear at that host, with
+    /// nobody pressing anything, is the site saying it has no secure page
+    /// to offer (077).
+    came_secured: Option<String>,
     /// The page has said something or asked (016): its next can be stopped.
     spoke: bool,
     /// The person stopped this page's messages: it says no more until
@@ -472,6 +487,8 @@ impl Tab {
             passable: None,
             upgraded: None,
             asked: None,
+            refused_at: None,
+            came_secured: None,
             fallback: None,
             spoke: false,
             silenced: false,
@@ -721,6 +738,23 @@ impl Tab {
         self.error.clear();
     }
 
+    /// Whether a load the engine says has ended, stopped, at `url`, is
+    /// another's than the tab's own.
+    ///
+    /// One is the navigation the shell refused on the core's word, in a tab
+    /// that then offers the address in the clear (077): what the engine
+    /// says of its end is the refusal itself. The other is a load that was
+    /// under way when the tab was sent where it is going now, stopped to
+    /// make way for that one: the engine says so after the core has begun
+    /// the other, at the address the stopped one had (075).
+    fn is_anothers_end(&self, url: &str) -> bool {
+        let Ok(ended) = Address::parse(url) else {
+            return false;
+        };
+        self.refused_at.as_ref() == Some(&ended)
+            || self.asked.as_ref().is_some_and(|asked| *asked != ended)
+    }
+
     /// The tab's load failed with a code.
     fn fail(&mut self, code: &str) {
         // Nothing came of a load of the Site's home: its home is as it was.
@@ -790,6 +824,13 @@ impl Tab {
                 self.pending = None;
                 self.passable = None;
                 self.asked = None;
+                self.refused_at = None;
+                // Whether this page came of a secure address tried in place
+                // of one in the clear (077), and at which host.
+                self.came_secured = self
+                    .upgraded
+                    .as_ref()
+                    .and_then(|plain| plain.address.host().map(str::to_owned));
                 // The secure address arrived, or the site sent the load on
                 // to wherever this is (075): nothing is left to offer. But
                 // a commit that follows a failure, with no load begun
@@ -817,15 +858,10 @@ impl Tab {
                 self.waking = None;
             }
             Kind::NavigationFailed(failed)
-                if failed.code == "net.cancelled"
-                    && self.asked.is_some()
-                    && Address::parse(&failed.url).is_ok_and(|ended| Some(ended) != self.asked) =>
+                if failed.code == "net.cancelled" && self.is_anothers_end(&failed.url) =>
             {
-                // A load that was under way when the tab was sent where it
-                // is going now, stopped to make way for that one: the
-                // engine says so after the core has begun the other. The
-                // tab is on its way still, with all it holds for the load
-                // it asked for.
+                // Not the end of the tab's own load: the tab is as it was,
+                // with all it holds.
             }
             Kind::NavigationFailed(failed) => {
                 self.asked = None;
@@ -915,6 +951,7 @@ impl Tab {
             | Kind::SignInRequested(_)
             | Kind::LinkOpenRequested(_)
             | Kind::SearchRequested(_)
+            | Kind::SecureFirstRequested(_)
             // An icon is the app's to keep, and the store's (046); and one
             // a page names is the app's to ask for.
             | Kind::IconReceived(_)
@@ -3269,6 +3306,52 @@ impl State {
         (!self.in_the_clear.contains(&chosen)).then_some(secure)
     }
 
+    /// A page's own navigation to an address in the clear, which the shell
+    /// refused on the core's word to have it tried securely first (077).
+    /// The tab it was in, and whether the tab now offers the address in the
+    /// clear in place of anything being loaded; `None` when no tab has the
+    /// web view.
+    ///
+    /// It is offered where it is the secure address itself that sent the
+    /// tab back to the clear: a secure address that is on its way in place
+    /// of one in the clear at this host; or the page that came of one,
+    /// with nobody pressing anything. Tried securely again, such a site
+    /// would send the tab back again, without end: it has no secure page to
+    /// offer, and the tab says so, as it does when the secure address
+    /// cannot be reached (075).
+    pub(crate) fn secure_first_requested(
+        &mut self,
+        web_view: WebViewId,
+        to: &Address,
+        pressed: bool,
+    ) -> Option<(TabId, bool)> {
+        let tab_id = *self.web_views.get(&web_view)?;
+        let tab = self.tabs.get_mut(&tab_id)?;
+        let host = to.host()?;
+        let on_its_way = tab
+            .upgraded
+            .as_ref()
+            .is_some_and(|plain| plain.address.host() == Some(host));
+        let came_of_it = !pressed && tab.came_secured.as_deref() == Some(host);
+        if !on_its_way && !came_of_it {
+            return Some((tab_id, false));
+        }
+        // What is offered is where the person was going in the clear: the
+        // address the secure one stood in for, or, from a page that has
+        // come, the one it sends the tab to.
+        let plain = tab.upgraded.take().unwrap_or(InTheClear {
+            address: to.clone(),
+            whose: Whose::Link { elsewhere: true },
+        });
+        tab.own_load = false;
+        tab.fail("net.https_unavailable");
+        tab.fallback = Some(plain);
+        tab.refused_at = Some(to.clone());
+        let window = tab.window;
+        self.dirty.insert(window);
+        Some((tab_id, true))
+    }
+
     /// The person stops what a tab is loading: whatever the engine says has
     /// ended from here is the tab's own load, at whatever address it was.
     pub(crate) fn stopping(&mut self, tab: TabId) {
@@ -3316,6 +3399,7 @@ impl State {
     ) -> Option<LoadTarget> {
         let tab = self.tabs.get_mut(&tab_id)?;
         tab.asked = Some(asked.clone());
+        tab.refused_at = None;
         // A tab that is sent somewhere is shown as going there: the state it
         // had is of where it was, and is its no longer (051). (A tab that is
         // waking has had its state taken for it already.)
@@ -3956,6 +4040,18 @@ impl State {
                 Some((*web_view, (tab.space, tab.login_set)))
             })
             .collect();
+        // And what is under no switch (077): the hosts gone on to in the
+        // clear, and fake mode's host that is tried securely first.
+        for (login_set, host) in &self.in_the_clear {
+            switches
+                .in_the_clear
+                .entry(*login_set)
+                .or_default()
+                .insert(host.clone());
+        }
+        switches.secure_first_host = self
+            .https_first_fake_host
+            .then(|| crate::HTTPS_FIRST_FAKE_HOST.to_owned());
         switches
     }
 
@@ -4485,9 +4581,15 @@ impl State {
             // The only place a window a page opened was going was refused,
             // and nothing else is loading in it: its tab is closed, as if
             // the window had not been opened. (A load that was stopped or
-            // replaced ends as cancelled too, and closes nothing.)
+            // replaced ends as cancelled too, and closes nothing. Nor does
+            // a navigation refused to be tried securely first, 077: the
+            // window is on its way to the secure address.)
             engine_event::Kind::NavigationFailed(ref failed)
-                if failed.refused && self.has_nothing_to_show(web_view) =>
+                if failed.refused
+                    && self.has_nothing_to_show(web_view)
+                    && !self
+                        .tab_of(web_view)
+                        .is_some_and(|tab| tab.is_anothers_end(&failed.url)) =>
             {
                 let tab_id = *self.web_views.get(&web_view)?;
                 return self.close_tab(tab_id).flatten();

@@ -15,10 +15,11 @@ use prost::Message as _;
 use support::{TestShell, fake_config};
 use webtiger_core::{
     MAX_MESSAGE_LEN, Status, WT_GUARD_OFF, WT_GUARD_ON, WT_NAV_ALLOW, WT_NAV_CANCEL,
-    WT_NAV_EXTERNAL, WT_NAV_MAIN_FRAME, WT_NAV_USER_GESTURE, WT_STORAGE_APART, WT_STORAGE_OWN,
-    WT_VERDICT_ALLOW, WT_VERDICT_BLOCK, WtFrame, WtNavVerdict, WtNavigation, WtRequest,
-    WtStorageVerdict, WtVerdict, wt_core_send, wt_core_start, wt_core_stop, wt_guard_check,
-    wt_guard_on, wt_nav_check, wt_nav_clean, wt_storage_check,
+    WT_NAV_EXTERNAL, WT_NAV_MAIN_FRAME, WT_NAV_USER_GESTURE, WT_SECURE_FIRST_NO,
+    WT_SECURE_FIRST_YES, WT_STORAGE_APART, WT_STORAGE_OWN, WT_VERDICT_ALLOW, WT_VERDICT_BLOCK,
+    WtFrame, WtNavVerdict, WtNavigation, WtRequest, WtStorageVerdict, WtVerdict, wt_core_send,
+    wt_core_start, wt_core_stop, wt_guard_check, wt_guard_on, wt_nav_check, wt_nav_clean,
+    wt_nav_secure_first, wt_storage_check,
 };
 use wt_proto::v1::{
     EngineEvent, LoadState, NavigationCommitted, NavigationFinished, OpenWindow, Ping,
@@ -1453,6 +1454,232 @@ fn whether_guard_is_on_is_asked_from_many_threads_while_a_switch_is_turned() {
     assert!(asked > 0);
     // The last switch was on: and so is the answer, to whoever asks now.
     assert_eq!(guard_on(handle, web_view, PAGE), (0, WT_GUARD_ON));
+}
+
+/// Whether a navigation a web view is about to make is to be tried securely
+/// first (077): the fast path's answer, and its status.
+fn secure_first(handle: u64, web_view: u64, url: &[u8]) -> (i32, u32) {
+    let mut first = 99;
+    // SAFETY: `url` covers its length, and `first` is live.
+    let status =
+        unsafe { wt_nav_secure_first(handle, web_view, url.as_ptr(), url.len(), &raw mut first) };
+    (status, first)
+}
+
+/// A tab that offers its address in the clear: its page was asked for in the
+/// clear, the secure address was tried and could not be reached. The tab and
+/// its web view.
+fn a_tab_that_offers(shell: &mut TestShell, typed: &str, securely: &str) -> (u64, u64) {
+    let (tab, web_view, _) = a_page_in_a_web_view(shell);
+    let answer = shell.request(request::Kind::SubmitAddress(SubmitAddress {
+        tab_id: tab,
+        text: typed.to_owned(),
+    }));
+    assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
+    for kind in [
+        engine_event::Kind::NavigationStarted(wt_proto::v1::NavigationStarted {
+            url: securely.to_owned(),
+        }),
+        engine_event::Kind::NavigationFailed(wt_proto::v1::NavigationFailed {
+            code: "net.connect".to_owned(),
+            url: securely.to_owned(),
+            refused: false,
+            certificate_held: false,
+        }),
+    ] {
+        shell.report(EngineEvent {
+            web_view_id: web_view,
+            kind: Some(kind),
+        });
+    }
+    // The window is told the tab offers.
+    loop {
+        let event::Kind::Snapshot(snapshot) = shell.next_event() else {
+            continue;
+        };
+        let Some(snapshot::Model::Window(window)) = snapshot.model else {
+            continue;
+        };
+        if window
+            .tab
+            .is_some_and(|tab| !tab.plain_fallback_host.is_empty())
+        {
+            break;
+        }
+    }
+    (tab, web_view)
+}
+
+#[test]
+fn a_navigation_in_the_clear_is_to_be_tried_securely_until_its_host_is_gone_on_to() {
+    let mut shell = TestShell::fake();
+    let (tab, web_view) = a_tab_that_offers(
+        &mut shell,
+        "http://old.example.net/",
+        "https://old.example.net/",
+    );
+    let handle = shell.handle;
+    let yes = (0, WT_SECURE_FIRST_YES);
+    let no = (0, WT_SECURE_FIRST_NO);
+    let old: &[u8] = b"http://old.example.net/page";
+    let shop: &[u8] = b"http://shop.example.org/";
+
+    // In the clear, at a name of the public web: yes, in this web view and in one the
+    // core does not know. Secure already, at a port, of this device: no.
+    assert_eq!(secure_first(handle, web_view, old), yes);
+    assert_eq!(secure_first(handle, web_view + 500, old), yes);
+    assert_eq!(secure_first(handle, web_view, shop), yes);
+    for url in [
+        &b"https://old.example.net/page"[..],
+        b"http://old.example.net:8080/",
+        b"http://127.0.0.1:8080/",
+        b"http://localhost/",
+        b"about:blank",
+        b"",
+    ] {
+        assert_eq!(secure_first(handle, web_view, url), no);
+    }
+    // Fake mode's host of this device, port and all.
+    assert_eq!(
+        secure_first(
+            handle,
+            web_view,
+            b"http://https-first.localhost:8080/landed"
+        ),
+        yes
+    );
+
+    // The person goes on in the clear: from the very next question, that host is as it
+    // is written, in this web view's logins; another host is not, nor that host in a
+    // web view the core does not know.
+    let answer = shell.request(request::Kind::LoadInTheClear(
+        wt_proto::v1::LoadInTheClear { tab_id: tab },
+    ));
+    assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
+    assert_eq!(secure_first(handle, web_view, old), no);
+    assert_eq!(
+        secure_first(handle, web_view, b"http://old.example.net/"),
+        no
+    );
+    assert_eq!(secure_first(handle, web_view, shop), yes);
+    assert_eq!(secure_first(handle, web_view + 500, old), yes);
+}
+
+#[test]
+fn outside_fake_mode_no_host_of_this_device_is_tried_securely() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = fake_config();
+    config.test_mode = wt_proto::v1::TestMode::Live as i32;
+    config.data_dir = folder.path().to_str().unwrap().to_owned();
+    let shell = TestShell::start(&config);
+    assert_eq!(
+        secure_first(shell.handle, 1, b"http://https-first.localhost:8080/landed"),
+        (0, WT_SECURE_FIRST_NO)
+    );
+    assert_eq!(
+        secure_first(shell.handle, 1, b"http://old.example.net/"),
+        (0, WT_SECURE_FIRST_YES)
+    );
+}
+
+#[test]
+fn the_question_about_a_navigation_in_the_clear_fails_as_written() {
+    let mut shell = TestShell::fake();
+    let handle = shell.handle;
+    let old: &[u8] = b"http://old.example.net/";
+    let ask = |handle: u64, url: *const u8, len: usize| {
+        let mut first = WT_SECURE_FIRST_YES;
+        // SAFETY: `first` is live; the address is NULL or covers its length, and one
+        // that is NULL with a length is refused before anything is read.
+        let status = unsafe { wt_nav_secure_first(handle, 1, url, len, &raw mut first) };
+        (status, first)
+    };
+    // Yes, where nothing fails: only a failure can have written NO.
+    assert_eq!(secure_first(handle, 1, old), (0, WT_SECURE_FIRST_YES));
+    // An address that is not text, and one that is nowhere but has a length.
+    let not_text = [0xff_u8, 0xfe, 0xfd];
+    assert_eq!(
+        ask(handle, not_text.as_ptr(), not_text.len()),
+        (Status::BadArgument as i32, WT_SECURE_FIRST_NO)
+    );
+    assert_eq!(
+        ask(handle, std::ptr::null(), 4),
+        (Status::BadArgument as i32, WT_SECURE_FIRST_NO)
+    );
+    // No address at all is no address in the clear: answered, and no.
+    assert_eq!(ask(handle, std::ptr::null(), 0), (0, WT_SECURE_FIRST_NO));
+    // No core of that handle, and none at all.
+    assert_eq!(
+        secure_first(handle + 1000, 1, old),
+        (Status::UnknownCore as i32, WT_SECURE_FIRST_NO)
+    );
+    assert_eq!(
+        secure_first(0, 1, old),
+        (Status::UnknownCore as i32, WT_SECURE_FIRST_NO)
+    );
+    // Nowhere to write the answer.
+    // SAFETY: the address covers its length; a NULL answer is refused before
+    // anything is written.
+    let status =
+        unsafe { wt_nav_secure_first(handle, 1, old.as_ptr(), old.len(), std::ptr::null_mut()) };
+    assert_eq!(status, Status::NullArgument as i32);
+    // A core that has stopped.
+    shell.stop();
+    assert_eq!(
+        secure_first(handle, 1, old),
+        (Status::UnknownCore as i32, WT_SECURE_FIRST_NO)
+    );
+}
+
+#[test]
+fn the_question_about_a_navigation_is_asked_from_many_threads_while_a_host_is_gone_on_to() {
+    let mut shell = TestShell::fake();
+    let (tab, web_view) = a_tab_that_offers(
+        &mut shell,
+        "http://old.example.net/",
+        "https://old.example.net/",
+    );
+    let handle = shell.handle;
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let threads: Vec<_> = (0..8)
+        .map(|_| {
+            let stop = std::sync::Arc::clone(&stop);
+            std::thread::spawn(move || {
+                // Each answer is yes or no: never an error, and never anything else.
+                // And once it has been no, it is no: a host gone on to stays so.
+                let (mut yes, mut no, mut wrong, mut back) = (0_u32, 0_u32, 0_u32, 0_u32);
+                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                    match secure_first(handle, web_view, b"http://old.example.net/page") {
+                        (0, WT_SECURE_FIRST_YES) => {
+                            yes += 1;
+                            if no > 0 {
+                                back += 1;
+                            }
+                        }
+                        (0, WT_SECURE_FIRST_NO) => no += 1,
+                        _ => wrong += 1,
+                    }
+                }
+                (yes, no, wrong, back)
+            })
+        })
+        .collect();
+    std::thread::sleep(Duration::from_millis(20));
+    let answer = shell.request(request::Kind::LoadInTheClear(
+        wt_proto::v1::LoadInTheClear { tab_id: tab },
+    ));
+    assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
+    std::thread::sleep(Duration::from_millis(20));
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    for thread in threads {
+        let (yes, no, wrong, back) = thread.join().unwrap();
+        assert_eq!((wrong, back), (0, 0));
+        assert!(yes + no > 0);
+    }
+    assert_eq!(
+        secure_first(handle, web_view, b"http://old.example.net/page"),
+        (0, WT_SECURE_FIRST_NO)
+    );
 }
 
 /// The lists of Guard's rules the core has handed this shell (076), in

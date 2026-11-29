@@ -127,6 +127,16 @@ interface CoreClient {
      */
     fun cleanedLink(url: String, pageUrl: String, webViewId: Long): String? = null
 
+    /**
+     * The fast path: whether a navigation a web view is about to make, to [url], is to be
+     * tried at its secure address first (077): an address in the clear that has a secure
+     * address to try, whose host the person has not gone on to in the clear. Asked of the
+     * main frame's own new navigations that ask for a page. Synchronous, and callable from
+     * any thread. A core that has nothing to say of it says no: the navigation is made as
+     * written.
+     */
+    fun secureFirst(url: String, webViewId: Long): Boolean = false
+
     /** Stops the core. Requests still waiting throw [CoreError.Stopped]. */
     fun stop()
 }

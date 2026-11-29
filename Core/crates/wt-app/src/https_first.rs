@@ -32,6 +32,10 @@ impl App {
             Err(false) => return refuse(unknown()),
             Err(true) => return refuse(AppError::new("tab.no_fallback").field("tab_id")),
         };
+        // Whoever answers the fast path knows the host is gone on to before
+        // the shell is asked to load it (077): the engine asks about the
+        // load, and is to be told it goes as written.
+        self.tell_guard_switches();
         let Some(loading) = self.begin_load_as(tab, plain.address, plain.whose, None) else {
             return refuse(unknown());
         };

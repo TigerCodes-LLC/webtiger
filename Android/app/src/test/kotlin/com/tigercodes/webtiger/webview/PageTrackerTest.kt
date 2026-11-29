@@ -36,6 +36,7 @@ class PageTrackerTest {
         event.renderer_gone?.let { return "gone" }
         event.find_result?.let { return if (it.found) "found ${it.current} of ${it.matches}" + (if (it.counted) "" else " (not counted)") else "not found" }
         event.outside_link_requested?.let { return "outside ${it.url}" + if (it.user_gesture) " (asked)" else "" }
+        event.secure_first_requested?.let { return "secure first ${it.url}" + if (it.user_gesture) " (asked)" else "" }
         return "nothing"
     }
 
@@ -254,6 +255,72 @@ class PageTrackerTest {
         tracker.findResult(activeOrdinal = 7, matches = 3)
         tracker.findResult(activeOrdinal = -1, matches = 2)
         assertEquals(listOf("not found", "found 3 of 3", "found 1 of 2"), told())
+    }
+
+    /**
+     * As observed (077): a navigation refused where the WebView asks about it, and another begun
+     * by a script at once in its place. What the refused one still has to say (progress of 10,
+     * and of 100 twice) may come after the WebView has asked about the second and been told it
+     * may go ahead. None of it is the second one's end: that one goes on, and fails as itself.
+     */
+    @Test
+    fun whatARefusedNavigationStillHasToSayIsNotTheEndOfTheOneBegunInItsPlace() {
+        val plain = "http://old.example.com/"
+        val secure = "https://old.example.com/"
+        load(A)
+        tracker.secureFirst(plain, userGesture = true)
+        tracker.navigationRefused(plain, isRedirect = false)
+        assertEquals(listOf("secure first $plain (asked)", "failed net.cancelled $plain (refused)"), told())
+
+        tracker.navigationAllowed(secure)
+        tracker.progress(10)
+        tracker.progress(100)
+        tracker.progress(100)
+        tracker.progress(10)
+        tracker.pageStarted(secure)
+        tracker.failed("net.tls", secure)
+        assertEquals(listOf("started $secure", "progress 0.1", "progress 0.1", "failed net.tls $secure"), told())
+        // The WebView's own page about the failure, then.
+        tracker.committed(secure, canGoBack = true, canGoForward = false)
+        tracker.pageFinished(secure)
+        tracker.progress(100)
+        assertEquals(listOf("committed $secure", "history true false"), told())
+    }
+
+    /** The same, when everything the refused navigation had to say came before the second was asked about. */
+    @Test
+    fun aNavigationBegunInARefusedOnesPlaceAfterTheRefusedOneHasSaidEverything() {
+        val plain = "http://old.example.com/"
+        val secure = "https://old.example.com/"
+        load(A)
+        tracker.secureFirst(plain, userGesture = false)
+        tracker.navigationRefused(plain, isRedirect = false)
+        tracker.progress(10)
+        tracker.progress(100)
+        tracker.progress(100)
+        assertEquals(listOf("secure first $plain", "failed net.cancelled $plain (refused)"), told())
+        tracker.navigationAllowed(secure)
+        tracker.progress(10)
+        tracker.pageStarted(secure)
+        tracker.committed(secure, canGoBack = true, canGoForward = false)
+        tracker.progress(100)
+        tracker.pageFinished(secure)
+        assertEquals(listOf("started $secure", "progress 0.1", "committed $secure", "history true false", "progress 1.0", "finished"), told())
+    }
+
+    /** An allowed navigation the engine has said nothing of is ended by the engine's own word, and by nothing else. */
+    @Test
+    fun anAllowedNavigationThatComesToNoPageEndsWhenTheEngineSaysItFinished() {
+        load(A)
+        tracker.navigationAllowed("${A}report.pdf")
+        tracker.progress(10)
+        // Progress of 100 before the engine has said anything of it: not its end.
+        tracker.progress(100)
+        assertEquals(listOf("started ${A}report.pdf", "progress 0.1"), told())
+        // The engine ends it as a finished page, with no commit; and then its progress does.
+        tracker.pageFinished("${A}report.pdf")
+        tracker.progress(100)
+        assertEquals(listOf("failed net.cancelled ${A}report.pdf"), told())
     }
 
     @Test

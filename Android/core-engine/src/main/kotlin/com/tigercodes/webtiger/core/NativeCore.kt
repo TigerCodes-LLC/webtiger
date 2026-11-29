@@ -57,6 +57,8 @@ internal object CoreLibrary {
     const val VERDICT_BLOCK = 1
     const val STORAGE_OWN = 0
     const val STORAGE_APART = 1
+    const val SECURE_FIRST_NO = 0
+    const val SECURE_FIRST_YES = 1
 
     /** The longest message either way (`WT_MAX_MESSAGE_LEN`). */
     const val MAX_MESSAGE_LEN = 4 * 1024 * 1024
@@ -99,6 +101,12 @@ internal object CoreLibrary {
 
     /** Whether a frame has its site's own storage (`STORAGE_*`); [STORAGE_APART] on any failure. Any thread. */
     @JvmStatic external fun storageCheck(core: Long, origin: String, topOrigin: String, pageUrl: String, webViewId: Long): Int
+
+    /**
+     * Whether a navigation is to be tried at its secure address first (`SECURE_FIRST_*`, 077);
+     * [SECURE_FIRST_NO] on any failure. Any thread.
+     */
+    @JvmStatic external fun navSecureFirst(core: Long, url: String, webViewId: Long): Int
 }
 
 /**
@@ -182,6 +190,9 @@ class NativeCore private constructor(
     override fun storageVerdict(origin: String, topOrigin: String, pageUrl: String, webViewId: Long): StorageVerdict =
         storageVerdictOf(CoreLibrary.storageCheck(handle, origin, topOrigin, pageUrl, webViewId))
 
+    override fun secureFirst(url: String, webViewId: Long): Boolean =
+        CoreLibrary.navSecureFirst(handle, url, webViewId) == CoreLibrary.SECURE_FIRST_YES
+
     override fun cleanedLink(url: String, pageUrl: String, webViewId: Long): String? {
         // Room for the link and a little more: what is left of an address is seldom longer
         // than it was. One that does not fit is not written.
@@ -212,7 +223,7 @@ class NativeCore private constructor(
     companion object {
         /** The contract this shell was built with (`WT_CONTRACT_*` in webtiger_core.h). */
         const val CONTRACT_MAJOR = 1
-        const val CONTRACT_MINOR = 63
+        const val CONTRACT_MINOR = 64
 
         /** How much longer than a pressed link the room for its clean address is (074). */
         private const val ROOM_TO_SPARE = 64

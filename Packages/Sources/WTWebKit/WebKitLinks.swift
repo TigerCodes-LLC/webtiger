@@ -102,6 +102,13 @@ extension Page {
             if await sentOnClean(webView, for: action) {
                 return .cancel
             }
+            // A navigation in the clear that is to be tried at its secure address first
+            // (077) is refused, and the core told, which loads the secure address in its
+            // place. After the link has been cleaned: the address the page was sent on to
+            // in its place is asked about as it comes round.
+            if mainFrame, action.targetFrame != nil, heldForItsSecureAddress(action, userGesture: userGesture) {
+                return .cancel
+            }
             // The page is going somewhere: its web view is put under Guard's rules, or under
             // none, for the page that is to be (076), before anything of it is fetched.
             // WebKit asks here for every way a page comes: a load the shell begins, one a

@@ -216,6 +216,8 @@ class AdapterTestCase: XCTestCase {
             case let .signInRequested(asked): asked.again ? "sign-in(again)" : "sign-in"
             case let .linkOpenRequested(asked): asked.background ? "link(behind)" : "link(in front)"
             case .searchRequested: "search"
+            // A navigation refused to be tried at its secure address first (077).
+            case .secureFirstRequested: "secure first"
             // An engine that hands over a page's icon (046). WebKit hands none.
             case .iconReceived: "icon"
             // What the page is doing that keeps its tab awake (052).

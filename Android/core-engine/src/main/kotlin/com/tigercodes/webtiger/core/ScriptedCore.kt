@@ -19,6 +19,9 @@ data class FrameAsked(val origin: String, val topOrigin: String, val pageUrl: St
 /** A pressed link a [ScriptedCore] was asked about (074): the link, the page it was said to be in, and the web view. */
 data class LinkAsked(val url: String, val pageUrl: String, val webViewId: Long)
 
+/** A navigation a [ScriptedCore] was asked about, whether it is to be tried securely first (077). */
+data class NavigationAsked(val url: String, val webViewId: Long)
+
 /**
  * A core that answers every request with what [script] returns; the default answers Ack. A
  * script refuses by throwing [CoreError.Refused].
@@ -33,6 +36,8 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
     private val framesAsked = ArrayList<FrameAsked>()
     private val cleaned = HashMap<String, String>()
     private val linksAskedOf = ArrayList<LinkAsked>()
+    private val securelyFirst = HashSet<String>()
+    private val navigationsAskedOf = ArrayList<NavigationAsked>()
     private var storage: (FrameAsked) -> StorageVerdict = { StorageVerdict.OWN }
     private var stopped = false
     private val channel = Channel<Event>(Channel.UNLIMITED)
@@ -81,6 +86,14 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
     /** The pressed links the core was asked about, in order. */
     val linksAsked: List<LinkAsked> get() = synchronized(lock) { linksAskedOf.toList() }
 
+    /** Sets whether a navigation to an address is to be tried at its secure address first (077). One not set is not. */
+    fun setSecureFirst(first: Boolean, url: String) {
+        synchronized(lock) { if (first) securelyFirst.add(url) else securelyFirst.remove(url) }
+    }
+
+    /** The navigations the core was asked about, whether each is to be tried securely first, in order. */
+    val navigationsAsked: List<NavigationAsked> get() = synchronized(lock) { navigationsAskedOf.toList() }
+
     /**
      * Sets what is said of a frame's storage (071). Until it is set, every frame has its
      * site's own: an engine under this core is as it is by itself.
@@ -113,6 +126,12 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
             asked.add(url to resource)
             requestVerdicts[url]
         } ?: RequestVerdict.ALLOW
+
+    override fun secureFirst(url: String, webViewId: Long): Boolean =
+        synchronized(lock) {
+            navigationsAskedOf.add(NavigationAsked(url, webViewId))
+            url in securelyFirst
+        }
 
     override fun cleanedLink(url: String, pageUrl: String, webViewId: Long): String? =
         synchronized(lock) {

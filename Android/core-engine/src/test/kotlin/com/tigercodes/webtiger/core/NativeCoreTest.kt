@@ -508,6 +508,33 @@ class NativeCoreTest {
         }
 
     /**
+     * A navigation in the clear (077), through the core's library: one that has a secure
+     * address to try is to be tried there first, and fake mode's own host of this device with
+     * it; what has none is made as written; and a core that has stopped says nothing.
+     */
+    @Test
+    fun aNavigationInTheClearIsToBeTriedSecurelyFirstAndAStoppedCoreSaysNothing() =
+        runBlocking {
+            val core = start()
+            assertTrue(core.secureFirst("http://old.example.net/page", webViewId = 1))
+            assertTrue(core.secureFirst("http://https-first.localhost:8080/landed", webViewId = 1))
+            assertTrue(core.secureFirst("http://old.example.net/" + "a".repeat(5000) + "?q=café", webViewId = 1))
+            val asWritten =
+                listOf(
+                    "https://old.example.net/page",
+                    "http://old.example.net:8080/",
+                    "http://127.0.0.1:8080/",
+                    "http://localhost/",
+                    "mailto:ada@example.org",
+                    "about:blank",
+                    "",
+                )
+            for (address in asWritten) assertFalse(address, core.secureFirst(address, webViewId = 1))
+            core.stop()
+            assertFalse(core.secureFirst("http://old.example.net/page", webViewId = 1))
+        }
+
+    /**
      * A frame's storage (071), through the core's library: a frame of another site than the
      * page's is kept apart, and one of the page's own site is not; a frame in a page the shell
      * does not know is apart; with Guard off everywhere, the very next frame has its storage;

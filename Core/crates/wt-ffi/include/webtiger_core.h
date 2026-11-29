@@ -32,7 +32,7 @@ extern "C" {
  * as (major << 16) | minor; a shell refuses to start on a major mismatch, and
  * puts its own in CoreConfig. */
 #define WT_CONTRACT_MAJOR 1u
-#define WT_CONTRACT_MINOR 63u
+#define WT_CONTRACT_MINOR 64u
 
 /* What wt_core_send, wt_core_stop and the fast path return. */
 #define WT_OK 0
@@ -225,6 +225,25 @@ int32_t wt_storage_check(uint64_t core, const wt_frame *frame, wt_storage_verdic
  * opened a moment ago) is under everywhere's switch. On any error OFF is
  * written: a protection that fails must not break the page. Since 1.63. */
 int32_t wt_guard_on(uint64_t core, uint64_t web_view_id, const uint8_t *page_url, size_t page_url_len, uint32_t *out);
+
+/* The navigation is made as the page asked. */
+#define WT_SECURE_FIRST_NO 0u
+/* The navigation is to be tried at its secure address first: refuse it in the
+ * web view, and report SecureFirstRequested with its address. */
+#define WT_SECURE_FIRST_YES 1u
+
+/* Whether a navigation a web view is about to make, to the address `url`, is
+ * to be tried at its secure address first (077): asked of the main frame's
+ * own new navigations that ask for a page (a link, a script's doing, a form
+ * that asks, an address a server sends a load on to; not a step back or
+ * forward, a reload, a state restored, or a form that sends what is in it),
+ * once wt_nav_check has allowed one. YES for an address in the clear that
+ * has a secure address to try (075), unless the person has gone on to its
+ * host in the clear in the web view's logins since the app started. `url`
+ * is UTF-8, not NUL-terminated, and borrowed for the call. Writes
+ * WT_SECURE_FIRST_YES or WT_SECURE_FIRST_NO to `*out`. On any error NO is
+ * written: a protection that fails must not break the page. Since 1.64. */
+int32_t wt_nav_secure_first(uint64_t core, uint64_t web_view_id, const uint8_t *url, size_t url_len, uint32_t *out);
 
 #ifdef __cplusplus
 }

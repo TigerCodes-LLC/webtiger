@@ -562,6 +562,16 @@ internal class WebViewPage(
             val mainFrame = request.isForMainFrame
             val verdict = host.navigationVerdict(url, id, mainFrame, request.hasGesture())
             if (verdict == NavigationVerdict.ALLOW) {
+                // A navigation in the clear that is to be tried at its secure address first
+                // (077): refused here, and the core told before the refusal is said, which
+                // loads the secure address in its place. The WebView asks here about what is
+                // new and asks for a page, and about nothing else (a form that sends what is
+                // in it, a step back or forward and a page loaded again are not asked about).
+                if (mainFrame && request.method == "GET" && host.secureFirst(url, id)) {
+                    tracker.secureFirst(url, request.hasGesture() && !request.isRedirect)
+                    tracker.navigationRefused(url, request.isRedirect)
+                    return true
+                }
                 if (mainFrame) tracker.navigationAllowed(url)
                 return false
             }

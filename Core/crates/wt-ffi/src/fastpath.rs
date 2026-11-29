@@ -16,6 +16,11 @@
 //!   keep a third party's storage apart themselves (071), and answered from
 //!   the core's rule for sites and Guard's switches. It parses the three
 //!   addresses: it allocates, and locks nothing.
+//! - [`wt_nav_secure_first`]: is this navigation to be tried at its secure
+//!   address first? Asked of a page's own navigations in the main frame, once
+//!   [`wt_nav_check`] has allowed one (077), and answered from the hosts the
+//!   person has gone on to in the clear. It parses the address where that is
+//!   in the clear, and then allocates; and locks nothing.
 //! - [`wt_guard_on`]: is Guard on for this page, in this web view? Asked as
 //!   a web view is about to go to a page, on the engines that hold requests
 //!   against Guard's rules by themselves (076), and answered from Guard's
@@ -94,6 +99,9 @@ pub const WT_STORAGE_APART: u32 = 1;
 
 pub const WT_GUARD_OFF: u32 = 0;
 pub const WT_GUARD_ON: u32 = 1;
+
+pub const WT_SECURE_FIRST_NO: u32 = 0;
+pub const WT_SECURE_FIRST_YES: u32 = 1;
 
 /// Guard's decision for one request; see webtiger_core.h.
 ///
@@ -365,6 +373,50 @@ pub unsafe extern "C" fn wt_guard_on(
         Ok(Ok(on)) => {
             // SAFETY: as above.
             unsafe { *out = on };
+            Status::Ok as i32
+        }
+        Ok(Err(status)) => status as i32,
+        Err(_) => Status::Panic as i32,
+    }
+}
+
+/// Whether a navigation is to be tried securely first; see webtiger_core.h.
+///
+/// # Safety
+/// `url` must be NULL or cover `url_len` readable bytes for the duration of
+/// the call. `out` must be NULL or point to a writable `uint32_t`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wt_nav_secure_first(
+    core: u64,
+    web_view_id: u64,
+    url: *const u8,
+    url_len: usize,
+    out: *mut u32,
+) -> i32 {
+    if out.is_null() {
+        return Status::NullArgument as i32;
+    }
+    // As it is written unless the core says otherwise: a protection that
+    // fails must not break the page.
+    // SAFETY: `out` is non-NULL and, by the caller's contract, writable.
+    unsafe { *out = WT_SECURE_FIRST_NO };
+    let answered = catch_unwind(AssertUnwindSafe(|| {
+        if !registry::is_running(core) {
+            return Err(Status::UnknownCore);
+        }
+        // SAFETY: the caller guarantees `url` covers `url_len`.
+        let url = unsafe { borrow_text(url, url_len) }.ok_or(Status::BadArgument)?;
+        match registry::secure_first(core, web_view_id, url) {
+            Some(true) => Ok(WT_SECURE_FIRST_YES),
+            Some(false) => Ok(WT_SECURE_FIRST_NO),
+            // The core stopped between the two looks.
+            None => Err(Status::UnknownCore),
+        }
+    }));
+    match answered {
+        Ok(Ok(first)) => {
+            // SAFETY: as above.
+            unsafe { *out = first };
             Status::Ok as i32
         }
         Ok(Err(status)) => status as i32,

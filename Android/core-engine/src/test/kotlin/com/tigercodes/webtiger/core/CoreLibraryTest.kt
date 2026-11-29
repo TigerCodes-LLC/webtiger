@@ -95,6 +95,10 @@ class CoreLibraryTest {
                 "WT_NAV_ALLOW" to CoreLibrary.NAV_ALLOW,
                 "WT_NAV_CANCEL" to CoreLibrary.NAV_CANCEL,
                 "WT_NAV_EXTERNAL" to CoreLibrary.NAV_EXTERNAL,
+                "WT_STORAGE_OWN" to CoreLibrary.STORAGE_OWN,
+                "WT_STORAGE_APART" to CoreLibrary.STORAGE_APART,
+                "WT_SECURE_FIRST_NO" to CoreLibrary.SECURE_FIRST_NO,
+                "WT_SECURE_FIRST_YES" to CoreLibrary.SECURE_FIRST_YES,
             ) + ResourceType.entries.associate { "WT_RESOURCE_${it.name}" to it.code }
         for ((name, value) in expected) assertEquals(name, value.toLong(), defines[name])
         // A resource type or a status added to the header without its Kotlin name shows here.
@@ -194,10 +198,15 @@ class CoreLibraryTest {
         assertEquals(CoreLibrary.NAV_CANCEL, CoreLibrary.navCheck(0, "https://example.com/", 1, main))
         assertEquals(CoreLibrary.NAV_CANCEL, CoreLibrary.navCheck(-5, "https://example.com/", 1, main))
         assertEquals(CoreLibrary.VERDICT_ALLOW, CoreLibrary.guardCheck(0, "https://example.com/a.js", "https://example.com/", 1, 3))
+        // A navigation in the clear is made as written where there is no core to say otherwise (077).
+        assertEquals(CoreLibrary.SECURE_FIRST_NO, CoreLibrary.navSecureFirst(0, "http://old.example.net/", 1))
+        assertEquals(CoreLibrary.SECURE_FIRST_NO, CoreLibrary.navSecureFirst(-5, "http://old.example.net/", 1))
 
         val core = CoreLibrary.start(config, Collector())
         try {
             assertEquals(CoreLibrary.NAV_ALLOW, CoreLibrary.navCheck(core, "https://example.com/", 1, main))
+            assertEquals(CoreLibrary.SECURE_FIRST_YES, CoreLibrary.navSecureFirst(core, "http://old.example.net/", 1))
+            assertEquals(CoreLibrary.SECURE_FIRST_NO, CoreLibrary.navSecureFirst(core, "https://old.example.net/", 1))
             // Flags that cannot be flags are refused rather than read as "not the main frame".
             assertEquals(CoreLibrary.NAV_CANCEL, CoreLibrary.navCheck(core, "https://example.com/", 1, -1))
             assertEquals(CoreLibrary.VERDICT_ALLOW, CoreLibrary.guardCheck(core, "https://example.com/a.js", "https://example.com/", 1, 3))
@@ -205,6 +214,7 @@ class CoreLibraryTest {
             CoreLibrary.stop(core)
         }
         assertEquals(CoreLibrary.NAV_CANCEL, CoreLibrary.navCheck(core, "https://example.com/", 1, main))
+        assertEquals(CoreLibrary.SECURE_FIRST_NO, CoreLibrary.navSecureFirst(core, "http://old.example.net/", 1))
     }
 
     @Test

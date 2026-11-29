@@ -12,6 +12,7 @@ import com.tigercodes.webtiger.core.v1.NavigationStarted
 import com.tigercodes.webtiger.core.v1.OutsideLinkRequested
 import com.tigercodes.webtiger.core.v1.ProgressChanged
 import com.tigercodes.webtiger.core.v1.RendererGone
+import com.tigercodes.webtiger.core.v1.SecureFirstRequested
 import com.tigercodes.webtiger.core.v1.TitleChanged
 
 /**
@@ -100,6 +101,15 @@ internal class PageTracker(private val webViewId: Long, private val report: (Eng
      */
     private var errorPageOwed = false
 
+    /**
+     * The WebView asked about a navigation, was told it may go ahead, and has said nothing of
+     * it since: not that its page started, that it finished, or that it failed. Progress of
+     * 100 heard meanwhile is not that navigation's end. It is the last word about what went
+     * before: a navigation refused a moment earlier says it, and has been seen to say it twice,
+     * the second time after the WebView has asked about the navigation begun in its place (077).
+     */
+    private var allowedUnheard = false
+
     /** The address last reported as the page's. */
     var pageUrl: String? = null
         private set
@@ -164,6 +174,7 @@ internal class PageTracker(private val webViewId: Long, private val report: (Eng
         // A redirect of the load the adapter began, or a link pressed: the engine's word.
         unannounced = false
         begin(url)
+        allowedUnheard = true
     }
 
     /**
@@ -174,6 +185,17 @@ internal class PageTracker(private val webViewId: Long, private val report: (Eng
      */
     fun outsideLink(url: String, userGesture: Boolean) {
         emit(EngineEvent(web_view_id = webViewId, outside_link_requested = OutsideLinkRequested(url = url, user_gesture = userGesture)))
+    }
+
+    /**
+     * `shouldOverrideUrlLoading`: the page tried to go to an address in the clear that the core
+     * says is to be tried at its secure address first (077). It is refused like any other;
+     * this reports it, before the refusal, so that the core has asked for the secure address
+     * by the time it hears that a navigation ended. [userGesture] is a person's doing, and
+     * not a server's sending a load on.
+     */
+    fun secureFirst(url: String, userGesture: Boolean) {
+        emit(EngineEvent(web_view_id = webViewId, secure_first_requested = SecureFirstRequested(url = url, user_gesture = userGesture)))
     }
 
     /**
@@ -210,6 +232,7 @@ internal class PageTracker(private val webViewId: Long, private val report: (Eng
     /** `onPageStarted`. */
     fun pageStarted(url: String) {
         hear("started")
+        allowedUnheard = false
         // The engine announcing the load whose failure has been reported already.
         if (url == failedUrl) return
         // The error page of the load before, late: not the load the adapter has begun since.
@@ -251,6 +274,7 @@ internal class PageTracker(private val webViewId: Long, private val report: (Eng
     /** `onPageFinished`. */
     fun pageFinished(url: String) {
         hear("finished")
+        allowedUnheard = false
         if (url == refusedUrl) {
             // The end of the navigation that was refused, not of the page.
             refusedUrl = null
@@ -282,6 +306,8 @@ internal class PageTracker(private val webViewId: Long, private val report: (Eng
             if (percent >= 100) refusedUrl = null
             if (!loading || percent >= 100) return
         }
+        // What went before an allowed navigation the engine has said nothing of yet.
+        if (percent >= 100 && allowedUnheard) return
         if (percent < 100 && !loading) {
             // A load nothing else announced: back or forward, or a form's submission.
             loading = true
@@ -309,6 +335,7 @@ internal class PageTracker(private val webViewId: Long, private val report: (Eng
      */
     fun failed(code: String, url: String, held: Boolean = false) {
         hear("failed $code")
+        allowedUnheard = false
         // Said already: a certificate failure the engine then reports in its own way.
         if (url == failedUrl) return
         failedUrl = url
@@ -367,6 +394,7 @@ internal class PageTracker(private val webViewId: Long, private val report: (Eng
 
     /** A new document is on its way. */
     private fun begin(url: String) {
+        allowedUnheard = false
         failedUrl = null
         lateCommit = null
         // An address refused before may be allowed now: its page's end is then the page's.
@@ -382,6 +410,7 @@ internal class PageTracker(private val webViewId: Long, private val report: (Eng
 
     /** The load is over: finished if its page committed, cancelled if none did. */
     private fun end(url: String) {
+        allowedUnheard = false
         if (!loading) return
         loading = false
         if (awaitingCommit) {

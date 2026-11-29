@@ -453,6 +453,27 @@
             XCTAssertNil(core.cleanedLink(tailed, inPage: page, webViewID: 1))
         }
 
+        func testANavigationInTheClearIsAnsweredSynchronouslyWhetherItIsToBeTriedSecurelyFirst() throws {
+            let core = try NativeCore.start(config: fakeConfig(), host: RecordingHost())
+            // In the clear, at a name of the public web; and fake mode's own host of this
+            // device, port and all.
+            XCTAssertTrue(core.secureFirst("http://old.example.net/page", webViewID: 1))
+            XCTAssertTrue(core.secureFirst("http://https-first.localhost:8080/landed", webViewID: 1))
+            // Secure already, at a port, of this device, no address of the web, nothing.
+            let asWritten = [
+                "https://old.example.net/page", "http://old.example.net:8080/", "http://127.0.0.1:8080/", "http://localhost/",
+                "mailto:ada@example.org", "about:blank", "",
+            ]
+            for address in asWritten {
+                XCTAssertFalse(core.secureFirst(address, webViewID: 1), address)
+            }
+            // A long address, and one with letters that are more than a byte each.
+            XCTAssertTrue(core.secureFirst("http://old.example.net/" + String(repeating: "a", count: 5000) + "?q=caf\u{e9}", webViewID: 1))
+            // A stopped core has nothing to say: the navigation is made as written.
+            core.stop()
+            XCTAssertFalse(core.secureFirst("http://old.example.net/page", webViewID: 1))
+        }
+
         func testAStoppedCoreRefusesEverything() async throws {
             let core = try NativeCore.start(config: fakeConfig(), host: RecordingHost())
             core.stop()

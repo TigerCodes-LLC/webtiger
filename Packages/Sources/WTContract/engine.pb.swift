@@ -278,6 +278,15 @@ public nonisolated struct WTEngineEvent: Sendable {
     set {kind = .pageActivityChanged(newValue)}
   }
 
+  /// Since 1.64
+  public var secureFirstRequested: WTSecureFirstRequested {
+    get {
+      if case .secureFirstRequested(let v)? = kind {return v}
+      return WTSecureFirstRequested()
+    }
+    set {kind = .secureFirstRequested(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -319,6 +328,8 @@ public nonisolated struct WTEngineEvent: Sendable {
     case iconNamed(WTIconNamed)
     /// Since 1.45
     case pageActivityChanged(WTPageActivityChanged)
+    /// Since 1.64
+    case secureFirstRequested(WTSecureFirstRequested)
 
   }
 
@@ -914,13 +925,40 @@ public nonisolated struct WTNamedIcon: Sendable {
   public init() {}
 }
 
+/// Since 1.64. A page tried to go to an address in the clear that is to be
+/// tried at its secure address first (077): wt_nav_secure_first answered YES
+/// for a navigation of the main frame, and the shell refused it in the web
+/// view. Reported before anything the engine then says of a load that ended.
+///
+/// The shell loads nothing by itself. The core loads the secure address in
+/// the web view's tab, as a page's load, and holds the address in the clear
+/// for the person to go on to should the secure one not be had (075); or,
+/// where it is the secure address itself that sent the load back to the
+/// clear, offers the address in the clear at once.
+public nonisolated struct WTSecureFirstRequested: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var url: String = String()
+
+  /// A person asked: a link pressed, a form sent, as far as the engine says.
+  /// Not so for what a script does by itself, and for an address a server
+  /// sent the load on to.
+  public var userGesture: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "webtiger.core.v1"
 
 nonisolated extension WTEngineEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EngineEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_view_id\0\u{3}navigation_started\0\u{3}navigation_committed\0\u{3}navigation_finished\0\u{3}navigation_failed\0\u{3}address_changed\0\u{3}title_changed\0\u{3}progress_changed\0\u{3}history_changed\0\u{3}renderer_gone\0\u{3}new_window_requested\0\u{3}close_requested\0\u{3}outside_link_requested\0\u{3}find_result\0\u{3}download_requested\0\u{3}download_progress\0\u{3}download_finished\0\u{3}download_failed\0\u{3}permission_requested\0\u{3}permission_withdrawn\0\u{3}dialog_requested\0\u{3}sign_in_requested\0\u{3}link_open_requested\0\u{3}search_requested\0\u{3}icon_received\0\u{3}icon_named\0\u{3}page_activity_changed\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_view_id\0\u{3}navigation_started\0\u{3}navigation_committed\0\u{3}navigation_finished\0\u{3}navigation_failed\0\u{3}address_changed\0\u{3}title_changed\0\u{3}progress_changed\0\u{3}history_changed\0\u{3}renderer_gone\0\u{3}new_window_requested\0\u{3}close_requested\0\u{3}outside_link_requested\0\u{3}find_result\0\u{3}download_requested\0\u{3}download_progress\0\u{3}download_finished\0\u{3}download_failed\0\u{3}permission_requested\0\u{3}permission_withdrawn\0\u{3}dialog_requested\0\u{3}sign_in_requested\0\u{3}link_open_requested\0\u{3}search_requested\0\u{3}icon_received\0\u{3}icon_named\0\u{3}page_activity_changed\0\u{3}secure_first_requested\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1267,6 +1305,19 @@ nonisolated extension WTEngineEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
           self.kind = .pageActivityChanged(v)
         }
       }()
+      case 28: try {
+        var v: WTSecureFirstRequested?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .secureFirstRequested(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .secureFirstRequested(v)
+        }
+      }()
       default: break
       }
     }
@@ -1384,6 +1435,10 @@ nonisolated extension WTEngineEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .pageActivityChanged?: try {
       guard case .pageActivityChanged(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+    }()
+    case .secureFirstRequested?: try {
+      guard case .secureFirstRequested(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
     }()
     case nil: break
     }
@@ -2380,6 +2435,41 @@ nonisolated extension WTNamedIcon: SwiftProtobuf.Message, SwiftProtobuf._Message
     if lhs.rel != rhs.rel {return false}
     if lhs.sizes != rhs.sizes {return false}
     if lhs.type != rhs.type {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTSecureFirstRequested: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SecureFirstRequested"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}url\0\u{3}user_gesture\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.userGesture) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.url.isEmpty {
+      try visitor.visitSingularStringField(value: self.url, fieldNumber: 1)
+    }
+    if self.userGesture != false {
+      try visitor.visitSingularBoolField(value: self.userGesture, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTSecureFirstRequested, rhs: WTSecureFirstRequested) -> Bool {
+    if lhs.url != rhs.url {return false}
+    if lhs.userGesture != rhs.userGesture {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

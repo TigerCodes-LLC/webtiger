@@ -2405,7 +2405,7 @@ pub struct EngineEvent {
     pub web_view_id: u64,
     #[prost(
         oneof = "engine_event::Kind",
-        tags = "2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27"
+        tags = "2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28"
     )]
     pub kind: ::core::option::Option<engine_event::Kind>,
 }
@@ -2477,6 +2477,9 @@ pub mod engine_event {
         /// Since 1.45
         #[prost(message, tag = "27")]
         PageActivityChanged(super::PageActivityChanged),
+        /// Since 1.64
+        #[prost(message, tag = "28")]
+        SecureFirstRequested(super::SecureFirstRequested),
     }
 }
 /// Since 1.45. What the adapter knows of the page that would keep its tab
@@ -2875,6 +2878,26 @@ pub struct NamedIcon {
     /// The kind of picture the page says it is: "image/png"; or nothing.
     #[prost(string, tag = "4")]
     pub r#type: ::prost::alloc::string::String,
+}
+/// Since 1.64. A page tried to go to an address in the clear that is to be
+/// tried at its secure address first (077): wt_nav_secure_first answered YES
+/// for a navigation of the main frame, and the shell refused it in the web
+/// view. Reported before anything the engine then says of a load that ended.
+///
+/// The shell loads nothing by itself. The core loads the secure address in
+/// the web view's tab, as a page's load, and holds the address in the clear
+/// for the person to go on to should the secure one not be had (075); or,
+/// where it is the secure address itself that sent the load back to the
+/// clear, offers the address in the clear at once.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SecureFirstRequested {
+    #[prost(string, tag = "1")]
+    pub url: ::prost::alloc::string::String,
+    /// A person asked: a link pressed, a form sent, as far as the engine says.
+    /// Not so for what a script does by itself, and for an address a server
+    /// sent the load on to.
+    #[prost(bool, tag = "2")]
+    pub user_gesture: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostRequest {

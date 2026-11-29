@@ -73,6 +73,8 @@ message EngineEvent {
     IconNamed icon_named = 26;
     // Since 1.45
     PageActivityChanged page_activity_changed = 27;
+    // Since 1.64
+    SecureFirstRequested secure_first_requested = 28;
   }
 }
 
@@ -407,4 +409,22 @@ message NamedIcon {
   string sizes = 3;
   // The kind of picture the page says it is: "image/png"; or nothing.
   string type = 4;
+}
+
+// Since 1.64. A page tried to go to an address in the clear that is to be
+// tried at its secure address first (077): wt_nav_secure_first answered YES
+// for a navigation of the main frame, and the shell refused it in the web
+// view. Reported before anything the engine then says of a load that ended.
+//
+// The shell loads nothing by itself. The core loads the secure address in
+// the web view's tab, as a page's load, and holds the address in the clear
+// for the person to go on to should the secure one not be had (075); or,
+// where it is the secure address itself that sent the load back to the
+// clear, offers the address in the clear at once.
+message SecureFirstRequested {
+  string url = 1 [(wt.redact) = true];
+  // A person asked: a link pressed, a form sent, as far as the engine says.
+  // Not so for what a script does by itself, and for an address a server
+  // sent the load on to.
+  bool user_gesture = 2;
 }

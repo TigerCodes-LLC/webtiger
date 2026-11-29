@@ -11,8 +11,8 @@ use wt_proto::v1::{
     LinkOpenRequested, NamedIcon, NavigationCommand, NavigationCommitted, NavigationFailed,
     NavigationFinished, NavigationStarted, NewWindowRequested, OutsideLinkRequested,
     PageActivityChanged, PermissionKind, PermissionRequested, PermissionWithdrawn, ProgressChanged,
-    RendererGone, SearchRequested, SignInRequested, TitleChanged, WebViewPicture, WebViewState,
-    engine_event, host_request, host_response,
+    RendererGone, SearchRequested, SecureFirstRequested, SignInRequested, TitleChanged,
+    WebViewPicture, WebViewState, engine_event, host_request, host_response,
 };
 
 /// A page of the scripted web.
@@ -1089,6 +1089,20 @@ impl FakeEngine {
                 url: url.to_owned(),
                 refused: false,
                 certificate_held: false,
+            }),
+        )
+    }
+
+    /// The report of a page's navigation to an address in the clear that
+    /// the shell refused on the core's word, to be tried securely first
+    /// (077): whether a person pressed for it.
+    #[must_use]
+    pub fn secure_first_requested(id: u64, url: &str, user_gesture: bool) -> EngineEvent {
+        event(
+            id,
+            engine_event::Kind::SecureFirstRequested(SecureFirstRequested {
+                url: url.to_owned(),
+                user_gesture,
             }),
         )
     }

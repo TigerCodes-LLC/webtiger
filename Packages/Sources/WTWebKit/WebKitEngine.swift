@@ -501,6 +501,12 @@ public final class WebKitEngine: HostServices {
         return core.navigationVerdict(for: url.absoluteString, webViewID: webViewID, mainFrame: mainFrame, userGesture: userGesture)
     }
 
+    /// Whether a navigation a web view is about to make is to be tried at its secure
+    /// address first (077), as the core says: not, with no core to say.
+    func isSecureFirst(_ url: URL, webViewID: UInt64) -> Bool {
+        core?.secureFirst(url.absoluteString, webViewID: webViewID) ?? false
+    }
+
     /// Whether Guard is on for the page at `url` in a page's web view (076), as the core
     /// says: off with no core to say.
     func isGuardOn(for page: Page, at url: URL?) -> Bool {

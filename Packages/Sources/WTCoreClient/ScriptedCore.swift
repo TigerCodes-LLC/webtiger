@@ -13,8 +13,9 @@ public struct LinkAsked: Equatable, Sendable {
     public let webViewID: UInt64
 }
 
-/// A page a `ScriptedCore` was asked about, whether Guard is on for it (076): the page, and
-/// the web view.
+/// An address a `ScriptedCore` was asked about on the fast path, and the web view: a page,
+/// whether Guard is on for it (076); or where a navigation is going, whether it is to be
+/// tried securely first (077).
 public struct GuardAsked: Equatable, Sendable {
     public let page: String
     public let webViewID: UInt64
@@ -36,6 +37,8 @@ public final class ScriptedCore: CoreClient {
         var askedClean: [LinkAsked] = []
         var guardOff: [String] = []
         var askedGuard: [GuardAsked] = []
+        var secureFirst: Set<String> = []
+        var askedSecureFirst: [GuardAsked] = []
         var stopped = false
     }
 
@@ -89,6 +92,24 @@ public final class ScriptedCore: CoreClient {
         state.withLock { $0.askedClean }
     }
 
+    /// Sets whether a navigation to an address is to be tried at its secure address first
+    /// (077). An address not set is not.
+    public func setSecureFirst(_ first: Bool, for url: String) {
+        state.withLock { state in
+            if first {
+                state.secureFirst.insert(url)
+            } else {
+                state.secureFirst.remove(url)
+            }
+        }
+    }
+
+    /// The navigations the core was asked about, whether each is to be tried securely
+    /// first, in order: the address, and the web view.
+    public var askedSecureFirst: [GuardAsked] {
+        state.withLock { $0.askedSecureFirst }
+    }
+
     /// Sets whether Guard is on for the pages whose address begins with `prefix` (076).
     /// Guard is on for every page that nothing was set for.
     public func setGuard(_ on: Bool, forPagesAt prefix: String) {
@@ -132,6 +153,13 @@ public final class ScriptedCore: CoreClient {
         state.withLock { state in
             state.askedClean.append(LinkAsked(url: url, page: pageURL, webViewID: webViewID))
             return state.cleaned[url]
+        }
+    }
+
+    public func secureFirst(_ url: String, webViewID: UInt64) -> Bool {
+        state.withLock { state in
+            state.askedSecureFirst.append(GuardAsked(page: url, webViewID: webViewID))
+            return state.secureFirst.contains(url)
         }
     }
 

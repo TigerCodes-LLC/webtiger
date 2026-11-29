@@ -131,6 +131,21 @@ pub(crate) fn guard_on(handle: u64, web_view: u64, page_url: &str) -> Option<boo
     })
 }
 
+/// Whether a navigation a web view is about to make is to be tried at its
+/// secure address first (077), by what the core with this handle holds of
+/// the hosts gone on to in the clear: the fast path's lookup. `None` when no
+/// such core runs.
+pub(crate) fn secure_first(handle: u64, web_view: u64, url: &str) -> Option<bool> {
+    if handle == 0 {
+        return None;
+    }
+    SLOTS.iter().find_map(|slot| {
+        let entry = slot.load();
+        let entry = entry.as_ref().filter(|entry| entry.handle == handle)?;
+        Some(entry.switches.load().secure_first(WebViewId(web_view), url))
+    })
+}
+
 /// Whether a frame is to be kept from its site's own storage (071), by the
 /// switches of the core with this handle: the fast path's lookup. `None`
 /// when no such core runs.

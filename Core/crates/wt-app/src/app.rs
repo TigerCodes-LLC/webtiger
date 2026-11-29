@@ -20,10 +20,11 @@ use wt_proto::v1::{
     HistoryPage, KeepTab, LetGoSite, LinkOpenRequested, LoginSet, MakeGroup, MoveGroup, MoveTab,
     MoveToGroup, NavigationCommand, OfferedCommand, OpenAddress, OpenOutside, OpenTab, OpenWindow,
     OutsideLinkRequested, QueryHistory, RemoveGroup, RowPart, RowStep, SearchRequested,
-    SearchWords, SendSiteHome, SetFavourite, StepTab, SubmitAddress, SuggestAddresses, TabCommand,
-    TabOpened, Undo, UndoArrangement, WebViewCommand, WebViewCreate, WebViewDestroy, WebViewFind,
-    WebViewLoad, WebViewRestore, WebViewSetZoom, WindowOpened, WindowSnapshot, ZoomChange,
-    ZoomPage, engine_event, forget_history, host_request, move_tab, request, response, step_tab,
+    SearchWords, SecureFirstRequested, SendSiteHome, SetFavourite, StepTab, SubmitAddress,
+    SuggestAddresses, TabCommand, TabOpened, Undo, UndoArrangement, WebViewCommand, WebViewCreate,
+    WebViewDestroy, WebViewFind, WebViewLoad, WebViewRestore, WebViewSetZoom, WindowOpened,
+    WindowSnapshot, ZoomChange, ZoomPage, engine_event, forget_history, host_request, move_tab,
+    request, response, step_tab,
 };
 use wt_store::{ClosedTab, MAX_SUGGESTIONS, SavedTab, Space, Store};
 
@@ -345,6 +346,10 @@ impl App {
         }
         if let engine_event::Kind::SearchRequested(asked) = kind {
             self.search_for(web_view, &asked);
+            return;
+        }
+        if let engine_event::Kind::SecureFirstRequested(asked) = kind {
+            self.secure_first_requested(web_view, &asked);
             return;
         }
         // A download's reports are about the download (013), whatever has
@@ -675,6 +680,34 @@ impl App {
         // The tab is there whatever becomes of its page: a load that fails
         // shows in the tab.
         if let Some(loading) = self.begin_load_as(tab, address, Whose::Link { elsewhere }, None) {
+            tokio::task::spawn_local(async move {
+                let _ = loading.await;
+            });
+        }
+    }
+
+    /// A page tried to go to an address in the clear, and the shell refused
+    /// the navigation on the core's word, to have it tried securely first
+    /// (077). The core loads it in the page's tab as it loads any address
+    /// that is tried so (075): the secure address is what the shell is
+    /// asked for, as a page's load, whatever the navigation was to be; and
+    /// the tab holds the address in the clear for the person to go on to.
+    /// Or, where it is the secure address that sent the tab back to the
+    /// clear, the tab offers the address in the clear and nothing is
+    /// loaded.
+    fn secure_first_requested(&self, web_view: WebViewId, asked: &SecureFirstRequested) {
+        let Some(address) = Address::web(&asked.url) else {
+            return;
+        };
+        let found =
+            self.state
+                .borrow_mut()
+                .secure_first_requested(web_view, &address, asked.user_gesture);
+        let Some((tab, false)) = found else {
+            return;
+        };
+        let loading = self.begin_load_as(tab, address, Whose::Link { elsewhere: true }, None);
+        if let Some(loading) = loading {
             tokio::task::spawn_local(async move {
                 let _ = loading.await;
             });

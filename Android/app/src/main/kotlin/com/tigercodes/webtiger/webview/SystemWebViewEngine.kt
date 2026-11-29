@@ -442,6 +442,9 @@ class SystemWebViewEngine internal constructor(
         override fun cleanedLink(link: String, pageUrl: String, webViewId: Long): String? =
             core?.cleanedLink(link, pageUrl, webViewId)?.takeIf(::isOfTheWeb)
 
+        // With no core to ask, a navigation is made as written (077).
+        override fun secureFirst(url: String, webViewId: Long): Boolean = core?.secureFirst(url, webViewId) ?: false
+
         override fun newWindow(askingId: Long, userGesture: Boolean): Page? = this@SystemWebViewEngine.newWindow(askingId, userGesture)
 
         override fun permissionAsked(webViewId: Long, origin: String, kinds: List<PermissionKind>, answer: (Boolean) -> Unit): Long =

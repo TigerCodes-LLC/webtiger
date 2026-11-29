@@ -155,6 +155,16 @@
         /// How much longer than the link the room for its clean address is.
         private static let roomToSpare = 64
 
+        public func secureFirst(_ url: String, webViewID: UInt64) -> Bool {
+            var url = url
+            return url.withUTF8 { text in
+                // The library writes NO on any failure; this is the same answer if it writes nothing.
+                var first = UInt32(WT_SECURE_FIRST_NO)
+                _ = wt_nav_secure_first(handle, webViewID, text.baseAddress, text.count, &first)
+                return first == UInt32(WT_SECURE_FIRST_YES)
+            }
+        }
+
         public func guardIsOn(forPage pageURL: String, webViewID: UInt64) -> Bool {
             var pageURL = pageURL
             return pageURL.withUTF8 { page in

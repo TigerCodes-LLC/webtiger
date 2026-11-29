@@ -95,6 +95,10 @@ pub fn rule_list_of(text: &str) -> GuardRuleList {
 /// then asked the shell to make or to reload, unread.
 pub type SwitchesTold = Rc<RefCell<Vec<(wt_core::GuardSwitches, Vec<u64>)>>>;
 
+/// What whoever answers the fast path was told, each time; and the addresses
+/// the core had by then asked the shell to load, unread.
+pub type LoadsTold = Rc<RefCell<Vec<(wt_core::GuardSwitches, Vec<String>)>>>;
+
 impl FakeShell {
     /// A configuration for fake mode with one engine.
     #[must_use]
@@ -432,6 +436,34 @@ impl FakeShell {
                             Some(host_request::Kind::WebViewCommand(command)) => {
                                 Some(command.web_view_id)
                             }
+                            _ => None,
+                        },
+                        _ => None,
+                    })
+                    .collect();
+                noted.borrow_mut().push((switches.clone(), asked));
+            }));
+        told
+    }
+
+    /// Stands where whoever answers the fast path stands, for what it is
+    /// asked of a navigation (077): each time it is told anything, what it
+    /// was told; and with it, the addresses the core had by then asked the
+    /// shell to load, that this shell had not yet read of. The first is
+    /// told as this is called.
+    #[must_use]
+    pub fn fast_path_told(&self) -> LoadsTold {
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let noted = Rc::clone(&told);
+        let inbox = Rc::clone(&self.inbox);
+        self.dispatcher
+            .on_guard_switches(Rc::new(move |switches: &wt_core::GuardSwitches| {
+                let asked = inbox
+                    .borrow()
+                    .iter()
+                    .filter_map(|envelope| match &envelope.body {
+                        Some(envelope::Body::HostRequest(request)) => match &request.kind {
+                            Some(host_request::Kind::WebViewLoad(load)) => Some(load.url.clone()),
                             _ => None,
                         },
                         _ => None,

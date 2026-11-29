@@ -28,8 +28,8 @@ use jni::sys::{jint, jlong};
 use jni::{EnvUnowned, JValue, JavaVM, Outcome, jni_sig, jni_str};
 
 use crate::{
-    MAX_MESSAGE_LEN, Status, WT_NAV_CANCEL, WT_STORAGE_APART, WT_VERDICT_ALLOW, WtFrame,
-    WtNavVerdict, WtNavigation, WtRequest, WtStorageVerdict, WtVerdict,
+    MAX_MESSAGE_LEN, Status, WT_NAV_CANCEL, WT_SECURE_FIRST_NO, WT_STORAGE_APART, WT_VERDICT_ALLOW,
+    WtFrame, WtNavVerdict, WtNavigation, WtRequest, WtStorageVerdict, WtVerdict,
 };
 
 /// What the sink needs on the core's thread: the VM to attach to, and the
@@ -419,4 +419,38 @@ pub extern "system" fn Java_com_tigercodes_webtiger_core_CoreLibrary_storageChec
         })
         .into_outcome();
     settle(action).unwrap_or(apart)
+}
+
+/// `CoreLibrary.navSecureFirst(core, url, webViewId)`: `wt_nav_secure_first`'s
+/// answer (`WT_SECURE_FIRST_*`, 077). `WT_SECURE_FIRST_NO` on any failure: a
+/// protection that fails must not break the page.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_tigercodes_webtiger_core_CoreLibrary_navSecureFirst<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    core: jlong,
+    url: JString<'local>,
+    web_view_id: jlong,
+) -> jint {
+    let no = WT_SECURE_FIRST_NO.cast_signed();
+    let answer = env
+        .with_env(|env| -> jni::errors::Result<jint> {
+            let url = url.mutf8_chars(env)?;
+            let address = url.to_str();
+            let mut first = WT_SECURE_FIRST_NO;
+            // SAFETY: `first` is live for the call, and the address covers
+            // its bytes for as long.
+            unsafe {
+                crate::wt_nav_secure_first(
+                    unsigned(core),
+                    unsigned(web_view_id),
+                    address.as_ptr(),
+                    address.len(),
+                    &raw mut first,
+                )
+            };
+            Ok(jint::try_from(first).unwrap_or(no))
+        })
+        .into_outcome();
+    settle(answer).unwrap_or(no)
 }
