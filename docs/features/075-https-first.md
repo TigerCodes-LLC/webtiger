@@ -130,5 +130,5 @@ Nothing for a shell's engine: the secure address is loaded as any address is.
 - [x] The core: the rule, the contract (1.62), the load, the offer, going on, trying again, fake mode's host; its tests, and broken on purpose.
 - [x] The shells' failed pages (Apple's systems, Android), and their pictures, each looked at.
 - [x] The apps' tests, and each adapter's measurement, on the Mac, the iPhone simulator and the emulator.
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-29: `lint`, `core` (877, and the strings tool's 24), `unit` (452 on the Mac), `build`, the Mac's UI suite (74), `ios` (433 on the iPhone simulator), the iPhone's UI suite (63), `android` (568 and 40 on the JVM) and `android-device` (244 on the emulator).
 - [ ] A page's own navigations: measured, and designed as a step of their own.
