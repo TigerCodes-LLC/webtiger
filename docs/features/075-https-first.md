@@ -77,7 +77,7 @@ Nothing for a shell's engine: the secure address is loaded as any address is.
 1. **The core. Built.** Which addresses are upgraded; the load; the failure turned into the offer; the request, and the hosts remembered for the run. Through `FakeShell`, whose scripted engine fails a load with whatever code a test says; and which now answers as a site without a secure address does: a secure address of a site it has only in the clear cannot be connected to (`net.connect`), where before it was a name nobody knew.
 2. **Each shell's failed page. Built**, on Apple's systems and on Android: the words (`error.net.https_unavailable`, `in_the_clear.warning`, `in_the_clear.proceed`), the frame and its button, beside what 026 put there; a state of the design catalogue, and its pictures.
 3. **The apps' tests. Built.** The test site is at this device's own address, which is never upgraded. So fake mode has one host of this device that is: `https-first.localhost`, port and all (a name under `localhost` is this device to every system the shells run on). A rule of fake mode's and not an option a launch gives: on Android every test of a run shares the one core its process has, started by whichever test came first, and an option would be that test's alone or everybody's. No other test names that host. **Measured**, in each adapter's suite: the test site answers a secure hello in plain words and closes; WebKit (on the Mac and the iPhone simulator) and the System WebView (on the emulator) each say of that a secure connection that could not be made (`net.tls`), at once, of the address that was asked for; and the site, by that name, is there in the clear. So an app's test sees the offer, tries again, takes it, and arrives in the clear.
-4. **A page's own navigations:** measured first, then built with the adapters. A step of its own.
+4. **A page's own navigations:** measured first, then built with the adapters. A step of its own: [077](077-https-first-a-pages-navigations.md).
 
 ## 6. Decisions
 
@@ -131,4 +131,4 @@ Nothing for a shell's engine: the secure address is loaded as any address is.
 - [x] The shells' failed pages (Apple's systems, Android), and their pictures, each looked at.
 - [x] The apps' tests, and each adapter's measurement, on the Mac, the iPhone simulator and the emulator.
 - [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-29: `lint`, `core` (877, and the strings tool's 24), `unit` (452 on the Mac), `build`, the Mac's UI suite (74), `ios` (433 on the iPhone simulator), the iPhone's UI suite (63), `android` (568 and 40 on the JVM) and `android-device` (244 on the emulator).
-- [ ] A page's own navigations: measured, and designed as a step of their own.
+- [ ] A page's own navigations: measured, and designed as a step of their own. *Designed, in [077](077-https-first-a-pages-navigations.md); not built.*
