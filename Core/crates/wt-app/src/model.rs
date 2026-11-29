@@ -316,6 +316,14 @@ pub(crate) struct Tab {
     /// and the person may go on in the clear. `None` for any other failure,
     /// and once another load begins.
     fallback: Option<InTheClear>,
+    /// The address the shell was last asked to load in the tab's web view,
+    /// until the engine says that a load has started there, or a page has
+    /// come, or a load has failed, or the person stops what is under way.
+    /// An engine says a load was stopped when another is begun in its
+    /// place, and says so after the core has begun the other: a load that
+    /// ends, stopped, at another address than this, while this is held, is
+    /// the one that was replaced, and nothing of this one's.
+    asked: Option<Address>,
     /// The page has said something or asked (016): its next can be stopped.
     spoke: bool,
     /// The person stopped this page's messages: it says no more until
@@ -463,6 +471,7 @@ impl Tab {
             own_load: false,
             passable: None,
             upgraded: None,
+            asked: None,
             fallback: None,
             spoke: false,
             silenced: false,
@@ -735,7 +744,12 @@ impl Tab {
     fn apply(&mut self, event: engine_event::Kind) {
         use engine_event::Kind;
         match event {
-            Kind::NavigationStarted(_) => {
+            Kind::NavigationStarted(started) => {
+                // The load the shell was asked for is under way: what ends
+                // from here is that load.
+                if self.asked.is_some() && Address::parse(&started.url).ok() == self.asked {
+                    self.asked = None;
+                }
                 self.load = Load::Loading;
                 self.progress = 0.0;
                 self.error.clear();
@@ -775,6 +789,7 @@ impl Tab {
                 self.had_page = true;
                 self.pending = None;
                 self.passable = None;
+                self.asked = None;
                 // The secure address arrived, or the site sent the load on
                 // to wherever this is (075): nothing is left to offer. But
                 // a commit that follows a failure, with no load begun
@@ -801,7 +816,19 @@ impl Tab {
                 // (059).
                 self.waking = None;
             }
+            Kind::NavigationFailed(failed)
+                if failed.code == "net.cancelled"
+                    && self.asked.is_some()
+                    && Address::parse(&failed.url).is_ok_and(|ended| Some(ended) != self.asked) =>
+            {
+                // A load that was under way when the tab was sent where it
+                // is going now, stopped to make way for that one: the
+                // engine says so after the core has begun the other. The
+                // tab is on its way still, with all it holds for the load
+                // it asked for.
+            }
             Kind::NavigationFailed(failed) => {
+                self.asked = None;
                 // The page an icon was waiting for is not coming (046).
                 self.icon_waiting = None;
                 if failed.code == "net.cancelled" {
@@ -3242,6 +3269,14 @@ impl State {
         (!self.in_the_clear.contains(&chosen)).then_some(secure)
     }
 
+    /// The person stops what a tab is loading: whatever the engine says has
+    /// ended from here is the tab's own load, at whatever address it was.
+    pub(crate) fn stopping(&mut self, tab: TabId) {
+        if let Some(tab) = self.tabs.get_mut(&tab) {
+            tab.asked = None;
+        }
+    }
+
     /// The person goes on in the clear in a tab that offers it (075): the
     /// address to load, and whose load it is. Its host is loaded in the
     /// clear, in the tab's login set, from now. `Err(false)` for no such
@@ -3269,13 +3304,18 @@ impl State {
     ///
     /// With `plain`, the address is the secure one that is tried first in
     /// place of an address in the clear (075), and that is the one.
+    ///
+    /// `asked` is the address the shell is to be asked for, whoever's load
+    /// it is: the tab holds it until the engine says that load is under way.
     pub(crate) fn begin_load(
         &mut self,
         tab_id: TabId,
+        asked: &Address,
         users: Option<Address>,
         plain: Option<InTheClear>,
     ) -> Option<LoadTarget> {
         let tab = self.tabs.get_mut(&tab_id)?;
+        tab.asked = Some(asked.clone());
         // A tab that is sent somewhere is shown as going there: the state it
         // had is of where it was, and is its no longer (051). (A tab that is
         // waking has had its state taken for it already.)

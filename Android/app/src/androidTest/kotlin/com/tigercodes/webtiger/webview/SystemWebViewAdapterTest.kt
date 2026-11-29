@@ -137,6 +137,45 @@ internal class SystemWebViewAdapterTest : AdapterTestCase() {
         assertFalse("a stopped load commits nothing", names(reports(1)).contains("committed"))
     }
 
+    /**
+     * What the adapter said of a web view's loads, in order: each start with its address, each
+     * load that ended without a page with its code and where it was going, and each page that
+     * came.
+     */
+    private fun loadsSaid(id: Long): List<String> =
+        reports(id).mapNotNull { report ->
+            report.navigation_started?.let { "started ${it.url}" }
+                ?: report.navigation_failed?.let { "${it.code} ${it.url}" }
+                ?: report.navigation_committed?.let { "committed ${it.url}" }
+        }
+
+    @Test
+    fun aLoadBegunWhileAnotherIsUnderWaySaysNothingOfTheFirstOnesEnd() {
+        // What the core goes by (075): it has begun the second load by the time anything is
+        // said of the first, and must not take the first one's end for the second's. WebKit says
+        // the first was stopped, at its own address, before it says the second started. Here
+        // nothing is said of it at all: the two are one load, to the core, that began at the
+        // first address and came out at the second.
+        create(1)
+        load(1, site.url("/"))
+        await(1, "the page") { finished(it) }
+        val before = loadsSaid(1).size
+
+        // A load that will take three seconds; and, once it is under way, another.
+        load(1, site.url("/slow"))
+        await(1, "the slow load to start") { loadsSaid(1).size > before }
+        load(1, site.url("/landed"))
+        await(1, "the second page") { hasTitle("Landed")(it) && finished(it, times = 2) }
+
+        assertEquals(
+            listOf(
+                "started ${site.url("/slow")}",
+                "committed ${site.url("/landed")}",
+            ),
+            loadsSaid(1).drop(before),
+        )
+    }
+
     // The navigation policy
 
     @Test

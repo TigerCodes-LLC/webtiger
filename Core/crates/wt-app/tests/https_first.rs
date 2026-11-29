@@ -290,6 +290,236 @@ fn a_secure_address_that_cannot_be_had_is_offered_in_the_clear() {
 }
 
 #[test]
+fn the_end_of_a_load_that_was_replaced_takes_nothing_from_the_load_that_replaced_it() {
+    run(async {
+        // An engine says that a load was stopped when another is begun in
+        // its place, and says it after the core has begun the other: the
+        // core begins a load before it asks the shell for it.
+        let mut shell = shell();
+        shell.engine.fail(OLD_SECURELY, "net.connect");
+        let (_, tab, subscription) = shell.open_window().await;
+        shell.submit(tab, SAFE).await;
+        let web_view = front(&shell, subscription).web_view_id;
+
+        // The tab is sent on. Before the shell has done anything about it,
+        // it says the load there was has ended, at the address that one had.
+        shell.send(request::Kind::SubmitAddress(wt_proto::v1::SubmitAddress {
+            tab_id: tab,
+            text: OLD.to_owned(),
+        }));
+        shell.report(FakeEngine::navigation_failed(
+            web_view,
+            "net.cancelled",
+            SAFE,
+        ));
+        shell.settle().await;
+
+        // The secure address was tried, could not be had, and the address
+        // in the clear is offered: the other load's end took nothing away.
+        assert_eq!(last(&shell).0, OLD_SECURELY);
+        let view = front(&shell, subscription);
+        assert_eq!(
+            offer(&view),
+            (
+                LoadState::Failed,
+                "net.https_unavailable",
+                "old.example.net"
+            )
+        );
+        assert!(!view.certificate_passable);
+
+        // And while the load that replaced it is on its way, the tab is on
+        // its way: the field says where to, and not the page that is there.
+        let mut shell = self::shell();
+        let (_, tab, subscription) = shell.open_window().await;
+        shell.submit(tab, SAFE).await;
+        let web_view = front(&shell, subscription).web_view_id;
+        shell.hold_host = true;
+        shell.send(request::Kind::SubmitAddress(wt_proto::v1::SubmitAddress {
+            tab_id: tab,
+            text: NEWS_TYPED.to_owned(),
+        }));
+        shell.report(FakeEngine::navigation_failed(
+            web_view,
+            "net.cancelled",
+            SAFE,
+        ));
+        shell.settle().await;
+        let view = front(&shell, subscription);
+        assert_eq!(view.load_state(), LoadState::Loading);
+        assert_eq!(view.address.unwrap().url, NEWS);
+        shell.release_host();
+        shell.settle().await;
+        let view = front(&shell, subscription);
+        assert_eq!(view.load_state(), LoadState::Idle);
+        assert_eq!(view.address.unwrap().url, NEWS);
+
+        // A load that is stopped at the address the tab was sent to is that
+        // load's end, as it was: the tab is where it was before.
+        let mut shell = self::shell();
+        let (_, tab, subscription) = shell.open_window().await;
+        shell.submit(tab, SAFE).await;
+        let web_view = front(&shell, subscription).web_view_id;
+        shell.hold_host = true;
+        shell.send(request::Kind::SubmitAddress(wt_proto::v1::SubmitAddress {
+            tab_id: tab,
+            text: NEWS_TYPED.to_owned(),
+        }));
+        shell.report(FakeEngine::navigation_failed(
+            web_view,
+            "net.cancelled",
+            NEWS,
+        ));
+        shell.settle().await;
+        let view = front(&shell, subscription);
+        assert_eq!(view.load_state(), LoadState::Idle);
+        assert_eq!(view.address.unwrap().url, SAFE);
+        // So is one whose engine does not say where it was stopped.
+        let mut shell = self::shell();
+        let (_, tab, subscription) = shell.open_window().await;
+        shell.submit(tab, SAFE).await;
+        let web_view = front(&shell, subscription).web_view_id;
+        shell.hold_host = true;
+        shell.send(request::Kind::SubmitAddress(wt_proto::v1::SubmitAddress {
+            tab_id: tab,
+            text: NEWS_TYPED.to_owned(),
+        }));
+        shell.report(FakeEngine::navigation_failed(web_view, "net.cancelled", ""));
+        shell.settle().await;
+        let view = front(&shell, subscription);
+        assert_eq!(view.load_state(), LoadState::Idle);
+        assert_eq!(view.address.unwrap().url, SAFE);
+
+        // And one the person stopped, wherever it had got to: a load that a
+        // server has sent on ends at another address than the tab was sent
+        // to, and it is the tab's load that ended all the same.
+        let mut shell = self::shell();
+        let (_, tab, subscription) = shell.open_window().await;
+        shell.submit(tab, SAFE).await;
+        let web_view = front(&shell, subscription).web_view_id;
+        shell.hold_host = true;
+        shell.send(request::Kind::SubmitAddress(wt_proto::v1::SubmitAddress {
+            tab_id: tab,
+            text: NEWS_TYPED.to_owned(),
+        }));
+        shell.send(request::Kind::TabCommand(TabCommand {
+            tab_id: tab,
+            command: NavigationCommand::Stop as i32,
+        }));
+        shell.report(FakeEngine::navigation_failed(
+            web_view,
+            "net.cancelled",
+            "https://elsewhere.example.com/sent-on",
+        ));
+        shell.settle().await;
+        let view = front(&shell, subscription);
+        assert_eq!(
+            view.load_state(),
+            LoadState::Idle,
+            "stopped, and not on its way for ever"
+        );
+        assert_eq!(view.address.unwrap().url, SAFE);
+    });
+}
+
+#[test]
+fn once_the_load_that_was_asked_for_is_under_way_what_ends_is_that_load() {
+    run(async {
+        // The engine says the load the tab was sent on has started. A server
+        // sends it on, and it ends there, stopped (a file to be saved, say):
+        // at another address than was asked for, and the tab's own load.
+        let mut shell = shell();
+        let (_, tab, subscription) = shell.open_window().await;
+        shell.submit(tab, SAFE).await;
+        let web_view = front(&shell, subscription).web_view_id;
+        shell.hold_host = true;
+        shell.send(request::Kind::SubmitAddress(wt_proto::v1::SubmitAddress {
+            tab_id: tab,
+            text: NEWS_TYPED.to_owned(),
+        }));
+        shell.report(FakeEngine::navigation_started(web_view, NEWS));
+        shell.report(FakeEngine::navigation_failed(
+            web_view,
+            "net.cancelled",
+            "https://files.example.com/story.pdf",
+        ));
+        shell.settle().await;
+        let view = front(&shell, subscription);
+        assert_eq!(view.load_state(), LoadState::Idle);
+        assert_eq!(view.address.unwrap().url, SAFE);
+
+        // An engine that says the start in other words than the address was
+        // asked in: once the page has come, what a page then begins and
+        // stops is that page's, and ends.
+        let mut shell = self::shell();
+        let (_, tab, subscription) = shell.open_window().await;
+        shell.submit(tab, SAFE).await;
+        let web_view = front(&shell, subscription).web_view_id;
+        shell.hold_host = true;
+        shell.send(request::Kind::SubmitAddress(wt_proto::v1::SubmitAddress {
+            tab_id: tab,
+            text: NEWS_TYPED.to_owned(),
+        }));
+        for report in [
+            FakeEngine::navigation_started(web_view, ""),
+            FakeEngine::navigation_committed(web_view, NEWS),
+            FakeEngine::navigation_finished(web_view),
+            FakeEngine::navigation_started(web_view, SHOP_SECURELY),
+            FakeEngine::navigation_failed(web_view, "net.cancelled", SHOP_SECURELY),
+        ] {
+            shell.report(report);
+        }
+        shell.settle().await;
+        let view = front(&shell, subscription);
+        assert_eq!(view.load_state(), LoadState::Idle);
+        assert_eq!(view.address.unwrap().url, NEWS);
+
+        // A load of the page's own that starts while the one asked for has
+        // not, and is stopped for it: not the tab's, which is on its way.
+        let mut shell = self::shell();
+        let (_, tab, subscription) = shell.open_window().await;
+        shell.submit(tab, SAFE).await;
+        let web_view = front(&shell, subscription).web_view_id;
+        shell.hold_host = true;
+        shell.send(request::Kind::SubmitAddress(wt_proto::v1::SubmitAddress {
+            tab_id: tab,
+            text: NEWS_TYPED.to_owned(),
+        }));
+        shell.report(FakeEngine::navigation_started(web_view, SHOP_SECURELY));
+        shell.report(FakeEngine::navigation_failed(
+            web_view,
+            "net.cancelled",
+            SHOP_SECURELY,
+        ));
+        shell.settle().await;
+        let view = front(&shell, subscription);
+        assert_eq!(view.load_state(), LoadState::Loading);
+        assert_eq!(view.address.unwrap().url, NEWS);
+
+        // And a failure of the tab's own load lets go of what was held: a
+        // load a page begins after it, and stops, ends.
+        let mut shell = self::shell();
+        let (_, tab, subscription) = shell.open_window().await;
+        shell.submit(tab, SAFE).await;
+        let web_view = front(&shell, subscription).web_view_id;
+        shell.hold_host = true;
+        shell.send(request::Kind::SubmitAddress(wt_proto::v1::SubmitAddress {
+            tab_id: tab,
+            text: NEWS_TYPED.to_owned(),
+        }));
+        for report in [
+            FakeEngine::navigation_failed(web_view, "net.dns", NEWS),
+            FakeEngine::navigation_started(web_view, SHOP_SECURELY),
+            FakeEngine::navigation_failed(web_view, "net.cancelled", SHOP_SECURELY),
+        ] {
+            shell.report(report);
+        }
+        shell.settle().await;
+        assert_eq!(front(&shell, subscription).load_state(), LoadState::Idle);
+    });
+}
+
+#[test]
 fn a_failure_the_address_in_the_clear_would_meet_too_is_shown_as_it_is() {
     run(async {
         for code in ["net.offline", "net.dns", "net.failed"] {

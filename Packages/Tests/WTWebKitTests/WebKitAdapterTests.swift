@@ -261,6 +261,44 @@ final class WebKitAdapterTests: AdapterTestCase {
         XCTAssertEqual(WebKitEngine.code(for: NSError(domain: "SomethingElse", code: 1)), "net.failed")
     }
 
+    /// What the adapter said of a web view's loads, in order: each start with its address,
+    /// each load that ended without a page with its code and where it was going, and each
+    /// page that came.
+    private func loadsSaid(_ id: UInt64) -> [String] {
+        reports(id).compactMap {
+            switch $0 {
+            case let .navigationStarted(started): "started \(started.url)"
+            case let .navigationFailed(failed): "\(failed.code) \(failed.url)"
+            case let .navigationCommitted(committed): "committed \(committed.url)"
+            default: nil
+            }
+        }
+    }
+
+    func testALoadBegunWhileAnotherIsUnderWayEndsTheFirstAtItsOwnAddressBeforeTheSecondStarts() async {
+        // What the core goes by (075): a load that is replaced is said to have been stopped,
+        // at the address it was going to, and that is said before the load that replaced it
+        // is said to have started. The core has begun the second by then, and must not take
+        // the first one's end for its own.
+        await create(1)
+        await load(1, site.url("/"))
+        await wait(1, "the page") { self.finished($0) }
+        let before = loadsSaid(1).count
+
+        // A load that will take three seconds; and, once it is under way, another.
+        await load(1, site.url("/slow"))
+        await wait(1, "the slow load to start") { _ in self.loadsSaid(1).count > before }
+        await load(1, site.url("/landed"))
+        await wait(1, "the second page") { self.hasTitle("Landed")($0) && self.finished($0, times: 2) }
+
+        XCTAssertEqual(Array(loadsSaid(1).dropFirst(before)), [
+            "started \(site.url("/slow"))",
+            "net.cancelled \(site.url("/slow"))",
+            "started \(site.url("/landed"))",
+            "committed \(site.url("/landed"))",
+        ])
+    }
+
     // MARK: The navigation policy
 
     func testANavigationTheCoreRefusesNeverCommits() async {

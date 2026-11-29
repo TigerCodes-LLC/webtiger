@@ -1439,6 +1439,11 @@ impl App {
                 Ok(response::Kind::Ack(Ack {}))
             });
         }
+        if command.command() == NavigationCommand::Stop {
+            // What ends now is what the tab was loading, wherever that had
+            // got to.
+            self.state.borrow_mut().stopping(TabId(command.tab_id));
+        }
         let commanded = self
             .host
             .request(host_request::Kind::WebViewCommand(WebViewCommand {
@@ -1620,10 +1625,12 @@ impl App {
             Whose::Person => false,
             Whose::Link { elsewhere } => elsewhere || plain.is_some(),
         };
-        let target = self
-            .state
-            .borrow_mut()
-            .begin_load(tab, users.then_some(address), plain)?;
+        let target = self.state.borrow_mut().begin_load(
+            tab,
+            &address,
+            users.then(|| address.clone()),
+            plain,
+        )?;
         let LoadTarget {
             web_view,
             create,
