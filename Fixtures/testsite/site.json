@@ -686,6 +686,33 @@
       "content": "taken"
     },
     {
+      "path": "/goes-in-the-clear",
+      "title": "Goes in the clear",
+      "body": [
+        "<p><a id=\"link\" href=\"/landed\">a link</a></p>",
+        "<p><button id=\"script\">a script</button></p>",
+        "<form id=\"get\" method=\"get\" action=\"/landed\"><input name=\"q\" value=\"a\"><button id=\"ask\">asks for a page</button></form>",
+        "<form id=\"post\" method=\"post\" action=\"/landed\"><input name=\"q\" value=\"a\"><button id=\"send\">sends</button></form>",
+        "<script>",
+        "var there = 'http://{query:at|https-first.localhost}:' + location.port + '/landed';",
+        "document.getElementById('link').href = there;",
+        "document.getElementById('get').action = there;",
+        "document.getElementById('post').action = there;",
+        "document.getElementById('script').onclick = function () { location.href = there; };",
+        "</script>"
+      ],
+      "note": "Ways a page goes to /landed in the clear at another name of the server (https-first.localhost, or the host ?at= names), on the page's own port (077): a link, a button whose script sends the page on, a form that asks for a page, and a form that sends what is in it."
+    },
+    {
+      "path": "/to-the-clear",
+      "status": "302 Found",
+      "headers": [
+        "Location: http://{query:at|https-first.localhost}:{query:port|80}/landed"
+      ],
+      "content": "",
+      "note": "Sends a load on to /landed in the clear at another name of the server (https-first.localhost, or the host ?at= names), on the port ?port= says (077): an address in the clear that a server sends a load on to."
+    },
+    {
       "path": "/to-kinds-elsewhere",
       "status": "302 Found",
       "headers": [

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; one thing measured, nothing built.** The last step of HTTPS first ([075](075-https-first.md) §5, step 4). WebKit's own setting for trying a secure address first was measured before anything was designed, and cannot be used (§3.1). What each engine says of a navigation where it asks the shell, and what follows a navigation refused in the middle of a load, are to be measured next (§5, step 1), and may change what is below. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **Designed, and the engines measured; nothing built.** The last step of HTTPS first ([075](075-https-first.md) §5, step 4). WebKit's own setting for trying a secure address first was measured before anything was designed, and cannot be used (§3.1). What each engine says of a navigation where it asks the shell, and what follows one that is refused with a secure load begun in its place, are measured on both (§3.2), and the design stands as it was written. The measuring found a fault in what 075 had built, which is mended there. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "HTTPS first". 000 §5.9: "HTTPS first, with a fallback that asks" |
 | **Contract** | Designed (§4), and not in the contract yet: one question more on the fast path, and one thing more an adapter reports |
 | **Builds on** | [075](075-https-first.md): which addresses are tried securely first, the offer when the secure one cannot be had, going on in the clear, and the host remembered for the run. [072](072-whose-navigation-it-is.md): a load the core begins as a page's. [074](074-a-pressed-link-cleaned.md): what each engine does when a navigation is refused where the shell is asked, and the page sent elsewhere. [007](007-outside-links.md): an adapter that refuses a navigation on the core's word and tells the core of it |
@@ -57,6 +57,33 @@ WebKit has a setting for this, for each navigation (`preferredHTTPSNavigationPol
 
 **So it cannot be used here.** Where it refuses, it tells the app nothing to act on: no failure, and no address to offer. And nothing it does can be held to the test site: the site is at a port of this device, and WebKit asked it for nothing securely under any setting. What it does at a site of the public web was not looked at: no test fetches from one.
 
+### 3.2 What each engine says where it asks the shell, as measured (2026-11-29)
+
+On WebKit (this Mac, macOS 27) with a web view of the measuring's own, and on the System WebView (the emulator, WebView 133) through its adapter; with a page of the test site that goes to another of the site's names in the clear four ways (`/goes-in-the-clear`), and an address that sends a load on to it (`/to-the-clear`).
+
+| | WebKit | The System WebView |
+|---|---|---|
+| A link that is pressed | Asked: a link, `GET` | Asked: a person's doing, `GET` |
+| A script that sends the page on | Asked: neither a link nor a form, `GET` | Asked: after a touch a person's doing, as a link is; with nobody touching, not |
+| A form that asks for a page | Asked: a form, `GET`, at the address with what the form asks | Asked, at the same address |
+| A form that sends what is in it | Asked: a form, `POST` | **Not asked** |
+| An address a server sends a load on to | Asked again, at that address, `GET` | Asked, and said to be a server's doing |
+| A step back or forward | Asked: a step in its list | Not asked |
+| A page loaded again | Asked: a reload | Not asked |
+| A state restored (051) | Asked: **a step in its list,** as a step back is | Not looked at; a step back is not asked about |
+| The shell's own load | Asked: neither a link nor a form | Not asked |
+
+**So "new, and asking for a page" (§3) can be told on both.** It is all the System WebView asks about. On WebKit it is a link, a form, or neither, with `GET`: a step in the list, which a restored state is too, and a reload say what they are. The shell's own loads are asked about on WebKit like a script's; the core answers "no" for every address it loads itself, since it goes by the same rule when it begins a load.
+
+**A navigation refused, and its secure address loaded at once in its place** (which at the test site cannot be had: it speaks no TLS):
+
+| | WebKit | The System WebView |
+|---|---|---|
+| With nothing under way: a link, a script, a form | Nothing is said of the refusal. The secure load starts, and fails as a secure connection that could not be made, at the secure address. The page is where it was, with its list as it was | The adapter says a navigation was refused, in the words it has for any refusal. The secure load starts and fails the same way; the WebView then commits its own page about the failure, at the secure address (075 §3), with the page the link was in behind it |
+| At an address a server sent a load on to | The load that was under way ends as interrupted, at the address in the clear; and that is said **before** the secure load is said to start | The same order: the refusal, at the address in the clear; then the secure load's start, its failure, and the WebView's own page |
+
+**The core can follow both.** What ends first is the load that was replaced, at another address than the one the core has asked for by then: which the core now knows not to take for the end of its own load (075, mended on the way here).
+
 ## 4. The contract
 
 **Designed.**
@@ -69,7 +96,7 @@ WebKit has a setting for this, for each navigation (`preferredHTTPSNavigationPol
 
 ## 5. In what order
 
-1. **Measure,** on WebKit (the Mac, then the iPhone simulator) and the System WebView (the emulator), with the test site: what the engine says of a navigation where it asks the shell, for a link, a script, a form that asks for a page and one that sends, an address a server sends a load on to, a step back, a reload and a state restored (which of these it asks about at all; what kind it says each is; whether it says `GET` from `POST`). And what follows a refusal: with nothing under way, and at an address a server sent the load on to, with a load of the core's begun at once in its place: what the engine reports, in what order, and what is left to go back to.
+1. **Measure. Done** (§3.2), on WebKit (the Mac) and the System WebView (the emulator); the iPhone simulator when the adapter's tests are written. With the test site: what the engine says of a navigation where it asks the shell, for a link, a script, a form that asks for a page and one that sends, an address a server sends a load on to, a step back, a reload and a state restored (which of these it asks about at all; what kind it says each is; whether it says `GET` from `POST`). And what follows a refusal: with nothing under way, and at an address a server sent the load on to, with a load of the core's begun at once in its place: what the engine reports, in what order, and what is left to go back to.
 2. **The core:** the question (over what 075 already holds: the hosts gone on to, and whose logins a web view is in, which whoever answers the fast path is already told for Guard, 067); what is done with `SecureFirstRequested`; the rule for a secure address that sends the load back. Through `FakeShell`.
 3. **Each adapter** asks, refuses and reports, where it is asked about a navigation.
 4. **The apps' tests,** in fake mode with its host for this: a link in the clear to a site with no secure address is tried securely, the page says so and offers; gone on, the site is there in the clear and the page the link was in is behind it.
@@ -94,16 +121,17 @@ To be written with each step. The measuring of step 1 is kept as tests in each a
 
 ## 8. What is not verified
 
-- **Everything but §3.1.** Nothing is built.
+- **Everything but §3.1 and §3.2.** Nothing is built. The measuring was done with probes that are not kept; what each adapter is held to comes with its tests (step 3).
+- **WebKit on the iPhone simulator** was not measured for §3.2.
+- **A state restored on the System WebView:** not looked at. A step back is not asked about there.
 - **What WebKit's own setting does at a site of the public web,** at the usual ports: not looked at (§3.1). If it serves there, it serves beside this and not in its place: where it refuses, the app is still told nothing.
-- **Whether refusing a navigation a server sent a load on to, and beginning another at once, leaves each engine in a state the core can follow:** step 1 is to say. 007 does the first half of it already, for an address that is for the system.
-- **On the System WebView a page is asked twice whether it may be left** when a navigation is refused where the shell is asked and the page sent on (074 §3.1). Here that would be so for every navigation that is tried securely first. Whether that is acceptable, or the click must be caught earlier for links as 074 does, is for step 1 and the owner.
+- **On the System WebView a page is asked twice whether it may be left** when a navigation is refused where the shell is asked and the page sent on (074 §3.1). Here that would be so for every navigation that is tried securely first, of a page that asks at all. The recommendation is to accept it: catching the click earlier, as 074 does, serves a pressed link only.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
 - [x] WebKit's own setting, measured (§3.1).
-- [ ] The engines, measured (§5, step 1).
+- [x] The engines, measured (§3.2).
 - [ ] The core.
 - [ ] The adapters.
 - [ ] The apps' tests.
