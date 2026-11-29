@@ -60,6 +60,34 @@ internal class SystemWebViewCertificateTest : AdapterTestCase() {
         assertEquals("the failure is reported once, for what it was", listOf("net.tls"), failures())
     }
 
+    /**
+     * Fake mode's name for this device (075): the test site answers by it in the clear, and
+     * asked for securely there it is a secure connection that could not be made, said of that
+     * name. That is what the core takes for a site with no secure address to offer.
+     */
+    @Test
+    fun theTestSiteByFakeModesNameIsThereInTheClearAndNotSecurely() {
+        val name = "https-first.localhost"
+        create(1)
+        val address = "https://$name:${site.port}/"
+        load(1, address)
+
+        await(1, "the secure load to fail") { failed(it) }
+
+        assertNoPageCameOf(address)
+        assertEquals("the failure is reported once, for what it was: ${said()}", listOf("net.tls"), failures())
+        assertEquals("the failure says where it was", listOf(address), reports(1).mapNotNull { it.navigation_failed?.url })
+        assertTrue("it was asked securely", site.secureHellos > 0)
+        assertEquals("nothing was asked of the site in the clear", 0, site.headers("/").size)
+
+        // In the clear, by the same name, the site is there.
+        create(2)
+        load(2, "http://$name:${site.port}/")
+        await(2, "the page in the clear") { finished(it) && hasTitle("Home")(it) }
+        assertEquals("Home", lastTitle(2))
+        assertEquals(1, site.headers("/").size)
+    }
+
     @Test
     fun aCertificateThatSignsItselfIsNotTrustedAndThePageIsNeverAskedFor() {
         SelfSignedSite().use { secure ->

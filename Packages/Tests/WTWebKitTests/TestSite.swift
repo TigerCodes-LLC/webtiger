@@ -41,6 +41,15 @@ final class TestSite: @unchecked Sendable {
         private let lock = NSLock()
         private var paths: [String] = []
         private var heads: [[String]] = []
+        private var hellos = 0
+
+        func addSecureHello() {
+            lock.withLock { hellos += 1 }
+        }
+
+        var secureHellos: Int {
+            lock.withLock { hellos }
+        }
 
         func add(_ path: String, head: [String]) {
             lock.withLock {
@@ -99,6 +108,12 @@ final class TestSite: @unchecked Sendable {
         asked.all
     }
 
+    /// How many connections began as TLS: each a browser asking for the site over https,
+    /// which was told in plain words that the site speaks none, and nothing else.
+    var secureHellos: Int {
+        asked.secureHellos
+    }
+
     /// What each request for a path said of itself, in order: its headers, by their names
     /// in small letters. For what a request carries that a path does not show: a cookie,
     /// where it says it came from, who it says it is.
@@ -128,6 +143,7 @@ final class TestSite: @unchecked Sendable {
             // speaks plain HTTP: a browser that asks for it over https is answered in plain
             // words, at once, and the connection is closed, as a web server does.
             if received.first == 0x16 {
+                asked.addSecureHello()
                 connection.send(content: notTLS, completion: .contentProcessed { _ in connection.cancel() })
                 return
             }

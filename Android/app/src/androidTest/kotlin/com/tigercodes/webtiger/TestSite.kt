@@ -15,6 +15,7 @@ import java.net.SocketException
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicInteger
 
 /** A piece of a header or a body: words as they are, or a value the request brought. */
 internal sealed interface TestSitePiece {
@@ -46,6 +47,13 @@ internal class TestSite : Closeable {
     private val workers = Executors.newCachedThreadPool { work -> Thread(work, "webtiger-testsite").apply { isDaemon = true } }
     private val asked = ConcurrentLinkedQueue<String>()
     private val heads = ConcurrentLinkedQueue<Pair<String, List<String>>>()
+    private val hellos = AtomicInteger(0)
+
+    /**
+     * How many connections began as TLS: each a browser asking for the site over https, which
+     * was told in plain words that the site speaks none, and nothing else.
+     */
+    val secureHellos: Int get() = hellos.get()
 
     /** The port the site listens on. */
     val port: Int get() = server.localPort
@@ -121,6 +129,7 @@ internal class TestSite : Closeable {
             // speaks plain HTTP: a browser that asks for it over https is answered in plain
             // words, at once, and the connection is closed, as a web server does.
             if (received.first() == TLS_HELLO) {
+                hellos.incrementAndGet()
                 socket.getOutputStream().apply {
                     write(NOT_TLS.toByteArray(Charsets.ISO_8859_1))
                     flush()

@@ -202,6 +202,45 @@ final class WebKitAdapterTests: AdapterTestCase {
         XCTAssertFalse(names(reports(1)).contains("committed"), "\(names(reports(1)))")
     }
 
+    /// Fake mode's name for this device (075): the test site answers by it in the clear, and
+    /// asked for securely there it is a secure connection that could not be made, said of
+    /// that name. That is what the core takes for a site with no secure address to offer.
+    func testTheTestSiteByFakeModesNameIsThereInTheClearAndNotSecurely() async throws {
+        let name = "https-first.localhost"
+        await create(1)
+        await load(1, "https://\(name):\(site.port)/")
+
+        await wait(1, "the secure load to fail") { reports in
+            reports.contains {
+                if case .navigationFailed = $0 {
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+        let failed = reports(1).compactMap { report -> WTNavigationFailed? in
+            if case let .navigationFailed(failed) = report {
+                failed
+            } else {
+                nil
+            }
+        }
+        XCTAssertEqual(failed.map(\.code), ["net.tls"])
+        let at = try XCTUnwrap(URL(string: XCTUnwrap(failed.first).url))
+        XCTAssertEqual(at.scheme, "https")
+        XCTAssertEqual(at.host, name, "the failure says where it was")
+        XCTAssertFalse(names(reports(1)).contains("committed"), "\(names(reports(1)))")
+        XCTAssertEqual(site.headers(of: "/").count, 0, "nothing was asked of the site in the clear")
+        XCTAssertGreaterThan(site.secureHellos, 0, "it was asked securely")
+
+        // In the clear, by the same name, the site is there.
+        await load(1, "http://\(name):\(site.port)/")
+        await wait(1, "the page in the clear") { self.finished($0) && self.hasTitle("Home")($0) }
+        XCTAssertEqual(lastTitle(1), "Home")
+        XCTAssertEqual(site.headers(of: "/").count, 1)
+    }
+
     func testEngineErrorsBecomeCodes() {
         // The mapping is the whole of what the shell knows about a failure; no engine text passes it.
         let cases: [(Int, String)] = [
