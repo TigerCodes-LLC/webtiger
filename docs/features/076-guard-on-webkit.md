@@ -194,7 +194,7 @@ In the adapter's suite, with web views and a store of compiled lists of the test
 | The test site | A page that sends a load on to the page of kinds at the site's other name (`/to-kinds-elsewhere`) |
 | The list broken, a part at a time | §7.1 |
 | The adapter broken, a part at a time | §7.2 |
-| The core's handing over broken, a part at a time | §7.3: begun, and not finished |
+| The core's handing over broken, a part at a time | §7.3 |
 
 ### 7.1 The list broken, a part at a time
 
@@ -214,13 +214,16 @@ Two more parts were written and are gone: a question at a server's redirect, and
 
 **The app's test** was run with the one line cut that hands a suite's rules to the core: it fails, the picture having been asked for.
 
-### 7.3 The core's handing over broken, a part at a time: begun, and not finished
+### 7.3 The core's handing over broken, a part at a time
 
-**Ten parts of twenty-four were run, and nine were caught:** the list handed to a shell of any engine, to none, by the shell's first engine alone; a list of nothing handed over at a start; no list of nothing when rules are set; rules set and no list handed; the request that sets rules not waiting for the shell, or failing with it; nothing handed at a start. The one not caught hands the list over before whoever holds the blocker is told, and not after: both are done before the request returns, and nothing outside the core can tell the order.
+**24 parts, 21 caught,** each a change to the core's handing over or to the fast path's question, with their tests run against it:
 
-**The eleventh did not end.** It had the core hand the list over at everything a shell sends, and not once: the shell's answer about the list is something a shell sends, so the list went out again, for ever, each round written down by the fake shell, until this Mac was short of memory and the run was stopped. The fake shell now fails a test whose core asks it for a hundred thousand things.
+- **The handing over** (14): the list handed to a shell of any engine, to none, by the shell's first engine alone; a list of nothing handed over at a start; no list of nothing when rules are set; rules set and no list handed; the request that sets rules not waiting for the shell, or failing with it; nothing handed at a start; the list handed over at everything a shell sends, and not once; handed over after what the shell sent, and not before; the old rules handed; the list handed before whoever holds the blocker is told; and any answer taken for the shell's.
+- **The side that makes the list and answers the fast path** (10): no maker; the counts swapped; no name; the answer inverted, always on, whatever the page, whatever the web view; failing on; a stopped core answering; the wrong value.
 
-**Thirteen were not run:** three more of the handing over (after what the shell sent and not before; the old rules handed; any answer taken for the shell's), and ten of the side that makes the list and answers the fast path (no maker; the counts swapped; no name; the answer inverted, always on, whatever the page, whatever the web view; failing on; a stopped core answering; the wrong value). Their tests pass; that each would fail under its break is not shown.
+**The three not caught change nothing a test can see.** The list handed over before the blocker's holder is told, and not after: both are done before the request returns. Any answer taken for the shell's: the core does nothing with the answer (§4). And a core that stops between the fast path's two looks answering "on": only a core stopping at that moment reaches it.
+
+**One part did not end, the first time.** It had the core hand the list over at everything a shell sends: the shell's answer about the list is something a shell sends, so the list went out again, for ever, each round written down by the fake shell, until this Mac was short of memory and the run was stopped, ten parts in. The fake shell now fails a test whose core asks it for a hundred thousand things; with that, the same part fails four tests in two seconds, and the rest were run.
 
 ## 8. What is not verified
 
@@ -232,7 +235,6 @@ Two more parts were written and are gone: a question at a server's redirect, and
 - **A window a page opened, before the core has heard of it,** is under everywhere's switch for what its first page fetches first; the Space's and the site's switches take hold as that page commits (§5.3). The adapter's tests script the core's answer by address alone, and do not show this.
 - **A refused list is said to nobody.** The core is answered `guard.rule_list` and does nothing with it (§4).
 - **What else the library's conversion does that it should not.** A dozen things were found by putting requests to the list and to the blocker; the requests were chosen, not drawn at random, and what nobody thought to ask was not asked.
-- **Whether each test of the core's handing over, and of the fast path's question, fails when what it tests is broken:** shown for nine parts, and not for thirteen (§7.3).
 - **The fence round the conversion, and the second look at the sites that come out of it:** nothing known reaches either once the first look is there (§7.1). **The question as a page commits** likewise (§7.2).
 - **D4's cost** is measured (§5.2): two lists do not undo each other's rules, so a person's own exception does not let through what the lists refuse. On Android it does (one blocker). Whether that is acceptable is a choice, and is listed.
 - **The count of what was refused** (for the mark, later) has no source on WebKit that this design knows.
