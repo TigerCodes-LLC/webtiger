@@ -109,6 +109,16 @@
     <string name="catalogue_state_group_new">Making a Group</string>
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_groups">Groups, open and shut</string>
+    <!-- Design catalogue: a state of the browser window. -->
+    <string name="catalogue_state_guard_off">Guard off for the page</string>
+    <!-- Design catalogue: a state of Guard's panel. -->
+    <string name="catalogue_state_guard_panel_more">Guard’s panel, off in the Space, with every switch</string>
+    <!-- Design catalogue: a state of Guard's panel. -->
+    <string name="catalogue_state_guard_panel_off_site">Guard’s panel, off for the site</string>
+    <!-- Design catalogue: a state of Guard's panel. -->
+    <string name="catalogue_state_guard_panel_on">Guard’s panel, on</string>
+    <!-- Design catalogue: a state of Guard's panel. -->
+    <string name="catalogue_state_guard_panel_private">Guard’s panel in a private window</string>
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_history">Back and forward offered</string>
     <!-- Design catalogue: the History list before anything has been visited. -->
@@ -343,6 +353,50 @@
     <string name="groups_new">New Group…</string>
     <!-- In 'Move to Group', after the Groups: the choice for a tab that is in none. Chosen for a Site that is in a Group, it takes it out; it stays a Site. -->
     <string name="groups_none">No Group</string>
+    <!-- A choice under 'This Space' in Guard's panel: the Space has no setting of its own, and is as 'Everywhere' is. -->
+    <string name="guard_choice_follow">Same as Everywhere</string>
+    <!-- A choice under 'This Space' or 'Everywhere' in Guard's panel: Guard is off there. -->
+    <string name="guard_choice_off">Off</string>
+    <!-- A choice under 'This Space' or 'Everywhere' in Guard's panel: Guard is on there. -->
+    <string name="guard_choice_on">On</string>
+    <!-- Button that closes Guard's panel. -->
+    <string name="guard_done">Done</string>
+    <!-- Heading in Guard's panel, over the choice of Guard for every site in every Space. -->
+    <string name="guard_everywhere">Everywhere</string>
+    <!-- Accessibility hint of the shield in the address field: what pressing it does. -->
+    <string name="guard_mark_hint">Opens Guard’s settings for this site.</string>
+    <!-- Accessibility label of the struck-through shield in the address field, shown for a page of a site while Guard is off for it, whoever turned it off. -->
+    <string name="guard_mark_off">Guard is off for this site</string>
+    <!-- Accessibility label of the shield in the address field, shown for a page of a site while Guard (the browser's protection from ads, trackers and the like) is on for it. Pressing it opens Guard's panel. -->
+    <string name="guard_mark_on">Guard is on for this site</string>
+    <!-- Button in Guard's panel that shows the switches for the whole Space and for every site, and hides them again. -->
+    <string name="guard_more">More</string>
+    <!-- Under the Space's and everywhere's choices in Guard's panel: changing them loads nothing again. -->
+    <string name="guard_more_note">These hold from the next page that loads.</string>
+    <!-- Under the buttons of Guard's panel: what turning Guard off for a site does. -->
+    <string name="guard_off_means">Off, this site is loaded as it was written: nothing is refused, links are followed as written, and other sites in its pages keep what they stored.</string>
+    <!-- First sentence of Guard's panel where Guard is off for every site. %@ is the site's name. -->
+    <string name="guard_says_off_everywhere">Guard is off for %s because it is off everywhere.</string>
+    <!-- First sentence of Guard's panel where the person turned Guard off for this very site. %@ is the site's name. -->
+    <string name="guard_says_off_site">Guard is off for %s because you turned it off for this site.</string>
+    <!-- First sentence of Guard's panel where Guard is off for the whole Space the window shows. %@ is the site's name. -->
+    <string name="guard_says_off_space">Guard is off for %s because it is off in this Space.</string>
+    <!-- First sentence of Guard's panel. %@ is the site's name, as example.com. -->
+    <string name="guard_says_on">Guard is on for %s.</string>
+    <!-- First sentence of Guard's panel where the person turned Guard on for this very site. %@ is the site's name. -->
+    <string name="guard_says_on_site">Guard is on for %s because you turned it on for this site.</string>
+    <!-- Button in Guard's panel, shown once the person has turned Guard on or off for this site: the site goes back to whatever its Space says. -->
+    <string name="guard_site_follow">Use This Space’s Setting</string>
+    <!-- The same button in a private window, which has no Space: the site goes back to whatever the setting for every site says. -->
+    <string name="guard_site_follow_private">Use the Setting for Everywhere</string>
+    <!-- Button in Guard's panel, where Guard is on for the page: turns Guard off for this site and loads the page again. -->
+    <string name="guard_site_turn_off">Turn Off for This Site</string>
+    <!-- Button in Guard's panel, where Guard is off for the page: turns Guard on for this site and loads the page again. -->
+    <string name="guard_site_turn_on">Turn On for This Site</string>
+    <!-- Heading in Guard's panel, over the choice of Guard for the whole Space the window shows. %@ is the Space's name. -->
+    <string name="guard_space">This Space: %s</string>
+    <!-- Heading of Guard's panel, opened from the shield in the address field. Guard is the name of the feature and is not translated. -->
+    <string name="guard_title">Guard</string>
     <!-- Button in the History list that asks which visits to forget. -->
     <string name="history_clear">Clear…</string>
     <!-- Choice: leave history as it is. -->

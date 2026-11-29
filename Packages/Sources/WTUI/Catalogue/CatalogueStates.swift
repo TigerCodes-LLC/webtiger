@@ -13,6 +13,7 @@ enum CatalogueState: String, CaseIterable, Identifiable {
     case waking
     case secure
     case insecure
+    case guardOff = "guard-off"
     case long
     case failed
     case failedCertificate = "failed-certificate"
@@ -49,6 +50,7 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         case .waking: Words.catalogueStateWaking
         case .secure: Words.catalogueStateSecure
         case .insecure: Words.catalogueStateInsecure
+        case .guardOff: Words.catalogueStateGuardOff
         case .long: Words.catalogueStateLong
         case .failed: Words.catalogueStateFailed
         case .failedCertificate: Words.catalogueStateFailedCertificate
@@ -156,6 +158,10 @@ enum CatalogueState: String, CaseIterable, Identifiable {
             page(&window, url: "https://example.com/", display: "example.com", security: .secure)
         case .insecure:
             page(&window, url: "http://example.com/", display: "http://example.com", security: .insecure)
+        case .guardOff:
+            // The person turned Guard off for the site (078): the mark says so.
+            page(&window, url: "https://example.com/", display: "example.com", security: .secure)
+            window.tab.guard = CatalogueGuard.offForSite("example.com")
         case .long:
             let path = "example.com/a/path/that/is/longer/than/the/field/is/wide/and/then/goes/on/for/a/while?with=a&query=too"
             page(&window, url: "https://\(path)", display: path, security: .secure)
@@ -354,6 +360,10 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         window.tab.address.host = URLComponents(string: url)?.host ?? ""
         window.tab.address.registrableDomain = "example.com"
         window.tab.address.security = security
+        // What a core says of Guard for a page that has arrived (078): on, until it is turned.
+        if security != .unspecified {
+            window.tab.guard = CatalogueGuard.on(for: "example.com")
+        }
         // What a core says of any page with a site (012): at actual size until it is zoomed.
         window.tab.zoom.percent = 100
         window.tab.zoom.canZoomIn = true

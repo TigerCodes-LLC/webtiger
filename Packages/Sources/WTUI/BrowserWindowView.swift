@@ -155,6 +155,7 @@ public struct BrowserWindowView: View {
         .modifier(SwitcherSheet(model: model, isShown: $showingSwitcher, onSpaces: openSpaces))
         // The page that makes a Group or edits one (041).
         .modifier(GroupSheet(model: model))
+        .modifier(GuardSheet(model: model))
         // On a Mac a private window is a window of its own: closing it is its way out.
         .modifier(PrivateSheet(isShown: $showingPrivate, ways: ways ?? PrivateWays(close: { dismiss() })))
         // Where searches go (020): over the window. At the first run it is there before the
@@ -403,6 +404,7 @@ public struct BrowserWindowView: View {
     private var addressField: some View {
         HStack(spacing: Tokens.Space.xs) {
             securityMark
+            GuardMarkButton(model: model)
             TextField(text: $model.addressText, selection: $addressSelection) {
                 Text(Words.addressPlaceholder)
             }
@@ -456,25 +458,6 @@ public struct BrowserWindowView: View {
         }
     }
 
-    @ViewBuilder private var securityMark: some View {
-        switch model.fieldSecurity {
-        case .secure:
-            Image(systemName: "lock.fill")
-                .foregroundStyle(Tokens.Palette.secure)
-                .accessibilityLabel(Text(Words.addressSecure))
-                .accessibilityIdentifier("security-secure")
-        case .insecure:
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(Tokens.Palette.insecure)
-                .accessibilityLabel(Text(Words.addressInsecure))
-                .accessibilityIdentifier("security-insecure")
-        case .unspecified, .local, .UNRECOGNIZED:
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        }
-    }
-
     private var progress: some View {
         GeometryReader { geometry in
             Rectangle()
@@ -496,6 +479,28 @@ public struct BrowserWindowView: View {
                 .overlay { model.pagePicture.map { PagePictureView(picture: $0) } }
         } else {
             EmptyTabView(searchesGoTo: model.searchEngineName, changeSearch: model.changeSearch, isPrivate: model.isPrivate)
+        }
+    }
+}
+
+/// The mark beside the address: how the page came (029).
+private extension BrowserWindowView {
+    @ViewBuilder var securityMark: some View {
+        switch model.fieldSecurity {
+        case .secure:
+            Image(systemName: "lock.fill")
+                .foregroundStyle(Tokens.Palette.secure)
+                .accessibilityLabel(Text(Words.addressSecure))
+                .accessibilityIdentifier("security-secure")
+        case .insecure:
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(Tokens.Palette.insecure)
+                .accessibilityLabel(Text(Words.addressInsecure))
+                .accessibilityIdentifier("security-insecure")
+        case .unspecified, .local, .UNRECOGNIZED:
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
         }
     }
 }

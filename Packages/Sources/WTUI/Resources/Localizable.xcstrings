@@ -649,6 +649,66 @@
         }
       }
     },
+    "catalogue.state.guard_off": {
+      "comment": "Design catalogue: a state of the browser window.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard off for the page"
+          }
+        }
+      }
+    },
+    "catalogue.state.guard_panel_more": {
+      "comment": "Design catalogue: a state of Guard's panel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard’s panel, off in the Space, with every switch"
+          }
+        }
+      }
+    },
+    "catalogue.state.guard_panel_off_site": {
+      "comment": "Design catalogue: a state of Guard's panel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard’s panel, off for the site"
+          }
+        }
+      }
+    },
+    "catalogue.state.guard_panel_on": {
+      "comment": "Design catalogue: a state of Guard's panel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard’s panel, on"
+          }
+        }
+      }
+    },
+    "catalogue.state.guard_panel_private": {
+      "comment": "Design catalogue: a state of Guard's panel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard’s panel in a private window"
+          }
+        }
+      }
+    },
     "catalogue.state.history": {
       "comment": "Design catalogue: a state of the window.",
       "extractionState": "manual",
@@ -2049,6 +2109,270 @@
           "stringUnit": {
             "state": "translated",
             "value": "No Group"
+          }
+        }
+      }
+    },
+    "guard.choice.follow": {
+      "comment": "A choice under 'This Space' in Guard's panel: the Space has no setting of its own, and is as 'Everywhere' is.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as Everywhere"
+          }
+        }
+      }
+    },
+    "guard.choice.off": {
+      "comment": "A choice under 'This Space' or 'Everywhere' in Guard's panel: Guard is off there.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        }
+      }
+    },
+    "guard.choice.on": {
+      "comment": "A choice under 'This Space' or 'Everywhere' in Guard's panel: Guard is on there.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      }
+    },
+    "guard.done": {
+      "comment": "Button that closes Guard's panel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "guard.everywhere": {
+      "comment": "Heading in Guard's panel, over the choice of Guard for every site in every Space.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everywhere"
+          }
+        }
+      }
+    },
+    "guard.mark.hint": {
+      "comment": "Accessibility hint of the shield in the address field: what pressing it does.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens Guard’s settings for this site."
+          }
+        }
+      }
+    },
+    "guard.mark.off": {
+      "comment": "Accessibility label of the struck-through shield in the address field, shown for a page of a site while Guard is off for it, whoever turned it off.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard is off for this site"
+          }
+        }
+      }
+    },
+    "guard.mark.on": {
+      "comment": "Accessibility label of the shield in the address field, shown for a page of a site while Guard (the browser's protection from ads, trackers and the like) is on for it. Pressing it opens Guard's panel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard is on for this site"
+          }
+        }
+      }
+    },
+    "guard.more": {
+      "comment": "Button in Guard's panel that shows the switches for the whole Space and for every site, and hides them again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        }
+      }
+    },
+    "guard.more.note": {
+      "comment": "Under the Space's and everywhere's choices in Guard's panel: changing them loads nothing again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These hold from the next page that loads."
+          }
+        }
+      }
+    },
+    "guard.off.means": {
+      "comment": "Under the buttons of Guard's panel: what turning Guard off for a site does.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off, this site is loaded as it was written: nothing is refused, links are followed as written, and other sites in its pages keep what they stored."
+          }
+        }
+      }
+    },
+    "guard.says.off.everywhere": {
+      "comment": "First sentence of Guard's panel where Guard is off for every site. %@ is the site's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard is off for %@ because it is off everywhere."
+          }
+        }
+      }
+    },
+    "guard.says.off.site": {
+      "comment": "First sentence of Guard's panel where the person turned Guard off for this very site. %@ is the site's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard is off for %@ because you turned it off for this site."
+          }
+        }
+      }
+    },
+    "guard.says.off.space": {
+      "comment": "First sentence of Guard's panel where Guard is off for the whole Space the window shows. %@ is the site's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard is off for %@ because it is off in this Space."
+          }
+        }
+      }
+    },
+    "guard.says.on": {
+      "comment": "First sentence of Guard's panel. %@ is the site's name, as example.com.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard is on for %@."
+          }
+        }
+      }
+    },
+    "guard.says.on.site": {
+      "comment": "First sentence of Guard's panel where the person turned Guard on for this very site. %@ is the site's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard is on for %@ because you turned it on for this site."
+          }
+        }
+      }
+    },
+    "guard.site.follow": {
+      "comment": "Button in Guard's panel, shown once the person has turned Guard on or off for this site: the site goes back to whatever its Space says.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use This Space’s Setting"
+          }
+        }
+      }
+    },
+    "guard.site.follow.private": {
+      "comment": "The same button in a private window, which has no Space: the site goes back to whatever the setting for every site says.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the Setting for Everywhere"
+          }
+        }
+      }
+    },
+    "guard.site.turn_off": {
+      "comment": "Button in Guard's panel, where Guard is on for the page: turns Guard off for this site and loads the page again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn Off for This Site"
+          }
+        }
+      }
+    },
+    "guard.site.turn_on": {
+      "comment": "Button in Guard's panel, where Guard is off for the page: turns Guard on for this site and loads the page again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn On for This Site"
+          }
+        }
+      }
+    },
+    "guard.space": {
+      "comment": "Heading in Guard's panel, over the choice of Guard for the whole Space the window shows. %@ is the Space's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Space: %@"
+          }
+        }
+      }
+    },
+    "guard.title": {
+      "comment": "Heading of Guard's panel, opened from the shield in the address field. Guard is the name of the feature and is not translated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard"
           }
         }
       }

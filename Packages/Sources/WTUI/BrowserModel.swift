@@ -29,6 +29,8 @@ public final class BrowserModel {
     public var hasRoomForSidebar = BrowserModel.startsWithRoomForSidebar
     /// What the Group page is open for; nothing while it is not open.
     public internal(set) var groupAsked: GroupAsk?
+    /// Guard's panel was asked for (078): it is open while the page in front has a site.
+    public internal(set) var asksForGuard = false
     /// Why the core would not make a Group, or change one, by its code: said on that page.
     public internal(set) var groupRefusal: String?
     /// How many downloads of the window's Space are coming (013): the core's count.

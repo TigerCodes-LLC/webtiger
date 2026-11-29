@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **The core's part is built (step 1 of §5); no shell draws anything yet.** Guard has three switches, kept and heeded on every engine ([067](067-guards-switches.md), [076](076-guard-on-webkit.md)), and no shell shows one or turns one: nobody can see that Guard is on for a page, or turn it off where it breaks one. This is the first place a person meets Guard. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **Built in the core and in the Apple shell (steps 1 and 2 of §5), on the recommendations of §6; Android's shell and the gate are to come.** On the Mac and on the iPhone simulator, with the real core and the real engine, the mark says Guard is on for a page; one press in its panel turns Guard off for the site, the page loads again and what a rule named is asked for; and the way back puts the site under the rule again. Before this, Guard has three switches, kept and heeded on every engine ([067](067-guards-switches.md), [076](076-guard-on-webkit.md)), and no shell showed one or turned one: nobody could see that Guard is on for a page, or turn it off where it breaks one. This is the first place a person meets Guard. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "the Guard panel". 000 §5.8: "The Guard mark in the address field shows a count and opens a panel with the site and Space switches. 'Site broken? Turn Guard off here' is one click and a reload" |
 | **Contract** | 1.65 (§4): what a window is told of Guard for the page in front says more, so that a panel can be drawn from it. No request is new: `SetGuard` (1.55) turns the switches |
 | **Builds on** | [067](067-guards-switches.md): the three switches, the nearest that says anything winning; a site's switch that reloads its tab; `TabView.guard`. What is under the switches today: a suite's or a person's rules for requests ([064](064-guards-request-engine.md), [076](076-guard-on-webkit.md)), a third party's storage on Android ([071](071-a-third-partys-storage-on-android.md)), and a pressed link's cleaning ([074](074-a-pressed-link-cleaned.md)). [014](014-permissions.md), [029](029-the-mark-waits-for-the-page.md): a mark in the address row that says something of the page, only once that page is the one shown |
@@ -33,6 +33,10 @@ And where I have turned Guard off for a whole Space, or everywhere, I want a pag
 
 **The mark** is a shield, in the address row beside the mark that says how the page came (the padlock, or the warning). It is there when the tab shows a page of a site: a page of the web that has arrived. Not for an empty tab, a page that failed, or while the field is being typed in (as the padlock is not, 029).
 
+**When it is drawn** is read from what the core says already: the page has a site (`site_name`), and the address's own mark speaks of a page (029: for an address on its way, and for a load that failed, the core says nothing of how the page came). So the mark waits for the page as the padlock does, and a shell decides nothing: the core still names the site of the page that is there underneath, which is the one `SetGuard` would turn.
+
+**It takes a glyph's room in the row** (20 points), and can be pressed as any control can (44 points on a phone, 28 with a pointer; 48 dp on Android): what can be pressed reaches over the mark beside it, which is no control.
+
 - **Guard on for the page:** the shield, quiet: the colour of the row's other quiet marks. A page that is guarded is the usual case, and is not shouted about.
 - **Guard off for the page,** whichever switch says so: the shield struck through, in the colour the row uses for what a person should notice. It is not a warning: nothing is wrong. It says something the person chose is in force.
 
@@ -40,11 +44,11 @@ Its words, for someone who does not see it: "Guard is on for this site", "Guard 
 
 **The panel** has, from the top:
 
-1. **What Guard is here, in a sentence,** with the site's name: "Guard is on for example.com." Or off; and where it is off, why: "…because you turned it off for this site", "…because it is off in this Space", "…because it is off everywhere".
+1. **What Guard is here, in a sentence,** with the site's name: "Guard is on for example.com." Or off; and where it is off, why: "…because you turned it off for this site", "…because it is off in this Space", "…because it is off everywhere". Where it is on because the site's switch says so, that is said too ("…because you turned it on for this site"): it is then on whatever the Space says.
 2. **The one press:** "Turn Off for This Site" where Guard is on for the page; "Turn On for This Site" where it is off. It sets the site's switch, the tab loads its page again, and the panel says the new state. Where the site's switch says something that only repeats what the level above says, it is still said: a person who pressed "off here" has it off here, whatever the Space is changed to later.
 3. **Where the site's switch says anything: "Use This Space's Setting"**, which makes the site say nothing again.
 4. **What turning it off does,** in one line, under the press: "Off, this site is loaded as it was written: nothing is refused, links are followed as written, and other sites in its pages keep what they stored."
-5. **"More",** which opens the two switches above the site's: **this Space's** (on, off, or everywhere's setting), with the Space's name; and **everywhere's** (on or off). Neither reloads anything (067): the panel says that they hold from the next page.
+5. **"More",** which opens the two switches above the site's: **this Space's** ("On", "Off", or "Same as Everywhere"), under the Space's name; and **everywhere's** ("On" or "Off"). Each is a choice of one, the one in force marked, and said to a screen reader as chosen. Neither reloads anything (067): the panel says so ("These hold from the next page that loads.").
 
 **In a private window** the site's switch is the window's own, as its logins are (037, 067), and what is set goes with the window. A private window has no Space, and so no Space's switch (067): "More" has everywhere's switch alone there, and the press that makes the site say nothing again is "Use the Setting for Everywhere".
 
@@ -84,6 +88,8 @@ Its words, for someone who does not see it: "Guard is on for this site", "Guard 
 | D5 | "Off" is said the same whichever switch says it; the sentence says which | The mark is about the page; who turned it off matters once the panel is open | Three marks: more in a row that has little room on a phone |
 | D6 | A site's switch that repeats the level above is kept | It is what the person said, and outlives a change to the Space | Drop it when it repeats: fewer rows kept, and "off here" silently becomes "whatever the Space says" |
 | D7 | The line that says what turning it off does names the three things Guard does today, in plain words | A person deciding should know it is not only "ads" | Say only "protections are off": shorter, and vaguer than what happens |
+| D8 | The Space's switch and everywhere's are each a choice of one ("On", "Off", "Same as Everywhere"), and not a toggle | A Space's switch has three things to say, and a toggle has two; and everywhere's is drawn as the Space's is, so that the two read alike | A toggle for everywhere and a menu for the Space: shorter, and two kinds of control for one kind of thing |
+| D9 | On a phone the mark takes its 20 points from the address, in a row that is short already | Measured on an iPhone 17 (§8): the field is 167 points wide, of which the address had 133 and has 109 with the mark; `example.com` fits. D1's reason holds on a phone as elsewhere | The mark only when Guard is off, on a phone alone: the address keeps its room, and a person with a broken page has nowhere to press. The mark in place of the padlock, the two said together: one glyph for two things |
 
 ## 7. Tests
 
@@ -98,15 +104,41 @@ Its words, for someone who does not see it: "Guard is on for this site", "Guard 
 
 **The new lines broken a part at a time**, each tried against `wt-core`'s Guard tests and `wt-app`'s `guard_panel` and `guard_switches`: 13 parts (a switch not said; one said as another; on and off exchanged; nothing said as off; everywhere's always on, or said as what Guard is for the page; no name; the nearest switch ignored). **13 caught.**
 
+**The Apple shell** (step 2).
+
+`WTUITests/GuardModelTests.swift`, 6, the model against a scripted core, and the mark as it is drawn:
+
+- the mark says what Guard is for a page that has arrived, whoever says so and however the page came; there is none for an empty tab, for a page that is no site's, for an address on its way or a load that failed over a page (the core still names that page's site), or while the field holds what was typed;
+- the panel says what Guard is and why, for each way the switches can stand, and offers the one press and, once the site says anything, the way back;
+- each press asks the core for its switch (the site's by the tab in front, the Space's by the Space the window shows, everywhere's), and changes nothing by itself;
+- with no page of a site nothing is asked for a site and the panel does not open, is not remembered as asked for, and is not shown once the page in front has no site;
+- a private window has no Space's switch, and its way back says "everywhere";
+- **the mark is drawn** quiet while Guard is on, in a colour and with more to it while it is off, and not at all with no site or while the page is on its way: counted in its pixels, because the pictures' own check lets a change as small as a mark by.
+
+**The catalogue's pictures** (004), on each system, in the light and the dark appearance: a new state of the window (Guard off for the page) and four of the panel (on; off for the site; off in a Space with a name, a site's name longer than the panel is wide, and every switch shown; a private window's), 10 new pictures on each; and the 40 pictures of the window's states that have a page changed, each now with the quiet mark beside the address's own. All 100 were looked at. The panel's are a phone's width on the iPhone.
+
+**The app's UI suite,** in fake mode with a rule of the suite's own, with the real core and the real engine, on the Mac and on the iPhone simulator, `GuardPanelTests`, 2:
+
+- the suite's rule names a page's picture, which is not asked for; the mark says Guard is on; the panel names the site and offers "Turn Off for This Site"; pressed, the page is loaded again and its picture is asked for, and the panel says off, and why, and offers the way back; put away, the mark says off; the way back loads the page once more and the picture is not asked for again. Apple's accessibility audit passes over the window with its mark, on and off, and over the panel;
+- behind "More", the Space's switch and everywhere's: each is turned, the one in force is said as chosen, the sentence says which switch has Guard off, and neither loads the page again. The audit passes with every switch shown.
+
+**Broken a part at a time.** The model and the mark, each tried against `GuardModelTests`: 35 parts (the mark not waiting, or there with no site or over what was typed; on and off exchanged; each of the panel's values taken from another; each sentence said as another; the press setting the other way; the way back offered always, never, or by the wrong words; the panel opening unasked, or with no site, or not closing; a press asking with no site or no Space, or saying nothing; the mark's glyphs or colours exchanged, or not drawn). **35 caught,** one of them after a test was made to say what everywhere's switch is. The panel as it is drawn and wired, each tried against the Mac's `GuardPanelTests`: 10 parts (the mark opening nothing; the one press asking nothing; "Done" closing nothing; the way back not drawn; "More" opening nothing; the Space's choice asking for everywhere's; on and off exchanged in a choice; the choice in force not said; the Space's switch not drawn; the sentence always the plain one). **10 caught,** one of them after the test was made to wait until the panel had gone: the window's mark is there under an open panel too.
+
+**What Apple's audit found,** on the iPhone: the panel's two lines of small print, in grey, were too faint to read. They are in the page's own colour.
+
 ## 8. What is not verified
 
-- **Every shell.** Only the core's part is built: nothing is drawn, and nothing of it has been seen on a screen.
-- **Whether the mark fits a phone's address row** beside the padlock, the reload button and the Space's chip: to be looked at in the pictures at a phone's width before anything else is drawn.
+- **Android's shell:** written, and neither built nor run.
+- **A phone in the hand.** What ran on the iPhone simulator is not thereby tested on a phone. **The room in a phone's row was measured** from pictures of the simulator's screen (an iPhone 17, 402 points wide): the address field is about 167 points wide, of which the address had about 133 and has about 109 with the mark; `example.com` fits, and an address in the clear at this device (`http://127.0.0.1:…`) is cut four characters sooner than before (D9).
+- **Where the mark's reach and the address overlap** (the first points of the address field, on a phone): whose press it is there was not tried by hand. Neither answer loses anything: the field is as wide as before beside it.
+- **A wide window on an iPad,** where the address field is in the sidebar: the mark is in the catalogue's picture of the sidebar, and was not seen in the app on an iPad.
+- **By ear.** Apple's audit passes; nobody has listened to VoiceOver read the panel.
+- **A page whose reload fails** after the one press (a site that has gone): the switch is set whatever becomes of the reload (067); what the panel then says over a failed page was not looked at.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
 - [x] The core: 1.65; `wt-core` 77, `wt-app` 627.
-- [ ] The Apple shell.
+- [x] The Apple shell: the package's suites 493 on the Mac and 474 on the iPhone simulator (7 more on each); the app's UI tests 2 more on each.
 - [ ] Android's shell.
 - [ ] The gate.

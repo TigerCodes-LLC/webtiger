@@ -87,6 +87,17 @@ final class CatalogueSnapshotTests: XCTestCase {
         }
     }
 
+    /// Guard's panel (078): as narrow as a phone where it is a phone's, so that the picture
+    /// has its buttons and its sentences as a person has them; and tall enough for every
+    /// switch.
+    func testEveryStateOfGuardsPanel() async throws {
+        try skipWithoutPictures()
+        let size = CGSize(width: Self.librarySize.width == 390 ? 390 : 480, height: 860)
+        for state in CatalogueGuard.allCases {
+            await verify(CatalogueGuardPage(state: state), size: size, named: "guard-\(state.rawValue)")
+        }
+    }
+
     /// The Archive (049), in the Library (057): the switch has its five names, on a line of
     /// its own.
     func testEveryStateOfTheArchive() async throws {

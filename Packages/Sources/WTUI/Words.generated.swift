@@ -273,6 +273,31 @@ enum Words {
     /// Design catalogue: a state of the window.
     static let catalogueStateGroups = Word(key: "catalogue.state.groups")
 
+    /// Guard off for the page
+    ///
+    /// Design catalogue: a state of the browser window.
+    static let catalogueStateGuardOff = Word(key: "catalogue.state.guard_off")
+
+    /// Guard’s panel, off in the Space, with every switch
+    ///
+    /// Design catalogue: a state of Guard's panel.
+    static let catalogueStateGuardPanelMore = Word(key: "catalogue.state.guard_panel_more")
+
+    /// Guard’s panel, off for the site
+    ///
+    /// Design catalogue: a state of Guard's panel.
+    static let catalogueStateGuardPanelOffSite = Word(key: "catalogue.state.guard_panel_off_site")
+
+    /// Guard’s panel, on
+    ///
+    /// Design catalogue: a state of Guard's panel.
+    static let catalogueStateGuardPanelOn = Word(key: "catalogue.state.guard_panel_on")
+
+    /// Guard’s panel in a private window
+    ///
+    /// Design catalogue: a state of Guard's panel.
+    static let catalogueStateGuardPanelPrivate = Word(key: "catalogue.state.guard_panel_private")
+
     /// Back and forward offered
     ///
     /// Design catalogue: a state of the window.
@@ -857,6 +882,116 @@ enum Words {
     ///
     /// In 'Move to Group', after the Groups: the choice for a tab that is in none. Chosen for a Site that is in a Group, it takes it out; it stays a Site.
     static let groupsNone = Word(key: "groups.none")
+
+    /// Same as Everywhere
+    ///
+    /// A choice under 'This Space' in Guard's panel: the Space has no setting of its own, and is as 'Everywhere' is.
+    static let guardChoiceFollow = Word(key: "guard.choice.follow")
+
+    /// Off
+    ///
+    /// A choice under 'This Space' or 'Everywhere' in Guard's panel: Guard is off there.
+    static let guardChoiceOff = Word(key: "guard.choice.off")
+
+    /// On
+    ///
+    /// A choice under 'This Space' or 'Everywhere' in Guard's panel: Guard is on there.
+    static let guardChoiceOn = Word(key: "guard.choice.on")
+
+    /// Done
+    ///
+    /// Button that closes Guard's panel.
+    static let guardDone = Word(key: "guard.done")
+
+    /// Everywhere
+    ///
+    /// Heading in Guard's panel, over the choice of Guard for every site in every Space.
+    static let guardEverywhere = Word(key: "guard.everywhere")
+
+    /// Opens Guard’s settings for this site.
+    ///
+    /// Accessibility hint of the shield in the address field: what pressing it does.
+    static let guardMarkHint = Word(key: "guard.mark.hint")
+
+    /// Guard is off for this site
+    ///
+    /// Accessibility label of the struck-through shield in the address field, shown for a page of a site while Guard is off for it, whoever turned it off.
+    static let guardMarkOff = Word(key: "guard.mark.off")
+
+    /// Guard is on for this site
+    ///
+    /// Accessibility label of the shield in the address field, shown for a page of a site while Guard (the browser's protection from ads, trackers and the like) is on for it. Pressing it opens Guard's panel.
+    static let guardMarkOn = Word(key: "guard.mark.on")
+
+    /// More
+    ///
+    /// Button in Guard's panel that shows the switches for the whole Space and for every site, and hides them again.
+    static let guardMore = Word(key: "guard.more")
+
+    /// These hold from the next page that loads.
+    ///
+    /// Under the Space's and everywhere's choices in Guard's panel: changing them loads nothing again.
+    static let guardMoreNote = Word(key: "guard.more.note")
+
+    /// Off, this site is loaded as it was written: nothing is refused, links are followed as written, and other sites in its pages keep what they stored.
+    ///
+    /// Under the buttons of Guard's panel: what turning Guard off for a site does.
+    static let guardOffMeans = Word(key: "guard.off.means")
+
+    /// Guard is off for %@ because it is off everywhere.
+    ///
+    /// First sentence of Guard's panel where Guard is off for every site. %@ is the site's name.
+    static let guardSaysOffEverywhere = Word(key: "guard.says.off.everywhere")
+
+    /// Guard is off for %@ because you turned it off for this site.
+    ///
+    /// First sentence of Guard's panel where the person turned Guard off for this very site. %@ is the site's name.
+    static let guardSaysOffSite = Word(key: "guard.says.off.site")
+
+    /// Guard is off for %@ because it is off in this Space.
+    ///
+    /// First sentence of Guard's panel where Guard is off for the whole Space the window shows. %@ is the site's name.
+    static let guardSaysOffSpace = Word(key: "guard.says.off.space")
+
+    /// Guard is on for %@.
+    ///
+    /// First sentence of Guard's panel. %@ is the site's name, as example.com.
+    static let guardSaysOn = Word(key: "guard.says.on")
+
+    /// Guard is on for %@ because you turned it on for this site.
+    ///
+    /// First sentence of Guard's panel where the person turned Guard on for this very site. %@ is the site's name.
+    static let guardSaysOnSite = Word(key: "guard.says.on.site")
+
+    /// Use This Space’s Setting
+    ///
+    /// Button in Guard's panel, shown once the person has turned Guard on or off for this site: the site goes back to whatever its Space says.
+    static let guardSiteFollow = Word(key: "guard.site.follow")
+
+    /// Use the Setting for Everywhere
+    ///
+    /// The same button in a private window, which has no Space: the site goes back to whatever the setting for every site says.
+    static let guardSiteFollowPrivate = Word(key: "guard.site.follow.private")
+
+    /// Turn Off for This Site
+    ///
+    /// Button in Guard's panel, where Guard is on for the page: turns Guard off for this site and loads the page again.
+    static let guardSiteTurnOff = Word(key: "guard.site.turn_off")
+
+    /// Turn On for This Site
+    ///
+    /// Button in Guard's panel, where Guard is off for the page: turns Guard on for this site and loads the page again.
+    static let guardSiteTurnOn = Word(key: "guard.site.turn_on")
+
+    /// This Space: %@
+    ///
+    /// Heading in Guard's panel, over the choice of Guard for the whole Space the window shows. %@ is the Space's name.
+    static let guardSpace = Word(key: "guard.space")
+
+    /// Guard
+    ///
+    /// Heading of Guard's panel, opened from the shield in the address field. Guard is the name of the feature and is not translated.
+    static let guardTitle = Word(key: "guard.title")
 
     /// Clear…
     ///
@@ -1776,6 +1911,11 @@ extension Word {
         "catalogue.state.group_edit",
         "catalogue.state.group_new",
         "catalogue.state.groups",
+        "catalogue.state.guard_off",
+        "catalogue.state.guard_panel_more",
+        "catalogue.state.guard_panel_off_site",
+        "catalogue.state.guard_panel_on",
+        "catalogue.state.guard_panel_private",
         "catalogue.state.history",
         "catalogue.state.history_empty",
         "catalogue.state.history_list",
@@ -1893,6 +2033,28 @@ extension Word {
         "groups.move",
         "groups.new",
         "groups.none",
+        "guard.choice.follow",
+        "guard.choice.off",
+        "guard.choice.on",
+        "guard.done",
+        "guard.everywhere",
+        "guard.mark.hint",
+        "guard.mark.off",
+        "guard.mark.on",
+        "guard.more",
+        "guard.more.note",
+        "guard.off.means",
+        "guard.says.off.everywhere",
+        "guard.says.off.site",
+        "guard.says.off.space",
+        "guard.says.on",
+        "guard.says.on.site",
+        "guard.site.follow",
+        "guard.site.follow.private",
+        "guard.site.turn_off",
+        "guard.site.turn_on",
+        "guard.space",
+        "guard.title",
         "history.clear",
         "history.clear.cancel",
         "history.clear.detail",
