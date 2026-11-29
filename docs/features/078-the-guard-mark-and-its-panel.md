@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Built in the core and in the Apple shell (steps 1 and 2 of §5), on the recommendations of §6; Android's shell and the gate are to come.** On the Mac and on the iPhone simulator, with the real core and the real engine, the mark says Guard is on for a page; one press in its panel turns Guard off for the site, the page loads again and what a rule named is asked for; and the way back puts the site under the rule again. Before this, Guard has three switches, kept and heeded on every engine ([067](067-guards-switches.md), [076](076-guard-on-webkit.md)), and no shell showed one or turned one: nobody could see that Guard is on for a page, or turn it off where it breaks one. This is the first place a person meets Guard. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **Built, in the core and in both shells, on the recommendations of §6; the gate is to run.** On the Mac, on the iPhone simulator and on the Android emulator, with the real core and the real engine, the mark says Guard is on for a page; one press in its panel turns Guard off for the site and the page loads again as it was written (on WebKit what a rule named is asked for; on Android a frame of another site has what that site kept); and the way back puts the site under Guard again. Before this, Guard has three switches, kept and heeded on every engine ([067](067-guards-switches.md), [076](076-guard-on-webkit.md)), and no shell showed one or turned one: nobody could see that Guard is on for a page, or turn it off where it breaks one. This is the first place a person meets Guard. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "the Guard panel". 000 §5.8: "The Guard mark in the address field shows a count and opens a panel with the site and Space switches. 'Site broken? Turn Guard off here' is one click and a reload" |
 | **Contract** | 1.65 (§4): what a window is told of Guard for the page in front says more, so that a panel can be drawn from it. No request is new: `SetGuard` (1.55) turns the switches |
 | **Builds on** | [067](067-guards-switches.md): the three switches, the nearest that says anything winning; a site's switch that reloads its tab; `TabView.guard`. What is under the switches today: a suite's or a person's rules for requests ([064](064-guards-request-engine.md), [076](076-guard-on-webkit.md)), a third party's storage on Android ([071](071-a-third-partys-storage-on-android.md)), and a pressed link's cleaning ([074](074-a-pressed-link-cleaned.md)). [014](014-permissions.md), [029](029-the-mark-waits-for-the-page.md): a mark in the address row that says something of the page, only once that page is the one shown |
@@ -126,13 +126,33 @@ Its words, for someone who does not see it: "Guard is on for this site", "Guard 
 
 **What Apple's audit found,** on the iPhone: the panel's two lines of small print, in grey, were too faint to read. They are in the page's own colour.
 
+**Android's shell** (step 3). The same mark and the same panel: a page over the window, as the app's other pages are there, put away by its button or the system's Back.
+
+`GuardTest`, 8, on the JVM, the window drawn against a scripted core:
+
+- the mark says what Guard is for a page that has arrived, and is not there otherwise (as on Apple's systems: no site, a page on its way, a load that failed, what was typed);
+- the mark takes a glyph's room and can be pressed as any control can: it is 48 dp each way, and the address begins within it;
+- one press asks the core to turn Guard off for the site, and the panel says what the core says next; the way back; "Done";
+- the sentence says which switch has Guard off, and when the site's has it on; another site in front is the one spoken of, and asked for;
+- the Space's switch and everywhere's are behind "More", each as it stands, each asking the core, and what is marked is what the core says next;
+- a private window has no Space's switch, and its way back says "everywhere";
+- with no page of a site nothing is asked for a site and the panel does not open;
+- "More" says to a screen reader whether it is open.
+
+`GuardMarkDrawnTest`, 3: the mark's pixels, counted in the catalogue's window (a quiet shield in a grey while on; filled and in the accent's colour while off; none while the page is on its way, failed, or typed over). The catalogue's pictures: the same five new states, 10 new pictures, and 52 changed (every state of the window with a page). All 62 were looked at, at 411 dp. The "off" shield was drawn again once: filled, its stroke in the fill's own colour could not be seen; it is now a clear band across the shield.
+
+**On the emulator,** in fake mode with the real core and the real WebView, `AppGuardPanelTest`, 1: a site keeps a name in every store it has; in a page of another site its frame has none of it, and the mark says Guard is on; "Turn Off for This Site" is pressed, the core loads the tab's page again, and the frame has all the site kept; the panel says off and why, with the way back and, behind "More", each switch as it stands; put away, the mark says off; the way back loads the page once more and the frame is kept apart again. Android's accessibility checks pass over the window with its mark, on and off, and over the panel with every switch shown. It passed 5 runs of 5 alone. (There are no rules in the app on a device, so what is seen there of Guard being off is a third party's storage, 071.)
+
+**Broken a part at a time,** each tried against `GuardTest` and `GuardMarkDrawnTest`: 58 parts (those of the Apple model and mark, in Kotlin; the mark taking a control's room, or pressed only in a glyph's; its words or its names exchanged; each of the panel's presses asking nothing or the wrong thing; "More" opening nothing or not saying its state; the Space's switch missing, or drawn in a private window; the choice in force not said; the window's own wiring of the panel: one switch asked for another, "Done" closing nothing, the panel shown unasked, no mark in the row). **58 caught,** one of them after a test was made to ask the model, and not only what is drawn, whether the panel is shown.
+
 ## 8. What is not verified
 
-- **Android's shell:** written, and neither built nor run.
-- **A phone in the hand.** What ran on the iPhone simulator is not thereby tested on a phone. **The room in a phone's row was measured** from pictures of the simulator's screen (an iPhone 17, 402 points wide): the address field is about 167 points wide, of which the address had about 133 and has about 109 with the mark; `example.com` fits, and an address in the clear at this device (`http://127.0.0.1:…`) is cut four characters sooner than before (D9).
+- **A phone in the hand.** What ran on the iPhone simulator and on the Android emulator is not thereby tested on a phone. **The room in a phone's row was measured** from pictures of the simulator's screen (an iPhone 17, 402 points wide): the address field is about 167 points wide, of which the address had about 133 and has about 109 with the mark; `example.com` fits, and an address in the clear at this device (`http://127.0.0.1:…`) is cut four characters sooner than before (D9). In Android's pictures, 411 dp wide, `example.com` fits and `http://example.com` is cut within its last letter.
 - **Where the mark's reach and the address overlap** (the first points of the address field, on a phone): whose press it is there was not tried by hand. Neither answer loses anything: the field is as wide as before beside it.
 - **A wide window on an iPad,** where the address field is in the sidebar: the mark is in the catalogue's picture of the sidebar, and was not seen in the app on an iPad.
-- **By ear.** Apple's audit passes; nobody has listened to VoiceOver read the panel.
+- **By ear.** Apple's audit and Android's accessibility checks pass; nobody has listened to VoiceOver or TalkBack read the panel.
+- **Guard's rules on a device.** The app has no rules there, and a device test cannot give the process's one core rules of its own: that one press on Android lets through a request a rule refused is shown by the adapter's suite (064) and by the core's (067), and not from the screen.
+- **Android's adapter and shell, broken on the device.** The parts were broken against the JVM's tests; the device test was not run against them.
 - **A page whose reload fails** after the one press (a site that has gone): the switch is set whatever becomes of the reload (067); what the panel then says over a failed page was not looked at.
 
 ## 9. Done checklist
@@ -140,5 +160,5 @@ Its words, for someone who does not see it: "Guard is on for this site", "Guard 
 - [ ] The owner's word on §6.
 - [x] The core: 1.65; `wt-core` 77, `wt-app` 627.
 - [x] The Apple shell: the package's suites 493 on the Mac and 474 on the iPhone simulator (7 more on each); the app's UI tests 2 more on each.
-- [ ] Android's shell.
+- [x] Android's shell: 13 more on the JVM (584 in the app), 1 more on the emulator.
 - [ ] The gate.

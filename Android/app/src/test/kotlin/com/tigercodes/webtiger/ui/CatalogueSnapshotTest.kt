@@ -141,6 +141,15 @@ class CatalogueSnapshotTest {
         }
     }
 
+    private fun guardPages(theme: String) {
+        var state by mutableStateOf(CatalogueGuard.ON)
+        show { key(state) { CatalogueGuardPage(state, Modifier.fillMaxSize()) } }
+        for (next in CatalogueGuard.entries) {
+            state = next
+            verify("guard-${next.name.lowercase().replace('_', '-')}-$theme")
+        }
+    }
+
     private fun awakeLists(theme: String) {
         var state by mutableStateOf(CatalogueAwake.LIST)
         show { key(state) { CatalogueAwakeList(state, Modifier.fillMaxSize()) } }
@@ -252,6 +261,13 @@ class CatalogueSnapshotTest {
 
     @Test @Config(qualifiers = LIST_DARK)
     fun everyStateOfTheArchiveInTheDarkTheme() = archiveLists("dark")
+
+    // Guard's panel (078): tall enough for every switch behind "More".
+    @Test @Config(qualifiers = AWAKE_LIGHT)
+    fun everyStateOfGuardsPanelInTheLightTheme() = guardPages("light")
+
+    @Test @Config(qualifiers = AWAKE_DARK)
+    fun everyStateOfGuardsPanelInTheDarkTheme() = guardPages("dark")
 
     // What is awake (056): the last of the switch's names.
     @Test @Config(qualifiers = AWAKE_LIGHT)

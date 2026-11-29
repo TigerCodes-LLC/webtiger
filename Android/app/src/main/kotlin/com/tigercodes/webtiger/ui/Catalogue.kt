@@ -102,6 +102,7 @@ internal enum class CatalogueState(@StringRes val title: Int) {
     WAKING(R.string.catalogue_state_waking),
     SECURE(R.string.catalogue_state_secure),
     INSECURE(R.string.catalogue_state_insecure),
+    GUARD_OFF(R.string.catalogue_state_guard_off),
     LONG(R.string.catalogue_state_long),
     FAILED(R.string.catalogue_state_failed),
     FAILED_CERTIFICATE(R.string.catalogue_state_failed_certificate),
@@ -244,6 +245,8 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                             .copy(title = "Example Domain", load_state = LoadState.LOAD_STATE_LOADING, progress = 0.4, picture_id = CataloguePictures.PAGE)
                     SECURE -> page("https://example.com/", "example.com")
                     INSECURE -> page("http://example.com/", "http://example.com", AddressView.Security.SECURITY_INSECURE)
+                    // The person turned Guard off for the site (078): the mark says so.
+                    GUARD_OFF -> page("https://example.com/", "example.com").copy(guard = CatalogueGuard.offForSite("example.com"))
                     LONG ->
                         "example.com/a/path/that/is/longer/than/the/field/is/wide/and/then/goes/on/for/a/while?with=a&query=too"
                             .let { path -> page("https://$path", path) }
@@ -426,6 +429,8 @@ internal enum class CatalogueState(@StringRes val title: Int) {
             address = AddressView(url = url, display = display, host = java.net.URI(url.substringBefore('?')).host.orEmpty(), registrable_domain = "example.com", security = security),
             // What a core says of any page with a site (012): at actual size until it is zoomed.
             zoom = ZoomView(percent = 100, can_zoom_in = true, can_zoom_out = true),
+            // And of Guard for a page that has arrived (078): on, until it is turned.
+            guard = CatalogueGuard.on("example.com").takeIf { security != AddressView.Security.SECURITY_UNSPECIFIED },
         )
 
     /**
@@ -702,6 +707,12 @@ fun CatalogueScreen() {
                 Column(verticalArrangement = Arrangement.spacedBy(Tokens.Space.s)) {
                     Text(text = stringResource(state.title), style = MaterialTheme.typography.titleMedium)
                     CataloguePermissionsList(state, Modifier.fillMaxWidth().height(CatalogueWindowHeight).framed())
+                }
+            }
+            for (state in CatalogueGuard.entries) {
+                Column(verticalArrangement = Arrangement.spacedBy(Tokens.Space.s)) {
+                    Text(text = stringResource(state.title), style = MaterialTheme.typography.titleMedium)
+                    CatalogueGuardPage(state, Modifier.fillMaxWidth().height(CatalogueWindowHeight * 2).framed())
                 }
             }
             for (state in CatalogueArchive.entries) {

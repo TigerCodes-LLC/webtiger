@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn for WebTiger on a 24 dp grid, tinted where the icon is used. A shield, filled and struck through: Guard is off.
+     One shape, filled by the even-odd rule: the stroke is a clear band where it crosses the shield, and ink where it stands out of it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M12,2L20,5.4V11C20,16 16.6,20.1 12,22C7.4,20.1 4,16 4,11V5.4ZM2.2,3.8L3.8,2.2L21.8,20.2L20.2,21.8Z" />
+</vector>

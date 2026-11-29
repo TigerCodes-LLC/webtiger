@@ -19,6 +19,7 @@ import com.tigercodes.webtiger.core.v1.DialogKind
 import com.tigercodes.webtiger.core.v1.FindInPage
 import com.tigercodes.webtiger.core.v1.ColourGroup
 import com.tigercodes.webtiger.core.v1.GroupSummary
+import com.tigercodes.webtiger.core.v1.GuardSwitch
 import com.tigercodes.webtiger.core.v1.IconSpace
 import com.tigercodes.webtiger.core.v1.KeepTab
 import com.tigercodes.webtiger.core.v1.Layout
@@ -47,6 +48,7 @@ import com.tigercodes.webtiger.core.v1.SearchSettings
 import com.tigercodes.webtiger.core.v1.SearchWords
 import com.tigercodes.webtiger.core.v1.SendSiteHome
 import com.tigercodes.webtiger.core.v1.SetFavourite
+import com.tigercodes.webtiger.core.v1.SetGuard
 import com.tigercodes.webtiger.core.v1.SetLayout
 import com.tigercodes.webtiger.core.v1.SetSpaceTidying
 import com.tigercodes.webtiger.core.v1.SpaceSummary
@@ -806,6 +808,70 @@ class BrowserModel(
         val front = frontTabId ?: return
         if (!canGoOnInTheClear) return
         session.send(Request(load_in_the_clear = LoadInTheClear(tab_id = front)))
+    }
+
+    // Guard's mark and its panel (078). Nothing is decided here: which switch wins, what is
+    // loaded again and what is kept are the core's.
+
+    /** Guard's panel was asked for: it is open while the page in front has a site. */
+    private var asksForGuard by mutableStateOf(false)
+
+    /**
+     * The mark in the address row. It speaks of a page that has arrived, as the mark beside the
+     * address does (029): there is none for a tab with no page of a site, for an address on its
+     * way or a load that failed (the core says nothing of how such a page came), or while the
+     * field holds what a person typed.
+     */
+    val guardMark: GuardMark?
+        get() {
+            if (hasTypedAddress || address.security == AddressView.Security.SECURITY_UNSPECIFIED || guardPanel == null) return null
+            return if (tab.guard?.on == true) GuardMark.ON else GuardMark.OFF
+        }
+
+    /** What the panel says: nothing for a tab that shows no page of a site, which has no site's switch to turn. */
+    val guardPanel: GuardPanel?
+        get() {
+            val said = tab.guard ?: return null
+            if (said.site_name.isEmpty()) return null
+            return GuardPanel(
+                site = said.site_name,
+                isOn = said.on,
+                saidBy = said.said_by,
+                siteSays = said.site,
+                spaceSays = said.space,
+                everywhereOn = said.everywhere_on,
+                hasSpace = !isPrivate,
+                spaceName = spaceName,
+            )
+        }
+
+    /** The panel is open: asked for, and with a page of a site to speak of. */
+    val showsGuard: Boolean get() = asksForGuard && guardPanel != null
+
+    fun openGuard() {
+        if (guardPanel != null) asksForGuard = true
+    }
+
+    fun closeGuard() {
+        asksForGuard = false
+    }
+
+    /** Sets the switch of the site of the page in front: on, off, or nothing said. Whether the tab loads its page again is the core's to say. */
+    fun setGuardForSite(says: GuardSwitch) {
+        val front = frontTabId ?: return
+        if (guardPanel == null) return
+        session.send(Request(set_guard = SetGuard(tab_id = front, switch = says)))
+    }
+
+    /** Sets the switch of the Space the window shows. A private window shows none, and has none to set. */
+    fun setGuardForSpace(says: GuardSwitch) {
+        if (spaceId == 0L) return
+        session.send(Request(set_guard = SetGuard(space_id = spaceId, switch = says)))
+    }
+
+    /** Sets everywhere's switch, which is on or off. */
+    fun setGuardEverywhere(on: Boolean) {
+        session.send(Request(set_guard = SetGuard(everywhere = true, switch = if (on) GuardSwitch.GUARD_SWITCH_ON else GuardSwitch.GUARD_SWITCH_OFF)))
     }
 
     // Several Spaces (024 §6)

@@ -309,6 +309,16 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
         if (showingPrivate && model.isPrivate && private != null) {
             PrivatePage(private, onDone = { showingPrivate = false }, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
         }
+        // Guard's panel (078): over the window, as the list of Spaces is, while it is asked for
+        // and the page in front has a site.
+        model.guardPanel?.takeIf { model.showsGuard }?.let { panel ->
+            GuardPage(
+                panel,
+                GuardWays(site = model::setGuardForSite, space = model::setGuardForSpace, everywhere = model::setGuardEverywhere),
+                onDone = model::closeGuard,
+                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+            )
+        }
         // Over the window, which stays as it is underneath: the page's web view is not taken
         // out of it. A visit chosen loads in the tab in front; the system's Back closes the
         // list before it does anything to the page.
@@ -934,6 +944,7 @@ internal fun AddressField(model: BrowserModel, focus: FocusRequester, onSubmitte
         horizontalArrangement = Arrangement.spacedBy(Tokens.Space.xs),
     ) {
         SecurityMark(model.fieldSecurity)
+        GuardMarkButton(model)
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (shown.text.isEmpty()) {
                 Text(
