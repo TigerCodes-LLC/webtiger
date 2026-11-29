@@ -24,5 +24,7 @@
 ||blocked-whole.example.net^$document
 ! A rule for a web socket.
 ||live.tracker.example.net^$websocket
+! What a script fetches, alone.
+||api.tracker.example.net^$xmlhttprequest
 ! What is no rule is ignored.
 this is not a rule ##

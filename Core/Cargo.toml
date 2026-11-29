@@ -47,8 +47,15 @@ arc-swap = "1.9"
 # version's own. Not built for one thread: the fast path asks from an
 # engine's own threads, and the blocker is shared between them. Without its
 # own resolver of domains: wt-core's registrable domain is the app's one
-# answer to "is this the same site", handed over with each request.
-adblock = { version = "=0.13.6", default-features = false, features = ["full-regex-handling"] }
+# answer to "is this the same site", handed over with each request. With its
+# conversion of a rule into the form WebKit's rule lists are written in
+# (`content-blocking`, 076): WebKit has no question an app can answer for
+# each request, and is handed the rules instead.
+adblock = { version = "=0.13.6", default-features = false, features = ["full-regex-handling", "content-blocking"] }
+# wt-guard's tests alone: the patterns of a rule list for WebKit, read as
+# WebKit reads them, to put the corpus to the list (076). Already in the
+# build, as the blocker's own.
+regex = "1.13"
 # wt-ffi's Android glue: the JNI exports Kotlin's NativeCore calls (the `jni`
 # feature).
 jni = "0.22.4"

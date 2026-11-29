@@ -1,7 +1,8 @@
 # Guard's corpus (064): requests, each with the answer expected, against Fixtures/guard/rules.txt.
 # One to a line: the answer (allow or block), what the request is for (the C header's kinds,
 # by name), the page that asks, the address asked for; then, after a #, why. The same file is
-# for every way of deciding there is: the blocker in the core now, WebKit's rule lists later.
+# for every way of deciding there is: the blocker in the core, and the list the core makes of
+# the same rules for WebKit (076), which answers some of these otherwise: its test says which.
 
 # A host, and everything under it.
 block  script       https://news.example.com/story        https://ads.tracker.example.net/show.js         # a blocked host
@@ -43,14 +44,21 @@ block  ping         https://news.example.com/story        https://beacon.example
 # Frames.
 block  subdocument  https://news.example.com/story        https://frames.example.net/ad.html               # a frame
 allow  script       https://news.example.com/story        https://frames.example.net/ad.js                 # not a frame
+block  subdocument  https://www.frames.example.net/page   https://frames.example.net/ad.html               # a frame of the page's own site too
 
 # The top frame's own document is always allowed.
 allow  document     https://news.example.com/story        https://blocked-whole.example.net/               # 064 D5
 allow  document     https://news.example.com/story        https://ads.tracker.example.net/landing          # even of a blocked host
+allow  script       https://news.example.com/story        https://blocked-whole.example.net/app.js         # and a rule for it is for nothing else
 
 # A web socket.
 block  websocket    https://news.example.com/story        wss://live.tracker.example.net/feed              # by its kind
 allow  websocket    https://news.example.com/story        wss://live.example.com/feed                      # no rule
+
+# What a script fetches, alone.
+block  xhr          https://news.example.com/story        https://api.tracker.example.net/v1               # fetched by a script
+allow  websocket    https://news.example.com/story        wss://api.tracker.example.net/v1                 # a web socket is not that
+allow  script       https://news.example.com/story        https://api.tracker.example.net/lib.js           # nor a script
 
 # A page that is nobody's site asks as a third party.
 block  script       about:blank                           https://metrics.example.org/collect.js           # no site of its own

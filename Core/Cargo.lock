@@ -1013,6 +1013,8 @@ name = "wt-guard"
 version = "0.1.0"
 dependencies = [
  "adblock",
+ "regex",
+ "serde_json",
  "wt-core",
 ]
 

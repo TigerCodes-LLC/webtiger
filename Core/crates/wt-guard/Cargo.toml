@@ -9,8 +9,14 @@ publish.workspace = true
 
 [dependencies]
 adblock.workspace = true
+# A rule list for WebKit is JSON (076).
+serde_json.workspace = true
 # Whose site a request goes to, and whose page asks: the app's one answer.
 wt-core.workspace = true
+
+[dev-dependencies]
+# A rule list's patterns, read as WebKit reads them (076).
+regex.workspace = true
 
 [lints]
 workspace = true

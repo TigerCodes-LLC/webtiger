@@ -14,7 +14,10 @@
 //! are made one at a time, behind a lock of the blocker's own that is held
 //! for the half microsecond one takes (064 §5.1).
 
+mod rule_list;
 mod sites;
+
+pub use rule_list::RuleList;
 
 use adblock::lists::{ParseOptions, RuleTypes};
 use adblock::request::Request;
