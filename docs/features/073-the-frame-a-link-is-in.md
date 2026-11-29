@@ -137,4 +137,4 @@ A shell that does not know the fields says nothing, and its links are loaded as 
 - [x] The adapters, WebKit's and the System WebView's.
 - [x] The apps' tests, on the Mac, the iPhone simulator and the emulator.
 - [x] Broken on purpose, and the tests run: 47 parts, 47 caught (§7).
-- [ ] The gate over it.
+- [x] The gate over it, and over 074 with it: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-28: `lint`, `core` (855, and the strings tool's 24), `unit` (448 on the Mac), `build`, the Mac's UI suite (73), `ios` (429 on the iPhone simulator), the iPhone's UI suite (62), `android` (565 and 40 on the JVM) and `android-device` (242 on the emulator).
