@@ -250,6 +250,13 @@ public nonisolated struct WTCoreConfig: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+///
+/// With no option of its own (075): in fake mode an address in the clear at
+/// the host `https-first.localhost`, which is this device, is tried at its
+/// secure address first, port and all, as an address at a name of the public
+/// web is. For a suite that must see what follows where a site has no secure
+/// address: a host of this device is otherwise loaded as it is written, and
+/// the hosts that are not are nobody's for a test to fetch from.
 public nonisolated struct WTFakeOptions: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

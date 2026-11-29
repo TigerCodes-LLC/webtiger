@@ -1364,6 +1364,17 @@ public nonisolated struct WTTabView: @unchecked Sendable {
   /// Clears the value of ``guard``. Subsequent reads from it will return its default value.
   public mutating func clearGuard() {_uniqueStorage()._guard = nil}
 
+  /// Since 1.62 (075). With LOAD_STATE_FAILED and the code
+  /// "net.https_unavailable": the tab was sent to an address in the clear,
+  /// its secure address was tried first and could not be had, and the person
+  /// may go on in the clear all the same (LoadInTheClear). This is the host
+  /// that would then be loaded in the clear, in its ASCII form, for the
+  /// failed page's words. Empty when nothing of the kind is offered.
+  public var plainFallbackHost: String {
+    get {_storage._plainFallbackHost}
+    set {_uniqueStorage()._plainFallbackHost = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2479,6 +2490,25 @@ public nonisolated struct WTIconSpace: Sendable {
 /// "tab.unknown", or "certificate.not_passable" for a tab whose failed load
 /// is not one that may be gone on with, which changes nothing.
 public nonisolated struct WTProceedPastCertificate: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.62. The person goes on in the clear (075), in a tab whose view
+/// offers it (`plain_fallback_host`). The core loads the address as it was
+/// written, as the kind of load it was to be; and from then until the app
+/// quits, in the tab's login set, that host's addresses in the clear are
+/// loaded as they are written, with no secure address tried first. Nothing
+/// of it is kept. Answered with Ack, "tab.unknown", or "tab.no_fallback" for
+/// a tab that offers none, which changes nothing.
+public nonisolated struct WTLoadInTheClear: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -4314,7 +4344,7 @@ nonisolated extension WTTabSummary: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 nonisolated extension WTTabView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TabView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{3}web_view_id\0\u{1}address\0\u{1}title\0\u{3}load_state\0\u{1}progress\0\u{3}can_go_back\0\u{3}can_go_forward\0\u{3}error_code\0\u{1}engine\0\u{3}login_set_id\0\u{1}find\0\u{1}zoom\0\u{1}prompt\0\u{3}certificate_passable\0\u{3}certificate_host\0\u{1}kept\0\u{1}away\0\u{3}site_name\0\u{1}favourite\0\u{3}keeps_awake\0\u{3}picture_id\0\u{1}guard\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{3}web_view_id\0\u{1}address\0\u{1}title\0\u{3}load_state\0\u{1}progress\0\u{3}can_go_back\0\u{3}can_go_forward\0\u{3}error_code\0\u{1}engine\0\u{3}login_set_id\0\u{1}find\0\u{1}zoom\0\u{1}prompt\0\u{3}certificate_passable\0\u{3}certificate_host\0\u{1}kept\0\u{1}away\0\u{3}site_name\0\u{1}favourite\0\u{3}keeps_awake\0\u{3}picture_id\0\u{1}guard\0\u{3}plain_fallback_host\0")
 
   fileprivate class _StorageClass {
     var _tabID: UInt64 = 0
@@ -4340,6 +4370,7 @@ nonisolated extension WTTabView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _keepsAwake: [WTKeepAwake] = []
     var _pictureID: UInt64 = 0
     var _guard: WTGuardView? = nil
+    var _plainFallbackHost: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4373,6 +4404,7 @@ nonisolated extension WTTabView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _keepsAwake = source._keepsAwake
       _pictureID = source._pictureID
       _guard = source._guard
+      _plainFallbackHost = source._plainFallbackHost
     }
   }
 
@@ -4414,6 +4446,7 @@ nonisolated extension WTTabView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 21: try { try decoder.decodeRepeatedEnumField(value: &_storage._keepsAwake) }()
         case 22: try { try decoder.decodeSingularUInt64Field(value: &_storage._pictureID) }()
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._guard) }()
+        case 24: try { try decoder.decodeSingularStringField(value: &_storage._plainFallbackHost) }()
         default: break
         }
       }
@@ -4495,6 +4528,9 @@ nonisolated extension WTTabView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._guard {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
       } }()
+      if !_storage._plainFallbackHost.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._plainFallbackHost, fieldNumber: 24)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4527,6 +4563,7 @@ nonisolated extension WTTabView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._keepsAwake != rhs_storage._keepsAwake {return false}
         if _storage._pictureID != rhs_storage._pictureID {return false}
         if _storage._guard != rhs_storage._guard {return false}
+        if _storage._plainFallbackHost != rhs_storage._plainFallbackHost {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -6381,6 +6418,36 @@ nonisolated extension WTProceedPastCertificate: SwiftProtobuf.Message, SwiftProt
   }
 
   public static func ==(lhs: WTProceedPastCertificate, rhs: WTProceedPastCertificate) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTLoadInTheClear: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".LoadInTheClear"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTLoadInTheClear, rhs: WTLoadInTheClear) -> Bool {
     if lhs.tabID != rhs.tabID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

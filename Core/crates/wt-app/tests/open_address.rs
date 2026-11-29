@@ -119,10 +119,15 @@ fn an_address_from_outside_opens_in_a_new_tab_in_front_after_the_tab_in_front() 
         assert_eq!(shown.security(), Security::Secure);
         assert_eq!(new.login_set_id, before.login_set_id);
 
-        // An address that is not secure is one of the web's too, and is
-        // opened as it is: not made https, and marked as what it is.
+        // An address that is not secure is one of the web's too. Its
+        // secure address is tried first (075); this site has none, and
+        // when the person has gone on it is opened as it is, and marked as
+        // what it is.
         let answer = open(&mut shell, window, PLAIN).await;
-        assert!(matches!(answer, response::Kind::TabOpened(_)));
+        let response::Kind::TabOpened(in_the_clear) = answer else {
+            panic!("it opens a tab, not {answer:?}");
+        };
+        shell.go_on_in_the_clear(in_the_clear.tab_id).await;
         assert_eq!(loads(&shell).last().map(String::as_str), Some(PLAIN));
         let plain = front(&shell, subscription).address.unwrap();
         assert_eq!(plain.url, PLAIN);

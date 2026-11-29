@@ -480,6 +480,13 @@ message TabView {
   // Since 1.55. Guard, for the page this tab shows (067): whether it is on,
   // and which of its three switches said so. Always there.
   GuardView guard = 23;
+  // Since 1.62 (075). With LOAD_STATE_FAILED and the code
+  // "net.https_unavailable": the tab was sent to an address in the clear,
+  // its secure address was tried first and could not be had, and the person
+  // may go on in the clear all the same (LoadInTheClear). This is the host
+  // that would then be loaded in the clear, in its ASCII form, for the
+  // failed page's words. Empty when nothing of the kind is offered.
+  string plain_fallback_host = 24 [(wt.redact) = true];
 }
 
 enum LoadState {
@@ -1061,6 +1068,17 @@ message IconSpace {
 // "tab.unknown", or "certificate.not_passable" for a tab whose failed load
 // is not one that may be gone on with, which changes nothing.
 message ProceedPastCertificate {
+  uint64 tab_id = 1;
+}
+
+// Since 1.62. The person goes on in the clear (075), in a tab whose view
+// offers it (`plain_fallback_host`). The core loads the address as it was
+// written, as the kind of load it was to be; and from then until the app
+// quits, in the tab's login set, that host's addresses in the clear are
+// loaded as they are written, with no secure address tried first. Nothing
+// of it is kept. Answered with Ack, "tab.unknown", or "tab.no_fallback" for
+// a tab that offers none, which changes nothing.
+message LoadInTheClear {
   uint64 tab_id = 1;
 }
 

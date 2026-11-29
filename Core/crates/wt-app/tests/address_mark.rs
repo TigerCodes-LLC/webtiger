@@ -85,6 +85,11 @@ fn an_address_a_person_typed_has_no_mark_until_its_page_arrives() {
 
         // The same for a page that is not secure: nothing is said early of
         // that either, though a page that is secure is still on the screen.
+        // (At a site the person has gone on to in the clear, so that its
+        // address is loaded as it is written: 075.)
+        shell.submit(tab, PLAIN).await;
+        shell.go_on_in_the_clear(tab).await;
+        shell.submit(tab, SAFE).await;
         let waiting = on_the_way(&mut shell, subscription, typed(tab, PLAIN)).await;
         assert_eq!(
             waiting,
@@ -142,7 +147,7 @@ fn a_load_that_is_stopped_gives_the_mark_back_to_the_page_that_is_there() {
         let (_, tab, subscription) = shell.open_window().await;
         shell.submit(tab, SAFE).await;
         // An address whose load is stopped before anything arrives.
-        let gone = "http://stopped.example.net/";
+        let gone = "https://stopped.example.net/";
         shell.engine.fail(gone, "net.cancelled");
 
         let waiting = on_the_way(&mut shell, subscription, typed(tab, gone)).await;

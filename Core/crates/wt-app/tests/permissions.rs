@@ -383,6 +383,8 @@ fn a_page_that_did_not_come_over_https_is_refused_unless_it_is_this_device() {
         pages(&mut shell);
         let (_, tab, subscription) = shell.open_window().await;
         shell.submit(tab, "http://shop.example.com/").await;
+        // The site has no secure address (075): the person went on.
+        shell.go_on_in_the_clear(tab).await;
         let web_view = front(&shell, subscription).web_view_id;
 
         ask_as(

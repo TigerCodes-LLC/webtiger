@@ -160,6 +160,9 @@ pub struct FakeEngine {
     /// This shell keeps no certificate it refuses: it says so with the
     /// failure, and is told nothing it can act on.
     pub holds_no_certificate: bool,
+    /// This shell's engine does not say where a load failed: a failure it
+    /// reports has no address.
+    pub fails_without_address: bool,
     /// The files this shell was asked to open with the system (030), in
     /// order: the name and the kind. It opens nothing.
     pub opened_files: Vec<(String, String)>,
@@ -207,6 +210,7 @@ impl FakeEngine {
             refused: BTreeMap::new(),
             trust_asked: Vec::new(),
             holds_no_certificate: false,
+            fails_without_address: false,
             opened_files: Vec::new(),
             pictures: BTreeMap::new(),
             icon_fetches: Vec::new(),
@@ -413,6 +417,21 @@ impl FakeEngine {
         if let Some(origin) = origin_of(url) {
             self.trusted.retain(|(_, trusted)| *trusted != origin);
         }
+    }
+
+    /// Whether a secure address is of a site this web has pages of in the
+    /// clear, and none over `https`.
+    fn only_in_the_clear(&self, url: &str) -> bool {
+        let Some(secure) = origin_of(url).filter(|origin| origin.starts_with("https://")) else {
+            return false;
+        };
+        let plain = secure.replacen("https://", "http://", 1);
+        let has = |origin: &str| {
+            self.pages
+                .keys()
+                .any(|at| origin_of(at).as_deref() == Some(origin))
+        };
+        has(&plain) && !has(&secure)
     }
 
     /// Makes an address fail to load with a code.
@@ -685,10 +704,17 @@ impl FakeEngine {
             return events;
         }
         let failure = match &page {
+            // A site this web has only in the clear is there, and has no
+            // secure port to connect to (075). Any other address that is
+            // not in this web is of a name nobody knows.
+            None if self.only_in_the_clear(&at) => Some("net.connect".to_owned()),
             None => Some("net.dns".to_owned()),
             Some(page) => page.fail.clone(),
         };
         if let Some(code) = failure {
+            if self.fails_without_address {
+                at.clear();
+            }
             events.push(event(
                 id,
                 engine_event::Kind::NavigationFailed(NavigationFailed {

@@ -68,6 +68,13 @@ enum TestMode {
   TEST_MODE_FAKE = 2;
 }
 
+//
+// With no option of its own (075): in fake mode an address in the clear at
+// the host `https-first.localhost`, which is this device, is tried at its
+// secure address first, port and all, as an address at a name of the public
+// web is. For a suite that must see what follows where a site has no secure
+// address: a host of this device is otherwise loaded as it is written, and
+// the hosts that are not are nobody's for a test to fetch from.
 message FakeOptions {
   // An address every new window's first tab opens (WEBTIGER_FAKE_START).
   // Empty: the tab starts empty.

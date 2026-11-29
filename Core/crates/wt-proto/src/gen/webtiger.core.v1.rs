@@ -683,6 +683,14 @@ pub struct TabView {
     /// and which of its three switches said so. Always there.
     #[prost(message, optional, tag = "23")]
     pub guard: ::core::option::Option<GuardView>,
+    /// Since 1.62 (075). With LOAD_STATE_FAILED and the code
+    /// "net.https_unavailable": the tab was sent to an address in the clear,
+    /// its secure address was tried first and could not be had, and the person
+    /// may go on in the clear all the same (LoadInTheClear). This is the host
+    /// that would then be loaded in the clear, in its ASCII form, for the
+    /// failed page's words. Empty when nothing of the kind is offered.
+    #[prost(string, tag = "24")]
+    pub plain_fallback_host: ::prost::alloc::string::String,
 }
 /// What the address field shows. The core builds it so that every shell shows
 /// the same thing and none can be made to lie: a page-initiated load does not
@@ -1421,6 +1429,18 @@ pub struct IconSpace {
 /// is not one that may be gone on with, which changes nothing.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProceedPastCertificate {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+}
+/// Since 1.62. The person goes on in the clear (075), in a tab whose view
+/// offers it (`plain_fallback_host`). The core loads the address as it was
+/// written, as the kind of load it was to be; and from then until the app
+/// quits, in the tab's login set, that host's addresses in the clear are
+/// loaded as they are written, with no secure address tried first. Nothing
+/// of it is kept. Answered with Ack, "tab.unknown", or "tab.no_fallback" for
+/// a tab that offers none, which changes nothing.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LoadInTheClear {
     #[prost(uint64, tag = "1")]
     pub tab_id: u64,
 }
@@ -2187,6 +2207,13 @@ pub struct CoreConfig {
     #[prost(uint32, tag = "11")]
     pub memory_megabytes: u32,
 }
+///
+/// With no option of its own (075): in fake mode an address in the clear at
+/// the host `https-first.localhost`, which is this device, is tried at its
+/// secure address first, port and all, as an address at a name of the public
+/// web is. For a suite that must see what follows where a site has no secure
+/// address: a host of this device is otherwise loaded as it is written, and
+/// the hosts that are not are nobody's for a test to fetch from.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FakeOptions {
     /// An address every new window's first tab opens (WEBTIGER_FAKE_START).
@@ -3267,7 +3294,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -3435,6 +3462,9 @@ pub mod request {
         /// Since 1.58
         #[prost(message, tag = "63")]
         CleanLink(super::CleanLink),
+        /// Since 1.62
+        #[prost(message, tag = "64")]
+        LoadInTheClear(super::LoadInTheClear),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.

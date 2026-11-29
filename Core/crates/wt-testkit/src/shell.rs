@@ -11,9 +11,9 @@ use wt_core::Clock;
 use wt_proto::v1::{
     ActivateTab, ArchiveEntry, CloseTab, ColourGroup, CoreConfig, EngineEvent, EngineInfo,
     EngineKind, Envelope, FakeOptions, ForgetArchived, HostResponse, Icon, KeepTab, Layout,
-    LetGoSite, MakeGroup, MoveGroup, MoveTab, MoveToGroup, OpenTab, OpenWindow, PagePicture,
-    Platform, QueryArchive, QueryIcons, QueryPictures, RemoveGroup, RenameGroup, Request,
-    RestoreArchived, SendSiteHome, SetFavourite, SetLayout, SetSpaceTidying, ShutGroup,
+    LetGoSite, LoadInTheClear, MakeGroup, MoveGroup, MoveTab, MoveToGroup, OpenTab, OpenWindow,
+    PagePicture, Platform, QueryArchive, QueryIcons, QueryPictures, RemoveGroup, RenameGroup,
+    Request, RestoreArchived, SendSiteHome, SetFavourite, SetLayout, SetSpaceTidying, ShutGroup,
     SubmitAddress, Subscribe, TestMode, UndoArrangement, WindowSnapshot, WindowTopic, envelope,
     event, forget_archived, host_request, host_response, move_tab, request, response, snapshot,
     subscribe,
@@ -499,6 +499,15 @@ impl FakeShell {
         self.request(request::Kind::SubmitAddress(SubmitAddress {
             tab_id: tab,
             text: text.to_owned(),
+        }))
+        .await
+    }
+
+    /// The person goes on in the clear, in a tab whose secure address was
+    /// tried first and could not be had (075), and waits.
+    pub async fn go_on_in_the_clear(&mut self, tab: u64) -> response::Kind {
+        self.request(request::Kind::LoadInTheClear(LoadInTheClear {
+            tab_id: tab,
         }))
         .await
     }

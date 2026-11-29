@@ -211,6 +211,23 @@ pub(crate) struct Asker {
     pub(crate) site: String,
 }
 
+/// Whose a load is (072): the person's own (what they typed or chose, a tab
+/// that comes back, a link from another app), or where a link of a page
+/// leads (018), and then whether that is to another site than the page's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Whose {
+    Person,
+    Link { elsewhere: bool },
+}
+
+/// An address in the clear that a tab was sent to, and whose load that was
+/// (075): what is loaded when the person goes on without a secure address.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct InTheClear {
+    pub(crate) address: Address,
+    pub(crate) whose: Whose,
+}
+
 /// A tab: a browsing context, with or without a web view behind it.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Tab {
@@ -291,6 +308,14 @@ pub(crate) struct Tab {
     /// be gone on with. `None` for any other failure, and once another load
     /// begins.
     passable: Option<Address>,
+    /// Where the tab was sent in the clear, while the secure address is
+    /// tried in its place (075). `None` once a page has come of the load, or
+    /// it has ended.
+    upgraded: Option<InTheClear>,
+    /// The same, with a failed load: the secure address could not be had,
+    /// and the person may go on in the clear. `None` for any other failure,
+    /// and once another load begins.
+    fallback: Option<InTheClear>,
     /// The page has said something or asked (016): its next can be stopped.
     spoke: bool,
     /// The person stopped this page's messages: it says no more until
@@ -437,6 +462,8 @@ impl Tab {
             downloading: false,
             own_load: false,
             passable: None,
+            upgraded: None,
+            fallback: None,
             spoke: false,
             silenced: false,
             stands_in: false,
@@ -650,11 +677,18 @@ impl Tab {
         }
     }
 
-    /// The user sent the tab to `address`.
-    fn begin_user_load(&mut self, address: Address) {
+    /// The user sent the tab to `address`: which stands for `plain`, where
+    /// they sent it in the clear and its secure address is tried first (075).
+    fn begin_user_load(&mut self, address: Address, plain: Option<&Address>) {
         // A Site sent to its own home, however: woken, sent back, or its
-        // address typed. Where the load lands is its home.
-        self.homing = self.site.as_ref().is_some_and(|site| site.home == address);
+        // address typed. Where the load lands is its home; and a home in
+        // the clear whose secure address arrives is at that from then.
+        self.homing = self
+            .site
+            .as_ref()
+            .is_some_and(|site| site.home == address || plain == Some(&site.home));
+        self.upgraded = None;
+        self.fallback = None;
         self.asleep = false;
         // Wherever it is sent, the picture of where it slept is not of that
         // (059). (A tab that wakes is given its picture after this.)
@@ -671,6 +705,8 @@ impl Tab {
     /// what comes of it is not the person's own load.
     fn begin_link_load(&mut self) {
         self.homing = false;
+        self.upgraded = None;
+        self.fallback = None;
         self.load = Load::Loading;
         self.progress = 0.0;
         self.error.clear();
@@ -686,6 +722,8 @@ impl Tab {
         self.load = Load::Failed;
         self.progress = 0.0;
         self.passable = None;
+        self.upgraded = None;
+        self.fallback = None;
         self.error = if is_code(code) {
             code.to_owned()
         } else {
@@ -702,6 +740,7 @@ impl Tab {
                 self.progress = 0.0;
                 self.error.clear();
                 self.passable = None;
+                self.fallback = None;
             }
             Kind::NavigationCommitted(committed) => {
                 self.commits = self.commits.wrapping_add(1);
@@ -736,6 +775,10 @@ impl Tab {
                 self.had_page = true;
                 self.pending = None;
                 self.passable = None;
+                // The secure address arrived, or the site sent the load on
+                // to wherever this is (075): nothing is left to offer.
+                self.upgraded = None;
+                self.fallback = None;
                 // And is heard about its icon.
                 self.icon_heard = None;
                 self.title.clear();
@@ -766,15 +809,31 @@ impl Tab {
                     self.progress = 0.0;
                     self.pending = None;
                     self.passable = None;
+                    self.upgraded = None;
+                    self.fallback = None;
                 } else {
                     // Nothing came of what the person asked for, and the
                     // page that is still there is not it.
                     self.own_load = false;
-                    self.fail(&failed.code);
-                    // It may be gone on with (026 §3) when the trouble was
-                    // the site's certificate and the adapter holds what it
-                    // refused.
-                    self.passable = passable(&failed);
+                    let plain = self
+                        .upgraded
+                        .take()
+                        .filter(|plain| no_secure_site(&failed, &plain.address));
+                    if let Some(plain) = plain {
+                        // The secure address that was tried first could not
+                        // be had (075 §3): the tab says so, and offers the
+                        // address in the clear. Not a way past the secure
+                        // address's certificate, whatever its trouble: the
+                        // person asked for the address in the clear.
+                        self.fail("net.https_unavailable");
+                        self.fallback = Some(plain);
+                    } else {
+                        self.fail(&failed.code);
+                        // It may be gone on with (026 §3) when the trouble
+                        // was the site's certificate and the adapter holds
+                        // what it refused.
+                        self.passable = passable(&failed);
+                    }
                 }
             }
             Kind::AddressChanged(changed) => {
@@ -923,6 +982,12 @@ impl Tab {
             // What Guard is for the page is the window's to say, which knows
             // the switches (067).
             guard: None,
+            plain_fallback_host: self
+                .fallback
+                .as_ref()
+                .and_then(|plain| plain.address.host())
+                .unwrap_or_default()
+                .to_owned(),
         }
     }
 
@@ -987,6 +1052,25 @@ fn passable(failed: &NavigationFailed) -> Option<Address> {
     Address::parse(&failed.url)
         .ok()
         .filter(|address| address.scheme() == "https" && address.origin().is_some())
+}
+
+/// Whether a failed load of the secure address that was tried in place of
+/// `plain` says that the site has none (075 §3): it could not be reached at
+/// its secure port, did not answer in time, no secure connection could be
+/// made, or its certificate is not one to trust. Not a failure the address
+/// in the clear would meet as well (no connection at all, a name nobody
+/// knows); and not one that happened at another host, where the secure
+/// address answered and sent the load on: that is the other host's trouble.
+fn no_secure_site(failed: &NavigationFailed, plain: &Address) -> bool {
+    let code = failed.code.as_str();
+    let says_so =
+        matches!(code, "net.connect" | "net.timeout" | "net.tls") || code.starts_with("net.tls.");
+    // An adapter that could not say where it failed is taken to speak of
+    // the address that was being loaded.
+    let here = Address::parse(&failed.url)
+        .ok()
+        .is_none_or(|at| at.host() == plain.host());
+    says_so && here
 }
 
 fn address_view(address: &Address) -> AddressView {
@@ -1268,6 +1352,13 @@ pub(crate) struct State {
     /// the origin whose certificate it was. Until the app quits, and kept
     /// nowhere else. A page of one is never shown as secure.
     exceptions: BTreeSet<(LoginSetId, String)>,
+    /// The hosts a person went on to in the clear (075): each a login set
+    /// and the host. Their addresses in the clear are loaded as they are
+    /// written. Until the app quits, and kept nowhere else.
+    in_the_clear: BTreeSet<(LoginSetId, String)>,
+    /// Fake mode: its one host of this device that is tried at its secure
+    /// address first too (075), for a suite that must see what follows.
+    pub(crate) https_first_fake_host: bool,
     /// The numbers of the icons known this run (046).
     pub(crate) icons: Icons,
     /// How many closed tabs of each Space the journal has (033), for the
@@ -1318,6 +1409,8 @@ impl State {
             guard: wt_core::GuardSwitches::default(),
             downloads_active: BTreeMap::new(),
             exceptions: BTreeSet::new(),
+            in_the_clear: BTreeSet::new(),
+            https_first_fake_host: false,
             icons: Icons::default(),
             closed_tabs: BTreeMap::new(),
             private: Vec::new(),
@@ -2176,6 +2269,7 @@ impl State {
         {
             let login_set = self.private.remove(at).login_set;
             self.exceptions.retain(|(of, _)| *of != login_set);
+            self.in_the_clear.retain(|(of, _)| *of != login_set);
             self.icons.forget(login_set);
             self.downloads_active.remove(&login_set);
         }
@@ -3123,14 +3217,57 @@ impl State {
         shown.get(to).copied()
     }
 
+    /// The secure address to try before `address`, for a load in a tab
+    /// (075): where the address is one that has such (in the clear, at a
+    /// name of the public web, with no port written), and the person has
+    /// not gone on to its host in the clear, in the tab's login set, since
+    /// the app started. `None` for an address that is loaded as it is
+    /// written.
+    pub(crate) fn secure_first(&self, tab: TabId, address: &Address) -> Option<Address> {
+        let tab = self.tabs.get(&tab)?;
+        let secure = address.secure_first().or_else(|| {
+            // Fake mode, for a suite: the test site, by one name it has.
+            let named = address.host() == Some(crate::HTTPS_FIRST_FAKE_HOST);
+            (self.https_first_fake_host && named)
+                .then(|| address.secured())
+                .flatten()
+        })?;
+        let chosen = (tab.login_set, address.host()?.to_owned());
+        (!self.in_the_clear.contains(&chosen)).then_some(secure)
+    }
+
+    /// The person goes on in the clear in a tab that offers it (075): the
+    /// address to load, and whose load it is. Its host is loaded in the
+    /// clear, in the tab's login set, from now. `Err(false)` for no such
+    /// tab; `Err(true)` for a tab that offers nothing of the kind.
+    pub(crate) fn go_on_in_the_clear(&mut self, tab: TabId) -> Result<InTheClear, bool> {
+        let tab = self.tabs.get_mut(&tab).ok_or(false)?;
+        let plain = tab.fallback.take().ok_or(true)?;
+        if let Some(host) = plain.address.host() {
+            self.in_the_clear.insert((tab.login_set, host.to_owned()));
+        }
+        Ok(plain)
+    }
+
+    /// What a tab offers to load in the clear (075), taken from it: for a
+    /// load that is begun again from there. `None` for a tab that offers
+    /// nothing.
+    pub(crate) fn offered_in_the_clear(&mut self, tab: TabId) -> Option<InTheClear> {
+        self.tabs.get_mut(&tab)?.fallback.take()
+    }
+
     /// A tab is sent to an address: by the user, or (with no address of
     /// the user's) where a page's link leads. Says which web view loads it
     /// and whether that web view is new, or `None` when there is no such
     /// tab.
+    ///
+    /// With `plain`, the address is the secure one that is tried first in
+    /// place of an address in the clear (075), and that is the one.
     pub(crate) fn begin_load(
         &mut self,
         tab_id: TabId,
         users: Option<Address>,
+        plain: Option<InTheClear>,
     ) -> Option<LoadTarget> {
         let tab = self.tabs.get_mut(&tab_id)?;
         // A tab that is sent somewhere is shown as going there: the state it
@@ -3142,9 +3279,12 @@ impl State {
             None
         };
         match users {
-            Some(address) => tab.begin_user_load(address),
+            Some(address) => {
+                tab.begin_user_load(address, plain.as_ref().map(|plain| &plain.address));
+            }
             None => tab.begin_link_load(),
         }
+        tab.upgraded = plain;
         let (web_view, create) = match tab.web_view {
             Some(web_view) => (web_view, false),
             None => {

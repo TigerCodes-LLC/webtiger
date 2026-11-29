@@ -30,7 +30,7 @@ use wt_store::{ClosedTab, MAX_SUGGESTIONS, SavedTab, Space, Store};
 use crate::downloads::{Downloading, Wanted};
 use crate::error::{AppError, is_code};
 use crate::host::{Host, HostFuture};
-use crate::model::{LoadTarget, MoveTo, State, Step};
+use crate::model::{InTheClear, LoadTarget, MoveTo, State, Step, Whose};
 use crate::spaces::Written;
 
 /// How many visits a page of history holds when the shell does not say
@@ -56,15 +56,6 @@ const COMMANDS_READ: usize = 64;
 /// engine, and a page can ask many times within it: one click opens one
 /// thing.
 pub const OUTSIDE_LINK_INTERVAL: Duration = Duration::from_secs(1);
-
-/// Whose a load is (072): the person's own (what they typed or chose, a tab
-/// that comes back, a link from another app), or where a link of a page
-/// leads (018), and then whether that is to another site than the page's.
-#[derive(Clone, Copy)]
-enum Whose {
-    Person,
-    Link { elsewhere: bool },
-}
 
 /// A request's answer, when it is ready. Whatever the request changes in the
 /// models it changes before this is returned, so requests take effect in the
@@ -101,6 +92,10 @@ pub struct AppOptions {
     /// Fake mode: a suite's rules for Guard (064), which stand where a
     /// person's would at the start (066). `None`: what the store has kept.
     pub guard_rules: Option<String>,
+    /// Fake mode: an address in the clear at [`crate::HTTPS_FIRST_FAKE_HOST`],
+    /// which is this device, is tried at its secure address first too
+    /// (075), for a suite that must see what follows where a site has none.
+    pub https_first_fake_host: bool,
 }
 
 /// The models and what changes them.
@@ -191,6 +186,7 @@ impl App {
             crate::guard::kept_switches(&store.borrow(), kept.spaces.iter().map(|space| space.id));
         let mut state = State::new(kept.spaces, &kept.start, options.engine, kept.saved);
         state.guard = guard;
+        state.https_first_fake_host = options.https_first_fake_host;
         state.saved_groups = kept.groups;
         state.layout = crate::layout::kept(&store.borrow());
         for (space, count) in closed {
@@ -274,6 +270,7 @@ impl App {
             request::Kind::ProceedPastCertificate(proceed) => {
                 self.proceed_past_certificate(&proceed)
             }
+            request::Kind::LoadInTheClear(load) => self.load_in_the_clear(&load),
             request::Kind::SearchWords(asked) => self.search_words(&asked),
             request::Kind::OpenAddress(asked) => self.open_address(&asked),
             request::Kind::Undo(undo) => self.undo(&undo),
@@ -1421,6 +1418,18 @@ impl App {
         ) {
             return refuse(AppError::new("tab.bad_command").field("command"));
         }
+        // A tab that offers its address in the clear is tried again by the
+        // core, from that address (075): its secure address first, as
+        // before. An engine told to reload would try the secure address as
+        // one asked for as such, and what was offered would be gone.
+        if command.command() == NavigationCommand::Reload
+            && let Some(loading) = self.try_secure_again(TabId(command.tab_id))
+        {
+            return Box::pin(async move {
+                loading.await?;
+                Ok(response::Kind::Ack(Ack {}))
+            });
+        }
         let commanded = self
             .host
             .request(host_request::Kind::WebViewCommand(WebViewCommand {
@@ -1569,20 +1578,43 @@ impl App {
     /// from it where it is of the engine the tab has (051): the shell is
     /// asked to restore it, and loads the address itself should its engine
     /// not take the state.
-    fn begin_load_as(
+    ///
+    /// An address in the clear is tried at its secure address first (075):
+    /// that is what the shell is asked to load, as the same kind of load,
+    /// and the tab keeps the address in the clear for the person to go on
+    /// to should the secure one not be had. Not with a kept state, which is
+    /// the engine's to come back to as it was left.
+    pub(crate) fn begin_load_as(
         &self,
         tab: TabId,
         address: Address,
         whose: Whose,
         kept: Option<(i32, Vec<u8>)>,
     ) -> Option<impl Future<Output = Result<(), AppError>> + use<>> {
+        let secure = if kept.is_none() {
+            self.state.borrow().secure_first(tab, &address)
+        } else {
+            None
+        };
+        let (address, plain) = match secure {
+            Some(secure) => (secure, Some(InTheClear { address, whose })),
+            None => (address, None),
+        };
         let url = address.as_str().to_owned();
         let users = matches!(whose, Whose::Person);
-        let as_a_page = matches!(whose, Whose::Link { elsewhere: true });
+        // A link whose secure address is tried first leads to another
+        // scheme than its document's, wherever it led as written: it had
+        // the document's scheme, or was a page's load already. A page's
+        // load, then (072): what the secure site keeps for visits begun at
+        // itself stays behind.
+        let as_a_page = match whose {
+            Whose::Person => false,
+            Whose::Link { elsewhere } => elsewhere || plain.is_some(),
+        };
         let target = self
             .state
             .borrow_mut()
-            .begin_load(tab, users.then_some(address))?;
+            .begin_load(tab, users.then_some(address), plain)?;
         let LoadTarget {
             web_view,
             create,

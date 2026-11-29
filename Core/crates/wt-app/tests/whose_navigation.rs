@@ -23,6 +23,10 @@ const NEWS: &str = "https://news.example.com/story";
 const NEWS_MORE: &str = "https://news.example.com/more";
 const NEWS_OTHER_HOST: &str = "https://www.example.com/other";
 const NEWS_IN_THE_CLEAR: &str = "http://news.example.com/old";
+/// The same, as it is loaded: its secure address is tried first (075).
+const NEWS_OLD_SECURELY: &str = "https://news.example.com/old";
+/// A page in the clear whose address is loaded as it is written: its port is.
+const SHOP_IN_THE_CLEAR: &str = "http://shop.example.net:8080/list";
 const BANK: &str = "https://bank.example.org/pay?to=someone";
 const BANK_FOLLOWED: &str = "https://bank.example.org/pay?to=someone&utm_source=news";
 const BANK_MORE: &str = "https://www.example.org/accounts";
@@ -161,9 +165,10 @@ fn within_the_site_a_link_is_loaded_as_the_persons_own() {
         assert_eq!(as_a_page(&shell), 0);
 
         // The site's page that came in the clear is not of the site its secure pages are
-        // of, to an engine's rule for these cookies: a page's load.
+        // of, to an engine's rule for these cookies: a page's load. (Its secure address
+        // is tried first, 075, and is loaded as the link was to be.)
         open_link(&mut shell, subscription, NEWS_IN_THE_CLEAR, true).await;
-        assert_eq!(last(&shell), (NEWS_IN_THE_CLEAR.to_owned(), true));
+        assert_eq!(last(&shell), (NEWS_OLD_SECURELY.to_owned(), true));
 
         // It is the page that has the link that says: from the bank's page (itself opened
         // by a link), the bank's links are its own, and the news is another site.
@@ -327,6 +332,20 @@ fn a_link_is_held_against_the_document_that_has_it_and_not_against_the_page() {
         )
         .await;
         assert_eq!(last(&shell), (NEWS_MORE.to_owned(), true));
+        // In the clear, a document's link to its own site is its own, and the person's
+        // own load.
+        open_link_in(
+            &mut shell,
+            subscription,
+            SHOP_IN_THE_CLEAR,
+            "http://shop.example.net:8080",
+            false,
+        )
+        .await;
+        assert_eq!(last(&shell), (SHOP_IN_THE_CLEAR.to_owned(), false));
+        assert_eq!(as_a_page(&shell), 2);
+        // Unless its secure address is tried first (075): that is of another scheme
+        // than the document's, and a page's load.
         open_link_in(
             &mut shell,
             subscription,
@@ -335,8 +354,7 @@ fn a_link_is_held_against_the_document_that_has_it_and_not_against_the_page() {
             false,
         )
         .await;
-        assert_eq!(last(&shell), (NEWS_IN_THE_CLEAR.to_owned(), false));
-        assert_eq!(as_a_page(&shell), 2);
+        assert_eq!(last(&shell), (NEWS_OLD_SECURELY.to_owned(), true));
     });
 }
 

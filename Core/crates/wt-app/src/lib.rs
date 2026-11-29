@@ -22,6 +22,7 @@ mod error;
 mod fence;
 mod guard;
 mod host;
+mod https_first;
 mod icons;
 mod layout;
 mod model;
@@ -40,5 +41,6 @@ pub use dispatch::{CORE_VERSION, Dispatcher, MAX_PING_PAYLOAD, Outbox, StartErro
 pub use downloads::{DOWNLOAD_INTERVAL, DOWNLOADS_PAGE};
 pub use error::{AppError, HostError, is_code};
 pub use host::{HOST_TIMEOUT, Host, HostBridge, HostFuture};
+pub use https_first::HTTPS_FIRST_FAKE_HOST;
 pub use permissions::PROMPT_DELAY;
 pub use tidying::TIDY_LOOK_EVERY;

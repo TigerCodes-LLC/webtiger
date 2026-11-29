@@ -211,7 +211,8 @@ fn what_is_not_an_icon_or_is_not_the_pages_is_ignored() {
 
         // A page that did not come over https has none; one that never left this device
         // has.
-        shell.open_tab(window, "http://plain.example.com/").await;
+        let plain = shell.open_tab(window, "http://plain.example.com/").await;
+        shell.go_on_in_the_clear(plain).await;
         hand_over(&mut shell, subscription, &good, "http://plain.example.com/").await;
         assert_eq!(icon_of(&shell, subscription, "A plain page"), 0);
         shell.open_tab(window, "http://127.0.0.1:8080/").await;
@@ -480,7 +481,8 @@ fn nothing_is_asked_for_a_page_whose_icon_would_not_be_kept() {
         );
 
         // A page that did not come over https; a page whose certificate was gone on past.
-        shell.open_tab(window, "http://plain.example.com/").await;
+        let plain = shell.open_tab(window, "http://plain.example.com/").await;
+        shell.go_on_in_the_clear(plain).await;
         let router = shell.open_tab(window, "https://router.example.com/").await;
         let answer = shell
             .request(request::Kind::ProceedPastCertificate(

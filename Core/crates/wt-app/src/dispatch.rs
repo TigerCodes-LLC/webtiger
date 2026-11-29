@@ -243,6 +243,7 @@ impl Dispatcher {
                 .as_ref()
                 .filter(|_| fake)
                 .map(|options| options.guard_rules.clone()),
+            https_first_fake_host: fake,
             new_login_set: if fake {
                 // The same ones in the same order every run: each a step
                 // on from the app's own.

@@ -18,7 +18,7 @@ use wt_testkit::{FakeShell, run};
 const HOME: &str = "https://example.com/";
 const A: &str = "https://a.example.com/";
 const B: &str = "https://b.example.com/one?two=3";
-const C: &str = "http://c.example.com/";
+const C: &str = "https://c.example.com/";
 
 /// A configuration for fake mode with a list to open and the seconds between.
 fn config(addresses: &[&str], every: u32) -> wt_proto::v1::CoreConfig {

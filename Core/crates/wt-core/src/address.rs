@@ -212,6 +212,40 @@ impl Address {
         Some(Address { url })
     }
 
+    /// The secure address to try before this one (075): for an address in
+    /// the clear (`http`) with no port written, whose host is a name of the
+    /// public web. The same address but for its scheme. `None` for any
+    /// other: one that is secure already; one with a port, whose secure
+    /// address is at another port that is nobody's to guess; and a host of
+    /// this device or this network (`localhost`, an address in numbers, a
+    /// name of one word), which has no secure address to try.
+    #[must_use]
+    pub fn secure_first(&self) -> Option<Address> {
+        if self.url.port().is_some() {
+            return None;
+        }
+        let Some(Host::Domain(name)) = self.url.host() else {
+            return None;
+        };
+        if !matches!(host_kind(name), HostKind::Name) {
+            return None;
+        }
+        self.secured()
+    }
+
+    /// The same address over `https`, whatever its host and its port. `None`
+    /// for one that is not over `http`, or has no host.
+    #[must_use]
+    pub fn secured(&self) -> Option<Address> {
+        if self.url.scheme() != "http" {
+            return None;
+        }
+        self.host()?;
+        let mut url = self.url.clone();
+        url.set_scheme("https").ok()?;
+        Some(Address { url })
+    }
+
     /// What the address field shows while it is not being edited: the host
     /// and what follows it, with the scheme only when it is not `https`, and
     /// never the part before an `@`.
@@ -851,5 +885,82 @@ mod tests {
         ] {
             assert!(Address::parse(text).unwrap().cleaned().is_none(), "{text}");
         }
+    }
+
+    #[test]
+    fn an_address_in_the_clear_of_the_public_web_has_a_secure_address_to_try_first() {
+        let first = |text: &str| {
+            Address::parse(text)
+                .unwrap()
+                .secure_first()
+                .map(|address| address.as_str().to_owned())
+        };
+        for (plain, secure) in [
+            ("http://example.com", "https://example.com/"),
+            // Nothing of it changes but the scheme.
+            (
+                "http://www.example.co.uk/a/page?x=1&y=two#part",
+                "https://www.example.co.uk/a/page?x=1&y=two#part",
+            ),
+            // The port every address in the clear has is no port written.
+            ("http://example.com:80/a", "https://example.com/a"),
+            ("http://ada@example.com/", "https://ada@example.com/"),
+            ("http://example.com./", "https://example.com./"),
+            // A name in other letters, in the form the parser keeps it.
+            ("http://bücher.de/", "https://xn--bcher-kva.de/"),
+        ] {
+            assert_eq!(first(plain).as_deref(), Some(secure), "{plain}");
+        }
+    }
+
+    #[test]
+    fn what_has_no_secure_address_to_try_is_as_it_is_written() {
+        for text in [
+            // Secure already.
+            "https://example.com/",
+            // A port written: the secure address of another port is
+            // nobody's to guess. (443 is a port written, too.)
+            "http://example.com:8080/",
+            "http://example.com:443/",
+            // Of this device, or this network.
+            "http://localhost/",
+            "http://app.localhost/",
+            "http://127.0.0.1/",
+            "http://192.168.1.1/admin",
+            "http://[::1]/",
+            "http://intranet/",
+            "http://printer.lan/",
+            // Not of the web at all.
+            "about:blank",
+            "ftp://example.com/",
+            "data:text/plain,hello",
+            "file:///tmp/a",
+        ] {
+            assert!(
+                Address::parse(text).unwrap().secure_first().is_none(),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn any_address_in_the_clear_has_the_same_address_over_https_port_and_all() {
+        let secured = |text: &str| {
+            Address::parse(text)
+                .unwrap()
+                .secured()
+                .map(|address| address.as_str().to_owned())
+        };
+        assert_eq!(
+            secured("http://127.0.0.1:8123/page?a=1").as_deref(),
+            Some("https://127.0.0.1:8123/page?a=1")
+        );
+        assert_eq!(
+            secured("http://localhost/").as_deref(),
+            Some("https://localhost/")
+        );
+        assert_eq!(secured("https://example.com/"), None);
+        assert_eq!(secured("about:blank"), None);
+        assert_eq!(secured("ftp://example.com/"), None);
     }
 }

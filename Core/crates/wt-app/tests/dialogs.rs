@@ -322,6 +322,8 @@ fn a_page_not_over_https_may_speak_and_is_named_with_its_scheme() {
         pages(&mut shell);
         let (_, tab, subscription) = shell.open_window().await;
         shell.submit(tab, "http://shop.example.com/").await;
+        // The site has no secure address (075): the person went on.
+        shell.go_on_in_the_clear(tab).await;
         let web_view = front(&shell, subscription).web_view_id;
 
         say_as(

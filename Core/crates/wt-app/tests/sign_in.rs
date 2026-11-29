@@ -315,6 +315,8 @@ fn a_server_named_by_its_host_alone_is_the_tabs_own_by_its_host() {
         // A page not over https whose load is heading for the same host
         // over https: the server is taken to be where the load is going.
         shell.submit(tab, "http://shop.example.com/").await;
+        // The site has no secure address (075): the person went on.
+        shell.go_on_in_the_clear(tab).await;
         let web_view = front(&shell, subscription).web_view_id;
         ask(
             &mut shell,
