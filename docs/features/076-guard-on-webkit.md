@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | **Two steps of four are built: the core makes of Guard's rules a list as WebKit reads one (§5.1), and what WebKit does with such lists is measured (§5.2), on a Mac and an iPhone simulator. No shell is handed a list yet: nothing is refused on Apple's systems.** The list is held by Guard's corpus and by rules of every shape, put to a reading of WebKit's rule lists written for the tests; the reading is held against WebKit itself in the adapter's suite, which also has WebKit compile the core's own lists. The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "the WebKit compiler". 000 §5.8: "One blocker, acting where each engine allows." W4's exit: "the corpus passes at its targets on every engine; a site's switch takes effect in one reload" |
-| **Contract** | Designed (§4): the core hands a shell its rules as WebKit reads them, and answers the fast path whether Guard is on for a page |
+| **Contract** | Designed (§4), and not in the contract yet: the core hands a shell its rules as WebKit reads them, and answers the fast path whether Guard is on for a page |
 | **Builds on** | [064](064-guards-request-engine.md): the blocker, its rules and its corpus. [066](066-a-persons-own-rules.md): rules that change while the app runs. [067](067-guards-switches.md): Guard's three switches, and a site's switch that reloads its tab. [065](065-a-requests-kind-on-android.md): what Android does with the same rules, which is the bar |
 | **Last updated** | 2026-11-29 |
 
@@ -52,11 +52,13 @@ On my Mac and my iPhone a page asks for the same hundred things from the same th
 
 ## 4. The contract
 
-**Designed.**
+**Designed; not in the contract yet.** With what the first two steps found:
 
-- **A host request, `GuardRuleList { name, rules, kept, left_out }`:** the core to a shell whose engine reads such lists, as it starts and whenever the rules change. `rules` is the list as WebKit reads it; `name` is made from it. Answered with `Ack` when the list is in force, or `guard.rule_list` when the engine would not take it. A shell with no such engine is not sent it.
-- **The fast path, `wt_guard_on(core, web_view, page_url)`:** whether Guard is on for a page in a web view, by the switches (067). From any thread, as the fast path's other questions.
-- **`FakeOptions.guard_rules`** (1.53) is unchanged; the Apple shell begins to hand it on.
+- **A host request, `GuardRuleList { name, rules, kept, left_out }`:** the core to a shell whose engines include WebKit (the shell says its engines as it starts). `rules` is the list as WebKit reads it, and is not for a log; `name` is made from it. With no rules there is no list: `name` and `rules` are then empty, and the shell takes away what it had. Answered with `Ack` when the list is in force, or `guard.rule_list` when the engine would not take it: nothing is then attached. A shell with no such engine is not sent it.
+- **When:** as the core starts, if it starts with rules; and each time the rules change, in the request that changed them. The Apple shell answers host requests one after the other, in the order the core made them: so a list handed over as the core starts is in force before the first web view is made, and one handed over when rules change before whatever the core asks for next.
+- **One list, for now.** There is one text of rules in force (a suite's in fake mode, a person's own otherwise). The second list of D4 comes with the public lists, and the request then says which of the two it is.
+- **The fast path, `wt_guard_on(core, web_view, page_url)`:** whether Guard is on for a page in a web view, by the switches (067). From any thread, as the fast path's other questions. A core that does not answer says "off": nothing is attached. The adapter asks as a navigation of the main frame is decided, as a redirect takes it elsewhere, and as its page commits; and attaches the list to that web view or takes it away (§5.2: it then holds for that very page).
+- **`FakeOptions.guard_rules`** (1.53) is unchanged; the Apple shell begins to hand it on (`WEBTIGER_FAKE_GUARD`).
 
 ## 5. In what order
 
@@ -188,4 +190,5 @@ At the first run of the first step, of 56 parts, five were not caught. Two of th
 - [x] WebKit, measured (§5.2).
 - [ ] The contract and the adapter.
 - [ ] The apps' tests.
-- [ ] The gate.
+- [x] The gate over the list and the measuring of WebKit: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-29: `lint`, `core` (902, and the strings tool's 24), `unit` (467 on the Mac), `build`, the Mac's UI suite (74), `ios` (448 on the iPhone simulator), the iPhone's UI suite (63), `android` (568 and 40 on the JVM) and `android-device` (244 on the emulator).
+- [ ] The gate, over the whole.
