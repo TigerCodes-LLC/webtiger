@@ -14,6 +14,8 @@
 //! are made one at a time, behind a lock of the blocker's own that is held
 //! for the half microsecond one takes (064 §5.1).
 
+mod sites;
+
 use adblock::lists::{ParseOptions, RuleTypes};
 use adblock::request::Request;
 use adblock::{Engine, FilterSet};
@@ -125,6 +127,7 @@ impl Guard {
     /// not Guard's yet (064 §2).
     #[must_use]
     pub fn with_rules<'a>(lists: impl IntoIterator<Item = &'a str>) -> Guard {
+        sites::tell_the_blocker();
         let mut rules = FilterSet::new(false);
         let mut any = false;
         let requests_only = ParseOptions {

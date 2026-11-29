@@ -753,6 +753,48 @@ fn a_persons_rules_are_in_force_the_moment_they_are_set_and_after_a_start() {
 }
 
 #[test]
+fn a_rule_that_names_where_a_request_goes_stops_no_core_as_it_is_set_or_at_a_start() {
+    // Such a rule is weighed, as it is read, by whose site a name is. The
+    // blocker that was not told whose answer to ask for stopped the core's
+    // thread there: as the rules were set, and then at every start after,
+    // since the rules are kept.
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = fake_config();
+    config.test_mode = wt_proto::v1::TestMode::Live as i32;
+    config.data_dir = folder.path().to_str().unwrap().to_owned();
+    let to = b"https://tracker.example.net/a.js";
+    let elsewhere = b"https://elsewhere.example.net/a.js";
+    let blocked = (0, WT_VERDICT_BLOCK);
+    let allowed = (0, WT_VERDICT_ALLOW);
+
+    let mut shell = TestShell::start(&config);
+    set_rules(
+        &mut shell,
+        "*$script,to=tracker.example.net\n/ads/*$to=com\n||other.example.net^",
+    );
+    assert_eq!(guard(shell.handle, to, PAGE, SCRIPT), blocked);
+    assert_eq!(guard(shell.handle, elsewhere, PAGE, SCRIPT), allowed);
+    // The core goes on: it answers, and other rules take their place.
+    set_rules(&mut shell, "||other.example.net^$to=other.example.net");
+    assert_eq!(guard(shell.handle, to, PAGE, SCRIPT), allowed);
+    assert_eq!(
+        guard(
+            shell.handle,
+            b"https://other.example.net/a.js",
+            PAGE,
+            SCRIPT
+        ),
+        blocked
+    );
+
+    set_rules(&mut shell, "*$script,to=tracker.example.net");
+    shell.stop();
+    let shell = TestShell::start(&config);
+    assert_eq!(guard(shell.handle, to, PAGE, SCRIPT), blocked);
+    assert_eq!(guard(shell.handle, elsewhere, PAGE, SCRIPT), allowed);
+}
+
+#[test]
 fn guard_is_asked_from_many_threads_while_its_rules_change() {
     let mut shell = with_rules(RULES);
     let handle = shell.handle;

@@ -267,6 +267,29 @@ impl Address {
     }
 }
 
+/// The part of a host someone registered, for a host that stands alone and
+/// is in its ASCII form: `example.co.uk` of `www.example.co.uk`, as a piece
+/// of the host given. As [`Address::registrable_domain`], which is the same
+/// answer for an address: `None` for an IP address, a name of one label, a
+/// host that is itself a public suffix; and for what is no host in its
+/// ASCII form, which this does not make sense of.
+#[must_use]
+pub fn registrable_domain_of(host: &str) -> Option<&str> {
+    let name = host.trim_end_matches('.');
+    if !name.is_ascii() {
+        return None;
+    }
+    // (In small letters, as the list of suffixes is written. As long as the
+    // name it was made from, letter for letter: what is registered is the
+    // same many letters at the end of either.)
+    let lower = name.to_ascii_lowercase();
+    let Ok(Host::Domain(_)) = Host::parse(&lower) else {
+        return None;
+    };
+    let registered = psl::domain_str(&lower)?.len();
+    name.get(name.len().checked_sub(registered)?..)
+}
+
 /// Decides what typed text is. `None` when it is empty.
 #[must_use]
 pub fn classify(text: &str) -> Option<Input> {
@@ -749,6 +772,47 @@ mod tests {
         assert_eq!(domain("http://127.0.0.1/"), None);
         assert_eq!(domain("http://[::1]/"), None);
         assert_eq!(domain("about:blank"), None);
+    }
+
+    #[test]
+    fn a_host_alone_has_the_registrable_domain_an_address_at_it_has() {
+        // The same answers as for an address, as a piece of the host given.
+        let hosts = [
+            ("www.example.com", Some("example.com")),
+            ("a.b.example.co.uk", Some("example.co.uk")),
+            ("ada.github.io", Some("ada.github.io")),
+            ("example.com", Some("example.com")),
+            // In the letters it was written in, and without the dot at its end.
+            ("WWW.Example.COM", Some("Example.COM")),
+            ("www.example.com.", Some("example.com")),
+            ("xn--bcher-kva.de", Some("xn--bcher-kva.de")),
+            // Nothing registered: a suffix alone, one label, an IP address.
+            ("github.io", None),
+            ("co.uk", None),
+            ("com", None),
+            ("localhost", None),
+            ("127.0.0.1", None),
+            ("[::1]", None),
+            // No host in its ASCII form, and no host at all.
+            ("bücher.de", None),
+            ("exa mple.com", None),
+            ("", None),
+            (".", None),
+        ];
+        for (host, registered) in hosts {
+            assert_eq!(registrable_domain_of(host), registered, "{host:?}");
+            // An address at a host in its ASCII form says the same.
+            if let Some(Ok(address)) = host
+                .is_ascii()
+                .then(|| Address::parse(&format!("https://{host}/")))
+            {
+                assert_eq!(
+                    address.registrable_domain().map(str::to_ascii_lowercase),
+                    registered.map(str::to_ascii_lowercase),
+                    "{host:?}"
+                );
+            }
+        }
     }
 
     #[test]

@@ -6,7 +6,7 @@
 | **Phase** | W4 of [000](000-master-plan.md) §9, its first: "The request engine and fast path". 000 §5.8: "One blocker, acting where each engine allows. The core holds Brave's `adblock-rust`" |
 | **Contract** | 1.53: `FakeOptions.guard_rules`, a suite's rules for fake mode's blocker. `wt_guard_check` has been in the C header since [001](001-foundations.md), answering "allow": its declaration is as it was, and its answer is now Guard's |
 | **Builds on** | [001](001-foundations.md): the fast path, and each shell's request callback wired to it from the first build (Android's asks already). 000 WT-D10: the blocker and its lists, decided. [060](060-the-budgets-as-tests.md): how a budget is held by a test |
-| **Last updated** | 2026-11-25 |
+| **Last updated** | 2026-11-29 |
 
 ## 1. User story
 
@@ -126,6 +126,7 @@ Through Guard's own interface, which parses the request's address and the page's
 | Android's adapter (`SystemWebViewAdapterTest`, as it was since 001) | A request the core blocks never leaves the device: with a scripted core |
 | **The app on the emulator, by hand, 2026-11-25** | The app started in fake mode on the test site's page that shows a picture of the site's own, the site served on this Mac and recording what it was asked for. With a rule against the picture's address: the site was asked for the page, and not for the picture. With no rule, and with a rule for something else: it was asked for both. (Each time the WebView also asked for the site's icon, which is its own doing) |
 | Every other test of the core | 786 before this, and all pass with it |
+| **A rule that names where a request goes** (found on 2026-11-29, as [076](076-guard-on-webkit.md) was begun; `wt-guard`, `decisions`, +2; `wt-ffi`, `core`, +1; `wt-core`, +1) | A rule with `$to=` is weighed, as the blocker reads it, by whether what it names is somebody's site or a suffix everybody's site is under. The blocker is built without a list of suffixes of its own and must be told whose answer to ask for. Nothing told it, and reading such a rule stopped the thread that read: the core's own, as a person's rules were set, and then at every start after, since the rules are kept ([066](066-a-persons-own-rules.md)). No shell has a place to write rules yet, so nothing but a test could have set one. **Mended:** the blocker is told, once and before it reads anything, to ask `wt-core`, the app's one answer. Tested: such a rule holds for the sites it names and the hosts under them, and for no other; for every site but one; for a suffix alone, a suffix of two labels, a name of one label, an IP address. Fifteen rules that name odd sites are read, and the rule beside each holds. Through the C functions: a core takes such rules, goes on answering, takes others in their place, and starts with them in force. A host alone has the registrable domain an address at it has. With the telling taken out, the three tests of it fail |
 
 ## 8. What is not verified
 
@@ -138,6 +139,7 @@ Through Guard's own interface, which parses the request's address and the page's
 - **Rules that change while requests are asked:** nothing changed rules when this was built (§4). Since [066](066-a-persons-own-rules.md) a person's rules do, and eight threads asking while they change is tested there.
 - **A request's method** (§4), and **requests made by a frame of another site:** the page that asks is the top frame's, as the header has always said, and a rule that depends on the frame's own site is read against the top frame's.
 - **Many threads asking without a pause** are over the budget here (§5.1). The measurement that fails at the budget has four threads with a pause between requests.
+- **What else the blocker stops at.** The library is written for lists that are well formed, and has places where it stops the thread at what it does not expect. One was found by chance (§7, a rule that names where a request goes), not by a search: nothing here feeds it text at random.
 - **The download's size.** The blocker adds 3.0 MB to the Mac app as it is built here; what it adds to what is downloaded is the release work's to measure.
 
 ## 9. Done checklist

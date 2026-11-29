@@ -277,3 +277,101 @@ fn a_kind_the_engine_named_is_never_guessed_at() {
         Verdict::Block
     );
 }
+
+#[test]
+fn a_rule_that_names_where_a_request_goes_holds_for_those_sites() {
+    // Such a rule is weighed, as it is read, by whether what it names is
+    // somebody's site: the blocker is told whose answer that is (wt-core's)
+    // before it reads anything. Untold, it stopped the thread that read.
+    let asked = |rules: &str, url: &str| Guard::with_rules([rules]).decide(url, PAGE, Kind::Script);
+    let to_two = "*$script,to=tracker.example.net|other.example.org";
+    for (url, expected) in [
+        ("https://tracker.example.net/a.js", Verdict::Block),
+        ("https://cdn.tracker.example.net/a.js", Verdict::Block),
+        ("https://cdn.other.example.org/a.js", Verdict::Block),
+        ("https://elsewhere.example.net/a.js", Verdict::Allow),
+        (
+            "https://tracker.example.net.example.com/a.js",
+            Verdict::Allow,
+        ),
+    ] {
+        assert_eq!(asked(to_two, url), expected, "{url}");
+    }
+    // Everywhere but one site.
+    let not_to = "/ads/*$to=~tracker.example.net";
+    assert_eq!(
+        asked(not_to, "https://tracker.example.net/ads/a.js"),
+        Verdict::Allow
+    );
+    assert_eq!(
+        asked(not_to, "https://other.example.net/ads/a.js"),
+        Verdict::Block
+    );
+    // A suffix everybody's site is under, one of two labels, a name of one
+    // label and an IP address: each is read, and holds where it says.
+    for (rules, url, elsewhere) in [
+        (
+            "/ads/*$to=com",
+            "https://x.example.com/ads/a.js",
+            "https://x.example.org/ads/a.js",
+        ),
+        (
+            "/ads/*$to=co.uk",
+            "https://x.example.co.uk/ads/a.js",
+            "https://x.example.com/ads/a.js",
+        ),
+        (
+            "/ads/*$to=localhost",
+            "http://localhost/ads/a.js",
+            "http://127.0.0.1/ads/a.js",
+        ),
+        (
+            "/ads/*$to=127.0.0.1",
+            "http://127.0.0.1/ads/a.js",
+            "http://localhost/ads/a.js",
+        ),
+    ] {
+        assert_eq!(asked(rules, url), Verdict::Block, "{rules} {url}");
+        assert_eq!(
+            asked(rules, elsewhere),
+            Verdict::Allow,
+            "{rules} {elsewhere}"
+        );
+    }
+}
+
+#[test]
+fn rules_that_name_odd_sites_are_read_and_the_rules_beside_them_hold() {
+    // What a person may type where a site's name goes: none of it stops the
+    // thread, and a rule beside it holds all the same.
+    let odd = [
+        "*$to=com",
+        "*$to=",
+        "*$to=|",
+        "*$to=~",
+        "*$to=.",
+        "/ads/*$to=bücher.de",
+        "/ads/*$to=\u{fffd}.com",
+        "/ads/*$to=[::1]",
+        "/ads/*$to=a..b",
+        "/ads/*$to=EXAMPLE.COM.",
+        "/ads/*$to=x.com|~y.x.com",
+        "||p.example.com^$to=x.com",
+        "||p.example.com^$domain=\u{fffd}.com",
+        "||p.example.com^$domain=a\u{200d}b.com",
+        "||p.example.com^$denyallow=x.com",
+    ];
+    for rule in odd {
+        let guard = Guard::with_rules([format!("{rule}\n||things.example.net^").as_str()]);
+        assert_eq!(
+            guard.decide("https://things.example.net/thing.js", PAGE, Kind::Script),
+            Verdict::Block,
+            "beside {rule:?}"
+        );
+        assert_eq!(
+            guard.decide("https://quiet.example.org/lib.js", PAGE, Kind::Script),
+            Verdict::Allow,
+            "beside {rule:?}"
+        );
+    }
+}

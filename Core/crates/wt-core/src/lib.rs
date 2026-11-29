@@ -13,7 +13,9 @@ pub mod uuid;
 pub mod words;
 pub mod zoom;
 
-pub use address::{Address, AddressError, Input, Security, classify, search_address};
+pub use address::{
+    Address, AddressError, Input, Security, classify, registrable_domain_of, search_address,
+};
 pub use clock::{Clock, ManualClock, SystemClock, Timestamp};
 pub use download::download_file_name;
 pub use guard::{GuardSwitches, SaidBy};
