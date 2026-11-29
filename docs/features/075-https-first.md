@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Built for the loads the core begins (steps 1 to 3 of §5), on Apple's systems and on Android, and run in each app against its real engine.** A page's own navigations (step 4) are not. The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **Built for the loads the core begins (steps 1 to 3 of §5), on Apple's systems and on Android, and run in each app against its real engine.** A page's own navigations (step 4) are built since, as a feature of their own: [077](077-https-first-a-pages-navigations.md). The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "HTTPS first". 000 §5.9: "Top-level loads are upgraded; a plain-HTTP fallback asks" |
 | **Contract** | 1.62 (§4): a tab's view says when its failed page offers the address in the clear; one request to go on |
 | **Builds on** | `wt-core`: addresses, and which hosts are of this device or this network. [021](021-certificate-errors.md), [026](026-past-a-certificate.md): the failed page, the codes a load fails with, and a way past one kind of failure that a person chooses. [031](031-links-from-other-apps.md), [018](018-link-in-new-tab.md): the loads the core begins for an address somebody else wrote |
@@ -79,7 +79,7 @@ Nothing for a shell's engine: the secure address is loaded as any address is.
 1. **The core. Built.** Which addresses are upgraded; the load; the failure turned into the offer; the request, and the hosts remembered for the run. Through `FakeShell`, whose scripted engine fails a load with whatever code a test says; and which now answers as a site without a secure address does: a secure address of a site it has only in the clear cannot be connected to (`net.connect`), where before it was a name nobody knew.
 2. **Each shell's failed page. Built**, on Apple's systems and on Android: the words (`error.net.https_unavailable`, `in_the_clear.warning`, `in_the_clear.proceed`), the frame and its button, beside what 026 put there; a state of the design catalogue, and its pictures.
 3. **The apps' tests. Built.** The test site is at this device's own address, which is never upgraded. So fake mode has one host of this device that is: `https-first.localhost`, port and all (a name under `localhost` is this device to every system the shells run on). A rule of fake mode's and not an option a launch gives: on Android every test of a run shares the one core its process has, started by whichever test came first, and an option would be that test's alone or everybody's. No other test names that host. **Measured**, in each adapter's suite: the test site answers a secure hello in plain words and closes; WebKit (on the Mac and the iPhone simulator) and the System WebView (on the emulator) each say of that a secure connection that could not be made (`net.tls`), at once, of the address that was asked for; and the site, by that name, is there in the clear. So an app's test sees the offer, tries again, takes it, and arrives in the clear.
-4. **A page's own navigations:** measured first, then built with the adapters. A step of its own: [077](077-https-first-a-pages-navigations.md).
+4. **A page's own navigations. Built,** as a step of its own: [077](077-https-first-a-pages-navigations.md).
 
 ## 6. Decisions
 
@@ -134,4 +134,4 @@ Nothing for a shell's engine: the secure address is loaded as any address is.
 - [x] The shells' failed pages (Apple's systems, Android), and their pictures, each looked at.
 - [x] The apps' tests, and each adapter's measurement, on the Mac, the iPhone simulator and the emulator.
 - [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-29: `lint`, `core` (877, and the strings tool's 24), `unit` (452 on the Mac), `build`, the Mac's UI suite (74), `ios` (433 on the iPhone simulator), the iPhone's UI suite (63), `android` (568 and 40 on the JVM) and `android-device` (244 on the emulator).
-- [ ] A page's own navigations: measured, and designed as a step of their own. *Designed, in [077](077-https-first-a-pages-navigations.md); not built.*
+- [x] A page's own navigations: measured, designed and built as a step of their own, [077](077-https-first-a-pages-navigations.md).

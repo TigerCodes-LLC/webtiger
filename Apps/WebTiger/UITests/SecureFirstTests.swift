@@ -66,4 +66,38 @@ final class SecureFirstTests: AppTestCase {
         XCTAssertEqual(site.secureHellos, hellos, "not asked securely again")
         XCTAssertFalse(goOn.exists)
     }
+
+    /// A link in a page, to an address in the clear, is tried securely first too (077): the
+    /// page the link is in goes nowhere in the clear; the tab says the site has no secure
+    /// connection, and offers it in the clear by the one button. Gone on, the site's page
+    /// arrives in the clear, asked for once; and the page that had the link is behind it.
+    func testALinkInTheClearIsTriedSecurelyAndOfferedAndThePageThatHadItIsBehindIt() {
+        let name = "https-first.localhost"
+        let app = launch(start: site.url("/goes-in-the-clear"))
+        XCTAssertTrue(pageShows("Goes in the clear", in: app))
+        XCTAssertEqual(site.secureHellos, 0)
+
+        let link = app.webViews.links["a link"]
+        XCTAssertTrue(link.waitForExistence(timeout: 30), "the page's link is there to press")
+        press(link)
+
+        let goOn = app.buttons["in-the-clear-go-on"]
+        XCTAssertTrue(goOn.waitForExistence(timeout: 30), "the failed page offers the address in the clear")
+        XCTAssertTrue(app.staticTexts["This site doesn’t offer a secure connection."].exists, "which trouble it is")
+        XCTAssertEqual(goOn.label, "Go On to \(name) (Not Secure)")
+        XCTAssertGreaterThan(site.secureHellos, 0, "the site was asked securely")
+        XCTAssertEqual(site.headers(of: "/landed").count, 0, "and not for its page in the clear")
+
+        press(goOn)
+
+        XCTAssertTrue(pageShows("Landed", in: app), "the site's page")
+        XCTAssertEqual(site.headers(of: "/landed").count, 1, "asked for once, in the clear")
+        XCTAssertTrue(app.images["security-insecure"].waitForExistence(timeout: 30), "marked as not secure")
+
+        // Back goes to the page that had the link.
+        let back = app.buttons["back"]
+        XCTAssertTrue(back.waitForExistence(timeout: 30))
+        press(back)
+        XCTAssertTrue(pageShows("Goes in the clear", in: app), "the page that had the link")
+    }
 }

@@ -70,6 +70,13 @@ internal class AppSecureFirstTest {
         return null
     }
 
+    /** The WebView the window shows, found in the window itself: it is on screen, not only made. */
+    private fun shownWebView(): WebView? {
+        var found: WebView? = null
+        scenario.onActivity { activity -> found = webViewIn(activity.window.decorView) }
+        return found
+    }
+
     /** The title of the page the window shows: of the WebView that is on the screen. */
     private fun pageTitle(): String {
         var title = ""
@@ -123,8 +130,14 @@ internal class AppSecureFirstTest {
      * arrives in the clear, asked for once, and is marked as not secure; and another address
      * of the same host is then loaded as it is written, at once.
      *
+     * And a link in a page, to an address in the clear, is tried securely first too (077):
+     * the page the link is in goes nowhere in the clear, the tab offers as it does for an
+     * address that was typed, and once gone on, the page that had the link is behind the
+     * site's.
+     *
      * The choice is this process's fake core's, for a name of this device that no other test
-     * uses: it is good for one run of this test in a process.
+     * uses: it is good for one run of this test in a process. So the link is pressed here,
+     * before the person goes on, and not in a test of its own.
      */
     @Test
     fun aSiteWithNoSecureAddressIsOfferedInTheClearAndGoneOnToByOnePress() {
@@ -161,7 +174,21 @@ internal class AppSecureFirstTest {
         awaitTag("in-the-clear-go-on")
         assertEquals("trying again went nowhere in the clear", landed, site.headers("/landed").size)
 
+        // A page with a link to the same address in the clear (077): touched, the link is
+        // tried securely, and not in the clear; the tab offers again.
+        type(site.url("/goes-in-the-clear"))
+        awaitPage("Goes in the clear")
+        compose.onAllNodesWithTag("in-the-clear-go-on").assertCountEquals(0)
+        val second = site.secureHellos
+        PageTouch.tap(checkNotNull(shownWebView()), "link")
+        compose.waitUntil(15_000) { site.secureHellos > second }
+        awaitTag("failed-page")
+        compose.onNodeWithTag("failed-words").assertTextEquals("This site doesn’t offer a secure connection.")
+        awaitTag("in-the-clear-go-on")
         compose.onNodeWithTag("in-the-clear-go-on").performScrollTo()
+        compose.onNodeWithTag("in-the-clear-go-on").assertTextEquals("Go On to $name (Not Secure)")
+        assertEquals("the link went nowhere in the clear", landed, site.headers("/landed").size)
+
         compose.onNodeWithTag("in-the-clear-go-on").performClick()
 
         // Gone on: the site's page, asked for once in the clear, and marked as what it is.
@@ -170,6 +197,10 @@ internal class AppSecureFirstTest {
         awaitTag("security-insecure")
         assertEquals(0, count("security-secure"))
         compose.onAllNodesWithTag("failed-page").assertCountEquals(0)
+
+        // The page that had the link is behind it.
+        compose.onNodeWithTag("back").performClick()
+        awaitPage("Goes in the clear")
 
         // The host was chosen: another of its addresses is loaded as written, at once.
         val hellos = site.secureHellos
