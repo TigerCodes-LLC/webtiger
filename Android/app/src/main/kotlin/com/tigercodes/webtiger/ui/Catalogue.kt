@@ -106,6 +106,7 @@ internal enum class CatalogueState(@StringRes val title: Int) {
     FAILED(R.string.catalogue_state_failed),
     FAILED_CERTIFICATE(R.string.catalogue_state_failed_certificate),
     FAILED_CERTIFICATE_WARNING(R.string.catalogue_state_failed_certificate_warning),
+    FAILED_IN_THE_CLEAR(R.string.catalogue_state_failed_in_the_clear),
     HISTORY(R.string.catalogue_state_history),
     TABS(R.string.catalogue_state_tabs),
     SITES(R.string.catalogue_state_sites),
@@ -260,6 +261,16 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                             zoom = null,
                             certificate_passable = true,
                             certificate_host = "router.example.com",
+                        )
+                    // The site was asked for in the clear; its secure address, which was tried
+                    // first and is what the field says, could not be had, and the core offers
+                    // the address in the clear (075).
+                    FAILED_IN_THE_CLEAR ->
+                        page("https://old.example.com/", "old.example.com", AddressView.Security.SECURITY_UNSPECIFIED).copy(
+                            load_state = LoadState.LOAD_STATE_FAILED,
+                            error_code = "net.https_unavailable",
+                            zoom = null,
+                            plain_fallback_host = "old.example.com",
                         )
                     HISTORY -> page("https://example.com/second", "example.com/second").copy(can_go_back = true, can_go_forward = true)
                     TABS -> page("https://example.com/", "example.com").copy(title = "Example Domain")

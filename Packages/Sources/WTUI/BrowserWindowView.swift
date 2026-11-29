@@ -489,7 +489,7 @@ public struct BrowserWindowView: View {
 
     @ViewBuilder private var content: some View {
         if model.hasFailed {
-            FailedPageView(code: model.tab.errorCode, goingOn: model.goingOn) { model.perform(.reload) }
+            FailedPageView(code: model.tab.errorCode, goingOn: model.goingOn, inTheClear: model.inTheClear) { model.perform(.reload) }
         } else if model.hasPage {
             // With the page as it was over its place, while a tab that slept is on its way (059).
             WebViewHost(engine: session.engine, webViewID: model.tab.webViewID, made: session.engine.made.count, pageWaits: model.pageWaits)

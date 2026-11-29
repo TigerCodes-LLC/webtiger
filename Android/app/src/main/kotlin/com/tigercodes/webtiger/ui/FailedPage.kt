@@ -1,5 +1,6 @@
-// A page that failed to load, and, where the core says the load may be gone on with, the warning
-// before going on past a certificate that is not trusted (026 §6).
+// A page that failed to load; where the core says the load may be gone on with, the warning
+// before going on past a certificate that is not trusted (026 §6); and where the core offers
+// the address in the clear, what that means and the button that goes on (075).
 package com.tigercodes.webtiger.ui
 
 import androidx.compose.foundation.BorderStroke
@@ -45,9 +46,16 @@ import com.tigercodes.webtiger.design.Tokens
  */
 internal class GoingOn(val host: String, val warned: Boolean, val onAdvanced: () -> Unit, val onGoOn: () -> Unit)
 
+/**
+ * What a failed page offers when the core says its address may be loaded in the clear (075): the
+ * host that would be, and the one press that goes on. The page is the asking: what going on
+ * means is said over the button, and the button says it again.
+ */
+internal class InTheClear(val host: String, val onGoOn: () -> Unit)
+
 /** A page that failed to load. The core gave a code; the words are the shell's. */
 @Composable
-internal fun FailedPage(code: String, onRetry: () -> Unit, goingOn: GoingOn? = null) {
+internal fun FailedPage(code: String, onRetry: () -> Unit, goingOn: GoingOn? = null, inTheClear: InTheClear? = null) {
     val resources = LocalResources.current
     val packageName = LocalContext.current.packageName
     Column(
@@ -83,6 +91,38 @@ internal fun FailedPage(code: String, onRetry: () -> Unit, goingOn: GoingOn? = n
                 TextButton(onClick = goingOn.onAdvanced, modifier = Modifier.testTag("certificate-advanced")) {
                     Text(text = stringResource(R.string.certificate_advanced))
                 }
+        }
+        if (inTheClear != null) InTheClearOffer(inTheClear)
+    }
+}
+
+/**
+ * The offer to go on in the clear (075): what that means, and under it the one button that goes
+ * on, which says that it is not secure.
+ */
+@Composable
+private fun InTheClearOffer(inTheClear: InTheClear) {
+    Surface(
+        shape = RoundedCornerShape(Tokens.Radius.tile),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.widthIn(max = 520.dp).testTag("in-the-clear"),
+    ) {
+        Column(
+            modifier = Modifier.padding(Tokens.Space.l),
+            verticalArrangement = Arrangement.spacedBy(Tokens.Space.s),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.in_the_clear_warning, inTheClear.host),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag("in-the-clear-words"),
+            )
+            // Not the page's main button, and not coloured as one: going on is allowed, and is
+            // not what the page suggests.
+            OutlinedButton(onClick = inTheClear.onGoOn, modifier = Modifier.testTag("in-the-clear-go-on")) {
+                Text(text = stringResource(R.string.in_the_clear_proceed, inTheClear.host), textAlign = TextAlign.Center)
+            }
         }
     }
 }

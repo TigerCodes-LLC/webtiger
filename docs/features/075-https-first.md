@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **The core is built (step 1 of §5); the shells' failed page and the apps' tests are not.** The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **The core and the shells' failed page are built (steps 1 and 2 of §5); the apps' tests are not, and nothing has been measured against an engine.** The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "HTTPS first". 000 §5.9: "Top-level loads are upgraded; a plain-HTTP fallback asks" |
 | **Contract** | 1.62 (§4): a tab's view says when its failed page offers the address in the clear; one request to go on |
 | **Builds on** | `wt-core`: addresses, and which hosts are of this device or this network. [021](021-certificate-errors.md), [026](026-past-a-certificate.md): the failed page, the codes a load fails with, and a way past one kind of failure that a person chooses. [031](031-links-from-other-apps.md), [018](018-link-in-new-tab.md): the loads the core begins for an address somebody else wrote |
@@ -57,6 +57,8 @@ The offer is the load's, until something comes of it: once a page has arrived, o
 
 **What a person sees:** for a site with a secure address, nothing but the secure address in the field. For one without, a page that says so, with one button; and after it, the site in the clear, marked as every page that came in the clear is.
 
+**The failed page** (each shell's, drawn from what the core says): the heading every failed page has; "This site doesn’t offer a secure connection."; the button that tries again; and under it, in a frame of its own, what going on means, with the host's name ("If you go on, what you send to old.example.com and what it shows you can be read or changed by others on the network."), and the one button that goes on, which says what it does: "Go On to old.example.com (Not Secure)". One press, not two as past a certificate (026): there the page behind may be an impostor's, and here it is the site the person asked for, as they asked for it. The button is not the page's main one, and is not coloured as one.
+
 ## 4. The contract
 
 **1.62.**
@@ -71,7 +73,7 @@ Nothing for a shell's engine: the secure address is loaded as any address is.
 ## 5. In what order
 
 1. **The core. Built.** Which addresses are upgraded; the load; the failure turned into the offer; the request, and the hosts remembered for the run. Through `FakeShell`, whose scripted engine fails a load with whatever code a test says; and which now answers as a site without a secure address does: a secure address of a site it has only in the clear cannot be connected to (`net.connect`), where before it was a name nobody knew.
-2. **Each shell's failed page:** the words, and the button, beside what 026 put there. Their pictures.
+2. **Each shell's failed page. Built**, on Apple's systems and on Android: the words (`error.net.https_unavailable`, `in_the_clear.warning`, `in_the_clear.proceed`), the frame and its button, beside what 026 put there; a state of the design catalogue, and its pictures.
 3. **The apps' tests.** The test site is at this device's own address, which is never upgraded. So fake mode has one host of this device that is: `https-first.localhost`, port and all (a name under `localhost` is this device to every system the shells run on). The test site answers a secure hello in plain words and closes, which to an engine should be a secure connection that could not be made. So an app's test would see the offer, take it, and arrive in the clear. A rule of fake mode's and not an option a launch gives: on Android every test of a run shares the one core its process has, started by whichever test came first, and an option would be that test's alone or everybody's. No other test names that host. **Not measured yet:** what each engine says of such an answer is the first thing that step finds out.
 4. **A page's own navigations:** measured first, then built with the adapters. A step of its own.
 
@@ -100,15 +102,17 @@ Nothing for a shell's engine: the secure address is loaded as any address is.
 |---|---|
 | The rule (`wt-core`, 3) | Which addresses have a secure address to try: `http`, no port (the port every such address has is none written), a name of the public web, in whatever letters; nothing of the address changes but its scheme. Which do not: `https` already, a port written, `localhost`, numbers, one word, a name of no known suffix, what is no address of the web. And the same address over `https` for any address in the clear, port and all, which fake mode's own host uses |
 | The core, through the contract (`wt-app/tests/https_first.rs`, 18) | Typed in the clear: the secure address is what is loaded, shown (and the address in the clear never is), and kept in history. What has no secure address to try is loaded as written. A new tab, an address from another app, a link opened in a tab: each tried securely first. Each failure that says "no secure site" becomes the offer, with the host, and no way past a certificate; each that does not is shown as it is, and so is a failure at a host the secure address sent the load on to; an adapter that says no address is taken to speak of the load. Once a page has arrived, or the load was stopped, a failure is its own. Going on loads the address as written, once; its host is not asked about again, in any tab or by a link, and another host is, a host of the same site among them. The choice is of its logins: a Space with its own is asked, a private window is asked, and what is chosen there is not chosen outside. Going on is refused where nothing is offered (no tab, an empty one, a page, another failure, a certificate's trouble at an address asked for as secure, an offer whose tab was sent elsewhere, or whose page went on by itself). A link goes on as the link it was. Trying again is the core's load, the secure address first, with the offer there again; no engine is told to reload, a stop is the engine's still, and a site that has gained a secure address arrives there. A Site's home in the clear is at its secure address once that arrives. A tab that comes back at a new start is tried securely, and asked about afresh; one that wakes from its kept state comes back as it was. Fake mode's own host of this device, port and all: tried securely first, offered, gone on to; no other name of this device, beside it or under it; and not outside fake mode |
-| The core's older tests | Eleven met the rule and were adapted: a page in the clear is now reached by going on. One of them changed in meaning: a link in the clear of a document in the clear is a page's load when it is tried securely (D10) |
-| Each shell's failed page | **Not written.** The words and the button, by `ScriptedCore`; the request sent when it is pressed; its pictures |
+| The core's older tests | Eleven met the rule and were adapted: a page in the clear is now reached by going on. One of them changed in meaning: a link in the clear of a document in the clear is a page's load when it is tried securely (D10). And one of Android's that goes through the real core: an address from another app is loaded as it was given where it has a port written, and at its secure address where it has none |
+| The Apple shell's failed page (`InTheClearTests`, 3; and two pictures on each system) | By `ScriptedCore`: the page is given the host the core names and the one press, and is no certificate's warning; the press asks the core for the tab in front, once, and for another tab when that is in front; where the core offers nothing (a failure of the same code or another, a certificate's, a tab that is loading or has its page whatever host is named) nothing is offered and nothing asked, whoever calls. The failure's words, the warning's with the host in them, and the button's. The catalogue's state "A site with no secure connection", light and dark |
+| Android's failed page (`InTheClearTest`, 3; and two pictures) | The same, drawn: the words on the page, the button's words, no certificate's buttons beside them; the press and the request; nothing where nothing is offered; and trying again sends the core the command to load the tab again, and nothing else. The catalogue's state, light and dark, at a phone's width |
 | The apps | **Not written.** At fake mode's host: a plain address is tried securely, the offer is shown, taken, and the page arrives in the clear |
 
 **Broken on purpose (the core):** 39 parts, each made wrong in turn (the rule's parts; each failure that says so, and the two that decide where; what the tab keeps and says; what is remembered and for whom; the load's kind; fake mode's host; trying again; the refusals), with the tests above run over each: 40 caught.
 
 ## 8. What is not verified
 
-- **Every shell's part.** No shell has words for `net.https_unavailable` or a button that goes on: until step 2, a site without a secure address shows a general failure in the apps, and cannot be reached by typing its address. Nothing of this may be called finished before that.
+- **The Windows shell** has the words (its resources are made from the same file) and no page: it is not built.
+- **Android's button in the dark theme** has an outline too faint to see, as the button under 026's warning has: it reads as words in the frame. Both are the theme's outline colour on the frame's fill; changing it is a change to both, and to the tokens.
 - **No engine.** The core's tests are against the scripted engine. What WebKit and the System WebView say when a secure address cannot be had (which code, with what address, and after how long: D5) is not measured.
 - **A site whose secure address answers with a redirect back to the clear** is followed there by the engine: a page's own navigation, and step 4's.
 - **A site that answers at its secure address with something else** (a holding page, another site on the same machine) is taken to have a secure address: it arrived. No browser knows better.
@@ -119,7 +123,7 @@ Nothing for a shell's engine: the secure address is loaded as any address is.
 
 - [ ] The owner's word on §6.
 - [x] The core: the rule, the contract (1.62), the load, the offer, going on, trying again, fake mode's host; its tests, and broken on purpose.
-- [ ] The shells' failed pages, and their pictures.
+- [x] The shells' failed pages (Apple's systems, Android), and their pictures, each looked at.
 - [ ] The apps' tests.
 - [ ] The gate.
 - [ ] A page's own navigations: measured, and designed as a step of their own.

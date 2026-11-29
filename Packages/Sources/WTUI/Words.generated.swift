@@ -238,6 +238,11 @@ enum Words {
     /// Design catalogue: a state of the window.
     static let catalogueStateFailedCertificateWarning = Word(key: "catalogue.state.failed_certificate_warning")
 
+    /// A site with no secure connection
+    ///
+    /// Design catalogue: a state of the window.
+    static let catalogueStateFailedInTheClear = Word(key: "catalogue.state.failed_in_the_clear")
+
     /// Favourites, as tiles
     ///
     /// Design catalogue: a state of the window.
@@ -628,6 +633,11 @@ enum Words {
     /// A load failed for a reason without words of its own.
     static let errorNetFailed = Word(key: "error.net.failed")
 
+    /// This site doesn’t offer a secure connection.
+    ///
+    /// A load failed: the site was asked for without https, its secure address was tried first, and it could not be had securely.
+    static let errorNetHttpsUnavailable = Word(key: "error.net.https_unavailable")
+
     /// You’re not connected to the internet.
     ///
     /// A load failed: no network.
@@ -922,6 +932,16 @@ enum Words {
     ///
     /// Title of the list of pages visited.
     static let historyTitle = Word(key: "history.title")
+
+    /// Go On to %@ (Not Secure)
+    ///
+    /// Button under that: loads the site without a secure connection. %@ is the site's host name. The words in brackets say what the button does and must stay.
+    static let inTheClearProceed = Word(key: "in_the_clear.proceed")
+
+    /// If you go on, what you send to %@ and what it shows you can be read or changed by others on the network.
+    ///
+    /// Under the failure, where a site was asked for without https, its secure address was tried first and it has none: what going on without a secure connection means. %@ is the site's host name, such as old.example.com.
+    static let inTheClearWarning = Word(key: "in_the_clear.warning")
 
     /// Tabs at the Side
     ///
@@ -1749,6 +1769,7 @@ extension Word {
         "catalogue.state.failed",
         "catalogue.state.failed_certificate",
         "catalogue.state.failed_certificate_warning",
+        "catalogue.state.failed_in_the_clear",
         "catalogue.state.favourites",
         "catalogue.state.find",
         "catalogue.state.find_none",
@@ -1827,6 +1848,7 @@ extension Word {
         "error.net.connect",
         "error.net.dns",
         "error.net.failed",
+        "error.net.https_unavailable",
         "error.net.offline",
         "error.net.timeout",
         "error.net.tls",
@@ -1886,6 +1908,8 @@ extension Word {
         "history.open",
         "history.search",
         "history.title",
+        "in_the_clear.proceed",
+        "in_the_clear.warning",
         "layout.side",
         "layout.top",
         "link.cancel",

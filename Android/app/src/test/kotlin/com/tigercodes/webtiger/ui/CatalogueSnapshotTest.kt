@@ -61,10 +61,10 @@ private val TALL_STATES =
 
 /**
  * The states of the window that are a page of words: a failed page with the way to go on past a
- * certificate under it, and with the warning (026). Drawn as tall as a page, so that the button
- * under the warning is in the picture.
+ * certificate under it, and with the warning (026); and one that offers its address in the clear
+ * (075). Drawn as tall as a page, so that the button under the warning is in the picture.
  */
-private val PAGE_STATES = setOf(CatalogueState.FAILED_CERTIFICATE, CatalogueState.FAILED_CERTIFICATE_WARNING)
+private val PAGE_STATES = setOf(CatalogueState.FAILED_CERTIFICATE, CatalogueState.FAILED_CERTIFICATE_WARNING, CatalogueState.FAILED_IN_THE_CLEAR)
 
 /** How tall a state's picture is. */
 private enum class Height { USUAL, TALL, PAGE }

@@ -96,6 +96,8 @@
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_failed_certificate_warning">The warning before going on past a certificate</string>
     <!-- Design catalogue: a state of the window. -->
+    <string name="catalogue_state_failed_in_the_clear">A site with no secure connection</string>
+    <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_favourites">Favourites, as tiles</string>
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_find">Find on the page, with a count</string>
@@ -251,6 +253,8 @@
     <string name="error_net_dns">The site’s address couldn’t be found.</string>
     <!-- A load failed for a reason without words of its own. -->
     <string name="error_net_failed">Something went wrong while loading the page.</string>
+    <!-- A load failed: the site was asked for without https, its secure address was tried first, and it could not be had securely. -->
+    <string name="error_net_https_unavailable">This site doesn’t offer a secure connection.</string>
     <!-- A load failed: no network. -->
     <string name="error_net_offline">You’re not connected to the internet.</string>
     <!-- A load failed: timed out. -->
@@ -369,6 +373,10 @@
     <string name="history_search">Search history</string>
     <!-- Title of the list of pages visited. -->
     <string name="history_title">History</string>
+    <!-- Button under that: loads the site without a secure connection. %@ is the site's host name. The words in brackets say what the button does and must stay. -->
+    <string name="in_the_clear_proceed">Go On to %s (Not Secure)</string>
+    <!-- Under the failure, where a site was asked for without https, its secure address was tried first and it has none: what going on without a secure connection means. %@ is the site's host name, such as old.example.com. -->
+    <string name="in_the_clear_warning">If you go on, what you send to %s and what it shows you can be read or changed by others on the network.</string>
     <!-- Command in the Mac's View menu (Control-Command-S) while the window's tabs are along its top: they are drawn down its side instead, in a sidebar. Nothing else changes. -->
     <string name="layout_side">Tabs at the Side</string>
     <!-- The same command while the tabs are down the side: they are drawn along the top again. -->

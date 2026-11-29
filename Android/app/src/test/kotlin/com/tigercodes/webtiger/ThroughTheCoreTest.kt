@@ -259,12 +259,20 @@ class ThroughTheCoreTest {
                 onMain { model.openFromOutside(other) }
             }
             // A second address of the web is asked after them, and is answered after them.
-            onMain { model.openFromOutside("http://example.org/") }
+            onMain { model.openFromOutside("http://example.org:8080/") }
 
             await("the second address reaching its web view") { pages.made.size == 2 && pages.made[1].loaded.isNotEmpty() }
-            assertEquals("as it was given: not made https", listOf("http://example.org/"), pages.made[1].loaded)
+            assertEquals("as it was given: nothing of it mended", listOf("http://example.org:8080/"), pages.made[1].loaded)
             assertEquals("the others opened nothing", 3, onMain { model.tabs.size })
             assertEquals(2, pages.made.size)
+
+            // One in the clear at a name of the public web, with no port written, is tried at
+            // its secure address first (075): that is what its web view is asked to load.
+            onMain { model.openFromOutside("http://example.org/") }
+
+            await("the third address reaching its web view") { pages.made.size == 3 && pages.made[2].loaded.isNotEmpty() }
+            assertEquals(listOf("https://example.org/"), pages.made[2].loaded)
+            assertEquals(4, onMain { model.tabs.size })
         }
 
     /**

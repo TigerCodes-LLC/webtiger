@@ -1,5 +1,6 @@
-// A page that failed to load, and, where the core says the load may be gone on with, the warning
-// before going on past a certificate that is not trusted (026 §6).
+// A page that failed to load; where the core says the load may be gone on with, the warning
+// before going on past a certificate that is not trusted (026 §6); and where the core offers
+// the address in the clear, what that means and the button that goes on (075).
 import SwiftUI
 import WTDesign
 
@@ -14,10 +15,19 @@ struct GoingOn {
     let goOn: () -> Void
 }
 
+/// What a failed page offers when the core says its address may be loaded in the clear (075):
+/// the host that would be, and the one press that goes on. The page is the asking: what going
+/// on means is said over the button, and the button says it again.
+struct InTheClear {
+    let host: String
+    let goOn: () -> Void
+}
+
 /// A page that failed to load. The core gave a code; the words are the shell's.
 struct FailedPageView: View {
     let code: String
     var goingOn: GoingOn?
+    var inTheClear: InTheClear?
     let retry: () -> Void
 
     var body: some View {
@@ -45,6 +55,9 @@ struct FailedPageView: View {
                             .tint(.primary)
                             .accessibilityIdentifier("certificate-advanced")
                     }
+                }
+                if let inTheClear {
+                    InTheClearOffer(inTheClear: inTheClear)
                 }
             }
             .multilineTextAlignment(.center)
@@ -105,5 +118,33 @@ private struct CertificateWarning: View {
     /// Words with the host's name in them.
     private func words(_ key: Word) -> String {
         key.filled(goingOn.host, locale: locale)
+    }
+}
+
+/// The offer to go on in the clear (075): what that means, and under it the one button that
+/// goes on, which says that it is not secure.
+private struct InTheClearOffer: View {
+    let inTheClear: InTheClear
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        VStack(spacing: Tokens.Space.s) {
+            Text(verbatim: Words.inTheClearWarning.filled(inTheClear.host, locale: locale))
+                .accessibilityIdentifier("in-the-clear-words")
+            // Not the page's main button, and not coloured as one: going on is allowed, and is
+            // not what the page suggests.
+            Button(action: inTheClear.goOn) {
+                Text(verbatim: Words.inTheClearProceed.filled(inTheClear.host, locale: locale))
+            }
+            .buttonStyle(.bordered)
+            .tint(.primary)
+            .accessibilityIdentifier("in-the-clear-go-on")
+        }
+        .padding(Tokens.Space.l)
+        .frame(maxWidth: 520)
+        .background(Tokens.Palette.fieldFill, in: RoundedRectangle(cornerRadius: Tokens.Radius.tile))
+        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile).strokeBorder(Tokens.Palette.hairline))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("in-the-clear")
     }
 }

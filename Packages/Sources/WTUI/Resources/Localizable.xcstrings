@@ -565,6 +565,18 @@
         }
       }
     },
+    "catalogue.state.failed_in_the_clear": {
+      "comment": "Design catalogue: a state of the window.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A site with no secure connection"
+          }
+        }
+      }
+    },
     "catalogue.state.favourites": {
       "comment": "Design catalogue: a state of the window.",
       "extractionState": "manual",
@@ -1501,6 +1513,18 @@
         }
       }
     },
+    "error.net.https_unavailable": {
+      "comment": "A load failed: the site was asked for without https, its secure address was tried first, and it could not be had securely.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This site doesn’t offer a secure connection."
+          }
+        }
+      }
+    },
     "error.net.offline": {
       "comment": "A load failed: no network.",
       "extractionState": "manual",
@@ -2205,6 +2229,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "History"
+          }
+        }
+      }
+    },
+    "in_the_clear.proceed": {
+      "comment": "Button under that: loads the site without a secure connection. %@ is the site's host name. The words in brackets say what the button does and must stay.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go On to %@ (Not Secure)"
+          }
+        }
+      }
+    },
+    "in_the_clear.warning": {
+      "comment": "Under the failure, where a site was asked for without https, its secure address was tried first and it has none: what going on without a secure connection means. %@ is the site's host name, such as old.example.com.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you go on, what you send to %@ and what it shows you can be read or changed by others on the network."
           }
         }
       }

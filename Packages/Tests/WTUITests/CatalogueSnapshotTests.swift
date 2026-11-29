@@ -15,8 +15,8 @@ final class CatalogueSnapshotTests: XCTestCase {
     private static let tallWindowSize = CGSize(width: 480, height: CatalogueWindow.height + 160)
     private static let tallStates: Set<CatalogueState> = [.promptSignInAgain]
     /// A failed page with the way to go on past a certificate under it, and with the warning
-    /// (026): as tall as a page.
-    private static let pageStates: Set<CatalogueState> = [.failedCertificate, .failedCertificateWarning]
+    /// (026); and one that offers its address in the clear (075): as tall as a page.
+    private static let pageStates: Set<CatalogueState> = [.failedCertificate, .failedCertificateWarning, .failedInTheClear]
     /// For the window with its tabs down the side (043): wide enough for a sidebar and a
     /// page beside it, and tall enough for every row.
     private static let wideWindowSize = CGSize(width: 720, height: 480)

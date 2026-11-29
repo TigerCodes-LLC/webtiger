@@ -52,6 +52,7 @@
   <data name="catalogue_state_failed" xml:space="preserve"><value>A page that failed</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_failed_certificate" xml:space="preserve"><value>A certificate that isn’t trusted</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_failed_certificate_warning" xml:space="preserve"><value>The warning before going on past a certificate</value><comment>Design catalogue: a state of the window.</comment></data>
+  <data name="catalogue_state_failed_in_the_clear" xml:space="preserve"><value>A site with no secure connection</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_favourites" xml:space="preserve"><value>Favourites, as tiles</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_find" xml:space="preserve"><value>Find on the page, with a count</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_find_none" xml:space="preserve"><value>Find on the page, not found</value><comment>Design catalogue: a state of the window.</comment></data>
@@ -130,6 +131,7 @@
   <data name="error_net_connect" xml:space="preserve"><value>The site couldn’t be reached.</value><comment>A load failed: connection refused or lost.</comment></data>
   <data name="error_net_dns" xml:space="preserve"><value>The site’s address couldn’t be found.</value><comment>A load failed: DNS.</comment></data>
   <data name="error_net_failed" xml:space="preserve"><value>Something went wrong while loading the page.</value><comment>A load failed for a reason without words of its own.</comment></data>
+  <data name="error_net_https_unavailable" xml:space="preserve"><value>This site doesn’t offer a secure connection.</value><comment>A load failed: the site was asked for without https, its secure address was tried first, and it could not be had securely.</comment></data>
   <data name="error_net_offline" xml:space="preserve"><value>You’re not connected to the internet.</value><comment>A load failed: no network.</comment></data>
   <data name="error_net_timeout" xml:space="preserve"><value>The site took too long to answer.</value><comment>A load failed: timed out.</comment></data>
   <data name="error_net_tls" xml:space="preserve"><value>A secure connection to the site couldn’t be made.</value><comment>A load failed: TLS or certificate problem.</comment></data>
@@ -189,6 +191,8 @@
   <data name="history_open" xml:space="preserve"><value>History and Downloads</value><comment>Label of the button, beside the tabs, that opens the lists of pages visited and of files downloaded.</comment></data>
   <data name="history_search" xml:space="preserve"><value>Search history</value><comment>Placeholder and accessibility label of the field for finding a visit by words of its title or address.</comment></data>
   <data name="history_title" xml:space="preserve"><value>History</value><comment>Title of the list of pages visited.</comment></data>
+  <data name="in_the_clear_proceed" xml:space="preserve"><value>Go On to {0} (Not Secure)</value><comment>Button under that: loads the site without a secure connection. %@ is the site&apos;s host name. The words in brackets say what the button does and must stay.</comment></data>
+  <data name="in_the_clear_warning" xml:space="preserve"><value>If you go on, what you send to {0} and what it shows you can be read or changed by others on the network.</value><comment>Under the failure, where a site was asked for without https, its secure address was tried first and it has none: what going on without a secure connection means. %@ is the site&apos;s host name, such as old.example.com.</comment></data>
   <data name="layout_side" xml:space="preserve"><value>Tabs at the Side</value><comment>Command in the Mac&apos;s View menu (Control-Command-S) while the window&apos;s tabs are along its top: they are drawn down its side instead, in a sidebar. Nothing else changes.</comment></data>
   <data name="layout_top" xml:space="preserve"><value>Tabs at the Top</value><comment>The same command while the tabs are down the side: they are drawn along the top again.</comment></data>
   <data name="link_cancel" xml:space="preserve"><value>Cancel</value><comment>In a link&apos;s menu: close the menu and do nothing.</comment></data>

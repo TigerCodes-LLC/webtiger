@@ -28,6 +28,7 @@ import com.tigercodes.webtiger.core.v1.MoveToGroup
 import com.tigercodes.webtiger.core.v1.RemoveGroup
 import com.tigercodes.webtiger.core.v1.RenameGroup
 import com.tigercodes.webtiger.core.v1.ShutGroup
+import com.tigercodes.webtiger.core.v1.LoadInTheClear
 import com.tigercodes.webtiger.core.v1.LoadState
 import com.tigercodes.webtiger.core.v1.NavigationCommand
 import com.tigercodes.webtiger.core.v1.OpenAddress
@@ -787,6 +788,24 @@ class BrowserModel(
         if (!canGoOnPastCertificate || !isWarnedOfCertificate) return
         isWarnedOfCertificate = false
         session.send(Request(proceed_past_certificate = ProceedPastCertificate(tab_id = front)))
+    }
+
+    // Going on in the clear (075)
+
+    /**
+     * The load in front was of a secure address that was tried first and could not be had, and
+     * the core offers the address in the clear.
+     */
+    val canGoOnInTheClear: Boolean get() = hasFailed && tab.plain_fallback_host.isNotEmpty()
+
+    /**
+     * The person goes on in the clear: the core is asked, and what comes of it is the core's to
+     * say. Where the core offers nothing, nothing is asked.
+     */
+    fun goOnInTheClear() {
+        val front = frontTabId ?: return
+        if (!canGoOnInTheClear) return
+        session.send(Request(load_in_the_clear = LoadInTheClear(tab_id = front)))
     }
 
     // Several Spaces (024 §6)

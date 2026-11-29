@@ -17,6 +17,7 @@ enum CatalogueState: String, CaseIterable, Identifiable {
     case failed
     case failedCertificate = "failed-certificate"
     case failedCertificateWarning = "failed-certificate-warning"
+    case failedInTheClear = "failed-in-the-clear"
     case history
     case tabs
     case sites
@@ -52,6 +53,7 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         case .failed: Words.catalogueStateFailed
         case .failedCertificate: Words.catalogueStateFailedCertificate
         case .failedCertificateWarning: Words.catalogueStateFailedCertificateWarning
+        case .failedInTheClear: Words.catalogueStateFailedInTheClear
         case .history: Words.catalogueStateHistory
         case .tabs: Words.catalogueStateTabs
         case .sites: Words.catalogueStateSites
@@ -172,6 +174,15 @@ enum CatalogueState: String, CaseIterable, Identifiable {
             window.tab.errorCode = "net.tls.untrusted"
             window.tab.certificatePassable = true
             window.tab.certificateHost = "router.example.com"
+            window.tab.clearZoom()
+        case .failedInTheClear:
+            // The site was asked for in the clear; its secure address, which was tried first
+            // and is what the field says, could not be had, and the core offers the address
+            // in the clear (075).
+            page(&window, url: "https://old.example.com/", display: "old.example.com", security: .unspecified)
+            window.tab.loadState = .failed
+            window.tab.errorCode = "net.https_unavailable"
+            window.tab.plainFallbackHost = "old.example.com"
             window.tab.clearZoom()
         case .history:
             page(&window, url: "https://example.com/second", display: "example.com/second", security: .secure)

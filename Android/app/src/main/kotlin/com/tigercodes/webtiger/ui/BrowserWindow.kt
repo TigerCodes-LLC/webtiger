@@ -227,6 +227,12 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
                                 } else {
                                     null
                                 },
+                            inTheClear =
+                                if (model.canGoOnInTheClear) {
+                                    InTheClear(host = model.tab.plain_fallback_host, onGoOn = model::goOnInTheClear)
+                                } else {
+                                    null
+                                },
                         )
                     model.hasPage -> {
                         WebViewHost(session.engine, model.tab.web_view_id, Modifier.fillMaxSize().testTag("page"))
