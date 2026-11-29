@@ -119,18 +119,19 @@ class CommandBarTest {
     @Config(qualifiers = "w411dp-h900dp")
     fun aQuestionCarriesTheCommandsThatCanBeDoneNowByTheirWords() {
         // An empty tab, alone, in a window with no room for a sidebar: a tab can be opened,
-        // this one closed, and the lists shown.
+        // this one closed, and the lists shown; and the page of a person's rules for Guard,
+        // which needs no page of the web, is always to be had (079).
         show(said(page = false))
         var asked = type("n")
-        assertEquals(listOf("tab.new", "tab.close", "history.show"), asked.commands.map { it.name })
-        assertEquals(listOf("New Tab", "Close Tab", "History and Downloads"), asked.commands.map { it.words })
+        assertEquals(listOf("tab.new", "tab.close", "history.show", "guard.rules"), asked.commands.map { it.name })
+        assertEquals(listOf("New Tab", "Close Tab", "History and Downloads", "Guard Rules"), asked.commands.map { it.words })
         assertTrue("the window shows Spaces", asked.spaces)
 
         // A page: it can be kept, made a Favourite, found in and zoomed.
         tell(said())
         asked = type("ne")
         assertEquals(
-            listOf("tab.new", "tab.close", "site.keep", "favourite.add", "page.find", "page.zoom", "history.show"),
+            listOf("tab.new", "tab.close", "site.keep", "favourite.add", "page.find", "page.zoom", "history.show", "guard.rules"),
             asked.commands.map { it.name },
         )
 
@@ -149,7 +150,7 @@ class CommandBarTest {
         assertEquals(
             listOf(
                 "tab.new", "tab.reopen", "tab.close", "site.let_go", "favourite.remove", "site.home", "page.find", "page.zoom", "history.show",
-                "tab.move_forward", "tab.next", "tab.previous",
+                "guard.rules", "tab.move_forward", "tab.next", "tab.previous",
             ),
             asked.commands.map { it.name },
         )
@@ -217,8 +218,8 @@ class CommandBarTest {
             assertFalse("a private window has no Space", asked.spaces)
             assertEquals(emptyList<String>(), asked.commands.map { it.name })
             // What it could do, were it drawn: nothing of a private window is kept, so no
-            // Favourite is offered.
-            assertEquals(listOf("tab.new", "tab.close", "site.keep", "page.find", "page.zoom"), model.barCommands().map { it.name })
+            // Favourite is offered. A person's rules hold there too, and are to be had (079).
+            assertEquals(listOf("tab.new", "tab.close", "site.keep", "page.find", "page.zoom", "guard.rules"), model.barCommands().map { it.name })
         }
 
     @Test

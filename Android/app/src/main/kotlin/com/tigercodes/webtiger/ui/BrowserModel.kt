@@ -856,6 +856,18 @@ class BrowserModel(
         asksForGuard = false
     }
 
+    /** The page of a person's rules for Guard was asked for (079): from Guard's panel, or from the command bar, where no page need be open. */
+    var asksForRules by mutableStateOf(false)
+        private set
+
+    fun openGuardRules() {
+        asksForRules = true
+    }
+
+    fun closeGuardRules() {
+        asksForRules = false
+    }
+
     /** Sets the switch of the site of the page in front: on, off, or nothing said. Whether the tab loads its page again is the core's to say. */
     fun setGuardForSite(says: GuardSwitch) {
         val front = frontTabId ?: return

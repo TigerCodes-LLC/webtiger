@@ -57,6 +57,8 @@ internal fun BrowserModel.barCommands(): List<BarCommand> {
     if (hasPage) commands += BarCommand("page.find", R.string.find_open, ::openFind)
     if (zoom != null) commands += BarCommand("page.zoom", R.string.zoom_open, ::openZoom)
     windowDoes.showHistory?.let { show -> commands += BarCommand("history.show", R.string.history_open, show) }
+    // The page of a person's rules for Guard (079): it needs no page to be open.
+    commands += BarCommand("guard.rules", R.string.rules_command, ::openGuardRules)
     // The tab in front among the others: a place along the row, the next and the one before.
     if (front != null) {
         // A Favourite's tile is in a row wherever the tabs are.

@@ -107,8 +107,13 @@ data class GuardPanel(
             }
 }
 
-/** What the panel can ask. */
-class GuardWays(val site: (GuardSwitch) -> Unit = {}, val space: (GuardSwitch) -> Unit = {}, val everywhere: (Boolean) -> Unit = {})
+/** What the panel can ask: each switch; and, by `rules`, the page of a person's own rules (079). */
+class GuardWays(
+    val site: (GuardSwitch) -> Unit = {},
+    val space: (GuardSwitch) -> Unit = {},
+    val everywhere: (Boolean) -> Unit = {},
+    val rules: () -> Unit = {},
+)
 
 /**
  * Gives a control less room in its row than it can be pressed in: it is measured as it is, laid
@@ -211,6 +216,8 @@ internal fun GuardPage(panel: GuardPanel, ways: GuardWays, onDone: () -> Unit, m
                 set = { ways.everywhere(it == GuardSwitch.GUARD_SWITCH_ON) },
             )
             Text(text = stringResource(R.string.guard_more_note), style = MaterialTheme.typography.bodyMedium)
+            // A person's own rules (079): a page of their own.
+            TextButton(onClick = ways.rules, modifier = Modifier.testTag("guard-rules")) { Text(stringResource(R.string.guard_rules_open)) }
         }
         TextButton(onClick = onDone, modifier = Modifier.testTag("guard-done")) { Text(stringResource(R.string.guard_done)) }
     }

@@ -43,6 +43,9 @@ private const val LIST_DARK = "w411dp-h560dp-night-xhdpi"
 /** Tall enough for every tab of what is awake (056), and the counts under them. */
 private const val AWAKE_LIGHT = "w411dp-h760dp-notnight-xhdpi"
 private const val AWAKE_DARK = "w411dp-h760dp-night-xhdpi"
+/** Tall enough for Guard's panel with every switch shown, the way to a person's rules and its "Done" under them (078, 079). */
+private const val PANEL_LIGHT = "w411dp-h900dp-notnight-xhdpi"
+private const val PANEL_DARK = "w411dp-h900dp-night-xhdpi"
 // Tall enough for every token: the colours a Space can have are nine of them (025).
 private const val TALL_LIGHT = "w411dp-h1300dp-notnight-xhdpi"
 private const val TALL_DARK = "w411dp-h1300dp-night-xhdpi"
@@ -147,6 +150,15 @@ class CatalogueSnapshotTest {
         for (next in CatalogueGuard.entries) {
             state = next
             verify("guard-${next.name.lowercase().replace('_', '-')}-$theme")
+        }
+    }
+
+    private fun rulesPages(theme: String) {
+        var state by mutableStateOf(CatalogueRules.NONE)
+        show { key(state) { CatalogueRulesPage(state, Modifier.fillMaxSize()) } }
+        for (next in CatalogueRules.entries) {
+            state = next
+            verify("rules-${next.name.lowercase().replace('_', '-')}-$theme")
         }
     }
 
@@ -262,12 +274,19 @@ class CatalogueSnapshotTest {
     @Test @Config(qualifiers = LIST_DARK)
     fun everyStateOfTheArchiveInTheDarkTheme() = archiveLists("dark")
 
-    // Guard's panel (078): tall enough for every switch behind "More".
-    @Test @Config(qualifiers = AWAKE_LIGHT)
+    // Guard's panel (078): tall enough for every switch behind "More", and what is under them.
+    @Test @Config(qualifiers = PANEL_LIGHT)
     fun everyStateOfGuardsPanelInTheLightTheme() = guardPages("light")
 
-    @Test @Config(qualifiers = AWAKE_DARK)
+    @Test @Config(qualifiers = PANEL_DARK)
     fun everyStateOfGuardsPanelInTheDarkTheme() = guardPages("dark")
+
+    // The page of a person's rules (079).
+    @Test @Config(qualifiers = AWAKE_LIGHT)
+    fun everyStateOfThePageOfYourRulesInTheLightTheme() = rulesPages("light")
+
+    @Test @Config(qualifiers = AWAKE_DARK)
+    fun everyStateOfThePageOfYourRulesInTheDarkTheme() = rulesPages("dark")
 
     // What is awake (056): the last of the switch's names.
     @Test @Config(qualifiers = AWAKE_LIGHT)

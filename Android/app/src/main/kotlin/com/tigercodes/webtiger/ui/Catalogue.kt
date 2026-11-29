@@ -715,6 +715,12 @@ fun CatalogueScreen() {
                     CatalogueGuardPage(state, Modifier.fillMaxWidth().height(CatalogueWindowHeight * 2).framed())
                 }
             }
+            for (state in CatalogueRules.entries) {
+                Column(verticalArrangement = Arrangement.spacedBy(Tokens.Space.s)) {
+                    Text(text = stringResource(state.title), style = MaterialTheme.typography.titleMedium)
+                    CatalogueRulesPage(state, Modifier.fillMaxWidth().height(CatalogueWindowHeight * 2).framed())
+                }
+            }
             for (state in CatalogueArchive.entries) {
                 Column(verticalArrangement = Arrangement.spacedBy(Tokens.Space.s)) {
                     Text(text = stringResource(state.title), style = MaterialTheme.typography.titleMedium)
