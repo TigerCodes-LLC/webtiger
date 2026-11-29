@@ -1175,6 +1175,7 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 5. A selector the core cannot vouch for is left out, and counted among the lines Guard cannot use.
 6. An exception with no rule to take from does nothing.
 7. No limit beyond the rules' own length, for now.
+8. The core reads selectors with the blocker's own reader of CSS, which brings two more libraries into the core (a CSS tokeniser and a selector reader).
 
 **The page of your rules** ([079](079-the-page-of-your-rules.md) §6, put on 2026-11-29; the owner said the same day to build the page as designed, and these were not gone through one by one; built on them, in the core and in both shells):
 

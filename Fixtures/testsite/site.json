@@ -1035,6 +1035,19 @@
         "</script>"
       ],
       "note": "Ways a page goes to /reached with the tail that follows a click (074), ?utm_source=news, beside a part of the site's own, ?id=7. To another site, the same server by its other name, localhost (or the host ?at= names): a link; a link that says nothing is to be said of where it came from, and one that says the page's whole address is; a link that opens a window of its own; a link that says download; a link to /notes there, a file that is to be saved, which leaves the page where it is; a button whose script sends the page on; a form. And a link within the page's own site. Each time it is asked whether it may be left it says so in its title, with how many times that is."
+    },
+    {
+      "path": "/boxed",
+      "title": "Boxed",
+      "body": [
+        "<div class=\"box\" id=\"box\">A box</div>",
+        "<p class=\"kept\" id=\"kept\">Kept</p>",
+        "<script>",
+        "var first = getComputedStyle(document.getElementById('box')).display;",
+        "addEventListener('load', function () { var then = getComputedStyle(document.getElementById('box')).display; var kept = getComputedStyle(document.getElementById('kept')).display; var all = 'box ' + first + ' then ' + then + ', kept ' + kept; document.title = all; if (window.parent !== window) { window.parent.postMessage(all, '*'); } });",
+        "</script>"
+      ],
+      "note": "A page with a box in it (080): a division of the class box, and a paragraph of the class kept. Says in its title how each is drawn, as a style sheet has it: the box as the page's first script found it and as it was once the page had loaded, and the paragraph then ('box block then block, kept block' where nothing is hidden; 'box none then none, kept block' where the box is hidden from the start). In a frame, it tells the page that holds it the same."
     }
   ],
   "not_found": {

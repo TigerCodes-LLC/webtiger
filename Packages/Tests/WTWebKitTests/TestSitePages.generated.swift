@@ -933,6 +933,16 @@ enum TestSitePages {
             delayMilliseconds: 0,
             authorization: ""
         ),
+        TestSitePage(
+            path: "/boxed",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>Boxed</title><h1>Boxed</h1><div class=\"box\" id=\"box\">A box</div>\n<p class=\"kept\" id=\"kept\">Kept</p>\n<script>\nvar first = getComputedStyle(document.getElementById('box')).display;\naddEventListener('load', function () { var then = getComputedStyle(document.getElementById('box')).display; var kept = getComputedStyle(document.getElementById('kept')).display; var all = 'box ' + first + ' then ' + then + ', kept ' + kept; document.title = all; if (window.parent !== window) { window.parent.postMessage(all, '*'); } });\n</script>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
     ]
 
     /// What every other path is answered with.
