@@ -1,0 +1,173 @@
+// Split view (084) in the app, in fake mode, with the real core and the real engine: two pages
+// side by side in one window, each a tab of its own; a press in a page makes it the one the
+// window's bars act on, and is the page's all the same; and the split is ended, and brought
+// back, with both tabs kept. A phone's window is offered no split.
+#if !os(macOS)
+    import UIKit
+#endif
+import XCTest
+
+@MainActor
+final class SplitTests: AppTestCase {
+    /// Types in the address field and waits for a row of the list that is a command with
+    /// these words.
+    private func command(_ words: String, afterTyping text: String, in app: XCUIApplication, line: UInt = #line) -> XCUIElement {
+        let field = app.textFields["address-field"]
+        openLocation(field, in: app)
+        field.typeText(text)
+        let found = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", words, "Command")
+        let row = app.buttons.matching(identifier: "suggestion").matching(found).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "\"\(text)\" offers \(words)", line: line)
+        return row
+    }
+
+    /// Words of a page, by a part of them.
+    private func words(_ part: String, in app: XCUIApplication) -> XCUIElement {
+        let has = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", part, part)
+        return app.webViews.staticTexts.matching(has).firstMatch
+    }
+
+    /// The window has room for two pages: a Mac's, and an iPad's. A phone's has not.
+    private var hasRoomForTwoPages: Bool {
+        #if os(macOS)
+            true
+        #else
+            UIDevice.current.userInterfaceIdiom == .pad
+        #endif
+    }
+
+    /// Waits for the window to have this many pages in it. (On a touch screen a web view
+    /// is three elements to a test, one inside the next.)
+    private func expect(pages count: Int, in app: XCUIApplication, _ what: String, line: UInt = #line) {
+        #if os(macOS)
+            expect(app.webViews, toCount: count, what, line: line)
+        #else
+            expect(app.webViews, toCount: count * 3, what, line: line)
+        #endif
+    }
+
+    /// What the address field says it holds when it holds nothing: on a touch screen, the
+    /// words that stand in it.
+    private static var nothingInTheField: String {
+        #if os(macOS)
+            ""
+        #else
+            "Search or enter address"
+        #endif
+    }
+
+    /// A phone's window: "split" finds no command there.
+    private func expectNoSplitIsOffered(in app: XCUIApplication) {
+        let field = app.textFields["address-field"]
+        openLocation(field, in: app)
+        field.typeText("split")
+        // The list is given the time it takes to offer what it has.
+        usleep(1_500_000)
+        let split = app.buttons.matching(identifier: "suggestion").matching(NSPredicate(format: "label CONTAINS %@", "Split"))
+        XCTAssertEqual(split.count, 0, "no split is offered on a phone")
+        // What it does offer for a command's words is there: the list was not empty for
+        // being slow.
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "new t")
+        let other = app.buttons.matching(identifier: "suggestion").matching(NSPredicate(format: "label CONTAINS %@", "New Tab"))
+        XCTAssertTrue(other.firstMatch.waitForExistence(timeout: 30), "another command is offered")
+    }
+
+    func testTwoPagesSideBySideEachUsedByAPressInItAndEndedWithBothTabsKept() {
+        let app = launch(start: site.url("/links"))
+        let link = app.webViews.links["a link in words"]
+        XCTAssertTrue(link.waitForExistence(timeout: 30), "the page loaded")
+        guard hasRoomForTwoPages else {
+            expectNoSplitIsOffered(in: app)
+            return
+        }
+        let field = app.textFields["address-field"]
+        let tabs = app.windows.element(boundBy: 0).buttons.matching(identifier: "tab")
+        expect(tabs.element(boundBy: 0), toSay: "", "a tab of no split says nothing of one")
+
+        // "Split View", found by its words: an empty tab opens beside the page, and is the
+        // one in use. The page there was is still on the screen, and both tabs say they
+        // are of a split.
+        press(command("Split View", afterTyping: "split v", in: app))
+        let empty = app.staticTexts["empty-tab"]
+        XCTAssertTrue(empty.waitForExistence(timeout: 30), "an empty tab is beside the page")
+        expect(tabs, toCount: 2, "two tabs")
+        expect(tabs.element(boundBy: 0), toSay: "In Split View", "the page's tab is of the split")
+        expect(tabs.element(boundBy: 1), toSay: "In Split View", "and so is the empty tab")
+        XCTAssertTrue(link.exists, "the page there was is still shown")
+        XCTAssertLessThan(link.frame.maxX, empty.frame.minX, "the page first, the empty tab beside it")
+
+        // A press in the page there was, on words that are no link, makes it the one in use:
+        // the address field is its own, and the empty tab's place says what it is. Pressed,
+        // the empty tab is the one in use again.
+        press(words("that are no link", in: app))
+        expect(field, toShow: "http://127.0.0.1:\(site.port)/links")
+        let place = app.buttons["page-place"]
+        XCTAssertTrue(place.waitForExistence(timeout: 30), "the empty tab's place, with the tab out of use")
+        XCTAssertEqual(place.label, "New Tab")
+        XCTAssertFalse(empty.exists, "the empty tab's words are for the tab in use")
+        press(place)
+        XCTAssertTrue(empty.waitForExistence(timeout: 30), "pressed, the empty tab is the one in use")
+        expect(field, toShow: Self.nothingInTheField)
+
+        // The keyboard is in the address field, as in any empty tab: an address typed there
+        // loads beside the first page, and the bars are that page's.
+        field.typeText(site.url("/find") + "\n")
+        let found = words("haystack", in: app)
+        XCTAssertTrue(found.waitForExistence(timeout: 30), "the second page loaded")
+        expect(field, toShow: "http://127.0.0.1:\(site.port)/find")
+        expect(pages: 2, in: app, "two pages in the window")
+        XCTAssertTrue(link.exists, "the first page is still shown")
+        XCTAssertLessThan(link.frame.maxX, found.frame.minX, "side by side, in the order they were made")
+        audit(app, "two pages side by side")
+
+        // One press on the link in the page that is not in use: the link is followed, and
+        // that page is the one in use (the address field is its own). The other page is as
+        // it was.
+        let asked = site.requests.count
+        press(link)
+        expect(field, toShow: "http://127.0.0.1:\(site.port)/landed")
+        XCTAssertTrue(found.exists, "the other page is still shown")
+        XCTAssertEqual(site.requests.count(where: { $0 == "/find" }), 1, "and was not loaded again")
+        XCTAssertEqual(site.requests.count, asked + 1, "one press, one page asked for")
+        expect(pages: 2, in: app, "still two pages")
+
+        endTheSplitAndBringItBack(in: app, loaded: asked + 1)
+    }
+
+    /// The window shows two pages, the one at `/landed` in use and the one at `/find` beside
+    /// it: the split is ended, brought back, and ended again by closing a tab.
+    private func endTheSplitAndBringItBack(in app: XCUIApplication, loaded: Int) {
+        let field = app.textFields["address-field"]
+        let tabs = app.windows.element(boundBy: 0).buttons.matching(identifier: "tab")
+        let found = words("haystack", in: app)
+        // "Close Split" (in the Mac's View menu; by its words on a touch screen): the window
+        // shows the page in use alone. Both tabs are there still, and neither says it is
+        // of a split.
+        #if os(macOS)
+            choose("Close Split", for: tabs.element(boundBy: 0), in: app, menu: "View")
+        #else
+            press(command("Close Split", afterTyping: "close sp", in: app))
+        #endif
+        expect(pages: 1, in: app, "one page in the window")
+        expect(tabs, toCount: 2, "both tabs are kept")
+        expect(tabs.element(boundBy: 0), toSay: "", "the first is of no split")
+        expect(tabs.element(boundBy: 1), toSay: "", "nor is the second")
+        expect(field, toShow: "http://127.0.0.1:\(site.port)/landed")
+        XCTAssertFalse(found.exists, "the other page is out of sight")
+
+        // Undone, the split is back: both pages, and nothing loaded for it.
+        choose("Undo Close Split", for: tabs.element(boundBy: 0), in: app, menu: "Edit")
+        expect(pages: 2, in: app, "two pages again")
+        XCTAssertTrue(found.waitForExistence(timeout: 30), "the other page is shown again")
+        expect(tabs.element(boundBy: 1), toSay: "In Split View", "its tab is of the split again")
+        XCTAssertEqual(site.requests.count, loaded, "ending a split and bringing it back loaded nothing")
+
+        // Closing a tab of the split ends it: the other is the one shown.
+        press(app.windows.element(boundBy: 0).buttons.matching(identifier: "close-tab").element(boundBy: 0))
+        expect(tabs, toCount: 1, "one tab is left")
+        expect(pages: 1, in: app, "and its page alone")
+        expect(field, toShow: "http://127.0.0.1:\(site.port)/find")
+        XCTAssertTrue(found.exists, "the page that was beside the closed one")
+        expect(tabs.element(boundBy: 0), toSay: "", "of no split")
+    }
+}

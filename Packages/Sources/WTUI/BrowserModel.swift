@@ -27,6 +27,14 @@ public final class BrowserModel {
     /// iPad's when its window is, which the window says by its size class, never by the
     /// device. A phone's is not.
     public var hasRoomForSidebar = BrowserModel.startsWithRoomForSidebar
+    /// The pages the window shows side by side (084), as the core last said them, the one in
+    /// use among them; none when the tab in front is of no split.
+    public private(set) var panes: [WTPane] = []
+    /// How wide the window's place for pages is, in points, and whether the window is a short
+    /// one by the system's class for it (a phone on its side): what the window says of its
+    /// room for two pages.
+    var widthForPages: CGFloat = 0
+    var isShort = false
     /// What the Group page is open for; nothing while it is not open.
     public internal(set) var groupAsked: GroupAsk?
     /// Guard's panel was asked for (078): it is open while the page in front has a site.
@@ -520,6 +528,7 @@ public final class BrowserModel {
         tab = snapshot.tab
         showPicture(of: snapshot.tab)
         tabs = snapshot.tabs
+        panes = snapshot.panes
         askForIcons(snapshot.tabs)
         groups = snapshot.groups
         favouritesFull = snapshot.favouritesFull

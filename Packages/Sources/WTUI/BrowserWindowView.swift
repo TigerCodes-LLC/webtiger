@@ -117,7 +117,8 @@ public struct BrowserWindowView: View {
                     ZoomBar(model: model)
                 }
                 progress
-                content
+                // The page of the tab in front, or the pages of its split (084).
+                Pages(model: model, engine: session.engine)
                     // What is offered for what is typed (011): under the toolbar, over the page.
                     .overlay(alignment: .top) {
                         if !model.suggestions.isEmpty {
@@ -468,18 +469,6 @@ public struct BrowserWindowView: View {
         .frame(height: Tokens.Size.progressHeight)
         .background(Tokens.Palette.hairline)
         .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private var content: some View {
-        if model.hasFailed {
-            FailedPageView(code: model.tab.errorCode, goingOn: model.goingOn, inTheClear: model.inTheClear) { model.perform(.reload) }
-        } else if model.hasPage {
-            // With the page as it was over its place, while a tab that slept is on its way (059).
-            WebViewHost(engine: session.engine, webViewID: model.tab.webViewID, made: session.engine.made.count, pageWaits: model.pageWaits)
-                .overlay { model.pagePicture.map { PagePictureView(picture: $0) } }
-        } else {
-            EmptyTabView(searchesGoTo: model.searchEngineName, changeSearch: model.changeSearch, isPrivate: model.isPrivate)
-        }
     }
 }
 

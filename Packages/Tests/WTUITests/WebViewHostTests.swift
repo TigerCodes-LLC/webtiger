@@ -125,6 +125,145 @@ final class WebViewHostTests: XCTestCase {
         await destroy(7, in: engine)
     }
 
+    /// A window that shows two pages (084) has two places, and a web view goes from one to
+    /// the other: the place it left must not take it out of the place it went to.
+    func testAPlaceTakesAwayOnlyTheWebViewThatIsStillInIt() async throws {
+        let engine = WebKitEngine()
+        await make(7, in: engine)
+        let webView = try XCTUnwrap(engine.webView(for: 7))
+        let (first, second) = (WebViewContainer(), WebViewContainer())
+        first.show(webView)
+        XCTAssertTrue(webView.superview === first)
+        // The other place is given the web view, and then the first is told it has none.
+        second.show(webView)
+        XCTAssertTrue(webView.superview === second)
+        first.show(nil)
+        XCTAssertTrue(webView.superview === second, "the web view stays where it was put last")
+        XCTAssertNil(first.shown)
+        // A place told it has none while it has one lets it go.
+        second.show(nil)
+        XCTAssertNil(webView.superview)
+        await destroy(7, in: engine)
+    }
+
+    #if os(macOS)
+        /// A view of the window's that has the keyboard and is no page: as a field has it.
+        private final class KeyboardTaker: NSView {
+            override var acceptsFirstResponder: Bool {
+                true
+            }
+        }
+
+        /// A window that is never shown, and places in it for an engine's web views.
+        @MainActor
+        private struct Places {
+            let engine = WebKitEngine()
+            let window = NSWindow(
+                contentRect: CGRect(x: 0, y: 0, width: 600, height: 300), styleMask: [.borderless], backing: .buffered, defer: false
+            )
+
+            /// A place, told its web view (when it has one) and whether it is in use.
+            func place(_ id: UInt64?, inUse: Bool) throws -> (WebViewContainer, WKWebView?) {
+                let place = WebViewContainer(frame: CGRect(x: 0, y: 0, width: 200, height: 300))
+                let webView = try id.map { try XCTUnwrap(engine.webView(for: $0)) }
+                place.show(webView)
+                place.use(inUse)
+                return (place, webView)
+            }
+
+            /// The same, in the window.
+            func placed(_ id: UInt64?, inUse: Bool) throws -> (WebViewContainer, WKWebView?) {
+                let made = try place(id, inUse: inUse)
+                window.contentView?.addSubview(made.0)
+                return made
+            }
+        }
+
+        /// On a Mac the keyboard follows the page in use (084): when a page comes into use
+        /// while another page of the window has the keyboard, the keyboard is its own. It
+        /// is taken from nothing else, and at no other time.
+        func testTheKeyboardFollowsThePageInUseWhenAPageHasIt() async throws {
+            let places = Places()
+            let window = places.window
+            await make(7, in: places.engine)
+            await make(8, in: places.engine)
+            let (first, firstPage) = try places.placed(7, inUse: true)
+            let (second, secondPage) = try places.placed(8, inUse: false)
+            // The page in use has the keyboard, as it has when it was pressed in.
+            XCTAssertTrue(window.makeFirstResponder(firstPage))
+            XCTAssertTrue(window.firstResponder === firstPage)
+
+            // The other comes into use, as when its tab is chosen in the row: the keyboard
+            // is its own.
+            first.use(false)
+            second.use(true)
+            XCTAssertTrue(window.firstResponder === secondPage, "the keyboard follows the page in use")
+            // The first is pressed in: it has the keyboard a moment before the core says it
+            // is in use, and the window is drawn again meanwhile. It keeps the keyboard.
+            XCTAssertTrue(window.makeFirstResponder(firstPage))
+            second.use(true)
+            second.show(secondPage)
+            XCTAssertTrue(window.firstResponder === firstPage, "a page that was pressed in keeps the keyboard")
+            first.use(true)
+            second.use(false)
+            XCTAssertTrue(window.firstResponder === firstPage)
+
+            // With the keyboard in no page (nothing; a field of the window's), it stays there.
+            XCTAssertTrue(window.makeFirstResponder(nil))
+            first.use(false)
+            second.use(true)
+            XCTAssertTrue(window.firstResponder === window, "the keyboard is taken from nothing that is no page")
+            let field = KeyboardTaker(frame: CGRect(x: 400, y: 0, width: 100, height: 20))
+            window.contentView?.addSubview(field)
+            XCTAssertTrue(window.makeFirstResponder(field))
+            second.use(false)
+            first.use(true)
+            XCTAssertTrue(window.firstResponder === field, "nor from a field of the window's")
+            await destroy(7, in: places.engine)
+            await destroy(8, in: places.engine)
+        }
+
+        /// The keyboard is the page in use's from another page when its web view comes, and
+        /// when its place comes into the window: a tab of a split that was asleep is in use
+        /// before it has either. A page that is not in use takes the keyboard from nobody.
+        func testAPlaceInUseHasTheKeyboardWhenItsWebViewComesAndAPlaceOutOfUseNever() async throws {
+            let places = Places()
+            let window = places.window
+            for id: UInt64 in [7, 8, 9, 10] {
+                await make(id, in: places.engine)
+            }
+            let (_, firstPage) = try places.placed(7, inUse: true)
+            let (second, secondPage) = try places.placed(8, inUse: false)
+            // A page that is not in use: given its web view, and brought into the window,
+            // while another page has the keyboard.
+            XCTAssertTrue(window.makeFirstResponder(firstPage))
+            second.show(nil)
+            second.show(secondPage)
+            XCTAssertTrue(window.firstResponder === firstPage, "a page out of use is given its web view and takes nothing")
+            second.removeFromSuperview()
+            window.contentView?.addSubview(second)
+            XCTAssertTrue(window.firstResponder === firstPage, "and comes into the window and takes nothing")
+
+            // A place that is in use and has no web view yet: the web view that comes has
+            // the keyboard.
+            let (third, _) = try places.placed(nil, inUse: true)
+            XCTAssertTrue(window.firstResponder === firstPage, "a place with no web view has nothing to give the keyboard to")
+            let thirdPage = try XCTUnwrap(places.engine.webView(for: 9))
+            third.show(thirdPage)
+            XCTAssertTrue(window.firstResponder === thirdPage, "the web view that came has the keyboard")
+            third.use(false)
+            // A place that is in use and in no window yet: it has the keyboard when it
+            // comes into the window.
+            let (fourth, fourthPage) = try places.place(10, inUse: true)
+            XCTAssertTrue(window.firstResponder === thirdPage, "a place that is in no window takes nothing")
+            window.contentView?.addSubview(fourth)
+            XCTAssertTrue(window.firstResponder === fourthPage, "and has the keyboard when it comes into the window")
+            for id: UInt64 in [7, 8, 9, 10] {
+                await destroy(id, in: places.engine)
+            }
+        }
+    #endif
+
     func testAWindowThatDidNotLookAgainShowedNothing() async {
         // What was so before: the window told of a web view that is made afterwards, with
         // nothing to say that it was. It is the case the test above is about, and is here so

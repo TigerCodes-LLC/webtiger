@@ -182,14 +182,15 @@ struct CatalogueWindow: View {
             searching: CatalogueSearch.inUse, warned: state.warned
         )
         #if !os(macOS)
-        .modifier(AsAWideWindow(isWide: state == .sidebar))
+        .modifier(AsAWideWindow(isWide: state.isWide))
         #endif
     }
 }
 
 #if !os(macOS)
-    /// The window with its tabs at the side is a wide one (043): on a touch screen a window
-    /// says so by its size class. Every other state has the width it is drawn at.
+    /// The window with its tabs at the side is a wide one (043), and so is one that shows
+    /// two pages (084): on a touch screen a window says so by its size class. Every other
+    /// state has the width it is drawn at.
     private struct AsAWideWindow: ViewModifier {
         let isWide: Bool
 

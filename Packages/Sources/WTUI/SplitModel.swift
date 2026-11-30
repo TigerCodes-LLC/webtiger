@@ -1,0 +1,118 @@
+import WTContract
+
+// Split view (084), the model's part: which pages the window draws side by side, whether it
+// has room for them, and what it asks of the core to make a split and to end one. Which tabs
+// are shown together, and which of them is in use, are the core's: the window says how much
+// room it has, and draws what it is told.
+import CoreGraphics
+
+/// A page as the window draws it: the one in use, or one shown beside it.
+struct ShownPage: Identifiable, Equatable {
+    /// What stands in a page's place.
+    enum Drawn: Equatable {
+        /// Its web view.
+        case page
+        /// The page that says a load failed, with its buttons: for the one in use.
+        case failed
+        /// The empty tab's words: for the one in use.
+        case empty
+        /// Its name, quietly: for one that is not in use and has no page to draw.
+        case named
+    }
+
+    /// Where it is drawn among the pages, from 0. A place keeps what it is across a change of
+    /// tab: the page's web view is put in it, and nothing of the place is made again.
+    let id: Int
+    let tabID: UInt64
+    /// The web view the engine has for it; 0 while it has none.
+    let webViewID: UInt64
+    /// The window's bars and keys act on it.
+    let inUse: Bool
+    let drawn: Drawn
+    /// What it is called where it has nothing to draw: its title, or else its site; empty for
+    /// a tab with neither, which is called what a tab with no page is called.
+    var name = ""
+}
+
+public extension BrowserModel {
+    /// The tab in front is of a split: the core says the pages shown together, the one in
+    /// front among them.
+    var isSplit: Bool {
+        panes.count > 1 && panes.contains { $0.tabID == tab.tabID }
+    }
+
+    /// The window has room for so many pages side by side: each would be as wide as the
+    /// narrowest page is, with a line between. A short window has none, however wide: a
+    /// phone on its side.
+    func hasRoom(forPages count: Int) -> Bool {
+        guard !isShort, count > 0 else { return false }
+        let lines = Self.lineBetweenPages * CGFloat(count - 1)
+        return widthForPages - lines >= Self.narrowestPage * CGFloat(count)
+    }
+
+    /// The window draws its pages side by side: the tab in front is of a split, and there
+    /// is room. With no room it draws the page in use alone, and nothing is ended.
+    var showsSplit: Bool {
+        isSplit && hasRoom(forPages: panes.count)
+    }
+
+    /// "Split View" has something to do: there is room for two pages, and the tab in front
+    /// is of no split.
+    var canOpenSplit: Bool {
+        windowID != nil && !isSplit && hasRoom(forPages: 2)
+    }
+
+    /// Asks the core for a split of the tab in front and an empty tab beside it (084 D6).
+    /// Which tab that is, and that it is in front, are the core's.
+    func openSplit() {
+        guard canOpenSplit, let frontTabID else { return }
+        var split = WTSplitTab()
+        split.tabID = frontTabID
+        send(.splitTab(split))
+    }
+
+    /// Asks the core to end the split the tab in front is of. Its tabs stay.
+    func closeSplit() {
+        guard isSplit, let frontTabID else { return }
+        var end = WTEndSplit()
+        end.tabID = frontTabID
+        send(.endSplit(end))
+    }
+
+    /// The one command with two names, as a menu has it: it ends the split the tab in front
+    /// is of, or makes one.
+    func openOrCloseSplit() {
+        if isSplit {
+            closeSplit()
+        } else {
+            openSplit()
+        }
+    }
+}
+
+extension BrowserModel {
+    /// The narrowest a page is drawn beside another, in points (084 D12): the width of the
+    /// narrowest phone, which pages are made to fit.
+    static let narrowestPage: CGFloat = 320
+    /// The line between two pages, in points.
+    static let lineBetweenPages: CGFloat = 1
+
+    /// The pages the window draws, in the order it draws them: those of the split where it
+    /// shows one, and otherwise the page in use alone.
+    var pagesShown: [ShownPage] {
+        let front: ShownPage.Drawn = hasFailed ? .failed : hasPage ? .page : .empty
+        guard showsSplit else {
+            return [ShownPage(id: 0, tabID: tab.tabID, webViewID: tab.webViewID, inUse: true, drawn: front)]
+        }
+        return panes.enumerated().map { place, pane in
+            if pane.tabID == tab.tabID {
+                return ShownPage(id: place, tabID: pane.tabID, webViewID: tab.webViewID, inUse: true, drawn: front)
+            }
+            let hasPage = pane.webViewID != 0 && pane.loadState != .failed
+            return ShownPage(
+                id: place, tabID: pane.tabID, webViewID: pane.webViewID, inUse: false, drawn: hasPage ? .page : .named,
+                name: pane.title.isEmpty ? pane.address.host : pane.title
+            )
+        }
+    }
+}

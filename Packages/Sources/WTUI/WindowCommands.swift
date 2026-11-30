@@ -273,6 +273,14 @@ private struct Command: View {
             Command(model?.layout == .sidebar ? Words.layoutTop : Words.layoutSide, "s", [.control, .command], enabled: model != nil) {
                 model?.switchLayout()
             }
+            // Two pages side by side (084): one command with two names. Grey where there
+            // is no room for two, and no split to end.
+            Button {
+                model?.openOrCloseSplit()
+            } label: {
+                Text(model?.isSplit == true ? Words.splitClose : Words.splitOpen)
+            }
+            .disabled(model?.isSplit != true && model?.canOpenSplit != true)
             Divider()
         }
     }

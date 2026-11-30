@@ -192,6 +192,10 @@
     <!-- Design catalogue: a state of the list of Spaces. -->
     <string name="catalogue_state_spaces_rename">Editing a Space</string>
     <!-- Design catalogue: a state of the window. -->
+    <string name="catalogue_state_split">Two pages side by side</string>
+    <!-- Design catalogue: a state of the window. -->
+    <string name="catalogue_state_split_new">A split just made</string>
+    <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_suggestions">Places offered as an address is typed</string>
     <!-- Design catalogue: the sheet that lists every tab of the row, in a narrow window. -->
     <string name="catalogue_state_switcher">The phone’s switcher</string>
@@ -751,6 +755,12 @@
     <string name="spaces_shown">Shown</string>
     <!-- Heading of the list of Spaces. -->
     <string name="spaces_title">Spaces</string>
+    <!-- The same command while the window shows two pages side by side: they are tabs by themselves again, and the window shows the one that was in use. No tab is closed. -->
+    <string name="split_close">Close Split</string>
+    <!-- Command (in the Mac's View menu, and in the list under the address field as a command is typed), in a window wide enough for two pages: an empty tab opens beside the page in front, and the window shows the two side by side, each a tab of its own. -->
+    <string name="split_open">Split View</string>
+    <!-- Said of a tab whose page is shown side by side with another tab's, to a screen reader, with the tab's name: the tab has a small mark of two panes after its name. -->
+    <string name="split_said">In Split View</string>
     <!-- At the end of a row of that list which is a command of the window's, found by its words: choosing the row does it. -->
     <string name="suggestions_command">Command</string>
     <!-- Accessibility label of the list of places offered under the address field as it is typed in. -->
@@ -823,6 +833,10 @@
     <string name="undo_site_kept">Undo Keep as Site</string>
     <!-- The same command when what it undoes is a Site having been let go. -->
     <string name="undo_site_let_go">Undo Stop Keeping</string>
+    <!-- The same command when what it undoes is two pages that were side by side having been made tabs by themselves again. -->
+    <string name="undo_split_ended">Undo Close Split</string>
+    <!-- The same command when what it undoes is two pages having been put side by side in the window. -->
+    <string name="undo_split_made">Undo Split View</string>
     <!-- The same command when what it undoes is a tab having been moved to another place in its row. -->
     <string name="undo_tab_moved">Undo Move Tab</string>
     <!-- Button that closes the zoom bar. -->

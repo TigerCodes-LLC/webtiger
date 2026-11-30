@@ -84,14 +84,21 @@ extension BrowserModel {
         return commands
     }
 
-    /// How the window is drawn, and what it shows of its page: the layout, find, zoom, and
-    /// the lists.
+    /// How the window is drawn, and what it shows of its page: the layout, a split, find,
+    /// zoom, and the lists.
     private func viewCommands() -> [BarCommand] {
         var commands: [BarCommand] = []
         if hasRoomForSidebar {
             commands.append(BarCommand(
                 name: showsSidebar ? "layout.top" : "layout.side", words: showsSidebar ? Words.layoutTop : Words.layoutSide
             ) { [weak self] in self?.switchLayout() })
+        }
+        // Two pages side by side (084): made where there is room, ended where there is one.
+        if canOpenSplit {
+            commands.append(BarCommand(name: "split.open", words: Words.splitOpen) { [weak self] in self?.openSplit() })
+        }
+        if isSplit {
+            commands.append(BarCommand(name: "split.close", words: Words.splitClose) { [weak self] in self?.closeSplit() })
         }
         if hasPage, let find = windowDoes.find {
             commands.append(BarCommand(name: "page.find", words: Words.findOpen) { [weak self] in

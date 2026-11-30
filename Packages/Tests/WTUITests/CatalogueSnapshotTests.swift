@@ -18,9 +18,9 @@ final class CatalogueSnapshotTests: XCTestCase {
     /// (026); and one that offers its address in the clear (075): as tall as a page.
     private static let pageStates: Set<CatalogueState> = [.failedCertificate, .failedCertificateWarning, .failedInTheClear]
     /// For the window with its tabs down the side (043): wide enough for a sidebar and a
-    /// page beside it, and tall enough for every row.
+    /// page beside it, and tall enough for every row. And for the window that shows two
+    /// pages side by side (084): wide enough for two.
     private static let wideWindowSize = CGSize(width: 720, height: 480)
-    private static let wideStates: Set<CatalogueState> = [.sidebar]
     /// For a page over the window that is longer than any window's picture.
     private static let pageSize = CGSize(width: 480, height: 700)
     /// For the list of Spaces and the page that makes one, with the icons to choose among
@@ -61,7 +61,7 @@ final class CatalogueSnapshotTests: XCTestCase {
         for state in CatalogueState.allCases {
             let tall = Self.tallStates.contains(state) ? Self.tallWindowSize : Self.windowSize
             let usual = Self.pageStates.contains(state) ? Self.pageSize : tall
-            let size = Self.wideStates.contains(state) ? Self.wideWindowSize : usual
+            let size = state.isWide ? Self.wideWindowSize : usual
             await verify(CatalogueWindow(state: state), size: size, named: "window-\(state.rawValue)")
         }
     }

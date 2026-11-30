@@ -478,6 +478,16 @@ enum Words {
     /// Design catalogue: a state of the list of Spaces.
     static let catalogueStateSpacesRename = Word(key: "catalogue.state.spaces_rename")
 
+    /// Two pages side by side
+    ///
+    /// Design catalogue: a state of the window.
+    static let catalogueStateSplit = Word(key: "catalogue.state.split")
+
+    /// A split just made
+    ///
+    /// Design catalogue: a state of the window.
+    static let catalogueStateSplitNew = Word(key: "catalogue.state.split_new")
+
     /// Places offered as an address is typed
     ///
     /// Design catalogue: a state of the window.
@@ -1878,6 +1888,21 @@ enum Words {
     /// Heading of the list of Spaces.
     static let spacesTitle = Word(key: "spaces.title")
 
+    /// Close Split
+    ///
+    /// The same command while the window shows two pages side by side: they are tabs by themselves again, and the window shows the one that was in use. No tab is closed.
+    static let splitClose = Word(key: "split.close")
+
+    /// Split View
+    ///
+    /// Command (in the Mac's View menu, and in the list under the address field as a command is typed), in a window wide enough for two pages: an empty tab opens beside the page in front, and the window shows the two side by side, each a tab of its own.
+    static let splitOpen = Word(key: "split.open")
+
+    /// In Split View
+    ///
+    /// Said of a tab whose page is shown side by side with another tab's, to a screen reader, with the tab's name: the tab has a small mark of two panes after its name.
+    static let splitSaid = Word(key: "split.said")
+
     /// Command
     ///
     /// At the end of a row of that list which is a command of the window's, found by its words: choosing the row does it.
@@ -2058,6 +2083,16 @@ enum Words {
     /// The same command when what it undoes is a Site having been let go.
     static let undoSiteLetGo = Word(key: "undo.site.let_go")
 
+    /// Undo Close Split
+    ///
+    /// The same command when what it undoes is two pages that were side by side having been made tabs by themselves again.
+    static let undoSplitEnded = Word(key: "undo.split.ended")
+
+    /// Undo Split View
+    ///
+    /// The same command when what it undoes is two pages having been put side by side in the window.
+    static let undoSplitMade = Word(key: "undo.split.made")
+
     /// Undo Move Tab
     ///
     /// The same command when what it undoes is a tab having been moved to another place in its row.
@@ -2192,6 +2227,8 @@ extension Word {
         "catalogue.state.spaces_new_shared",
         "catalogue.state.spaces_refused",
         "catalogue.state.spaces_rename",
+        "catalogue.state.split",
+        "catalogue.state.split_new",
         "catalogue.state.suggestions",
         "catalogue.state.switcher",
         "catalogue.state.tabs",
@@ -2472,6 +2509,9 @@ extension Word {
         "spaces.shares",
         "spaces.shown",
         "spaces.title",
+        "split.close",
+        "split.open",
+        "split.said",
         "suggestions.command",
         "suggestions.list",
         "suggestions.space",
@@ -2508,6 +2548,8 @@ extension Word {
         "undo.group.reordered",
         "undo.site.kept",
         "undo.site.let_go",
+        "undo.split.ended",
+        "undo.split.made",
         "undo.tab.moved",
         "zoom.done",
         "zoom.in",

@@ -1141,6 +1141,30 @@
         }
       }
     },
+    "catalogue.state.split": {
+      "comment": "Design catalogue: a state of the window.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two pages side by side"
+          }
+        }
+      }
+    },
+    "catalogue.state.split_new": {
+      "comment": "Design catalogue: a state of the window.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A split just made"
+          }
+        }
+      }
+    },
     "catalogue.state.suggestions": {
       "comment": "Design catalogue: a state of the window.",
       "extractionState": "manual",
@@ -4501,6 +4525,42 @@
         }
       }
     },
+    "split.close": {
+      "comment": "The same command while the window shows two pages side by side: they are tabs by themselves again, and the window shows the one that was in use. No tab is closed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close Split"
+          }
+        }
+      }
+    },
+    "split.open": {
+      "comment": "Command (in the Mac's View menu, and in the list under the address field as a command is typed), in a window wide enough for two pages: an empty tab opens beside the page in front, and the window shows the two side by side, each a tab of its own.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split View"
+          }
+        }
+      }
+    },
+    "split.said": {
+      "comment": "Said of a tab whose page is shown side by side with another tab's, to a screen reader, with the tab's name: the tab has a small mark of two panes after its name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Split View"
+          }
+        }
+      }
+    },
     "suggestions.command": {
       "comment": "At the end of a row of that list which is a command of the window's, found by its words: choosing the row does it.",
       "extractionState": "manual",
@@ -4929,6 +4989,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Undo Stop Keeping"
+          }
+        }
+      }
+    },
+    "undo.split.ended": {
+      "comment": "The same command when what it undoes is two pages that were side by side having been made tabs by themselves again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo Close Split"
+          }
+        }
+      }
+    },
+    "undo.split.made": {
+      "comment": "The same command when what it undoes is two pages having been put side by side in the window.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo Split View"
           }
         }
       }

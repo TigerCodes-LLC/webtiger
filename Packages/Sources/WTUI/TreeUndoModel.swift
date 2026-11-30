@@ -40,6 +40,8 @@ extension BrowserModel {
         case "favourite.removed": Words.undoFavouriteRemoved
         case "tab.moved": Words.undoTabMoved
         case "group.reordered": Words.undoGroupReordered
+        case "split.made": Words.undoSplitMade
+        case "split.ended": Words.undoSplitEnded
         default: Words.undoArrangement
         }
     }

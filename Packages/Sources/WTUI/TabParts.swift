@@ -43,7 +43,8 @@ enum TabDoing: Equatable {
 }
 
 /// What a tab shows of itself: a dot while it loads, a Site's mark, its site's icon when the
-/// window has it (046), its name, and a mark for what it is doing (058).
+/// window has it (046), its name, a mark when it is of a split (084), and a mark for what it
+/// is doing (058).
 struct TabLabel: View {
     let tab: WTTabSummary
     let isFront: Bool
@@ -76,6 +77,14 @@ struct TabLabel: View {
                 // less than the system's secondary colour, which is too faint to read at this
                 // size by the measure the iPhone's accessibility audit uses.
                 .opacity(tab.asleep ? TabStrip.asleepOpacity : 1)
+            if tab.splitID != 0 {
+                // Its page is shown beside another's (084): two panes after its name, never
+                // squeezed. Said in words beside the tab's name.
+                Image(systemName: "rectangle.split.2x1")
+                    .font(.caption2)
+                    .layoutPriority(1)
+                    .accessibilityHidden(true)
+            }
             if let doing = TabDoing(of: tab) {
                 // What its page is doing (058): after its name, and never squeezed. Where a
                 // tab is as wide as a tab may be, the name gives up the room. Said in words
