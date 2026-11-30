@@ -27,7 +27,7 @@ On my Mac and my iPhone a page asks for the same hundred things from the same th
 
 - **The public lists and the daily bundle:** which lists may be checked in is the owner's to say (064 D6). Until then Guard's rules are a suite's or a person's own.
 - **Hiding what is left of a page, and scripts that mend one** (page fixes): later in W4. WebKit's lists can hide by selector; Guard takes in no such rule yet on any engine (064 §2).
-- **The mark, its count and the panel.** WebKit does not say what a list refused: the count on Apple's systems is a question for that step.
+- **The mark, its count and the panel.** WebKit does not say what a list refused: the count on Apple's systems is a question for that step. *Since:* [083](083-what-guard-refused.md): the adapter hears which loads failed, the core says which of them the rules refuse and counts them, and the panel says that number.
 - **A blocked page of the top frame:** as on Android, the top frame's own document is always allowed (064 D5).
 
 ## 3. The rule

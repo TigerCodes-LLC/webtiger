@@ -133,19 +133,22 @@ impl App {
     }
 
     /// What Guard refused for the page a tab shows (083): how many requests,
-    /// where that is known. It is known where the shell's engine asks about
-    /// each request (one that reads the rules as a list tells nobody what it
-    /// refused, 076), for a tab that shows a page in a web view, while Guard
-    /// is on for the page; and where there is somebody who counted. A tab
-    /// there is none of has nothing known of it.
+    /// where that is known. It is known for a tab that shows a page in a web
+    /// view, while Guard is on for the page; and where there is somebody who
+    /// counted. A tab there is none of has nothing known of it.
+    ///
+    /// What is counted is what the fast path was asked about and refused.
+    /// An engine that asks about each request has every one counted. One
+    /// that holds a list of the rules by itself (076) is told by nobody what
+    /// it refused: its shell asks about the things it heard were not
+    /// fetched, which are some kinds and not others, and the count there is
+    /// of those (the owner's choice of 2026-11-30: the number is said as it
+    /// is, on every system).
     pub(crate) fn query_guard_refused(&self, query: &QueryGuardRefused) -> response::Kind {
-        let counted = if self.rule_lists {
-            None
-        } else {
-            self.state
-                .borrow()
-                .web_view_under_guard(TabId(query.tab_id))
-        };
+        let counted = self
+            .state
+            .borrow()
+            .web_view_under_guard(TabId(query.tab_id));
         // (Nothing is borrowed while the reader's code runs.)
         let reader = self.refused_reader.borrow().clone();
         response::Kind::GuardRefused(match (counted, reader) {

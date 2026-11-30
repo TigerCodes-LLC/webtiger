@@ -24,7 +24,7 @@ And where I have turned Guard off for a whole Space, or everywhere, I want a pag
 
 **Not in, each with where it goes:**
 
-- **A count of what was refused.** WebKit says nothing of what a rule list refused ([076](076-guard-on-webkit.md) §8), and with no lists in the app there is nothing to count on any system. With the lists. *Since:* [083](083-what-guard-refused.md): counted by the core where it is asked about each request, and said by Android's panel; what WebKit's panel says is the owner's to choose.
+- **A count of what was refused.** WebKit says nothing of what a rule list refused ([076](076-guard-on-webkit.md) §8), and with no lists in the app there is nothing to count on any system. With the lists. *Since:* [083](083-what-guard-refused.md): counted by the core and said by the panel on every system; on WebKit it is of what can be heard of, and lower than what was refused, said as the plain number by the owner's choice.
 - **Kinds within a switch** (ads, trackers, cookie notices: 000 §5.8). There is one switch at each level today, over everything Guard does. With the lists, which are what the kinds are kinds of.
 - **A person's own rules,** and the page they are written in ([066](066-a-persons-own-rules.md)). A page of its own, reached from this panel when it exists.
 - **Windows:** not started.

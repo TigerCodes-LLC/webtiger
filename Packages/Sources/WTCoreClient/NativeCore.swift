@@ -175,6 +175,31 @@
             }
         }
 
+        public func guardRefuses(_ url: String, inPage pageURL: String, webViewID: UInt64, kind: RequestKind) -> Bool {
+            let type = switch kind {
+            case .document: UInt32(WT_RESOURCE_DOCUMENT)
+            case .script: UInt32(WT_RESOURCE_SCRIPT)
+            case .stylesheet: UInt32(WT_RESOURCE_STYLESHEET)
+            case .image: UInt32(WT_RESOURCE_IMAGE)
+            case .media: UInt32(WT_RESOURCE_MEDIA)
+            case .other: UInt32(WT_RESOURCE_OTHER)
+            }
+            var url = url
+            var pageURL = pageURL
+            return url.withUTF8 { asked in
+                pageURL.withUTF8 { page in
+                    var request = wt_request(
+                        url: asked.baseAddress, url_len: asked.count, source_url: page.baseAddress, source_url_len: page.count,
+                        web_view_id: webViewID, resource_type: type
+                    )
+                    // The library writes ALLOW on any failure; this is the same answer if it writes nothing.
+                    var verdict = wt_verdict(action: UInt32(WT_VERDICT_ALLOW))
+                    _ = wt_guard_check(handle, &request, &verdict)
+                    return verdict.action == UInt32(WT_VERDICT_BLOCK)
+                }
+            }
+        }
+
         public func stop() {
             let first = stopped.withLock { stopped in
                 defer { stopped = true }

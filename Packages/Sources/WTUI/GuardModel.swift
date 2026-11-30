@@ -87,6 +87,32 @@ extension BrowserModel {
 
     func closeGuard() {
         asksForGuard = false
+        guardRefused = nil
+    }
+
+    /// How long the panel waits before it asks again what Guard refused (083).
+    static let guardRefusedAsksAgain = Duration.seconds(1)
+
+    /// Asks the core what Guard refused for the page in front, and again every so often, for
+    /// as long as the task it is in goes on: the panel's, while it is open (083).
+    func watchGuardRefused(every again: Duration = guardRefusedAsksAgain) async {
+        while !Task.isCancelled {
+            askGuardRefused()
+            try? await Task.sleep(for: again)
+        }
+    }
+
+    /// Asks the core what Guard refused for the page in front (083). (It is asked again a
+    /// second later: an answer that came out of turn is put right then.)
+    func askGuardRefused() {
+        guard let tab = frontTabID else { return }
+        var query = WTQueryGuardRefused()
+        query.tabID = tab
+        let answer = session.core.send(.queryGuardRefused(query))
+        Task { [weak self] in
+            guard case let .guardRefused(said) = try? await answer.value else { return }
+            self?.guardRefused = said.known ? Int(said.count) : nil
+        }
     }
 
     /// Sets the switch of the site of the page in front: on, off, or nothing said. Whether

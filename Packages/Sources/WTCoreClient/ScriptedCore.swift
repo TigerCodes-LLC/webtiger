@@ -16,6 +16,22 @@ public struct LinkAsked: Equatable, Sendable {
 /// An address a `ScriptedCore` was asked about on the fast path, and the web view: a page,
 /// whether Guard is on for it (076); or where a navigation is going, whether it is to be
 /// tried securely first (077).
+/// A thing a page asked for that a `ScriptedCore` was asked about, whether Guard's rules
+/// refuse it (083): its address, the page that asked, the web view, and what it is for.
+public struct RefusalAsked: Equatable, Sendable {
+    public let url: String
+    public let page: String
+    public let webViewID: UInt64
+    public let kind: RequestKind
+
+    public init(url: String, page: String, webViewID: UInt64, kind: RequestKind) {
+        self.url = url
+        self.page = page
+        self.webViewID = webViewID
+        self.kind = kind
+    }
+}
+
 public struct GuardAsked: Equatable, Sendable {
     public let page: String
     public let webViewID: UInt64
@@ -37,6 +53,8 @@ public final class ScriptedCore: CoreClient {
         var askedClean: [LinkAsked] = []
         var guardOff: [String] = []
         var askedGuard: [GuardAsked] = []
+        var refused: [String] = []
+        var askedRefusal: [RefusalAsked] = []
         var secureFirst: Set<String> = []
         var askedSecureFirst: [GuardAsked] = []
         var stopped = false
@@ -126,6 +144,17 @@ public final class ScriptedCore: CoreClient {
         state.withLock { $0.askedGuard }
     }
 
+    /// Sets which things Guard's rules refuse (083): those whose address has `part` in it.
+    /// None is refused that nothing was set for.
+    public func setRefused(_ parts: [String]) {
+        state.withLock { $0.refused = parts }
+    }
+
+    /// The things the core was asked about, whether Guard's rules refuse each, in order.
+    public var askedRefusal: [RefusalAsked] {
+        state.withLock { $0.askedRefusal }
+    }
+
     /// Sets the navigation policy's answer for an address. Addresses not set are allowed.
     public func setVerdict(_ verdict: NavigationVerdict, for url: String) {
         state.withLock { $0.verdicts[url] = verdict }
@@ -167,6 +196,13 @@ public final class ScriptedCore: CoreClient {
         state.withLock { state in
             state.askedGuard.append(GuardAsked(page: pageURL, webViewID: webViewID))
             return !state.guardOff.contains { pageURL.hasPrefix($0) }
+        }
+    }
+
+    public func guardRefuses(_ url: String, inPage pageURL: String, webViewID: UInt64, kind: RequestKind) -> Bool {
+        state.withLock { state in
+            state.askedRefusal.append(RefusalAsked(url: url, page: pageURL, webViewID: webViewID, kind: kind))
+            return kind != .document && state.refused.contains { url.contains($0) }
         }
     }
 

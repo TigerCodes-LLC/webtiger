@@ -87,7 +87,8 @@ struct CatalogueGuardPage: View {
     let state: CatalogueGuard
 
     var body: some View {
-        GuardPage(panel: state.panel, ways: GuardWays(), showsMore: state.showsMore)
+        // (With nothing turned, what a core says Guard refused for the page: 083.)
+        GuardPage(panel: state.panel, ways: GuardWays(), showsMore: state.showsMore, refused: state == .on ? 12 : nil)
             .environment(\.locale, Locale(identifier: "en_GB"))
     }
 }

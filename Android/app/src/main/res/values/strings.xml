@@ -415,7 +415,7 @@
     <string name="guard_more_note">These hold from the next page that loads.</string>
     <!-- Under the buttons of Guard's panel: what turning Guard off for a site does. -->
     <string name="guard_off_means">Off, this site is loaded as it was written: nothing is refused, links are followed as written, and other sites in its pages keep what they stored.</string>
-    <!-- In Guard's panel, under the sentence that says Guard is on for the site, where the number is known (on Android, where the browser is asked about each thing a page fetches): how many requests Guard kept this page from making since it began to load. %ld is the number. -->
+    <!-- In Guard's panel, under the sentence that says Guard is on for the site: how many requests Guard kept this page from making since it began to load. %ld is the number. (On Android it is every one; on a Mac and an iPhone it is the pictures, scripts, style sheets, films and sounds, which are what the system lets the browser hear of.) -->
     <string name="guard_refused">Refused on this page: %d</string>
     <!-- Button in Guard's panel, behind 'More': opens the page where a person writes their own rules for Guard. The ellipsis says a page opens. -->
     <string name="guard_rules_open">Your Rules…</string>

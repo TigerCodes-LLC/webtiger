@@ -48,6 +48,7 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
         webView.uiDelegate = self
         observe()
         engine.activity.attend(self)
+        engine.refused.attend(self)
         #if os(iOS)
             engine.touches.watch(webView)
         #endif
@@ -221,6 +222,8 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
         // the page asks for first, and is for what the decision could not know: a window a
         // page opened is one the core has heard of by now, and had not then.
         engine?.guardPage(self, at: webView.url)
+        // And what Guard refuses for it is counted from here (083).
+        beginsItsCount()
         reportedURL = webView.url
         var committed = WTNavigationCommitted()
         committed.url = webView.url?.absoluteString ?? ""

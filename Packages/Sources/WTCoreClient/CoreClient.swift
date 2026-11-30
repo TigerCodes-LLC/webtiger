@@ -25,6 +25,19 @@ public enum NavigationVerdict: Equatable, Sendable {
     case external
 }
 
+/// What a thing a page asks for is for, as far as whoever asks the core can say (064): the
+/// kinds the fast path knows that an engine's adapter names.
+public enum RequestKind: Equatable, Sendable {
+    /// The top frame's own document: never refused, and where a page's count of what was
+    /// refused begins again (083).
+    case document
+    case script
+    case stylesheet
+    case image
+    case media
+    case other
+}
+
 /// What the core asks the platform for (000 §5.5). The engine adapter answers.
 public protocol HostServices: AnyObject, Sendable {
     /// Answers one host request. Requests arrive, and are answered, in the order the core
@@ -79,6 +92,13 @@ public protocol CoreClient: AnyObject, Sendable {
     /// Guard's rules by itself (076), asked as the web view is about to go to the page.
     /// Synchronous, and callable from any thread.
     func guardIsOn(forPage pageURL: String, webViewID: UInt64) -> Bool
+    /// The fast path: whether Guard's rules refuse a thing the page at `pageURL` asked for in
+    /// a web view (064). What the core says it refuses is counted for the page, and a
+    /// question about the page's own document begins the count again (083). For an engine
+    /// that holds requests against the rules by itself (076) and tells nobody what it
+    /// refused: its adapter asks about what it heard was not fetched, and about a page's own
+    /// document as it commits. Synchronous, and callable from any thread.
+    func guardRefuses(_ url: String, inPage pageURL: String, webViewID: UInt64, kind: RequestKind) -> Bool
     /// Stops the core. Requests still waiting throw `CoreError.stopped`.
     func stop()
 }
@@ -96,6 +116,11 @@ public extension CoreClient {
 
     /// A core that has nothing to say of Guard: off, and no request is held against a rule.
     func guardIsOn(forPage _: String, webViewID _: UInt64) -> Bool {
+        false
+    }
+
+    /// A core that has nothing to say of a request: it refuses none, and counts none.
+    func guardRefuses(_: String, inPage _: String, webViewID _: UInt64, kind _: RequestKind) -> Bool {
         false
     }
 }

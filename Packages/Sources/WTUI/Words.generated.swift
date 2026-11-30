@@ -1040,7 +1040,7 @@ enum Words {
 
     /// Refused on this page: %ld
     ///
-    /// In Guard's panel, under the sentence that says Guard is on for the site, where the number is known (on Android, where the browser is asked about each thing a page fetches): how many requests Guard kept this page from making since it began to load. %ld is the number.
+    /// In Guard's panel, under the sentence that says Guard is on for the site: how many requests Guard kept this page from making since it began to load. %ld is the number. (On Android it is every one; on a Mac and an iPhone it is the pictures, scripts, style sheets, films and sounds, which are what the system lets the browser hear of.)
     static let guardRefused = Word(key: "guard.refused")
 
     /// Your Rules…

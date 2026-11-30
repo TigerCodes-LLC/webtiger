@@ -31,6 +31,10 @@ public final class BrowserModel {
     public internal(set) var groupAsked: GroupAsk?
     /// Guard's panel was asked for (078): it is open while the page in front has a site.
     public internal(set) var asksForGuard = false
+    /// How many requests Guard refused for the page in front (083), as the core last said;
+    /// nothing until it has said, and where it says that is not known. The panel's to show,
+    /// and asked for while it is open: the core does not push it.
+    public internal(set) var guardRefused: Int?
     /// The page of a person's rules for Guard was asked for (079).
     public internal(set) var asksForRules = false
     /// The page of the lists a person added to Guard was asked for (081).

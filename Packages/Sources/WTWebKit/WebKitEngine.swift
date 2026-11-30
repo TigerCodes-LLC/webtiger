@@ -73,6 +73,9 @@ public final class WebKitEngine: HostServices {
     /// What each page is doing that would keep its tab awake, as the adapter's own script
     /// says of sound and of typing (052).
     let activity = ActivityReports()
+    /// What each page was kept from fetching, as far as the adapter's own script hears of
+    /// it (083).
+    let refused = RefusedReports()
 
     /// How a page's file input is given files (019). Nothing is picked, and nothing of the
     /// system's shown, unless the app itself gives its engine the system's picker.
@@ -394,6 +397,7 @@ public final class WebKitEngine: HostServices {
             touches.listen(in: controller)
         #endif
         activity.listen(in: controller)
+        refused.listen(in: controller)
         if tellingPrivacySignal {
             PrivacySignal.tell(controller)
         }
@@ -518,6 +522,12 @@ public final class WebKitEngine: HostServices {
     /// says: off with no core to say.
     func isGuardOn(for page: Page, at url: URL?) -> Bool {
         core?.guardIsOn(forPage: url?.absoluteString ?? "", webViewID: page.id) ?? false
+    }
+
+    /// Whether Guard's rules refuse a thing a page asked for (083), as the core says, which
+    /// counts what it refuses: not, with no core to say.
+    func guardRefuses(_ url: String, inPage page: String, webViewID: UInt64, kind: RequestKind) -> Bool {
+        core?.guardRefuses(url, inPage: page, webViewID: webViewID, kind: kind) ?? false
     }
 
     /// Every web view's page.

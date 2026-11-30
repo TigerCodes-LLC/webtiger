@@ -1505,13 +1505,19 @@ message QueryGuardRefused {
 
 // How many requests Guard refused for a page, where that is known.
 message GuardRefused {
-  // Whether it is known: where the shell's engine asks the core about each
-  // request a page makes, for a tab that shows a page, while Guard is on
-  // for the page. An engine that holds a list of the rules by itself tells
-  // nobody what it refused.
+  // Whether it is known: for a tab that shows a page in a web view, while
+  // Guard is on for the page. (In 1.71, only where the shell's engine asks
+  // the core about each request. Since 1.72, on every engine: see `count`.)
   bool known = 1;
-  // The requests refused for the page since its own document was asked
-  // for, in the page and in the frames within it. 0 where it is not known.
+  // The requests the fast path was asked about and refused for the page
+  // (wt_guard_check), since it was asked about the page's own document, in
+  // the page and in the frames within it. 0 where it is not known. An
+  // engine that asks about each request has every refusal counted. A shell
+  // whose engine holds a list of the rules by itself is told by nobody what
+  // was refused: it asks about the things it heard were not fetched
+  // (pictures, scripts, style sheets, films and sounds, on WebKit; not
+  // frames, fonts, or what a script fetches), and about the page's own
+  // document when it commits, so the count there is of those kinds.
   uint32 count = 2;
 }
 

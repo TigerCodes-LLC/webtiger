@@ -62,10 +62,14 @@ final class GuardListsTests: AppTestCase {
         return (value as? String) == "1" || (value as? Int) == 1 || (value as? Bool) == true
     }
 
-    /// From a page: the mark, "More", "Filter Lists…".
-    private func openListsFromThePanel(in app: XCUIApplication) -> XCUIElement {
+    /// From a page: the mark, "More", "Filter Lists…". The panel on the way says how many
+    /// requests Guard refused for the page (083).
+    private func openListsFromThePanel(in app: XCUIApplication, refused: Int? = nil) -> XCUIElement {
         press(app.buttons["guard-on"])
         XCTAssertTrue(app.buttons["guard-more"].waitForExistence(timeout: 30), "the panel is open")
+        if let refused {
+            expect(app.staticTexts["guard-refused"], toSay: "Refused on this page: \(refused)")
+        }
         press(app.buttons["guard-more"])
         XCTAssertTrue(app.buttons["guard-lists"].waitForExistence(timeout: 30), "the way to the lists is behind More")
         press(app.buttons["guard-lists"])
@@ -140,8 +144,9 @@ final class GuardListsTests: AppTestCase {
         XCTAssertEqual(asked("/kinds/picture"), 1, "with no list, the picture is asked for")
         XCTAssertTrue(app.buttons["guard-on"].waitForExistence(timeout: 30))
 
-        // The page of lists, from Guard's panel: none, nothing to add, nothing to update.
-        let field = openListsFromThePanel(in: app)
+        // The page of lists, from Guard's panel, which says Guard refused nothing here: none,
+        // nothing to add, nothing to update.
+        let field = openListsFromThePanel(in: app, refused: 0)
         XCTAssertTrue(app.staticTexts["lists-none"].waitForExistence(timeout: 30), "no lists yet")
         let update = app.buttons["lists-update"]
         XCTAssertFalse(app.buttons["lists-add"].isEnabled, "nothing to add")
@@ -156,8 +161,9 @@ final class GuardListsTests: AppTestCase {
         pageHasLoaded(times: 2)
         XCTAssertEqual(asked("/kinds/picture"), 1, "the list holds from the next load")
 
-        // Turned off: its rules are in force no more.
-        var again = openListsFromThePanel(in: app)
+        // The panel says the one thing Guard was heard to refuse for the page, the picture.
+        // Turned off: the list's rules are in force no more.
+        var again = openListsFromThePanel(in: app, refused: 1)
         XCTAssertTrue(switchOfTheList(in: app).waitForExistence(timeout: 30))
         press(switchOfTheList(in: app))
         expectGone(app.staticTexts["list-in-force"], "of a list that is off, nothing is said to be in force")
@@ -169,8 +175,9 @@ final class GuardListsTests: AppTestCase {
         pageHasLoaded(times: 3)
         XCTAssertEqual(asked("/kinds/picture"), 2, "off: the picture is asked for")
 
-        // On again, and "Update Now": asked for again, and the list is as it was.
-        again = openListsFromThePanel(in: app)
+        // The page was loaded with the list off: nothing was refused for it. On again, and
+        // "Update Now": asked for again, and the list is as it was.
+        again = openListsFromThePanel(in: app, refused: 0)
         XCTAssertTrue(switchOfTheList(in: app).waitForExistence(timeout: 30))
         press(switchOfTheList(in: app))
         expect(app.staticTexts["list-in-force"], toSay: "Rules in force: 3")

@@ -72,10 +72,15 @@ struct GuardSheet: ViewModifier {
                         rules: { model.openGuardRules() },
                         lists: { model.openGuardLists() },
                         done: { model.closeGuard() }
-                    )
+                    ),
+                    refused: model.guardRefused
                 )
+                // What Guard refused for the page is asked when the panel opens, and every
+                // second while it is open (083): a count changes with every request, and is
+                // not pushed.
+                .task { await model.watchGuardRefused() }
                 #if os(macOS)
-                .frame(minWidth: 440, idealWidth: 480, minHeight: 360)
+                    .frame(minWidth: 440, idealWidth: 480, minHeight: 360)
                 #endif
             }
         }
@@ -99,14 +104,24 @@ struct GuardWays {
 struct GuardPage: View {
     let panel: GuardPanel
     let ways: GuardWays
+    /// How many requests the core says Guard refused for the page (083); nothing where it
+    /// says that is not known.
+    let refused: Int?
     /// The Space's switch and everywhere's are shown. A picture of the panel starts with
     /// them open.
     @State private var showsMore: Bool
     @Environment(\.locale) private var locale
 
-    init(panel: GuardPanel, ways: GuardWays, showsMore: Bool = false) {
+    /// The count the panel says, of what the core last said was refused: none under a
+    /// sentence that says Guard is off, whatever was said a moment before.
+    static func counted(_ refused: Int?, under panel: GuardPanel) -> Int? {
+        panel.isOn ? refused : nil
+    }
+
+    init(panel: GuardPanel, ways: GuardWays, showsMore: Bool = false, refused: Int? = nil) {
         self.panel = panel
         self.ways = ways
+        self.refused = refused
         _showsMore = State(initialValue: showsMore)
     }
 
@@ -119,6 +134,14 @@ struct GuardPage: View {
                 Text(verbatim: panel.sentence.filled(panel.site, locale: locale))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("guard-says")
+                // What Guard refused for the page (083), where the core says it is known; and
+                // not under a sentence that says Guard is off, whatever was last said of a
+                // count.
+                if let refused = Self.counted(refused, under: panel) {
+                    Text(verbatim: Words.guardRefused.filled(refused, locale: locale))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("guard-refused")
+                }
                 presses
                 Divider()
                 more

@@ -8,7 +8,7 @@
     import WebKit
     import WTContract
     import WTCoreClient
-    import WTWebKit
+    @testable import WTWebKit
     import XCTest
 
     @MainActor
@@ -152,6 +152,122 @@
             let butTheFrame = everything.subtracting(["/kinds/frame"])
             found = await asked(since: mark, expecting: butTheFrame)
             XCTAssertEqual(found, butTheFrame)
+        }
+
+        /// What Guard refused for the page a tab shows, as the core says it (083).
+        private func refused(_ tab: UInt64, in core: NativeCore) async throws -> WTGuardRefused {
+            var query = WTQueryGuardRefused()
+            query.tabID = tab
+            guard case let .guardRefused(said) = try await core.request(.queryGuardRefused(query)) else {
+                throw CoreError.stopped
+            }
+            return said
+        }
+
+        /// Waits for the core to say so many requests were refused for a tab's page, and
+        /// half a second more: what it says then.
+        private func refused(_ tab: UInt64, in core: NativeCore, reaching count: UInt32) async throws -> WTGuardRefused {
+            for _ in 0 ..< Patience.steps {
+                if try await refused(tab, in: core).count >= count {
+                    break
+                }
+                try? await Task.sleep(for: .milliseconds(10))
+            }
+            try? await Task.sleep(for: .milliseconds(500))
+            return try await refused(tab, in: core)
+        }
+
+        /// The count the core has of what Guard refused for a page (083), with the real core
+        /// and real WebKit: of six kinds of thing refused, the three WebKit lets the adapter
+        /// hear of; begun again when the page is loaded again; and nothing known with Guard
+        /// off for the site.
+        func testWhatWebKitWasHeardToRefuseIsWhatTheCoreCountsForThePage() async throws {
+            let all = "/kinds/picture\n/kinds/script\n/kinds/style\n/kinds/frame\n/kinds/data\n/kinds/face\n"
+            let mark = site.requests.count
+            let (core, tab) = try await start(rules: all)
+            var said = try await refused(tab, in: core, reaching: 3)
+            // Refused, all six: the site was asked for none of them.
+            XCTAssertEqual(Set(site.requests.dropFirst(mark).filter { $0.hasPrefix("/kinds/") }), [])
+            // Counted: the picture, the script and the style sheet. The frame, the font and
+            // what the page's script fetched were refused too, and nobody was told.
+            XCTAssertTrue(said.known)
+            XCTAssertEqual(said.count, 3)
+
+            // Loaded again: counted again from nought, and not on top of what was.
+            try await reload(tab, in: core)
+            try? await Task.sleep(for: .seconds(1))
+            said = try await refused(tab, in: core, reaching: 3)
+            XCTAssertEqual(said.count, 3)
+
+            // Rules that refuse the picture alone: one.
+            var set = WTSetGuardRules()
+            set.text = "/kinds/picture\n"
+            try await core.perform(.setGuardRules(set))
+            try await reload(tab, in: core)
+            try? await Task.sleep(for: .seconds(1))
+            said = try await refused(tab, in: core, reaching: 1)
+            XCTAssertEqual(said.count, 1)
+
+            // Rules that say what kind of thing each refuses: the adapter says what each
+            // thing it heard of is for, as the rules have it, or the core would refuse none.
+            set.text = "/kinds/picture$image\n/kinds/script$script\n/kinds/style$stylesheet\n"
+            try await core.perform(.setGuardRules(set))
+            try await reload(tab, in: core)
+            try? await Task.sleep(for: .seconds(1))
+            said = try await refused(tab, in: core, reaching: 3)
+            XCTAssertEqual(said.count, 3)
+
+            // And none: nothing fails, and nothing is counted.
+            set.text = ""
+            try await core.perform(.setGuardRules(set))
+            try await reload(tab, in: core)
+            try? await Task.sleep(for: .seconds(1))
+            said = try await refused(tab, in: core, reaching: 0)
+            XCTAssertTrue(said.known)
+            XCTAssertEqual(said.count, 0)
+        }
+
+        /// The fast path's own answer, and the kinds the adapter names, with the real core:
+        /// what the core refuses it says so of, to whoever asks, and counts; and on a Mac,
+        /// where a web view in a window fetches a page's films as it loads, a film that was
+        /// refused is counted.
+        func testTheCoreSaysWhatItRefusesToWhoeverAsksAndAFilmIsCountedWhereItIsFetched() async throws {
+            let (core, tab) = try await start(rules: "/kinds/picture$image\n")
+            var said = try await refused(tab, in: core, reaching: 1)
+            XCTAssertEqual(said.count, 1)
+            let page = site.url("/kinds")
+            let picture = site.url("/kinds/picture")
+            let webView = try XCTUnwrap(engine.everyPage.first?.id)
+            // No of what no rule names, and of the picture asked for as what it is not; yes
+            // of the picture, and that yes is one more in the count.
+            XCTAssertFalse(core.guardRefuses(site.url("/kinds/script"), inPage: page, webViewID: webView, kind: .script))
+            XCTAssertFalse(core.guardRefuses(picture, inPage: page, webViewID: webView, kind: .script))
+            XCTAssertFalse(core.guardRefuses(picture, inPage: page, webViewID: webView, kind: .other))
+            XCTAssertTrue(core.guardRefuses(picture, inPage: page, webViewID: webView, kind: .image))
+            said = try await refused(tab, in: core)
+            XCTAssertEqual(said.count, 2)
+            // A page's own document is never refused, and the count begins again with it.
+            XCTAssertFalse(core.guardRefuses(page, inPage: page, webViewID: webView, kind: .document))
+            said = try await refused(tab, in: core)
+            XCTAssertEqual(said.count, 0)
+
+            #if os(macOS)
+                let shown = NSWindow(
+                    contentRect: NSRect(x: 0, y: 0, width: 480, height: 360), styleMask: [.borderless], backing: .buffered, defer: false
+                )
+                shown.isReleasedWhenClosed = false
+                shown.contentView = try XCTUnwrap(engine.webView(for: webView))
+                defer { shown.close() }
+                var set = WTSetGuardRules()
+                set.text = "/kinds/film$media\n"
+                try await core.perform(.setGuardRules(set))
+                let mark = site.requests.count
+                try await reload(tab, in: core)
+                try? await Task.sleep(for: .seconds(1))
+                said = try await refused(tab, in: core, reaching: 1)
+                XCTAssertEqual(said.count, 1)
+                XCTAssertFalse(site.requests.dropFirst(mark).contains("/kinds/film"), "refused: the site was not asked for it")
+            #endif
         }
 
         func testRulesThatAreSetAreWhatAPageIsHeldAgainstOnceTheirRequestIsAnswered() async throws {

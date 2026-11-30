@@ -1069,19 +1069,27 @@ fn what_guard_refuses_is_counted_for_a_page_from_its_own_document_to_the_next() 
 }
 
 #[test]
-fn nothing_is_known_of_what_an_engine_that_holds_a_list_refused_or_of_a_tab_with_no_page() {
-    // An engine that reads the rules as a list (WebKit) asks about no request,
-    // and tells nobody what it refused: whoever asks the fast path all the
-    // same, nothing is said to be known.
+fn what_a_shell_with_a_list_asks_about_is_counted_and_nothing_is_known_of_a_tab_with_no_page() {
+    // An engine that reads the rules as a list (WebKit) asks about no request
+    // by itself, and tells nobody what it refused. Its shell asks about what
+    // it heard was not fetched, and about a page's own document as it
+    // commits: those are counted, as on any engine (the owner's choice of
+    // 2026-11-30), and what it does not ask about is not.
     let mut shell = TestShell::fake();
     let (tab, web_view, _) = a_page_in_a_web_view(&mut shell);
     set_rules(&mut shell, "||ads.tracker.example.net^\n");
     let show = b"https://ads.tracker.example.net/show.js";
+    assert_eq!(refused_said(&mut shell, tab), (true, 0));
     assert_eq!(
         guard_of_kind(shell.handle, web_view, show, PAGE, SCRIPT),
         (0, WT_VERDICT_BLOCK)
     );
-    assert_eq!(refused_said(&mut shell, tab), (false, 0));
+    assert_eq!(refused_said(&mut shell, tab), (true, 1));
+    assert_eq!(
+        guard_of_kind(shell.handle, web_view, PAGE, PAGE, DOCUMENT),
+        (0, WT_VERDICT_ALLOW)
+    );
+    assert_eq!(refused_said(&mut shell, tab), (true, 0));
 
     // An engine that asks: a tab that shows no page yet has nothing known of
     // it; once its page has arrived, it has.
