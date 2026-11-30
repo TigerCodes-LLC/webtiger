@@ -1196,6 +1196,10 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 6. "Split View" opens an empty tab beside the tab in front.
 7. Closing one tab of a split leaves the other in front, whichever was in use.
 8. A tab chosen while typing in a split's empty tab is shown in the empty tab's place (and does not come in front alone, ending the split).
+9. The page in use has a frame in the accent colour (not a line along its top only, nor the other page dimmed). *Designed, not built.*
+10. A press in a page makes it the one in use and does what it does in the page (one press, not two). *Designed, not built.*
+11. A tab of a split has a small mark in the row; the tabs are not drawn joined. *Designed, not built.*
+12. There is room for a split when each page would be at least 320 points wide. *Designed, not built.*
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 

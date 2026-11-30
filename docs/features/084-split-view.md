@@ -64,6 +64,18 @@ A shell draws the web views it is told of, side by side, and marks the one in us
 
 A window too narrow for two pages (a phone; a window made narrow) is told the split all the same, and shows the page in use alone. Its other tab is one press away in the row. Nothing is lost by making the window narrow, and nothing is ended.
 
+### 3.5 What the Mac and the iPad draw (step 2, designed; not built)
+
+Only what cannot be done without. Each line that is a choice is in §6.
+
+- **Side by side.** A window that is told its panes, and has room for them, draws them in the order it is told, left to right (right to left where the language is written so), with a hairline between, each in half the width. With no room it draws the page in use alone (§3.4): there is room when each page would be at least 320 points wide (D12).
+- **The page in use** has a frame in the accent colour, two points wide (D9). The other has none. The bars above (the address field, back and forward, the Guard mark, find, zoom) are of the page in use, as the core says them.
+- **A press in a page** makes it the one in use, and does in the page what it does (D10): one press on a link in the other page follows the link, and the bars are that page's from then.
+- **A page that has nothing to draw** (an empty tab, a load that failed, a page still on its way) and is not the one in use: its place says what the tab is, by its title or its address, quietly. Pressed, it is the one in use, and is drawn as a tab in use is: the empty tab's words, the failed page with its buttons.
+- **Commands,** in the command bar, and on the Mac in the menu the layout's commands are in: "Split View", where there is room and the tab in front is of no split, which opens an empty tab beside it with the keyboard in the address field; "Close Split", where the tab in front is of one. An undo names them: "Undo Split View", "Undo Close Split".
+- **In the row,** a tab of a split has a small mark of two panes (D11). The tabs of a split are not drawn joined: they keep their places (§3.1), and need not be beside each other.
+- **An iPhone** draws no split and offers neither command (D5).
+
 ## 4. The contract
 
 **1.73, as built** (within v1 it only adds):
@@ -115,6 +127,10 @@ Each step is small enough to be tested by itself: the core's first, whole, befor
 | D6 | "Split View" opens an empty tab beside the tab in front | The second page is most often one that is not open yet; and an empty tab already knows how to become any page | Ask which open tab to put beside it; or put the last tab used there |
 | D7 | Closing one tab of a split leaves the other in front, whichever was in use | The page that is left is the one the person is looking at | The tab after it in the row comes forward, as when any tab in front is closed |
 | D8 | A tab chosen while typing in a split's empty tab is shown in the empty tab's place | "Split View" opened the empty tab to become a page beside the other; that the page was open already should not undo the split the person asked for | The chosen tab comes in front alone, and the split ends with the empty tab: what a choice made while typing does in any row |
+| D9 | The page in use has a frame in the accent colour, two points wide | It is seen at a glance from across the window, and costs the page two points | A line along its top edge only. Or the other page dimmed: which makes a page that is being read harder to read |
+| D10 | A press in a page makes it the one in use, and does what it does in the page | One press, not two: a link in the other page is followed when it is pressed | The first press only chooses the page |
+| D11 | A tab of a split has a small mark in the row, and the tabs are not drawn joined | They keep their places in their parts of the row (D1), and need not be beside each other | Drawn as one wide tab, which needs them beside each other, and so a split of a Site and a tab cannot be |
+| D12 | There is room for a split when each page would be at least 320 points wide | The width of the narrowest phone, which pages are made to fit | Another width; or always split, however narrow |
 
 ## 7. Tests
 
@@ -133,4 +149,5 @@ With each step: §5.1 (the core).
 - [x] The core (step 1): contract 1.73, the store's version 20.
 - [ ] The Mac and the iPad (step 2).
 - [ ] Android (step 3).
-- [ ] The gate.
+- [ ] The gate, over the whole.
+- [x] The gate over the core: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (1049, and the strings tool's 24), `unit` (560 on the Mac), `build`, the Mac's UI suite (83), `ios` (540 on the iPhone simulator), the iPhone's UI suite (72), `android` (636 and 43 on the JVM) and `android-device` (266 on the emulator). The Mac's UI suite was run twice: the first time one test failed, one that fails now and then and is recorded in [041](041-groups.md) §9; run again whole on the same commit, all 83 passed.
