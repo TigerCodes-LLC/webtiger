@@ -2461,6 +2461,12 @@ pub struct FakeOptions {
     /// its own. Empty: Guard has no rules, and allows everything.
     #[prost(string, tag = "11")]
     pub guard_rules: ::prost::alloc::string::String,
+    /// Since 1.69. The most rules a part of Guard's list has (081), where the
+    /// core hands the rules to an engine as a list it reads: for a suite that
+    /// must see a list in several parts, with a handful of rules of its own.
+    /// 0: as many as a part has in the app.
+    #[prost(uint32, tag = "12")]
+    pub guard_rules_a_part: u32,
 }
 /// One engine a shell offers.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3495,11 +3501,27 @@ pub struct GuardRuleList {
     #[prost(string, tag = "2")]
     pub rules: ::prost::alloc::string::String,
     /// How many of the rules in force are in the list; and how many are not,
-    /// because the list's form cannot say them.
+    /// because the list's form cannot say them. Of all the parts together.
     #[prost(uint32, tag = "3")]
     pub kept: u32,
     #[prost(uint32, tag = "4")]
     pub left_out: u32,
+    /// Since 1.69 (081). The list comes in parts where one would be more than a
+    /// message carries, or than the engine takes: `part` of `parts`, counted
+    /// from 1, handed over one after another. (0 of 0: there is no list.) Each
+    /// is a list by itself, with a name of its own; the engine holds a request
+    /// against them all, and a rule of one undoes no rule of another, so each
+    /// that refuses anything has every exception. A shell puts them in the old
+    /// ones' place together, when the last has been taken: all of them, or,
+    /// where one would not be taken, none.
+    ///
+    /// Each part is answered as the one list was: Ack when it is taken (the
+    /// last, when all are in force); "guard.rule_list" when the engine would
+    /// not take it.
+    #[prost(uint32, tag = "5")]
+    pub part: u32,
+    #[prost(uint32, tag = "6")]
+    pub parts: u32,
 }
 /// Since 1.68. The core asks the shell to fetch a thing for it (081): a list
 /// of rules a person added to Guard. The core does no networking.

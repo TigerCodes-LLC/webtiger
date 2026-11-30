@@ -34,9 +34,14 @@ pub(crate) const MOST_RULES: usize = 256 * 1024;
 pub(crate) type RulesSink = Rc<dyn Fn(&[String], &str)>;
 
 /// Who makes of the rules (the lists' texts, and a person's own) the list an
-/// engine reads (076), as the contract carries it: with no name and no text
-/// when the rules have nothing such a list can say.
-pub(crate) type RuleListMaker = Rc<dyn Fn(&[String], &str) -> GuardRuleList>;
+/// engine reads (076), as the contract carries it: in parts (081), each a
+/// list by itself, in the order they are handed over. One part with no name
+/// and no text when the rules have nothing such a list can say.
+pub(crate) type RuleListMaker = Rc<dyn Fn(&[String], &str) -> Vec<GuardRuleList>>;
+
+/// The wait for a shell to answer about the list it was handed, every part
+/// of it.
+pub(crate) type Handing = std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
 /// Who counts, of a text of rules, the lines that are rules in force and the
 /// lines that cannot be used (079): on an engine that asks about each
@@ -137,7 +142,7 @@ impl App {
             // The rules are set whatever the shell's engine makes of the
             // list: one it will not take is no list, and Guard off there.
             if let Some(handing) = handing {
-                let _ = handing.await;
+                handing.await;
             }
             Ok(response::Kind::Ack(Ack {}))
         })
@@ -150,12 +155,13 @@ impl App {
     }
 
     /// Hands a shell whose engine reads Guard's rules as a list (076) the
-    /// list of the rules in force: sent before this returns, and what is
-    /// returned is the wait for the shell's answer. `None` when the shell
-    /// has no such engine, or nobody makes such a list; and at a start with
-    /// no rule such a list can say, where there is nothing to hand over and
-    /// nothing to take away.
-    pub(crate) fn hand_over_rule_list(&self, at_start: bool) -> Option<HostFuture> {
+    /// list of the rules in force, every part of it (081), one after
+    /// another: all sent before this returns, and what is returned is the
+    /// wait for the shell's answers. `None` when the shell has no such
+    /// engine, or nobody makes such a list; and at a start with no rule such
+    /// a list can say, where there is nothing to hand over and nothing to
+    /// take away.
+    pub(crate) fn hand_over_rule_list(&self, at_start: bool) -> Option<Handing> {
         if !self.rule_lists {
             return None;
         }
@@ -163,11 +169,21 @@ impl App {
         let maker = self.rule_list_maker.borrow().clone()?;
         let rules = Rc::clone(&self.guard_rules.borrow());
         let lists = self.list_texts_in_force();
-        let list = maker(&lists, &rules);
-        if at_start && list.rules.is_empty() {
+        let parts = maker(&lists, &rules);
+        if parts.is_empty() || (at_start && parts.iter().all(|part| part.rules.is_empty())) {
             return None;
         }
-        Some(self.host.request(host_request::Kind::GuardRuleList(list)))
+        let asked: Vec<HostFuture> = parts
+            .into_iter()
+            .map(|part| self.host.request(host_request::Kind::GuardRuleList(part)))
+            .collect();
+        Some(Box::pin(async move {
+            // The list is set whatever the shell's engine makes of it: one
+            // it will not take is no list, and Guard off there.
+            for answer in asked {
+                let _ = answer.await;
+            }
+        }))
     }
 
     /// Has `sink` told the rules that are in force: now, and each time they

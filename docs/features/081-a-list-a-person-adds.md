@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; measured first (step 0, §5.1); the core built (step 1, §5.2); and both shells fetch (step 2, §5.3). There is no page yet, and WebKit's list is still one message.** The core keeps the lists a person adds, asks its shell to fetch each, puts together what arrives, and makes Guard's rules of the lists that are on and of a person's own (contract 1.68). Each shell's engine adapter fetches what the core asks for, as nobody, and each app's own test has the real core hold a page against a list fetched from the test's site: on the Mac, on the iPhone simulator, and on an Android emulator. Until WebKit's list comes in parts (step 3), a list of a public list's size is more than one message carries to a shell with WebKit; and nothing in either app adds a list (step 4): a test asks the core, as the page will. Guard has no lists of WebTiger's choosing: which public lists it ships, and on what terms, is the owner's to say first ([064](064-guards-request-engine.md) D6), and has not been said. **Nothing here has fetched anything from anywhere but a test's own site.** The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **Built but for its page: measured first (step 0, §5.1); the core (step 1, §5.2); both shells' fetching (step 2, §5.3); and WebKit's list in parts (step 3, §5.4). Nothing in either app adds a list yet (step 4): a test asks the core, as the page will.** The core keeps the lists a person adds, asks its shell to fetch each, puts together what arrives, and makes Guard's rules of the lists that are on and of a person's own. Each shell's engine adapter fetches what the core asks for, as nobody. A shell with WebKit is handed the rules as lists in parts, each within what a message carries and WebKit takes, and puts them on its web views together. Each app's own test has the real core hold a page against a list fetched from the test's site: on the Mac, on the iPhone simulator, and on an Android emulator. Guard has no lists of WebTiger's choosing: which public lists it ships, and on what terms, is the owner's to say first ([064](064-guards-request-engine.md) D6), and has not been said. **Nothing here has fetched anything from anywhere but a test's own site.** The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "lists and the daily bundle". 000 §5.8: "The user can add lists and write rules" |
-| **Contract** | **1.68** (§4): the lists a person has, asked for, added, turned, taken away and fetched again; a host request by which a shell fetches a list for the core, and the request by which it says what came. Designed, not built: Guard's list for WebKit in parts |
+| **Contract** | **1.68 and 1.69** (§4): the lists a person has, asked for, added, turned, taken away and fetched again; a host request by which a shell fetches a list for the core, and the request by which it says what came (1.68); and Guard's list for WebKit in parts (1.69) |
 | **Builds on** | [064](064-guards-request-engine.md): the blocker, which takes rules as text from as many lists as there are. [066](066-a-persons-own-rules.md): a person's rules, kept and in force the moment they are set. [076](076-guard-on-webkit.md): the list WebKit holds, and its D4, "one list, for now". [079](079-the-page-of-your-rules.md): the counts a person is shown. [080](080-what-a-rule-hides.md): rules that hide, and its §2: a list's rules for every site are not to be sent to a page whole |
 | **Last updated** | 2026-11-29 |
 
@@ -78,19 +78,36 @@ One list of everything is too much twice over: the contract carries four megabyt
 
 **So Guard's rules reach WebKit as several lists,** each within both limits, all on a web view together or none. WebKit lets a rule of one list undo only rules of the same list. So **each part carries every exception,** and the rule for a page's own document (076), after its share of the rules that refuse; and rules that hide go after those (080 §3.3).
 
-**How the list is cut** (designed):
+**How the list is cut:**
 
 - **The rules that refuse are shared out,** so many to a part, in the order they have. Each part that has any of them has **every exception** after its share, then its share of the rules that hold whatever an exception says (076), then **the rule for a page's own document.** Rules that hide follow, shared out likewise, and may fill parts of their own: an exception to one of them is already said in the rule itself (080).
 - **A part ends where the next rule would take it past either limit:** a hundred thousand rules, which is well under WebKit's ceiling; or three megabytes as WebKit reads them, which is under what a message carries. The exceptions count against every part they are in.
 - **Where the exceptions leave no room** (they alone are a part's worth), the rules for requests cannot be said in parts without leaving an exception out, which would refuse what nobody wrote a rule against: none of them is said, all are counted as left out, and what hides is said still. No list people use is near it.
-- **Each part has a name made of what is in it,** as the one list has now: a shell that has compiled a part of that name has it, and compiles only the parts that changed.
-- **All or none.** The parts are handed over one after another; a shell puts them on its web views together when the last has compiled, in the old ones' place at a stroke. If one will not compile, none is in force: Guard is off there, as now when the one list will not compile.
+- **A rule that hides which is longer than a part by itself** (one with tens of thousands of sites in it) is left out, alone, and counted.
+- **Each part has a name made of what is in it,** as the one list has always had: a shell that has compiled a part of that name has it, and compiles only the parts that changed. Rules that fit in one part are the one list as it always was, by the same name.
+- **All or none.** The parts are handed over one after another; a shell puts them on its web views together when the last has compiled, in the old ones' place at a stroke, and lets go of the parts that are nobody's any more then, and not before. If one will not compile, none is in force: Guard is off there, as when the one list would not compile; the part is answered with the code, and so is the last.
 
 *As measured (§5.1):* several lists on a web view each refuse what they name, in whatever order they were put on; a rule that undoes reaches no rule of another list, and with the exception in each part it holds for each; a page's own document is let by only by a list that says so itself; and what one list hides, another's rules do not undo. WebKit's ceiling is 150,000 rules to a list, to the rule. A hundred thousand made-up rules for requests are 12.7 MB as WebKit reads them: four parts or more, by the size of a message alone.
 
+### 3.5 The page of lists
+
+**Reached** from Guard's panel, behind "More", by "Filter Lists…" beside "Your Rules…"; and from the command bar as "Filter Lists", which needs no page to be open. It is a page of its own in the panel's sheet, as the page of a person's rules is (079): "Done" comes back to the panel where it was opened from there.
+
+**What is on it,** from the top:
+
+- What a list is, in a sentence, and the one thing adding one tells anybody (D9): its host sees this device ask for it, once a day.
+- **A field for an address, and "Add".** The field is told to correct and complete nothing: an address is not prose. What the core will not take is said under it in the code's words (no address; not secure; already here; no room), and what was typed stays. Taken, the field is emptied and the list is in the lists below, being fetched.
+- **The lists,** in the order they were added. Of each: its name; its address; a switch, on or off; and what the core says of it: that it is being fetched; or why it could not be; how many of its lines are rules in force here, and how many are lines Guard cannot use here, when there are any (in the words of the page of rules); and when it last arrived, or that it never has. And "Remove", which takes it away at once: a list is an address, and adding it again is typing it again.
+- **"Update Now"**, where there is a list that is on: every such list is asked for again.
+- **"Done".**
+
+**The shell decides nothing.** Each press is a request; when it is answered the lists are asked for again, and the page shows what the core says. While any list is being fetched the page asks again every half second, and stops when none is (§4: there is no topic for lists). An answer to a question that is not the last one asked is out of date, and is not shown.
+
+**The same on a phone:** the page scrolls; a list's name and its switch share a line, and everything else of it is under them, so that nothing is crowded at a phone's width.
+
 ## 4. The contract
 
-**1.68, as built;** the last item is designed.
+**As built.**
 
 - **`QueryGuardLists` → `GuardLists`:** the lists in the order they were added. Of each: its id, its address (not for a log), its name (what it calls itself in its first sixty lines, cut at 120 letters; its address's host until then), whether it is on, its two counts on the shell's engine (079) counted of the list by itself, when its text last arrived, the code of what went wrong at the last try, and whether it is being fetched now. (Designed as a topic a shell subscribes to. There is one topic, a window, and every other page asks: a page of lists asks again while one of them is being fetched.)
 - **`AddGuardList { address }` → `GuardListAdded { id }`:** kept, on, and asked for at once. Refused: `guard.list_address` (no address of the web), `guard.list_not_secure` (not `https`, and not this device's), `guard.list_exists`, `guard.lists_full` (past twenty). In fake mode a list is this device's and no other's: `guard.list_not_this_device`.
@@ -98,7 +115,8 @@ One list of everything is too much twice over: the contract carries four megabyt
 - **`RefreshGuardLists { id }`:** asked for now, whenever it was last; with no id, every list that is on. Answered at once.
 - **A host request, `Fetch { fetch_id, url, etag, last_modified, most_bytes }`:** the shell fetches as nobody (§3.2), and answers at once that it has begun, or with a code that it cannot.
 - **`Fetched { fetch_id, … }`,** shell to core, as it comes: **a part** of the body, in order, none longer than a message may be; then **its end,** with what the answer said of itself; or **not changed;** or **failed,** by a code (`fetch.unreachable`, `fetch.status`, `fetch.too_long`, `fetch.not_secure`). The core puts the parts together and takes nothing that was cut short: more than sixteen megabytes, and what is no text, is no list. What a list is then said to have failed by: `guard.list_unreachable`, `guard.list_not_found`, `guard.list_too_long`, `guard.list_not_text`, `guard.list_not_secure`, `guard.list_failed`. Nothing is waited for: each is acted on as it arrives, and a fetch that has not ended in five minutes is given up at the next look.
-- **Designed: `GuardRuleList`** (1.63) says which part of how many it is. A shell compiles each, and puts them on a web view together.
+- **1.69: `GuardRuleList`** (1.63) says which part of how many it is (`part`, `parts`, from 1; 0 of 0 where there is no list). The core hands the parts over one after another, all sent before any is answered, and the request that changed the rules is answered when the shell has answered about every one. A shell compiles each, and puts them on a web view together. A core that says nothing of parts hands over one list, as before.
+- **1.69: `FakeOptions.guard_rules_a_part`:** the most rules a part has, for a suite that must see a list in several parts with a handful of rules of its own. Heeded in fake mode alone.
 
 ## 5. In what order
 
@@ -175,6 +193,18 @@ A decision about a request is 0.8 µs among 100,000 rules, as 064 measured. What
 - **The test site** has a list of its own (`/lists/suite`), one that has not changed, one that has moved within the site, one that has moved away into the clear, and what is no text.
 - **Mutants:** 40 over the two fetches, 15 of the Apple one run against its tests on the Mac and 25 of Android's against its tests on the JVM (those of which addresses may be asked, against the table of addresses alone). 39 are caught, one of them by never ending (a part that is never handed on), and three by tests added for them: a server that sends a few bytes at a time, a name that only ends like this device's, and what the fetch says it is. One cannot be told apart on the JVM: a number past 255 in an address of numbers, which Java's own reading of an address has refused before the check is reached.
 
+### 5.4 Step 3, as built
+
+**The core** (`wt-guard`, `RuleLists`): the rules cut into parts as §3.4 says, each no more than a hundred thousand rules and three megabytes. (`tests/rule_parts.rs`, 8: the corpus through the parts is answered as through the one list, a request refused when any part refuses it and each part by its own rules alone, with one rule of its own to a part, with two, with five, and by bytes; every part that refuses has every exception and the rule for a page's own document, in the order that is the rules' meaning, and between them the parts have every rule once; a part is no longer than a part may be, and is filled to the last rule and the last byte it may have; exceptions with nothing to except are a part, and what hides beside them is in parts of its own, each within the limit; rules that fit in a part are the one list as it always was; where the exceptions leave no room no rule for requests is said, and what hides is; a rule that hides and is longer than a part is left out alone; and thirty-five thousand made-up rules are parts each within what a message carries.)
+
+**The models and the library** (`wt-app`, `wt-ffi`): every part is sent before any is answered, in order, each saying which it is of how many; the request that set the rules waits for them all. (`guard_lists.rs`, 1 more: two parts, a list's and a person's, each with the exception. `wt-ffi`, 2 more, with the real blocker: forty thousand made-up rules, which arrive in parts of half a megabyte and are more than four megabytes as WebKit reads them, reach a shell with WebKit through the library as parts each a message carries; and a suite's rules in parts of as few rules as it says, in fake mode alone.)
+
+**The WebKit adapter** (`WebKitGuard.swift`): takes each part, has WebKit compile it or finds it compiled, and with the last puts them all on every web view in the old ones' place. (`WebKitGuardPartsTests`, 5, on the Mac and on the iPhone simulator, the core's part played by the test: the parts are in force together when the last has been taken, and not before; a new list takes the old one's place at a stroke, two parts for two, three for two, one for three, none; where WebKit will not take one part none is in force, and the last is answered with the code; a part compiled before is found again by its name, and parts that are nobody's are let go when the last has been taken; and where the core says Guard is off for a page no part is on its web view.)
+
+**Joined** (the real core's own parts, held by real WebKit; `WebKitGuardCoreTests` and `WebKitHidingCoreTests`, 1 more each): rules handed over three to a part are held as one list, with their exception in each part; and what hides, in a part of its own, is hidden.
+
+**Broken on purpose** (2026-11-30): 38 changes, each of one thing, to the cutting (20), the hand-over and the library's maker (9), and the adapter (9, on the Mac alone, none that could end a test's process); every one fails a test now. Two did not at first. A part ended one rule early passed: nothing said a part is filled; the tests say so now, to the rule and to the byte, and saying it found the reckoning of a part's length a byte too long, which is mended. And a condition in the cutting that could be taken out with nothing changed was a condition for nothing, but for one case nobody had tried (exceptions alone, and what hides beside them, where the two do not fit in a part): it is taken out, and the case has a test.
+
 ## 6. Decisions
 
 **All of these are recommendations.** The first column is the recommendation.
@@ -199,7 +229,8 @@ To be written with each step.
 ## 8. What is not verified
 
 - **A real list, from a real host.** Nothing has been fetched from anywhere but a test's own site, in the clear, on this device: not a secure address, with the system's judgement of its certificate; not through a proxy or a VPN; not a list of megabytes in many parts over a real connection (the JVM's test has parts of sixteen bytes; the device's has one part).
-- **Steps 3 and 4.** WebKit's list in parts, and the page.
+- **Step 4.** The page.
+- **A list of megabytes through the app.** The parts of a list of a public list's size are made by the real blocker and carried through the library (forty thousand made-up rules); WebKit compiled lists of that size in a probe (§5.1); the two were joined only with a handful of rules, three to a part. What compiling several megabytes of parts costs at the start of the app on a phone is not known.
 - **A phone.** §5.1 is this Mac, its iPhone simulator and its Android emulator. What a phone takes to make the blocker at its start, to compile a part, and to put selectors in a sheet, is not known.
 - **The public lists themselves.** No public list is fetched or checked in by anything here until the owner has said which, and on what terms: the measures of step 0 are of made-up rules of their shapes, and say what the machinery does, not what a public list does.
 
@@ -209,6 +240,6 @@ To be written with each step.
 - [x] Measured first (step 0): §5.1; `WebKitListPartsTests`, 4, on the Mac and on the iPhone simulator.
 - [x] The core (step 1): schema 19, `Guard::of`, contract 1.68; `wt-store`, `wt-guard`, `wt-app`, `wt-ffi`.
 - [x] The shells' fetching (step 2): on the Mac, the iPhone simulator, the JVM and an Android emulator. The gate over steps 0 to 2: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (999, and the strings tool's 24), `unit` (525 on the Mac), `build`, the Mac's UI suite (81), `ios` (506 on the iPhone simulator), the iPhone's UI suite (70), `android` (607 and 42 on the JVM) and `android-device` (261 on the emulator).
-- [ ] WebKit's list in parts.
+- [x] WebKit's list in parts (step 3): contract 1.69; on the Mac and on the iPhone simulator.
 - [ ] The page of lists.
 - [ ] The gate.

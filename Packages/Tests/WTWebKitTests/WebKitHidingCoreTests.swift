@@ -57,7 +57,9 @@
         /// A core in fake mode whose suite gave Guard these rules, with the engine as its
         /// host, and a window whose tab is at a page of the site; what the tab is titled is
         /// kept from then on.
-        private func start(rules: String, at path: String = "/boxed") async throws -> (core: NativeCore, tab: UInt64) {
+        private func start(
+            rules: String, at path: String = "/boxed", rulesAPart: UInt32 = 0
+        ) async throws -> (core: NativeCore, tab: UInt64) {
             var config = WTCoreConfig()
             #if os(macOS)
                 config.platform = .macos
@@ -69,6 +71,7 @@
             config.engines = [WebKitEngine.info]
             config.fake.startAddress = site.url(path)
             config.fake.guardRules = rules
+            config.fake.guardRulesAPart = rulesAPart
             let core = try NativeCore.start(config: config, host: engine)
             engine.attach(core)
             self.core = core
@@ -163,6 +166,14 @@
             try await setGuard(.everywhere(true), .on, in: core)
             found = try await reloaded(tab, in: core)
             XCTAssertEqual(found, hidden, "on everywhere")
+        }
+
+        /// The core's list in parts (081): two rules to a part. What hides is in parts of
+        /// its own, after a part that refuses, and is hidden all the same.
+        func testWhatHidesInAPartOfItsOwnIsHidden() async throws {
+            _ = try await start(rules: "/kinds/picture\n##.box\n##.kept\n##.nothing-here\n", rulesAPart: 2)
+            let found = await said(since: 0)
+            XCTAssertEqual(found, "box none then none, kept none")
         }
 
         func testRulesThatAreSetHideFromThePagesNextLoad() async throws {

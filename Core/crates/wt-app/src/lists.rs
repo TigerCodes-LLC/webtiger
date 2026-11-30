@@ -354,7 +354,7 @@ impl App {
         };
         Box::pin(async move {
             if let Some(handing) = handing {
-                let _ = handing.await;
+                handing.await;
             }
             Ok(response::Kind::Ack(Ack {}))
         })

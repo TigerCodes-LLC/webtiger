@@ -31,9 +31,10 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
     /// Where the adapter last sent the page on to, in place of a link that was pressed
     /// (074): the navigation that goes there is the adapter's own, and is not asked about.
     var sentOn: URL?
-    /// The list of Guard's rules the web view is under (076): the one attached to it. None
-    /// where Guard is off for its page, and while there are no rules.
-    var guardRules: WKContentRuleList?
+    /// The lists of Guard's rules the web view is under (076): those attached to it, the
+    /// parts of one list (081). None where Guard is off for its page, and while there are
+    /// no rules.
+    var guardRules: [WKContentRuleList] = []
 
     init(id: UInt64, webView: WKWebView, loginSet: UUID, isPrivate: Bool, tellsPrivacySignal: Bool, engine: WebKitEngine) {
         self.id = id

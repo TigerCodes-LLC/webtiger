@@ -131,6 +131,11 @@ message FakeOptions {
   // starts (064). For a suite that must see a request refused, with rules of
   // its own. Empty: Guard has no rules, and allows everything.
   string guard_rules = 11;
+  // Since 1.69. The most rules a part of Guard's list has (081), where the
+  // core hands the rules to an engine as a list it reads: for a suite that
+  // must see a list in several parts, with a handful of rules of its own.
+  // 0: as many as a part has in the app.
+  uint32 guard_rules_a_part = 12;
 }
 
 // One engine a shell offers.

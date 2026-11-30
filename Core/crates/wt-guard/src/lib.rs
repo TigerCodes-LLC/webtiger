@@ -20,7 +20,7 @@ mod rule_list;
 mod sites;
 
 pub use count::RuleCount;
-pub use rule_list::RuleList;
+pub use rule_list::{MOST_BYTES_A_PART, MOST_RULES_A_PART, RuleList, RuleLists};
 
 use adblock::lists::{ParseOptions, ParsedLine, RuleTypes, parse_filter};
 use adblock::request::Request;

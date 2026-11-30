@@ -328,6 +328,12 @@ public nonisolated struct WTFakeOptions: Sendable {
   /// its own. Empty: Guard has no rules, and allows everything.
   public var guardRules: String = String()
 
+  /// Since 1.69. The most rules a part of Guard's list has (081), where the
+  /// core hands the rules to an engine as a list it reads: for a suite that
+  /// must see a list in several parts, with a handful of rules of its own.
+  /// 0: as many as a part has in the app.
+  public var guardRulesAPart: UInt32 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -508,7 +514,7 @@ nonisolated extension WTCoreConfig: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 nonisolated extension WTFakeOptions: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".FakeOptions"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}start_address\0\u{3}first_run\0\u{3}seconds_a_read\0\u{3}sleep_after_seconds\0\u{3}live_tabs\0\u{3}memory_short_every_seconds\0\u{3}standard_session\0\u{3}open_addresses\0\u{3}open_every_seconds\0\u{3}device_limits\0\u{3}guard_rules\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}start_address\0\u{3}first_run\0\u{3}seconds_a_read\0\u{3}sleep_after_seconds\0\u{3}live_tabs\0\u{3}memory_short_every_seconds\0\u{3}standard_session\0\u{3}open_addresses\0\u{3}open_every_seconds\0\u{3}device_limits\0\u{3}guard_rules\0\u{3}guard_rules_a_part\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -527,6 +533,7 @@ nonisolated extension WTFakeOptions: SwiftProtobuf.Message, SwiftProtobuf._Messa
       case 9: try { try decoder.decodeSingularUInt32Field(value: &self.openEverySeconds) }()
       case 10: try { try decoder.decodeSingularBoolField(value: &self.deviceLimits) }()
       case 11: try { try decoder.decodeSingularStringField(value: &self.guardRules) }()
+      case 12: try { try decoder.decodeSingularUInt32Field(value: &self.guardRulesAPart) }()
       default: break
       }
     }
@@ -566,6 +573,9 @@ nonisolated extension WTFakeOptions: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if !self.guardRules.isEmpty {
       try visitor.visitSingularStringField(value: self.guardRules, fieldNumber: 11)
     }
+    if self.guardRulesAPart != 0 {
+      try visitor.visitSingularUInt32Field(value: self.guardRulesAPart, fieldNumber: 12)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -581,6 +591,7 @@ nonisolated extension WTFakeOptions: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if lhs.openEverySeconds != rhs.openEverySeconds {return false}
     if lhs.deviceLimits != rhs.deviceLimits {return false}
     if lhs.guardRules != rhs.guardRules {return false}
+    if lhs.guardRulesAPart != rhs.guardRulesAPart {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

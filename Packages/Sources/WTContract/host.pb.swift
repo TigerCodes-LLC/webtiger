@@ -831,10 +831,26 @@ public nonisolated struct WTGuardRuleList: Sendable {
   public var rules: String = String()
 
   /// How many of the rules in force are in the list; and how many are not,
-  /// because the list's form cannot say them.
+  /// because the list's form cannot say them. Of all the parts together.
   public var kept: UInt32 = 0
 
   public var leftOut: UInt32 = 0
+
+  /// Since 1.69 (081). The list comes in parts where one would be more than a
+  /// message carries, or than the engine takes: `part` of `parts`, counted
+  /// from 1, handed over one after another. (0 of 0: there is no list.) Each
+  /// is a list by itself, with a name of its own; the engine holds a request
+  /// against them all, and a rule of one undoes no rule of another, so each
+  /// that refuses anything has every exception. A shell puts them in the old
+  /// ones' place together, when the last has been taken: all of them, or,
+  /// where one would not be taken, none.
+  ///
+  /// Each part is answered as the one list was: Ack when it is taken (the
+  /// last, when all are in force); "guard.rule_list" when the engine would
+  /// not take it.
+  public var part: UInt32 = 0
+
+  public var parts: UInt32 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2212,7 +2228,7 @@ nonisolated extension WTWebViewFetchIcon: SwiftProtobuf.Message, SwiftProtobuf._
 
 nonisolated extension WTGuardRuleList: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GuardRuleList"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}rules\0\u{1}kept\0\u{3}left_out\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}rules\0\u{1}kept\0\u{3}left_out\0\u{1}part\0\u{1}parts\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2224,6 +2240,8 @@ nonisolated extension WTGuardRuleList: SwiftProtobuf.Message, SwiftProtobuf._Mes
       case 2: try { try decoder.decodeSingularStringField(value: &self.rules) }()
       case 3: try { try decoder.decodeSingularUInt32Field(value: &self.kept) }()
       case 4: try { try decoder.decodeSingularUInt32Field(value: &self.leftOut) }()
+      case 5: try { try decoder.decodeSingularUInt32Field(value: &self.part) }()
+      case 6: try { try decoder.decodeSingularUInt32Field(value: &self.parts) }()
       default: break
       }
     }
@@ -2242,6 +2260,12 @@ nonisolated extension WTGuardRuleList: SwiftProtobuf.Message, SwiftProtobuf._Mes
     if self.leftOut != 0 {
       try visitor.visitSingularUInt32Field(value: self.leftOut, fieldNumber: 4)
     }
+    if self.part != 0 {
+      try visitor.visitSingularUInt32Field(value: self.part, fieldNumber: 5)
+    }
+    if self.parts != 0 {
+      try visitor.visitSingularUInt32Field(value: self.parts, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2250,6 +2274,8 @@ nonisolated extension WTGuardRuleList: SwiftProtobuf.Message, SwiftProtobuf._Mes
     if lhs.rules != rhs.rules {return false}
     if lhs.kept != rhs.kept {return false}
     if lhs.leftOut != rhs.leftOut {return false}
+    if lhs.part != rhs.part {return false}
+    if lhs.parts != rhs.parts {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

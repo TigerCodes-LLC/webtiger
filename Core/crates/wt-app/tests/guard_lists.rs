@@ -23,7 +23,7 @@ use wt_proto::v1::{
     AddGuardList, EngineKind, Fetch, Fetched, FetchedEnd, GuardList, QueryGuardLists,
     RefreshGuardLists, RemoveGuardList, SetGuardListOn, SetGuardRules, fetched, request, response,
 };
-use wt_testkit::{FakeShell, rule_list_of, run};
+use wt_testkit::{FakeShell, rule_list_of, rule_lists_of, run};
 
 /// A list on the suite's own site: in fake mode a list is this device's.
 const EASY: &str = "http://127.0.0.1:8080/easy.txt";
@@ -793,6 +793,82 @@ fn a_change_of_the_lists_in_force_is_answered_when_the_shell_has_its_list_in_pla
             Some(response::Kind::Ack(_))
         ));
         assert_eq!(shell.pending_host_requests(), 0);
+    });
+}
+
+#[test]
+fn the_list_an_engine_reads_is_handed_over_in_parts_one_after_another_and_the_answer_waits_for_all()
+{
+    run(async {
+        let mut shell = FakeShell::fake();
+        added(&mut shell, EASY).await;
+        arrives(&mut shell, 1, EASY_TEXT, "").await;
+        // One list, and no rules of a person's: one part, the first of one.
+        assert_eq!(
+            shell.engine.rule_lists,
+            rule_lists_of(&[EASY_TEXT.to_owned()], "")
+        );
+        assert_eq!(
+            (
+                shell.engine.rule_lists[0].part,
+                shell.engine.rule_lists[0].parts
+            ),
+            (1, 1)
+        );
+
+        // A person's rules beside it: two parts, the list's and then theirs.
+        // Both are sent before either is answered, and the request that set
+        // the rules is answered when the shell has answered about both.
+        let own = "||mine.example.net^\n@@||ads.tracker.example.net/consent.js\n";
+        let handed = shell.engine.rule_lists.len();
+        shell.hold_host = true;
+        let setting = shell.send(request::Kind::SetGuardRules(SetGuardRules {
+            text: own.to_owned(),
+        }));
+        shell.settle().await;
+        assert_eq!(
+            shell.pending_host_requests(),
+            2,
+            "both parts are on their way"
+        );
+        assert!(shell.take_response(setting).is_none(), "not answered yet");
+        shell.release_host();
+        shell.settle().await;
+        assert!(matches!(
+            shell.take_response(setting),
+            Some(response::Kind::Ack(_))
+        ));
+        let parts = &shell.engine.rule_lists[handed..];
+        assert_eq!(parts, rule_lists_of(&[EASY_TEXT.to_owned()], own));
+        assert_eq!(
+            parts
+                .iter()
+                .map(|part| (part.part, part.parts))
+                .collect::<Vec<_>>(),
+            [(1, 2), (2, 2)],
+            "in order, each saying which it is of how many"
+        );
+        // Each has the exception, whoever wrote it: a rule of one list
+        // undoes no rule of another.
+        assert!(parts.iter().all(|part| {
+            part.rules
+                .contains("@@||ads.tracker.example.net/consent.js")
+        }));
+        assert!(parts[0].rules.contains("||ads.tracker.example.net^"));
+        assert!(parts[1].rules.contains("||mine.example.net^"));
+        assert_ne!(parts[0].name, parts[1].name);
+
+        // A shell that will not take a part: the rules are set all the same,
+        // and the request is answered.
+        shell.engine.takes_no_rule_list = true;
+        acked(
+            &shell
+                .request(request::Kind::SetGuardRules(SetGuardRules {
+                    text: "||other.example.net^\n".to_owned(),
+                }))
+                .await,
+        );
+        assert_eq!(shell.engine.rule_lists.len(), handed + 4);
     });
 }
 

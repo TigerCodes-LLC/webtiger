@@ -91,10 +91,60 @@ pub fn rule_list_of(lists: &[String], text: &str) -> GuardRuleList {
         } else {
             format!("list-{}-{}", kept.len(), rules.len())
         },
+        // One list: the first of one part, where there is a list at all.
+        part: u32::from(!kept.is_empty()),
+        parts: u32::from(!kept.is_empty()),
         rules,
         kept: u32::try_from(kept.len()).unwrap_or(u32::MAX),
         left_out: u32::try_from(left_out).unwrap_or(u32::MAX),
     }
+}
+
+/// The same, in parts (081), as the core hands a list over: a part for each
+/// of the lists a person added that keeps anything, and one for the person's
+/// own rules, each with every exception (a line that begins `@@`) of them
+/// all. With nothing kept, one part that says there is no list. **No engine
+/// reads these either:** they stand where the blocker's parts stand, so that
+/// what the core does with several can be seen.
+#[must_use]
+pub fn rule_lists_of(lists: &[String], text: &str) -> Vec<GuardRuleList> {
+    let whole = rule_list_of(lists, text);
+    let exceptions: Vec<&str> = lists
+        .iter()
+        .flat_map(|list| list.lines())
+        .chain(text.lines())
+        .filter(|line| line.starts_with("@@"))
+        .collect();
+    let mut parts: Vec<GuardRuleList> = lists
+        .iter()
+        .map(String::as_str)
+        .chain([text])
+        .filter_map(|of| {
+            let mut kept: Vec<&str> = of.lines().filter(|line| line.starts_with("||")).collect();
+            if kept.is_empty() {
+                return None;
+            }
+            kept.extend(&exceptions);
+            let rules = kept.join("\n");
+            Some(GuardRuleList {
+                name: format!("list-{}-{}", kept.len(), rules.len()),
+                rules,
+                kept: whole.kept,
+                left_out: whole.left_out,
+                ..GuardRuleList::default()
+            })
+        })
+        .collect();
+    if parts.is_empty() {
+        // Exceptions alone, or nothing at all: one list as before, or none.
+        return vec![whole];
+    }
+    let count = u32::try_from(parts.len()).unwrap_or(u32::MAX);
+    for (part, number) in parts.iter_mut().zip(1_u32..) {
+        part.part = number;
+        part.parts = count;
+    }
+    parts
 }
 
 /// The count this shell's core is given for a text of Guard's rules (079),
@@ -236,7 +286,7 @@ impl FakeShell {
         let outbox: Outbox = Rc::new(move |envelope| sink.borrow_mut().push_back(envelope));
         let dispatcher = Dispatcher::start_at(config, outbox, host_timeout, clock)?;
         // Stands where the maker of Guard's rule list stands (076).
-        dispatcher.on_guard_rule_list(Rc::new(rule_list_of));
+        dispatcher.on_guard_rule_list(Rc::new(rule_lists_of));
         dispatcher.on_guard_rules_counted(Rc::new(rule_count_of));
         let engines = config.engines.iter().map(EngineInfo::kind).collect();
         Ok(FakeShell {

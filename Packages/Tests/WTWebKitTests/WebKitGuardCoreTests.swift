@@ -37,7 +37,7 @@
 
         /// A core in fake mode whose suite gave Guard these rules, with the engine as its
         /// host, and a window whose tab is at the page of kinds.
-        private func start(rules: String) async throws -> (core: NativeCore, tab: UInt64) {
+        private func start(rules: String, rulesAPart: UInt32 = 0) async throws -> (core: NativeCore, tab: UInt64) {
             var config = WTCoreConfig()
             #if os(macOS)
                 config.platform = .macos
@@ -49,6 +49,7 @@
             config.engines = [WebKitEngine.info]
             config.fake.startAddress = site.url("/kinds")
             config.fake.guardRules = rules
+            config.fake.guardRulesAPart = rulesAPart
             let core = try NativeCore.start(config: config, host: engine)
             engine.attach(core)
             self.core = core
@@ -125,6 +126,32 @@
             try await reload(tab, in: core)
             found = await asked(since: mark, expecting: butThePicture)
             XCTAssertEqual(found, butThePicture, "on everywhere")
+        }
+
+        /// The core's list in parts (081): with three rules to a part, each part that
+        /// refuses anything has the exception, the rule for a page's own document, and one
+        /// rule of its own. WebKit holds a page against them all as one list.
+        func testRulesHandedOverInSeveralPartsAreHeldAsOneListWithTheirExceptionInEachPart() async throws {
+            let rules = "/kinds/picture\n/kinds/script\n/kinds/style\n/kinds/face\n@@/kinds/style\n/kinds/data$important\n"
+            var mark = site.requests.count
+            let (core, tab) = try await start(rules: rules, rulesAPart: 3)
+            // What four parts refuse between them is not asked for; what the exception lets
+            // by is, though the rule that refuses it is in a part of its own; and the page
+            // itself is shown, each part letting a page's own document by.
+            let letBy: Set = ["/kinds/style", "/kinds/frame"]
+            var found = await asked(since: mark, expecting: letBy)
+            XCTAssertEqual(found, letBy, "held against every part, with the exception in each")
+            XCTAssertEqual(site.requests.dropFirst(mark).count { $0 == "/kinds" }, 1, "the page itself was loaded")
+
+            // Other rules in their place, which are fewer parts: the old parts are gone.
+            var set = WTSetGuardRules()
+            set.text = "/kinds/frame\n"
+            try await core.perform(.setGuardRules(set))
+            mark = site.requests.count
+            try await reload(tab, in: core)
+            let butTheFrame = everything.subtracting(["/kinds/frame"])
+            found = await asked(since: mark, expecting: butTheFrame)
+            XCTAssertEqual(found, butTheFrame)
         }
 
         func testRulesThatAreSetAreWhatAPageIsHeldAgainstOnceTheirRequestIsAnswered() async throws {

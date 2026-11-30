@@ -14,6 +14,11 @@ import WebKit
 import WTContract
 
 /// The list of Guard's rules that is in force, and where WebKit keeps what it compiles.
+///
+/// The list comes in parts (081): one list of all the rules is more than a message of the
+/// contract carries, and nearer WebKit's ceiling, where a person has added a list of the
+/// public lists' size. Each part is a list of WebKit's by itself. A request is held against
+/// them all; they are in force together, or none is.
 @MainActor
 final class GuardRules {
     /// Where WebKit keeps compiled lists: a folder of this app's own, and never WebKit's
@@ -22,9 +27,13 @@ final class GuardRules {
     /// The folder, when it is the engine's own among the temporary files: it goes with the
     /// engine, so that a test leaves nothing.
     private let ownFolder: URL?
-    /// The list in force: what a web view is under, where Guard is on for its page. None
-    /// while there are no rules, and when WebKit would not take the list.
-    private(set) var list: WKContentRuleList?
+    /// The parts in force: what a web view is under, where Guard is on for its page. None
+    /// while there are no rules, and when WebKit would not take one of them.
+    private(set) var lists: [WKContentRuleList] = []
+    /// The parts that have been handed over of a list that is still coming: compiled, and
+    /// not in force until the last is. And whether one of them was not taken.
+    private var coming: [WKContentRuleList] = []
+    private var oneWasNotTaken = false
 
     /// `folder`: where compiled lists are kept between runs. With none, a folder among the
     /// temporary files that goes with the engine.
@@ -41,52 +50,77 @@ final class GuardRules {
         }
     }
 
-    /// Takes the list the core hands over, in place of the one there was. A list of a name
-    /// WebKit has compiled before is that list, and is not compiled again: the name is made
-    /// of the rules. No name and no rules is no list. False when WebKit would not take the
-    /// list: there is then none in force.
+    /// What came of taking a part.
+    struct Taken {
+        /// WebKit took the part: compiled it, or had it. Of the last part: and every part
+        /// before it, so that the list is in force.
+        let taken: Bool
+        /// It was the last: the parts in force are now those of this list, or none.
+        let last: Bool
+    }
+
+    /// Takes a part of the list the core hands over. A part of a name WebKit has compiled
+    /// before is that part, and is not compiled again: the name is made of the rules. No
+    /// name and no rules is no list.
     ///
-    /// While WebKit compiles, off the main thread, the list there was stays in force.
-    func take(_ handed: WTGuardRuleList) async -> Bool {
+    /// The parts take the old ones' place together, when the last has been taken; where
+    /// WebKit would not take one of them, none is in force. While WebKit compiles, off the
+    /// main thread, the parts there were stay in force.
+    func take(_ handed: WTGuardRuleList) async -> Taken {
         guard !handed.name.isEmpty, !handed.rules.isEmpty else {
-            list = nil
-            await forget(allBut: nil)
-            return true
+            lists = []
+            coming = []
+            oneWasNotTaken = false
+            await forget(allBut: [])
+            return Taken(taken: true, last: true)
         }
-        if let list, list.identifier == handed.name {
-            // The rules there were already.
-            return true
+        // (A core that says nothing of parts hands one list over: the first of one.)
+        if handed.part <= 1 {
+            coming = []
+            oneWasNotTaken = false
         }
-        var found = try? await store?.contentRuleList(forIdentifier: handed.name)
+        var found = (lists + coming).first { $0.identifier == handed.name }
+        if found == nil {
+            found = try? await store?.contentRuleList(forIdentifier: handed.name)
+        }
         if found == nil {
             found = try? await store?.compileContentRuleList(forIdentifier: handed.name, encodedContentRuleList: handed.rules)
         }
-        list = found
-        await forget(allBut: found?.identifier)
-        return found != nil
+        if let found {
+            coming.append(found)
+        } else {
+            oneWasNotTaken = true
+        }
+        guard handed.part >= handed.parts else { return Taken(taken: found != nil, last: false) }
+        let all = !oneWasNotTaken
+        lists = all ? coming : []
+        coming = []
+        oneWasNotTaken = false
+        await forget(allBut: Set(lists.map(\.identifier)))
+        return Taken(taken: all, last: true)
     }
 
-    /// Has WebKit let go of every list it compiled here but the one named: the rules they
+    /// Has WebKit let go of every list it compiled here but those named: the rules they
     /// were made of are nobody's any more.
-    private func forget(allBut kept: String?) async {
+    private func forget(allBut kept: Set<String>) async {
         guard let store else { return }
-        for name in await store.availableIdentifiers() ?? [] where name != kept {
+        for name in await store.availableIdentifiers() ?? [] where !kept.contains(name) {
             try? await store.removeContentRuleList(forIdentifier: name)
         }
     }
 
-    /// Puts a page's web view under a list, or under none. The new one is attached before
-    /// the old one is taken away: between the two a request is held against both, and never
-    /// against neither.
-    func put(_ page: Page, under wanted: WKContentRuleList?) {
+    /// Puts a page's web view under these lists, or under none. The new ones are attached
+    /// before the old ones are taken away: between the two a request is held against both,
+    /// and never against neither.
+    func put(_ page: Page, under wanted: [WKContentRuleList]) {
         let attached = page.guardRules
-        guard attached !== wanted else { return }
+        guard attached.count != wanted.count || zip(attached, wanted).contains(where: { $0 !== $1 }) else { return }
         let controller = page.webView.configuration.userContentController
-        if let wanted {
-            controller.add(wanted)
+        for list in wanted where !attached.contains(where: { $0 === list }) {
+            controller.add(list)
         }
-        if let attached {
-            controller.remove(attached)
+        for list in attached where !wanted.contains(where: { $0 === list }) {
+            controller.remove(list)
         }
         page.guardRules = wanted
     }
@@ -97,19 +131,22 @@ extension WebKitEngine {
     /// rules, or under none, by what the core says of that page there. With no list in
     /// force, and none attached, there is nothing to ask.
     func guardPage(_ page: Page, at url: URL?) {
-        guard guardRules.list != nil || page.guardRules != nil else { return }
-        guardRules.put(page, under: isGuardOn(for: page, at: url) ? guardRules.list : nil)
+        guard !guardRules.lists.isEmpty || !page.guardRules.isEmpty else { return }
+        guardRules.put(page, under: isGuardOn(for: page, at: url) ? guardRules.lists : [])
     }
 
-    /// The core handed over Guard's rules as a list (076): WebKit compiles it, or finds it
-    /// compiled, and it takes the old one's place in every web view at a stroke.
+    /// The core handed over a part of Guard's rules as a list (076, 081): WebKit compiles
+    /// it, or finds it compiled; and with the last part, the parts take the old ones' place
+    /// in every web view at a stroke.
     func takeGuardRules(_ handed: WTGuardRuleList) async -> WTHostResponse.OneOf_Kind {
-        let taken = await guardRules.take(handed)
-        for page in everyPage {
-            // Where each web view is now, or is on its way to.
-            guardRules.put(page, under: isGuardOn(for: page, at: page.webView.url) ? guardRules.list : nil)
+        let came = await guardRules.take(handed)
+        if came.last {
+            for page in everyPage {
+                // Where each web view is now, or is on its way to.
+                guardRules.put(page, under: isGuardOn(for: page, at: page.webView.url) ? guardRules.lists : [])
+            }
         }
-        if taken {
+        if came.taken {
             return .ack(WTAck())
         }
         var error = WTError()

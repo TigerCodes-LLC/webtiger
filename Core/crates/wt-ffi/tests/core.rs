@@ -2150,6 +2150,8 @@ fn a_shell_with_webkit_is_handed_a_lists_rules_with_a_persons_and_counts_what_hi
             rules: list.rules,
             kept: list.kept,
             left_out: list.left_out,
+            part: 1,
+            parts: 1,
         }
     });
     for selector in [".ad", ".promo", ".wide", ".mine"] {
@@ -2164,15 +2166,151 @@ fn a_shell_with_webkit_is_handed_a_lists_rules_with_a_persons_and_counts_what_hi
     assert_eq!((said[0].in_force, said[0].unused), (4, 0));
 }
 
+#[test]
+fn a_suite_has_its_rules_handed_over_in_parts_of_as_few_rules_as_it_says() {
+    // Four rules that refuse, an exception, a rule that holds whatever an
+    // exception says, and a rule that hides: with three rules to a part,
+    // each part that refuses has the exception, the rule for a page's own
+    // document, and one rule of its own.
+    let rules = "/kinds/picture\n/kinds/script\n/kinds/style\n/kinds/face\n@@/kinds/style\n/kinds/data$important\n##.box\n";
+    let mut config = fake_config();
+    config.fake.as_mut().unwrap().guard_rules = rules.to_owned();
+    config.fake.as_mut().unwrap().guard_rules_a_part = 3;
+    let mut shell = TestShell::start(&config);
+    // (The list is handed over at the shell's first thing.)
+    assert!(lists_said(&mut shell).is_empty());
+    let handed = lists_handed(&shell);
+    let made = wt_guard::RuleLists::of_rules_within([rules], 3, wt_guard::MOST_BYTES_A_PART);
+    assert_eq!(made.parts.len(), 6, "five that refuse, and one that hides");
+    assert_eq!(handed.len(), 6);
+    for (number, (part, of_the_blocker)) in handed.iter().zip(&made.parts).enumerate() {
+        assert_eq!(
+            (part.name.as_str(), part.rules.as_str()),
+            (of_the_blocker.name.as_str(), of_the_blocker.rules.as_str())
+        );
+        assert_eq!((part.part as usize, part.parts), (number + 1, 6));
+        assert_eq!((part.kept, part.left_out), (7, 0));
+    }
+    // Outside fake mode nobody says how few: the rules are one part.
+    let folder = tempfile::tempdir().unwrap();
+    config.test_mode = wt_proto::v1::TestMode::Live as i32;
+    config.data_dir = folder.path().to_str().unwrap().to_owned();
+    let mut shell = TestShell::start(&config);
+    set_rules(&mut shell, rules);
+    assert_eq!(lists_handed(&shell).len(), 1);
+}
+
+#[test]
+fn a_list_of_a_public_lists_size_reaches_a_shell_with_webkit_in_parts_a_message_carries() {
+    use std::fmt::Write as _;
+    let mut shell = TestShell::fake();
+    // Forty thousand made-up rules of the public lists' shapes, with their
+    // exceptions: more than a megabyte of text, which arrives in parts; and
+    // more than four megabytes as WebKit reads it, which no message carries.
+    let mut text = String::from("! Title: Made up\n");
+    for n in 0..40_000 {
+        match n % 5 {
+            0 => writeln!(text, "||ads{n}.tracker{}.example.com^", n % 977),
+            1 => writeln!(text, "/banner/{n}/*$image,third-party"),
+            2 => writeln!(text, "||metrics{n}.example.net^$script,third-party"),
+            3 => writeln!(text, "@@||good{n}.example.com^$script"),
+            _ => writeln!(text, "-ad-unit-{n}."),
+        }
+        .unwrap();
+    }
+    assert!(text.len() > 1024 * 1024);
+    let answer = shell.request(request::Kind::AddGuardList(wt_proto::v1::AddGuardList {
+        address: "http://127.0.0.1:8080/made-up.txt".to_owned(),
+    }));
+    assert!(
+        matches!(answer, response::Kind::GuardListAdded(_)),
+        "{answer:?}"
+    );
+    let fetch = shell
+        .host_requests
+        .iter()
+        .find_map(|request| match request {
+            host_request::Kind::Fetch(fetch) => Some(fetch.fetch_id),
+            _ => None,
+        })
+        .expect("a fetch was asked for");
+    let says = |shell: &mut TestShell, what: wt_proto::v1::fetched::What| {
+        let answer = shell.request(request::Kind::Fetched(wt_proto::v1::Fetched {
+            fetch_id: fetch,
+            what: Some(what),
+        }));
+        assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
+    };
+    for part in text.as_bytes().chunks(512 * 1024) {
+        says(&mut shell, wt_proto::v1::fetched::What::Part(part.to_vec()));
+    }
+    says(
+        &mut shell,
+        wt_proto::v1::fetched::What::End(wt_proto::v1::FetchedEnd::default()),
+    );
+
+    // The shell was handed the list in parts, in order, each within what a
+    // message carries: every one of them arrived.
+    let handed = lists_handed(&shell);
+    let parts = handed.last().expect("a list was handed over").parts;
+    assert!(parts > 1, "{parts} part");
+    let last: Vec<_> = handed.iter().rev().take(parts as usize).rev().collect();
+    assert_eq!(
+        last.iter().map(|part| part.part).collect::<Vec<_>>(),
+        (1..=parts).collect::<Vec<_>>()
+    );
+    let mut bytes = 0;
+    for part in &last {
+        assert!(part.rules.len() <= wt_guard::MOST_BYTES_A_PART);
+        assert!(part.rules.len() < MAX_MESSAGE_LEN);
+        assert_eq!((part.kept, part.left_out, part.parts), (40_000, 0, parts));
+        bytes += part.rules.len();
+    }
+    assert!(
+        bytes > MAX_MESSAGE_LEN,
+        "one list of it all would be more than a message: {bytes}"
+    );
+    // They are the blocker's own parts of that text.
+    let made = wt_guard::RuleLists::of_rules([text.as_str()]);
+    assert_eq!(
+        last.iter()
+            .map(|part| part.name.as_str())
+            .collect::<Vec<_>>(),
+        made.parts
+            .iter()
+            .map(|part| part.name.as_str())
+            .collect::<Vec<_>>()
+    );
+    // And the blocker holds the list where each request is asked about.
+    assert_eq!(
+        guard(
+            shell.handle,
+            b"https://ads5.tracker5.example.com/x.js",
+            PAGE,
+            SCRIPT
+        ),
+        (0, WT_VERDICT_BLOCK)
+    );
+    let said = lists_said(&mut shell);
+    assert_eq!(
+        (said[0].name.as_str(), said[0].in_force),
+        ("Made up", 40_000)
+    );
+}
+
 /// The list the blocker makes of a text of rules, as the contract carries
-/// it.
+/// it: one part of one where there is a list, and none of none where the
+/// rules have nothing a list can say.
 fn list_of(rules: &str) -> wt_proto::v1::GuardRuleList {
     let list = wt_guard::RuleList::of_rules([rules]);
+    let parts = u32::from(!list.is_empty());
     wt_proto::v1::GuardRuleList {
         name: list.name,
         rules: list.rules,
         kept: list.kept,
         left_out: list.left_out,
+        part: parts,
+        parts,
     }
 }
 

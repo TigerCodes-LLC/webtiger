@@ -401,9 +401,7 @@ impl Dispatcher {
         if let Some(handing) = self.app.hand_over_rule_list(true) {
             // An engine that will not take it has no list: Guard is off
             // there, and nothing else follows.
-            tokio::task::spawn_local(async move {
-                let _ = handing.await;
-            });
+            tokio::task::spawn_local(handing);
         }
     }
 

@@ -52,6 +52,53 @@ const AFTER_A_HOST: &str = "[:/]";
 /// or the dot before the labels after it.
 const AFTER_A_NAME: &str = "[.:/]";
 
+/// The most rules a part of Guard's list has (081 §3.4): well under WebKit's
+/// ceiling for a list, which is 150,000 to the rule (measured).
+pub const MOST_RULES_A_PART: usize = 100_000;
+
+/// The longest a part of Guard's list is, in bytes as WebKit reads it (081
+/// §3.4): under what a message of the contract carries, which is four
+/// megabytes, with room for the rest of the message.
+pub const MOST_BYTES_A_PART: usize = 3 * 1024 * 1024;
+
+/// Guard's rules as the lists WebKit compiles, in parts (081 §3.4): one
+/// list of them all is more than a message of the contract carries, and
+/// nearer WebKit's ceiling, where a person has added a list of the public
+/// lists' size. A shell puts all the parts on a web view together.
+///
+/// WebKit lets a rule of one list undo only rules of the same list
+/// (measured). So every part that refuses anything has every exception, and
+/// the rule for a page's own document.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RuleLists {
+    /// The parts, in order. None when no rule is in a list.
+    pub parts: Vec<RuleList>,
+    /// How many of the rules are in the parts, between them.
+    pub kept: u32,
+    /// How many rules WebKit's form cannot say, left out whole.
+    pub left_out: u32,
+}
+
+impl RuleLists {
+    /// The lists of these rules, each within what a part may be.
+    #[must_use]
+    pub fn of_rules<'a>(lists: impl IntoIterator<Item = &'a str>) -> RuleLists {
+        RuleLists::of_rules_within(lists, MOST_RULES_A_PART, MOST_BYTES_A_PART)
+    }
+
+    /// The same, with what a part may be said: for a test, which has no
+    /// megabytes of rules.
+    #[must_use]
+    pub fn of_rules_within<'a>(
+        lists: impl IntoIterator<Item = &'a str>,
+        most_rules: usize,
+        most_bytes: usize,
+    ) -> RuleLists {
+        let (parts, hiding) = Parts::of_rules(lists);
+        parts.into_lists(&hiding, most_rules, most_bytes)
+    }
+}
+
 /// Guard's rules as a list WebKit compiles, and how much of them is in it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuleList {
@@ -71,52 +118,22 @@ pub struct RuleList {
 impl RuleList {
     /// The list of these lists' rules: each a list's whole text, a rule to a
     /// line, as [`crate::Guard::with_rules`] takes them. What is no rule is
-    /// ignored, as a comment is, and only the rules for requests are taken.
+    /// ignored, as a comment is. All of them in one list, however many they
+    /// are: what [`RuleLists`] says in parts. (With no rule kept there is no
+    /// list.)
     #[must_use]
     pub fn of_rules<'a>(lists: impl IntoIterator<Item = &'a str>) -> RuleList {
-        crate::sites::tell_the_blocker();
-        let requests_only = ParseOptions {
-            rule_types: RuleTypes::NetworkOnly,
-            ..ParseOptions::default()
-        };
-        let content_only = ParseOptions {
-            rule_types: RuleTypes::CosmeticOnly,
-            ..ParseOptions::default()
-        };
-        let lines: Vec<&str> = lists.into_iter().flat_map(str::lines).collect();
-        // (Parsed so that each rule keeps its own text: the conversion reads
-        // a rule's sites from it.)
-        let parsed: Vec<NetworkFilter<'_>> = lines
-            .iter()
-            .filter_map(|line| match parse_filter(line, true, requests_only) {
-                Ok(ParsedLine::Network(rule)) => Some(rule),
-                _ => None,
-            })
-            .collect();
-        // What hides (080): the rules for a page's content that name a
-        // thing by a selector. The rest of those are no rules here.
-        let mut hiding = Hiding::default();
-        for line in &lines {
-            if let Ok(ParsedLine::Cosmetic(rule)) = parse_filter(line, true, content_only) {
-                hiding.take(Line::read(&rule), false);
-            }
+        let whole = RuleLists::of_rules_within(lists, usize::MAX, usize::MAX);
+        let (kept, left_out) = (whole.kept, whole.left_out);
+        // (With no limit to a part there is one, or none.)
+        match whole.parts.into_iter().next() {
+            Some(list) => RuleList {
+                kept,
+                left_out,
+                ..list
+            },
+            None => RuleList::none(kept, left_out),
         }
-        // A rule that says another is no rule takes that one away, and is
-        // none itself: neither is in the list, and neither was left out.
-        let undone: Vec<_> = parsed
-            .iter()
-            .filter(|rule| rule.is_badfilter())
-            .map(NetworkFilter::get_id)
-            .collect();
-
-        let mut parts = Parts::default();
-        for rule in parsed {
-            if rule.is_badfilter() || undone.contains(&rule.get_id()) {
-                continue;
-            }
-            parts.take(rule);
-        }
-        parts.into_list(&hiding)
     }
 
     /// Whether there is no list: nothing for WebKit to hold anything
@@ -149,6 +166,54 @@ struct Parts {
 }
 
 impl Parts {
+    /// Reads these lists' rules: those for requests, by where in a list they
+    /// go; and those that hide.
+    fn of_rules<'a>(lists: impl IntoIterator<Item = &'a str>) -> (Parts, Hiding) {
+        crate::sites::tell_the_blocker();
+        let requests_only = ParseOptions {
+            rule_types: RuleTypes::NetworkOnly,
+            ..ParseOptions::default()
+        };
+        let content_only = ParseOptions {
+            rule_types: RuleTypes::CosmeticOnly,
+            ..ParseOptions::default()
+        };
+        let lines: Vec<&str> = lists.into_iter().flat_map(str::lines).collect();
+        // (Parsed so that each rule keeps its own text: the conversion reads
+        // a rule's sites from it.)
+        let parsed: Vec<NetworkFilter<'_>> = lines
+            .iter()
+            .filter_map(|line| match parse_filter(line, true, requests_only) {
+                Ok(ParsedLine::Network(rule)) => Some(rule),
+                _ => None,
+            })
+            .collect();
+        // What hides (080): the rules for a page's content that name a
+        // thing by a selector. The rest of those are no rules here.
+        let mut hiding = Hiding::default();
+        for line in &lines {
+            if let Ok(ParsedLine::Cosmetic(rule)) = parse_filter(line, true, content_only) {
+                hiding.take(Line::read(&rule), false);
+            }
+        }
+        // A rule that says another is no rule takes that one away, and is
+        // none itself: neither is in the list, and neither was left out.
+        let undone: std::collections::HashSet<_> = parsed
+            .iter()
+            .filter(|rule| rule.is_badfilter())
+            .map(NetworkFilter::get_id)
+            .collect();
+
+        let mut parts = Parts::default();
+        for rule in parsed {
+            if rule.is_badfilter() || undone.contains(&rule.get_id()) {
+                continue;
+            }
+            parts.take(rule);
+        }
+        (parts, hiding)
+    }
+
     fn take(&mut self, rule: NetworkFilter<'_>) {
         let important = rule.mask.contains(NetworkFilterMask::IS_IMPORTANT);
         let converted = converted(rule).and_then(|(rules, kinds)| {
@@ -178,34 +243,213 @@ impl Parts {
         }
     }
 
-    fn into_list(self, hiding: &Hiding) -> RuleList {
+    /// The rules as lists, each within what a part may be: `most_rules`
+    /// rules, and `most_bytes` bytes as WebKit reads them.
+    ///
+    /// The rules that refuse are shared out in the order they have. Each
+    /// part that has any has every exception after its share, then its
+    /// share of the rules that hold whatever an exception says, then the
+    /// rule for a page's own document; and rules that hide after that
+    /// (before it, that rule undoes them too, 080), shared out likewise.
+    fn into_lists(self, hiding: &Hiding, most_rules: usize, most_bytes: usize) -> RuleLists {
         let hidden = hiding.in_webkits_form();
-        let kept = self.kept.saturating_add(hidden.kept);
-        let left_out = self.left_out.saturating_add(hidden.left_out);
-        let for_requests = self.kept > 0;
-        if !for_requests && hidden.rules.is_empty() {
-            return RuleList::none(kept, left_out);
-        }
-        let mut rules = self.refusing;
-        rules.extend(self.exceptions);
-        rules.extend(self.whatever);
-        if for_requests {
-            rules.push(for_a_pages_own_document());
-        }
-        // What hides, after the rule that undoes everything before it for a
-        // page's own document: before it, that rule undoes this too.
-        rules.extend(hidden.rules);
+        let mut kept = self.kept.saturating_add(hidden.kept);
+        let mut left_out = self.left_out.saturating_add(hidden.left_out);
         // (Rules of text and lists of text: there is nothing in one that
-        // JSON cannot say. Were there, there is no list.)
-        let Ok(rules) = serde_json::to_string(&rules) else {
-            return RuleList::none(0, left_out.saturating_add(kept));
+        // JSON cannot say. Were there, it is as a rule that says nothing.)
+        let text = |rule: &Value| serde_json::to_string(rule).unwrap_or_default();
+        let texts = |rules: &[Value]| -> Vec<String> { rules.iter().map(text).collect() };
+        let mut cut = Cut {
+            most_rules,
+            most_bytes,
+            exceptions: texts(&self.exceptions),
+            own_document: text(&for_a_pages_own_document()),
+            parts: Vec::new(),
+            part: Part::default(),
         };
-        RuleList {
-            name: name_of(&rules),
-            rules,
+        let refusing = texts(&self.refusing);
+        let whatever = texts(&self.whatever);
+        let mut for_requests = self.kept > 0;
+        // Where the exceptions leave no room for the longest rule beside
+        // them, the rules for requests cannot be said in parts without
+        // leaving an exception out, which would refuse what nobody wrote a
+        // rule against: none of them is said, and all are counted so.
+        let longest = refusing.iter().chain(&whatever).map(String::len).max();
+        if for_requests && !cut.has_room_for_requests(longest.unwrap_or(0)) {
+            left_out = left_out.saturating_add(self.kept);
+            kept = kept.saturating_sub(self.kept);
+            for_requests = false;
+        }
+        if for_requests {
+            // (A part for the exceptions alone, where nothing refuses: as
+            // one list has always had them.)
+            cut.part.for_requests = true;
+            for rule in refusing {
+                cut.take(rule, Place::Refusing);
+            }
+            for rule in whatever {
+                cut.take(rule, Place::Whatever);
+            }
+        }
+        for rule in texts(&hidden.rules) {
+            // A rule that hides which is longer than a part by itself is
+            // left out, alone: it is one line that was written.
+            if rule.len().saturating_add(2) > most_bytes {
+                left_out = left_out.saturating_add(1);
+                kept = kept.saturating_sub(1);
+                continue;
+            }
+            cut.take(rule, Place::Hiding);
+        }
+        RuleLists {
+            parts: cut.finish(),
             kept,
             left_out,
         }
+    }
+}
+
+/// Where in a part a rule goes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Place {
+    Refusing,
+    Whatever,
+    Hiding,
+}
+
+/// A part as it is filled: its share of each kind of rule, as text.
+#[derive(Default)]
+struct Part {
+    refusing: Vec<String>,
+    whatever: Vec<String>,
+    hiding: Vec<String>,
+    /// Whether it has, or is to have, rules for requests: and so every
+    /// exception, and the rule for a page's own document.
+    for_requests: bool,
+}
+
+/// The cutting of rules into parts.
+struct Cut {
+    most_rules: usize,
+    most_bytes: usize,
+    /// Every exception, which every part that refuses anything has.
+    exceptions: Vec<String>,
+    own_document: String,
+    parts: Vec<RuleList>,
+    part: Part,
+}
+
+impl Cut {
+    /// How many rules, and how many bytes, every part that refuses anything
+    /// has before its own share: the exceptions, and the rule for a page's
+    /// own document. (A rule is its text and the comma after it.)
+    fn fixed(&self) -> (usize, usize) {
+        let bytes = self
+            .exceptions
+            .iter()
+            .chain([&self.own_document])
+            .map(|rule| rule.len().saturating_add(1))
+            .sum();
+        (self.exceptions.len().saturating_add(1), bytes)
+    }
+
+    /// Whether a part has room for the exceptions and one rule more, of so
+    /// many bytes.
+    fn has_room_for_requests(&self, longest: usize) -> bool {
+        let (rules, bytes) = self.fixed();
+        rules < self.most_rules
+            && bytes.saturating_add(longest).saturating_add(2) <= self.most_bytes
+    }
+
+    /// How many rules, and how many bytes, a part is as it stands, written
+    /// out: each rule and the comma after it, but that the last has none,
+    /// and the two brackets.
+    fn size(&self, part: &Part) -> (usize, usize) {
+        let own = || {
+            part.refusing
+                .iter()
+                .chain(&part.whatever)
+                .chain(&part.hiding)
+        };
+        let (fixed_rules, fixed_bytes) = if part.for_requests {
+            self.fixed()
+        } else {
+            (0, 0)
+        };
+        (
+            own().count().saturating_add(fixed_rules),
+            own()
+                .map(|rule| rule.len().saturating_add(1))
+                .sum::<usize>()
+                .saturating_add(fixed_bytes)
+                .saturating_add(1),
+        )
+    }
+
+    /// Puts a rule in the part in hand; in a new one, where it would take
+    /// the part past what a part may be.
+    fn take(&mut self, rule: String, place: Place) {
+        let (rules, bytes) = self.size(&self.part);
+        // What the rule adds: itself, and for the first rule for requests
+        // of a part that had none, the exceptions with it.
+        let begins_requests = place != Place::Hiding && !self.part.for_requests;
+        let (more_rules, more_bytes) = if begins_requests {
+            self.fixed()
+        } else {
+            (0, 0)
+        };
+        // (A part that has nothing yet has room for any rule that is said at
+        // all: ending it is ending nothing. One that has the exceptions and
+        // no rule of its own is ended like any other, where what hides has
+        // no room beside them.)
+        if rules.saturating_add(more_rules).saturating_add(1) > self.most_rules
+            || bytes
+                .saturating_add(more_bytes)
+                .saturating_add(rule.len())
+                .saturating_add(1)
+                > self.most_bytes
+        {
+            self.end_part();
+        }
+        if place != Place::Hiding {
+            self.part.for_requests = true;
+        }
+        match place {
+            Place::Refusing => self.part.refusing.push(rule),
+            Place::Whatever => self.part.whatever.push(rule),
+            Place::Hiding => self.part.hiding.push(rule),
+        }
+    }
+
+    /// The part in hand is whole: written out, and named by what is in it.
+    fn end_part(&mut self) {
+        let part = std::mem::take(&mut self.part);
+        let mut rules: Vec<&str> = part.refusing.iter().map(String::as_str).collect();
+        if part.for_requests {
+            rules.extend(self.exceptions.iter().map(String::as_str));
+        }
+        rules.extend(part.whatever.iter().map(String::as_str));
+        if part.for_requests {
+            rules.push(&self.own_document);
+        }
+        rules.extend(part.hiding.iter().map(String::as_str));
+        if rules.is_empty() {
+            return;
+        }
+        let rules = format!("[{}]", rules.join(","));
+        // (How many rules are in the parts is said of them all together.)
+        self.parts.push(RuleList {
+            name: name_of(&rules),
+            rules,
+            kept: 0,
+            left_out: 0,
+        });
+    }
+
+    /// The parts, with the last of them.
+    fn finish(mut self) -> Vec<RuleList> {
+        self.end_part();
+        self.parts
     }
 }
 

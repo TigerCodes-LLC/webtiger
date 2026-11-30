@@ -14,8 +14,8 @@ use prost::Message as _;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use wt_app::{Dispatcher, Outbox};
 use wt_core::GuardSwitches;
-use wt_guard::{Guard, RuleCount, RuleList};
-use wt_proto::v1::{CoreConfig, Envelope, GuardRuleList};
+use wt_guard::{Guard, MOST_BYTES_A_PART, MOST_RULES_A_PART, RuleCount, RuleLists};
+use wt_proto::v1::{CoreConfig, Envelope, GuardRuleList, TestMode};
 
 use crate::{SinkTarget, Status};
 
@@ -142,14 +142,43 @@ fn run(
     // The same rules as the list an engine reads by itself (076), for a
     // shell that has such an engine: made here too, when the core is about
     // to hand one over, and kept by nobody.
-    dispatcher.on_guard_rule_list(Rc::new(|lists: &[String], rules: &str| {
-        let list = RuleList::of_rules(lists.iter().map(String::as_str).chain([rules]));
-        GuardRuleList {
-            name: list.name,
-            rules: list.rules,
-            kept: list.kept,
-            left_out: list.left_out,
+    // (Fake mode: as few rules to a part as a suite says, for one that must
+    // see a list in several parts.)
+    let most_rules_a_part = config
+        .fake
+        .as_ref()
+        .filter(|_| config.test_mode() == TestMode::Fake)
+        .and_then(|fake| usize::try_from(fake.guard_rules_a_part).ok())
+        .filter(|most| *most > 0)
+        .unwrap_or(MOST_RULES_A_PART);
+    dispatcher.on_guard_rule_list(Rc::new(move |lists: &[String], rules: &str| {
+        // In parts (081): each within what a message carries and the engine
+        // takes. With nothing a list can say, one part that says so.
+        let made = RuleLists::of_rules_within(
+            lists.iter().map(String::as_str).chain([rules]),
+            most_rules_a_part,
+            MOST_BYTES_A_PART,
+        );
+        let parts = u32::try_from(made.parts.len()).unwrap_or(u32::MAX);
+        if made.parts.is_empty() {
+            return vec![GuardRuleList {
+                kept: made.kept,
+                left_out: made.left_out,
+                ..GuardRuleList::default()
+            }];
         }
+        made.parts
+            .into_iter()
+            .zip(1_u32..)
+            .map(|(list, part)| GuardRuleList {
+                name: list.name,
+                rules: list.rules,
+                kept: made.kept,
+                left_out: made.left_out,
+                part,
+                parts,
+            })
+            .collect()
     }));
     // And the count of them the page of a person's rules shows (079): by the
     // blocker's own reading, for the engine the shell has.
