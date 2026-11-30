@@ -1188,7 +1188,7 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 6. An exception with no rule to take from does nothing.
 7. No limit beyond the rules' own length, for now.
 8. The core reads selectors with the blocker's own reader of CSS, which brings eighteen more crates into the core's lock file (a CSS tokeniser and a selector reader, one browser engine's, and what they are built on).
-9. A list for WebKit names at most a hundred thousand sites in its rules that hide; a rule past that is left out, and counted. (Put when the core was built: exceptions are said in every rule they take from, and a pasted text could otherwise make a list of gigabytes at every start.)
+9. A list for WebKit says, in its rules for every site, at most a hundred thousand sites they are not for (as first built: so many sites named in all its rules that hide; changed in 081); a rule past that is left out, and counted. (Put when the core was built: exceptions are said in every rule they take from, and a pasted text could otherwise make a list of gigabytes at every start.)
 10. The page of rules says a line can hide: a second example line (`example.com##.banner hides what .banner names on example.com.`), and "blocked or hid" in its last sentence. (Put when the shells were built: nothing else in the app says such a line is taken.)
 
 **The page of your rules** ([079](079-the-page-of-your-rules.md) §6, put on 2026-11-29; the owner said the same day to build the page as designed, and these were not gone through one by one; built on them, in the core and in both shells):

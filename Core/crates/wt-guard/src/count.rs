@@ -37,6 +37,20 @@ impl RuleCount {
     /// counted as neither: they do what was written, which is nothing.
     #[must_use]
     pub fn of_rules(text: &str, as_a_list: bool) -> RuleCount {
+        RuleCount::count(text, as_a_list, false)
+    }
+
+    /// The count for a list a person added (081), by itself: as
+    /// [`RuleCount::of_rules`], but that where each page is asked what is
+    /// hidden in it (not `as_a_list`), a list's rule that hides for every
+    /// site is not in force, and is counted among the lines Guard cannot
+    /// use there (see [`crate::Guard::hides`]).
+    #[must_use]
+    pub fn of_a_list(text: &str, as_a_list: bool) -> RuleCount {
+        RuleCount::count(text, as_a_list, true)
+    }
+
+    fn count(text: &str, as_a_list: bool, of_a_list: bool) -> RuleCount {
         crate::sites::tell_the_blocker();
         let requests_only = ParseOptions {
             rule_types: RuleTypes::NetworkOnly,
@@ -58,11 +72,17 @@ impl RuleCount {
                 rules.push(rule);
                 continue;
             }
-            match parse_filter(line, true, content_only) {
-                Ok(ParsedLine::Cosmetic(rule)) if Line::read(&rule) != Line::Unusable => {
-                    hiding = hiding.saturating_add(1);
+            let read = match parse_filter(line, true, content_only) {
+                Ok(ParsedLine::Cosmetic(rule)) => Line::read(&rule),
+                _ => Line::Unusable,
+            };
+            match read {
+                Line::Unusable => unused = unused.saturating_add(1),
+                // A list's rule for every site is not answered for a page.
+                Line::Hide(hide) if of_a_list && !as_a_list && hide.is_for_every_site() => {
+                    unused = unused.saturating_add(1);
                 }
-                _ => unused = unused.saturating_add(1),
+                Line::Hide(_) | Line::Unhide(_) => hiding = hiding.saturating_add(1),
             }
         }
         if as_a_list {
@@ -75,7 +95,7 @@ impl RuleCount {
         }
         // (A rule that says another is no rule has that one's name: both
         // are among what is undone.)
-        let undone: Vec<_> = rules
+        let undone: std::collections::HashSet<_> = rules
             .iter()
             .filter(|rule| rule.is_badfilter())
             .map(NetworkFilter::get_id)

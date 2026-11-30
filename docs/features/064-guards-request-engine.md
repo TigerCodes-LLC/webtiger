@@ -91,7 +91,7 @@ Through Guard's own interface, which parses the request's address and the page's
 | A decision, one thread (`Tools/test.sh budgets`, a release build, this Mac) | The middle 0.9 µs; p95 1.0 to 1.1 µs; p99 1.1 to 1.2 µs | 25 µs at p95 (000 §7, which is the phone's) |
 | The same, four threads at once with 50 µs between a thread's requests | The middle 1.8 µs; p95 2.9 to 3.0 µs; p99 7.0 to 7.4 µs | 25 µs at p95 |
 | A blocker of 100,000 rules, counted (a test that runs every time) | 4,634,976 bytes | 6 MB, a ceiling of this test's own |
-| 100,000 rules more that hide a page's content, each for a site of its own | 10.2 MB more, about 101 bytes a rule, since [080](080-what-a-rule-hides.md), which holds them (before it, nothing more: 4,632,320 bytes in all) | 160 bytes a rule |
+| 100,000 rules more that hide a page's content, each for a site of its own | 11.8 MB more, about 117 bytes a rule, since [080](080-what-a-rule-hides.md), which holds them, and [081](081-a-list-a-person-adds.md), which finds them by site (before 080, nothing more: 4,632,320 bytes in all) | 160 bytes a rule |
 | Two hundred decisions | 64 bytes the first time they are made; nothing when asked again | Nothing when asked again |
 | The blocker gone | 2,664 bytes left | 64 KB |
 | The released Mac app, as it is built here (two architectures, not stripped) | 32.0 MB before; 35.0 MB with the blocker: 3.0 MB more, about 1.5 MB an architecture | Not held |

@@ -98,7 +98,7 @@ impl RuleList {
         let mut hiding = Hiding::default();
         for line in &lines {
             if let Ok(ParsedLine::Cosmetic(rule)) = parse_filter(line, true, content_only) {
-                hiding.take(Line::read(&rule));
+                hiding.take(Line::read(&rule), false);
             }
         }
         // A rule that says another is no rule takes that one away, and is

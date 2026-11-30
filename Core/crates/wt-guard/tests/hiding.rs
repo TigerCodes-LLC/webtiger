@@ -526,25 +526,21 @@ fn a_rule_for_some_sites_and_not_for_others_at_once_is_left_out_of_the_list_and_
     );
 }
 
-/// How many sites the rules of a list that hide name between them.
-fn sites_named_in(list: &[Value]) -> usize {
+/// How many sites the rules of a list that hide say they are not for,
+/// between them: what a list has a bound on.
+fn sites_not_for_in(list: &[Value]) -> usize {
     list.iter()
         .filter(|rule| rule["action"]["type"] == "css-display-none")
-        .map(|rule| {
-            ["if-domain", "unless-domain"]
-                .iter()
-                .filter_map(|key| rule["trigger"][key].as_array())
-                .map(Vec::len)
-                .sum::<usize>()
-        })
+        .filter_map(|rule| rule["trigger"]["unless-domain"].as_array())
+        .map(Vec::len)
         .sum()
 }
 
 /// Twenty rules for every site but one of their own, each naming the same
 /// thing, and nine thousand exceptions to it, with `after` written after
 /// them: as many as a person's rules have room for. Each of the twenty must
-/// say every exception, 9,001 sites a rule; a list may name a hundred
-/// thousand, which is eleven of them, with room for 989 sites more.
+/// say every exception, 9,001 sites a rule that it is not for; a list may
+/// say a hundred thousand, which is eleven of them, with room for 989 more.
 fn eleven_of_twenty_and(after: &str) -> String {
     use std::fmt::Write as _;
     let mut rules = String::new();
@@ -571,10 +567,11 @@ fn sites(count: usize, before: &str) -> String {
 }
 
 #[test]
-fn a_list_names_no_more_sites_than_a_list_may_and_a_rule_past_that_is_left_out_and_counted() {
-    // After the eleven: a rule for every site, which names none; a rule for
-    // one; a rule for a thousand, which is too many; and a rule for one
-    // again, which is not.
+fn a_list_says_no_more_sites_it_is_not_for_than_a_list_may_and_a_rule_past_that_is_left_out_and_counted()
+ {
+    // After the eleven: a rule for every site, which is not for none; a rule
+    // for one site, and a rule for a thousand, which are for named sites and
+    // are no part of what is bounded; and a rule for one again.
     let rules = eleven_of_twenty_and(&format!(
         "##.other\nshop.example.com##.third\n{}##.wide\nnews.example.org##.last\n",
         sites(1_000, "")
@@ -582,13 +579,13 @@ fn a_list_names_no_more_sites_than_a_list_may_and_a_rule_past_that_is_left_out_a
     let made = RuleList::of_rules([rules.as_str()]);
     assert_eq!(
         (made.kept, made.left_out),
-        (9_000 + 11 + 3, 9 + 1),
-        "the exceptions, eleven of the twenty, and the three small ones; nine and the wide one left out"
+        (9_000 + 11 + 4, 9),
+        "the exceptions, eleven of the twenty, and the four after them; nine left out"
     );
     let list = list(&rules);
     let said = hides_in(&list);
-    assert_eq!(said.len(), 14);
-    assert_eq!(sites_named_in(&list), 11 * 9_001 + 2);
+    assert_eq!(said.len(), 15);
+    assert_eq!(sites_not_for_in(&list), 11 * 9_001);
     assert!(
         made.rules.len() < 4 * 1024 * 1024,
         "{} bytes of list",
@@ -608,7 +605,7 @@ fn a_list_names_no_more_sites_than_a_list_may_and_a_rule_past_that_is_left_out_a
         .skip(11)
         .map(|(selector, _)| selector.as_str())
         .collect();
-    assert_eq!(after, [".other", ".third", ".last"]);
+    assert_eq!(after, [".other", ".third", ".wide", ".last"]);
     // The count a person is shown, as a list, is the list's.
     let count = RuleCount::of_rules(&rules, true);
     assert_eq!((count.in_force, count.unused), (made.kept, made.left_out));
@@ -625,38 +622,37 @@ fn a_list_names_no_more_sites_than_a_list_may_and_a_rule_past_that_is_left_out_a
 }
 
 #[test]
-fn a_rule_that_fills_a_list_to_the_last_site_is_kept_and_the_next_that_names_one_is_not() {
-    // With room for 989 sites: a rule for just so many; then a rule for one
-    // site, and a rule for every site but one, which each name one too many;
-    // and a rule for every site, which names none.
+fn a_rule_that_fills_a_list_to_the_last_site_is_kept_and_the_next_that_is_not_for_one_is_not() {
+    // With room for 989 sites more: a rule for every site but just so many;
+    // then a rule for one site, which is for a named site and takes no room;
+    // a rule for every site but one, which is one too many; and a rule for
+    // every site, which is not for none.
     let then = "shop.example.com##.third\n~news.example.org##.fourth\n##.other\n";
-    for filling in [
-        // For 989 sites.
-        format!("{}##.wide\n", sites(989, "")),
-        // For every site but 989.
-        format!("{}##.wide\n", sites(989, "~")),
-    ] {
-        let rules = eleven_of_twenty_and(&format!("{filling}{then}"));
-        let made = RuleList::of_rules([rules.as_str()]);
-        let list = list(&rules);
-        let after: Vec<String> = hides_in(&list)
+    let after = |rules: &str| -> Vec<String> {
+        hides_in(&list(rules))
             .into_iter()
             .skip(11)
             .map(|(selector, _)| selector)
-            .collect();
-        assert_eq!(after, [".wide", ".other"]);
-        assert_eq!(sites_named_in(&list), 100_000, "to the last site");
-        assert_eq!((made.kept, made.left_out), (9_000 + 11 + 2, 9 + 2));
-    }
-    // One site more than there is room for: left out, and the two after it
-    // that name one site each are kept.
+            .collect()
+    };
+    let rules = eleven_of_twenty_and(&format!("{}##.wide\n{then}", sites(989, "~")));
+    let made = RuleList::of_rules([rules.as_str()]);
+    assert_eq!(after(&rules), [".wide", ".third", ".other"]);
+    assert_eq!(sites_not_for_in(&list(&rules)), 100_000, "to the last site");
+    assert_eq!((made.kept, made.left_out), (9_000 + 11 + 3, 9 + 1));
+
+    // One site more than there is room for: left out, and the rule after it
+    // that is not for one site is kept.
     let rules = eleven_of_twenty_and(&format!("{}##.wide\n{then}", sites(990, "~")));
-    let after: Vec<String> = hides_in(&list(&rules))
-        .into_iter()
-        .skip(11)
-        .map(|(selector, _)| selector)
-        .collect();
-    assert_eq!(after, [".third", ".fourth", ".other"]);
+    assert_eq!(after(&rules), [".third", ".fourth", ".other"]);
+
+    // A rule for named sites takes none of the room, however many it names:
+    // there are never more of those than were written.
+    let rules = eleven_of_twenty_and(&format!("{}##.wide\n{then}", sites(2_000, "")));
+    let made = RuleList::of_rules([rules.as_str()]);
+    assert_eq!(after(&rules), [".wide", ".third", ".fourth", ".other"]);
+    assert_eq!((made.kept, made.left_out), (9_000 + 11 + 4, 9));
+    assert_eq!(sites_not_for_in(&list(&rules)), 11 * 9_001 + 1);
 }
 
 #[test]
@@ -676,7 +672,7 @@ fn an_exception_written_twice_takes_room_in_a_list_once() {
     }
     let made = RuleList::of_rules([rules.as_str()]);
     assert_eq!((made.kept, made.left_out), (9_000 + 22, 3));
-    assert_eq!(sites_named_in(&list(&rules)), 22 * 4_501);
+    assert_eq!(sites_not_for_in(&list(&rules)), 22 * 4_501);
 }
 
 /// Android asks what is hidden as every document starts, and a list is made

@@ -130,14 +130,29 @@ impl Default for Guard {
 }
 
 impl Guard {
-    /// A blocker of these lists' rules: each a list's whole text, a rule to
-    /// a line. What is no rule is ignored, as a comment is. The rules for
-    /// requests are the blocker's; of those for a page's own content, the
-    /// ones that hide what a selector names are kept here (080), and the
-    /// rest, which mend a page or put a script in it, are not Guard's yet
-    /// (064 §2).
+    /// A blocker of a person's own rules (or a suite's): each a whole text,
+    /// a rule to a line. What is no rule is ignored, as a comment is. The
+    /// rules for requests are the blocker's; of those for a page's own
+    /// content, the ones that hide what a selector names are kept here
+    /// (080), and the rest, which mend a page or put a script in it, are not
+    /// Guard's yet (064 §2).
     #[must_use]
-    pub fn with_rules<'a>(lists: impl IntoIterator<Item = &'a str>) -> Guard {
+    pub fn with_rules<'a>(own: impl IntoIterator<Item = &'a str>) -> Guard {
+        Guard::of([], own)
+    }
+
+    /// A blocker of the lists a person added (081) and of their own rules,
+    /// as one set: an exception among a person's rules lets by what a list
+    /// refuses, and shows what a list hides.
+    ///
+    /// The two differ in one thing. A person's own rules that hide are all
+    /// asked about for a page; of a list's, those for named sites are, and
+    /// those for every site are not (see [`Guard::hides`]).
+    #[must_use]
+    pub fn of<'a>(
+        lists: impl IntoIterator<Item = &'a str>,
+        own: impl IntoIterator<Item = &'a str>,
+    ) -> Guard {
         sites::tell_the_blocker();
         let mut rules = FilterSet::new(false);
         let mut any = false;
@@ -150,13 +165,17 @@ impl Guard {
             rule_types: RuleTypes::CosmeticOnly,
             ..ParseOptions::default()
         };
-        for list in lists {
-            // (A list of nothing is no list: with none, nothing is looked up.)
-            any = any || !list.trim().is_empty();
-            rules.add_filter_list(list.to_owned(), requests_only);
-            for line in list.lines() {
+        let texts = lists
+            .into_iter()
+            .map(|list| (list, true))
+            .chain(own.into_iter().map(|own| (own, false)));
+        for (text, of_a_list) in texts {
+            // (A text of nothing is none: with none, nothing is looked up.)
+            any = any || !text.trim().is_empty();
+            rules.add_filter_list(text.to_owned(), requests_only);
+            for line in text.lines() {
                 if let Ok(ParsedLine::Cosmetic(rule)) = parse_filter(line, true, content_only) {
-                    hiding.take(hiding::Line::read(&rule));
+                    hiding.take(hiding::Line::read(&rule), of_a_list);
                 }
             }
         }
@@ -174,6 +193,11 @@ impl Guard {
     ///
     /// None for an address that is none, or has no host: such a page is
     /// nobody's site. Whether Guard is on for the page is not asked here.
+    ///
+    /// This is for an engine that is given no list of what is hidden, and
+    /// puts these in each document as it starts. So a rule of a list a
+    /// person added (081) that is for every site is not among them: a list
+    /// has tens of thousands, of which a page has a handful.
     #[must_use]
     pub fn hides(&self, page_url: &str) -> Vec<&str> {
         let Ok(page) = Address::parse(page_url) else {

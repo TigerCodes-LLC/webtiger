@@ -29,20 +29,31 @@
 //! document starts, and a list is made at every start of the app. So the
 //! exceptions are kept by the selector they name, and a selector is settled
 //! once in a question.
+//!
+//! **A person's rules, and a list's** (081). A person's own rules are few,
+//! and every one of them is asked about for a page. A list a person added
+//! has tens of thousands: its rules for named sites are found by the page's
+//! site, and its rules for every site are not answered for a page at all
+//! (they are for an engine that holds a list, and wait, where each page is
+//! asked about, for hiding by what a page has in it).
 
 use std::collections::{HashMap, HashSet};
 
 use adblock::filters::cosmetic::{CosmeticFilter, CosmeticFilterMask};
 use serde_json::Value;
 
-/// The most sites that the rules that hide may name between them in a list
-/// for WebKit. An exception is said in every rule it takes a site from, so
-/// a list can be far longer than the rules it was made of: a few thousand
-/// rules for one selector and a few thousand exceptions to it, which a
-/// person's rules have room for (066), would be a list of gigabytes. A rule
-/// that would take the list past this is left out, and counted: less is
-/// hidden than was written, and never more. Rules as people write them come
-/// nowhere near it: a person's rules cannot themselves name so many.
+/// The most sites that the rules for every site may say they are not for,
+/// between them, in a list for WebKit. An exception is said in every rule it
+/// takes a site from, so a list can be far longer than the rules it was made
+/// of: a few thousand rules for one selector and a few thousand exceptions
+/// to it, which a person's rules have room for (066), would be a list of
+/// gigabytes. A rule that would take the list past this is left out, and
+/// counted: less is hidden than was written, and never more. Rules as people
+/// write them, and as the public lists have them, come nowhere near it.
+///
+/// (The sites that rules for named sites name are not counted: there are
+/// never more of them than were written, and a public list writes about as
+/// many as this by itself, 081.)
 pub(crate) const MOST_SITES_IN_A_LIST: usize = 100_000;
 
 /// The names of some sites. (Held as little as says them: a rule is kept
@@ -58,6 +69,16 @@ pub(crate) struct Hide {
     sites: Names,
     /// The sites it is not for.
     not_sites: Names,
+    /// Whether it is a rule of a list a person added (081), and not one of
+    /// their own.
+    of_a_list: bool,
+}
+
+impl Hide {
+    /// Whether the rule is for every site (but, it may be, some).
+    pub(crate) fn is_for_every_site(&self) -> bool {
+        self.sites.is_empty()
+    }
 }
 
 /// An exception: on these sites, what the selector names is not hidden.
@@ -121,6 +142,7 @@ impl Line {
             selector,
             sites,
             not_sites,
+            of_a_list: false,
         })
     }
 }
@@ -299,6 +321,14 @@ pub(crate) struct Hiding {
     unhides: HashMap<Box<str>, Vec<Box<str>>>,
     /// How many lines the exceptions were.
     exceptions: u32,
+    /// The rules asked about for every page: a person's own that are for
+    /// every site. By their place among the rules.
+    for_every_site: Vec<u32>,
+    /// The rules for named sites, by each site one names: a rule's place,
+    /// and the place of the site among those it names; in the order of the
+    /// sites' names, once the rules are settled. A rule is found by a page's
+    /// host, and by each name the host is under.
+    by_site: Vec<(u32, u32)>,
 }
 
 /// What hides, in WebKit's form: the rules, and how many of the lines they
@@ -311,11 +341,29 @@ pub(crate) struct InWebKitsForm {
 }
 
 impl Hiding {
-    /// Takes a line that hides, or an exception. (One that is unusable is
-    /// nothing here.)
-    pub(crate) fn take(&mut self, line: Line) {
+    /// Takes a line that hides, or an exception: a person's own, or
+    /// (`of_a_list`) one of a list they added. (One that is unusable is
+    /// nothing here.) What is hidden in a page is asked once the last line
+    /// is taken and the rules are settled.
+    pub(crate) fn take(&mut self, line: Line, of_a_list: bool) {
         match line {
-            Line::Hide(hide) => self.hides.push(hide),
+            Line::Hide(mut hide) => {
+                hide.of_a_list = of_a_list;
+                // (More rules than a number of this size counts are not
+                // found by a page: there are no such rules.)
+                if let Ok(place) = u32::try_from(self.hides.len()) {
+                    if !hide.is_for_every_site() {
+                        for site in 0..hide.sites.len() {
+                            if let Ok(site) = u32::try_from(site) {
+                                self.by_site.push((place, site));
+                            }
+                        }
+                    } else if !of_a_list {
+                        self.for_every_site.push(place);
+                    }
+                }
+                self.hides.push(hide);
+            }
             Line::Unhide(unhide) => {
                 self.exceptions = self.exceptions.saturating_add(1);
                 self.unhides
@@ -327,9 +375,16 @@ impl Hiding {
         }
     }
 
-    /// Lets go of the room that was kept for more rules than came: the rules
-    /// are held for as long as the blocker is.
+    /// The last line is taken: the rules for named sites are put in the
+    /// order of the sites' names, to be found by them; and the room that was
+    /// kept for more rules than came is let go, the rules being held for as
+    /// long as the blocker is.
     pub(crate) fn settle(&mut self) {
+        let mut by_site = std::mem::take(&mut self.by_site);
+        by_site.sort_by(|one, other| self.site(*one).cmp(self.site(*other)));
+        by_site.shrink_to_fit();
+        self.by_site = by_site;
+        self.for_every_site.shrink_to_fit();
         self.hides.shrink_to_fit();
         for sites in self.unhides.values_mut() {
             sites.shrink_to_fit();
@@ -337,15 +392,53 @@ impl Hiding {
         self.unhides.shrink_to_fit();
     }
 
+    /// The site a rule names, by the rule's place and the site's among
+    /// those it names. (Nothing, for places there are none of.)
+    fn site(&self, (rule, site): (u32, u32)) -> &str {
+        let found = usize::try_from(rule)
+            .ok()
+            .and_then(|rule| self.hides.get(rule))
+            .zip(usize::try_from(site).ok())
+            .and_then(|(hide, site)| hide.sites.get(site));
+        found.map_or("", |site| site)
+    }
+
+    /// The places of the rules that name this site, itself: those of
+    /// `by_site` that are at its name.
+    fn naming(&self, name: &str) -> impl Iterator<Item = u32> + '_ {
+        let from = self.by_site.partition_point(|at| self.site(*at) < name);
+        let name = name.to_owned();
+        self.by_site
+            .get(from..)
+            .unwrap_or_default()
+            .iter()
+            .take_while(move |at| self.site(**at) == name)
+            .map(|(rule, _)| *rule)
+    }
+
     /// The selectors hidden in a page of this host, as an address has it
-    /// (in small letters): in the order they were written, each once.
+    /// (in small letters): in the order they were written, each once. Of a
+    /// person's own rules; and of a list's, those for named sites (081).
     pub(crate) fn for_host(&self, host: &str) -> Vec<&str> {
+        // The rules that may be for this page: a person's own for every
+        // site, and those that name the host or a name it is under. In the
+        // order they were written.
+        let mut places = self.for_every_site.clone();
+        for name in std::iter::once(host).chain(above(host)) {
+            places.extend(self.naming(name));
+        }
+        // (A rule that names several of them is there as often: what it names
+        // is settled once, below.)
+        places.sort_unstable();
         let mut hidden: Vec<&str> = Vec::new();
         // The selectors a rule for this host has named so far. Whether one
         // is hidden here or excepted is the same for every rule that names
         // it, and is found once.
         let mut settled: HashSet<&str> = HashSet::new();
-        for hide in &self.hides {
+        let rules = places
+            .into_iter()
+            .filter_map(|place| self.hides.get(usize::try_from(place).ok()?));
+        for hide in rules {
             let selector: &str = &hide.selector;
             if !hide.is_for(host) || !settled.insert(selector) {
                 continue;
@@ -369,8 +462,9 @@ impl Hiding {
     /// a rule for some sites and not for others at once: a site excepted
     /// that is a name under one the rule is for, or a rule that says both
     /// itself. Such a rule is left out, and hides nothing: less than was
-    /// written, and never more. So is a rule that would have the list name
-    /// more sites than a list may (`MOST_SITES_IN_A_LIST`).
+    /// written, and never more. So is a rule for every site that would have
+    /// such rules say they are not for more sites than a list may
+    /// (`MOST_SITES_IN_A_LIST`).
     pub(crate) fn in_webkits_form(&self) -> InWebKitsForm {
         let mut made = InWebKitsForm {
             rules: Vec::new(),
@@ -395,7 +489,7 @@ impl Hiding {
                 Some(Trigger::Nowhere) => made.kept = made.kept.saturating_add(1),
                 Some(Trigger::Where(sites)) => {
                     made.kept = made.kept.saturating_add(1);
-                    room = room.saturating_sub(sites.named());
+                    room = room.saturating_sub(sites.not_for());
                     made.rules.push(rule(selector, &sites));
                 }
                 None => made.left_out = made.left_out.saturating_add(1),
@@ -455,11 +549,11 @@ enum Sites {
 }
 
 impl Sites {
-    /// How many sites the rule names.
-    fn named(&self) -> usize {
+    /// How many sites the rule says it is not for.
+    fn not_for(&self) -> usize {
         match self {
-            Sites::Every => 0,
-            Sites::Only(sites) | Sites::AllBut(sites) => sites.len(),
+            Sites::Every | Sites::Only(_) => 0,
+            Sites::AllBut(sites) => sites.len(),
         }
     }
 }
@@ -467,7 +561,7 @@ impl Sites {
 impl Hide {
     /// Where the rule hides, given what exceptions take away from the rules
     /// that name the same thing; `None` when WebKit's form cannot say it,
-    /// and when it would name more sites than the list has `room` for.
+    /// and when it is for every site but more than the list has `room` for.
     fn trigger(&self, away: &TakenAway<'_>, room: usize) -> Option<Trigger> {
         if self.sites.is_empty() {
             // For every site: but those it says, and those taken away.
@@ -515,9 +609,6 @@ impl Hide {
             .filter(|site| !away.takes(site))
             .map(|site| site.to_string())
             .collect();
-        if left.len() > room {
-            return None;
-        }
         Some(if left.is_empty() {
             Trigger::Nowhere
         } else {

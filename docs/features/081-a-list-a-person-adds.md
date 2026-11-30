@@ -134,6 +134,12 @@ A decision about a request is 0.8 µs among 100,000 rules, as 064 measured. What
 
 (With none the first loads of the run took 40 ms and 64 ms: they paid for the WebView's start, and are no measure of "none".) About ten milliseconds more a document for fifteen thousand, here; in each frame again.
 
+### 5.2 Step 1, as it is built
+
+**The store** (schema 19): a table of lists. Each is an address, never there twice; the text last fetched from it; what the list calls itself; whether it is on; what the last answer said of itself; when it last arrived and when it was last asked for; and the code of what went wrong at the last try. A list's text is kept apart from the rest of what is said of it: the lists are listed often, and their texts are read when the blocker is made. (`wt-store`, 4 tests: a list added once, on and with no text; what arrives kept in place of what there was, and a try that brings nothing keeping it; turned off and on, and taken away with its text; there when the store is opened again, and an older store gaining the table.)
+
+**The blocker** (`wt-guard`): `Guard::of(lists, own)`, one set of rules for requests. For what is hidden in a page, a person's own rules are all asked about; a list's rules for named sites are found by the page's site (by its host, and each name the host is under), and a list's rules for every site are not answered where each page is asked (D6). `RuleCount::of_a_list` counts a list's lines so: where each page is asked, its rules for every site are lines Guard cannot use. The two things of 080's that a list outgrows (§3.3) are put right: the bound counts what multiplies, and a rule for a named site is found by the site. A rule that hides is held in 117 bytes, where it was 101. (`tests/lists.rs`, 7: the lists and a person's rules one set for requests; a list's rules for named sites answered and those for every site not; found by the page's host and by each name it is under; said in the order written, each once, across lists and a person's rules; an exception over every rule that names the same thing, whoever's; a list's lines counted by what is in force on each kind of engine; and what is hidden found by the page's site among a list's tens of thousands, six thousand questions in a part of a second. 20 mutants over the new lines, 20 caught.)
+
 ## 6. Decisions
 
 **All of these are recommendations.** The first column is the recommendation.
