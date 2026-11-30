@@ -1184,12 +1184,12 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 14. Of a list that is off the page says no count.
 15. A list's address is shown whole, on as many lines as it takes.
 
-**Hidden by what a page has** ([082](082-hidden-by-what-a-page-has.md) §6, put on 2026-11-30; nothing is built on them yet):
+**Hidden by what a page has** ([082](082-hidden-by-what-a-page-has.md) §6, put on 2026-11-30; measured first, and nothing is built on them yet):
 
 1. On Android a list's rules for every site are given to a document by the classes and ids it has, asked for as it comes to have them.
 2. A selector is found by the first class or id outside every bracket; with commas, by one for each part, or by nothing. (Guard's own reading, and not the blocker's library's.)
 3. Rules found by nothing are given to every document, no more than two thousand of them; the rest are left out, and counted so.
-4. A document asks as elements arrive, no more often than a frame is drawn; a thing may show for a moment before it is hidden.
+4. A document gathers names as elements arrive, and asks once as each frame is about to be drawn, where there is anything new. (As measured on 2026-11-30: 082 §5.1.)
 5. A name is no longer than 256 letters, a question no longer than 64 KB, and a document asks about no more than 20,000 names.
 6. Nothing of a page's names is kept, logged, or in a message.
 
