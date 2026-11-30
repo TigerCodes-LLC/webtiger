@@ -124,4 +124,4 @@ To be written with each step.
 - [x] The core (step 1): contract 1.71.
 - [x] Android (step 2): on the JVM and on an emulator.
 - [ ] WebKit, as chosen (step 3).
-- [ ] The gate.
+- [x] The gate over the core and Android: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (1027, and the strings tool's 24), `unit` (548 on the Mac), `build`, the Mac's UI suite (83), `ios` (529 on the iPhone simulator), the iPhone's UI suite (72), `android` (636 and 43 on the JVM) and `android-device` (266 on the emulator).
