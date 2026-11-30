@@ -264,4 +264,4 @@ With each step: §5.1 (what was measured), §5.2 (the core), §5.3 (the shells' 
 - [x] The shells' fetching (step 2): on the Mac, the iPhone simulator, the JVM and an Android emulator. The gate over steps 0 to 2: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (999, and the strings tool's 24), `unit` (525 on the Mac), `build`, the Mac's UI suite (81), `ios` (506 on the iPhone simulator), the iPhone's UI suite (70), `android` (607 and 42 on the JVM) and `android-device` (261 on the emulator).
 - [x] WebKit's list in parts (step 3): contract 1.69; on the Mac and on the iPhone simulator.
 - [x] The page of lists (step 4): on the Mac, the iPhone simulator, the JVM and an Android emulator.
-- [ ] The gate.
+- [x] The gate over steps 3 and 4: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (1010, and the strings tool's 24), `unit` (548 on the Mac), `build`, the Mac's UI suite (83), `ios` (529 on the iPhone simulator), the iPhone's UI suite (72), `android` (630 and 42 on the JVM) and `android-device` (261 on the emulator).
