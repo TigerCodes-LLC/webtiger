@@ -6,7 +6,7 @@
 | **Phase** | W4 of [000](000-master-plan.md) §9: "lists and the daily bundle". 000 §5.8: "The user can add lists and write rules" |
 | **Contract** | **1.68 and 1.69** (§4): the lists a person has, asked for, added, turned, taken away and fetched again; a host request by which a shell fetches a list for the core, and the request by which it says what came (1.68); and Guard's list for WebKit in parts (1.69) |
 | **Builds on** | [064](064-guards-request-engine.md): the blocker, which takes rules as text from as many lists as there are. [066](066-a-persons-own-rules.md): a person's rules, kept and in force the moment they are set. [076](076-guard-on-webkit.md): the list WebKit holds, and its D4, "one list, for now". [079](079-the-page-of-your-rules.md): the counts a person is shown. [080](080-what-a-rule-hides.md): rules that hide, and its §2: a list's rules for every site are not to be sent to a page whole |
-| **Last updated** | 2026-11-29 |
+| **Last updated** | 2026-11-30 |
 
 ## 1. User story
 
@@ -26,7 +26,7 @@ In my other browser I use a filter list: its makers keep it, and it changes ever
 **Not in, each with where it goes:**
 
 - **Lists WebTiger ships,** and the daily bundle they come in: the owner's word first (064 D6). When it is said, a shipped list is a list here that a person did not have to add.
-- **A list's rules that hide, for every site, on Android** (§3.3): they wait for hiding "by what a page has in it", which is its own feature. On WebKit they are in force.
+- **A list's rules that hide, for every site, on Android** (§3.3): they wait for hiding "by what a page has in it", which is its own feature ([082](082-hidden-by-what-a-page-has.md), designed). On WebKit they are in force.
 - **Rules that do more than refuse or hide** (scripts, stand-ins, addresses rewritten): not taken from a list, as not from a person's rules (064 §2, 080 §2).
 - **A list given as a file,** or pasted: a person's own rules are for that (079).
 - **Sharing lists between a person's devices:** sync (W9).
