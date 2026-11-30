@@ -163,4 +163,4 @@ With each step: §5.2 (the core and Android) and §5.3 (WebKit).
 - [x] Android (step 2): on the JVM and on an emulator.
 - [x] WebKit, as chosen (step 3): contract 1.72; on the Mac and the iPhone simulator.
 - [x] The gate over the core and Android: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (1027, and the strings tool's 24), `unit` (548 on the Mac), `build`, the Mac's UI suite (83), `ios` (529 on the iPhone simulator), the iPhone's UI suite (72), `android` (636 and 43 on the JVM) and `android-device` (266 on the emulator).
-- [ ] The gate.
+- [x] The gate over WebKit's half: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (1027, and the strings tool's 24), `unit` (560 on the Mac), `build`, the Mac's UI suite (83), `ios` (540 on the iPhone simulator), the iPhone's UI suite (72), `android` (636 and 43 on the JVM) and `android-device` (266 on the emulator).
