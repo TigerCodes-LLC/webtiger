@@ -33,9 +33,15 @@
 //! **A person's rules, and a list's** (081). A person's own rules are few,
 //! and every one of them is asked about for a page. A list a person added
 //! has tens of thousands: its rules for named sites are found by the page's
-//! site, and its rules for every site are not answered for a page at all
-//! (they are for an engine that holds a list, and wait, where each page is
-//! asked about, for hiding by what a page has in it).
+//! site, and its rules for every site by what a page has in it (082).
+//!
+//! **Found by what a page has** (082). A selector that cannot match unless
+//! some element has a certain class, or a certain id, is found by that
+//! name: an engine that is given no list says which classes and ids a
+//! document has, and is answered with the rules found by one of them. A
+//! selector with no such name is found by nothing, and is for every
+//! document, as a person's own rules are; a list has few of those, and no
+//! more of one list's than [`MOST_FOUND_BY_NOTHING`] are given.
 
 use std::collections::{HashMap, HashSet};
 
@@ -55,6 +61,12 @@ use serde_json::Value;
 /// never more of them than were written, and a public list writes about as
 /// many as this by itself, 081.)
 pub(crate) const MOST_SITES_IN_A_LIST: usize = 100_000;
+
+/// The most of one list's rules for every site that are found by no name
+/// (082): they are given to every document, and a list that had nothing but
+/// such rules would cost every page for them all. One past this is not
+/// given to a page that is asked about, and is counted so.
+pub(crate) const MOST_FOUND_BY_NOTHING: usize = 2_000;
 
 /// The names of some sites. (Held as little as says them: a rule is kept
 /// for as long as the rules are.)
@@ -79,6 +91,122 @@ impl Hide {
     pub(crate) fn is_for_every_site(&self) -> bool {
         self.sites.is_empty()
     }
+
+    /// Whether what it names is found by a class or an id (082).
+    pub(crate) fn is_found_by_a_name(&self) -> bool {
+        found_by(&self.selector).is_some()
+    }
+}
+
+/// The names a selector is found by (082 §3.1): for each part of it between
+/// commas, the first class or id that is outside every bracket; a class as
+/// `.name` and an id as `#name`, in small letters, each once. Nothing where
+/// a part has none: such a selector is found by nothing.
+///
+/// Inside round brackets a name may be one an element must not have, or one
+/// of several it may have (`:not(.a)`, `:is(.a, .b)`); inside square ones it
+/// is no name at all (`[href*=".ads."]`). A name is read as CSS writes one,
+/// what is escaped being the letter it stands for. Capitals are not minded:
+/// a page read in the old way matches names without minding them, and the
+/// engine does the matching (a rule given that matches nothing does
+/// nothing).
+pub(crate) fn found_by(selector: &str) -> Option<Vec<String>> {
+    let mut names: Vec<String> = Vec::new();
+    // The name of the part being read, once it has one.
+    let mut found: Option<String> = None;
+    let mut round = 0_usize;
+    let mut square = false;
+    let mut quote: Option<char> = None;
+    let mut letters = selector.chars().peekable();
+    while let Some(letter) = letters.next() {
+        if let Some(open) = quote {
+            if letter == '\\' {
+                letters.next();
+            } else if letter == open {
+                quote = None;
+            }
+            continue;
+        }
+        match letter {
+            '\\' => {
+                letters.next();
+            }
+            '"' | '\'' => quote = Some(letter),
+            '[' if !square => square = true,
+            ']' if square => square = false,
+            _ if square => {}
+            '(' => round = round.saturating_add(1),
+            ')' => round = round.saturating_sub(1),
+            ',' if round == 0 => names.push(found.take()?),
+            '.' | '#' if round == 0 && found.is_none() => {
+                let name = identifier(&mut letters);
+                if !name.is_empty() {
+                    found = Some(format!("{letter}{}", name.to_ascii_lowercase()));
+                }
+            }
+            _ => {}
+        }
+    }
+    names.push(found?);
+    names.sort_unstable();
+    names.dedup();
+    Some(names)
+}
+
+/// Reads a CSS identifier from where the letters stand: letters, digits,
+/// `-`, `_`, anything beyond ASCII, and what is escaped (the letter after a
+/// `\`, or up to six hex digits and one space after them). Nothing, where
+/// what is escaped is no letter there is.
+fn identifier(letters: &mut std::iter::Peekable<std::str::Chars<'_>>) -> String {
+    let mut name = String::new();
+    while let Some(&letter) = letters.peek() {
+        if letter == '\\' {
+            letters.next();
+            let mut hex = String::new();
+            while hex.len() < 6 {
+                match letters.peek() {
+                    Some(digit) if digit.is_ascii_hexdigit() => {
+                        hex.push(*digit);
+                        letters.next();
+                    }
+                    _ => break,
+                }
+            }
+            if hex.is_empty() {
+                match letters.next() {
+                    Some(escaped) => name.push(escaped),
+                    None => break,
+                }
+            } else {
+                if letters.peek().is_some_and(char::is_ascii_whitespace) {
+                    letters.next();
+                }
+                match u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                    Some(escaped) => name.push(escaped),
+                    None => return String::new(),
+                }
+            }
+        } else if letter.is_ascii_alphanumeric()
+            || letter == '-'
+            || letter == '_'
+            || !letter.is_ascii()
+        {
+            name.push(letter);
+            letters.next();
+        } else {
+            break;
+        }
+    }
+    name
+}
+
+/// A name's number, to find rules by: the same for the same name for as
+/// long as the rules are held, and nothing more is asked of it.
+fn number_of(name: &str) -> u64 {
+    // (FNV-1a.)
+    name.bytes().fold(0xcbf2_9ce4_8422_2325, |number, byte| {
+        (number ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
 }
 
 /// An exception: on these sites, what the selector names is not hidden.
@@ -329,6 +457,15 @@ pub(crate) struct Hiding {
     /// sites' names, once the rules are settled. A rule is found by a page's
     /// host, and by each name the host is under.
     by_site: Vec<(u32, u32)>,
+    /// A list's rules for every site, by each name one is found by (082):
+    /// the name's number and the rule's place; in the order of the numbers,
+    /// once the rules are settled.
+    by_name: Vec<(u64, u32)>,
+    /// A list's rules for every site that are found by no name, by their
+    /// place: asked about for every page, as `for_every_site` are.
+    by_nothing: Vec<u32>,
+    /// How many of those the list being taken has had so far.
+    by_nothing_of_this_list: usize,
 }
 
 /// What hides, in WebKit's form: the rules, and how many of the lines they
@@ -360,6 +497,13 @@ impl Hiding {
                         }
                     } else if !of_a_list {
                         self.for_every_site.push(place);
+                    } else if let Some(names) = found_by(&hide.selector) {
+                        self.by_name
+                            .extend(names.iter().map(|name| (number_of(name), place)));
+                    } else if self.by_nothing_of_this_list < MOST_FOUND_BY_NOTHING {
+                        self.by_nothing_of_this_list =
+                            self.by_nothing_of_this_list.saturating_add(1);
+                        self.by_nothing.push(place);
                     }
                 }
                 self.hides.push(hide);
@@ -375,15 +519,26 @@ impl Hiding {
         }
     }
 
+    /// Another list's lines follow (081): what is counted of one list is
+    /// counted from nothing again.
+    pub(crate) fn begin_list(&mut self) {
+        self.by_nothing_of_this_list = 0;
+    }
+
     /// The last line is taken: the rules for named sites are put in the
-    /// order of the sites' names, to be found by them; and the room that was
-    /// kept for more rules than came is let go, the rules being held for as
-    /// long as the blocker is.
+    /// order of the sites' names, and those found by a name in the order of
+    /// the names' numbers, to be found by them; and the room that was kept
+    /// for more rules than came is let go, the rules being held for as long
+    /// as the blocker is.
     pub(crate) fn settle(&mut self) {
         let mut by_site = std::mem::take(&mut self.by_site);
         by_site.sort_by(|one, other| self.site(*one).cmp(self.site(*other)));
         by_site.shrink_to_fit();
         self.by_site = by_site;
+        self.by_name.sort_unstable();
+        self.by_name.dedup();
+        self.by_name.shrink_to_fit();
+        self.by_nothing.shrink_to_fit();
         self.for_every_site.shrink_to_fit();
         self.hides.shrink_to_fit();
         for sites in self.unhides.values_mut() {
@@ -417,17 +572,57 @@ impl Hiding {
     }
 
     /// The selectors hidden in a page of this host, as an address has it
-    /// (in small letters): in the order they were written, each once. Of a
-    /// person's own rules; and of a list's, those for named sites (081).
+    /// (in small letters), whatever the page has in it: in the order they
+    /// were written, each once. Of a person's own rules; and of a list's,
+    /// those for named sites (081) and those for every site that are found
+    /// by no name (082).
     pub(crate) fn for_host(&self, host: &str) -> Vec<&str> {
-        // The rules that may be for this page: a person's own for every
-        // site, and those that name the host or a name it is under. In the
-        // order they were written.
+        // The rules that may be for this page: those for every page, and
+        // those that name the host or a name it is under.
         let mut places = self.for_every_site.clone();
+        places.extend(&self.by_nothing);
         for name in std::iter::once(host).chain(above(host)) {
             places.extend(self.naming(name));
         }
-        // (A rule that names several of them is there as often: what it names
+        self.hidden_by(places, host)
+    }
+
+    /// The selectors hidden in a page of this host by the classes and ids
+    /// it has (082): of a list's rules for every site, those found by one of
+    /// `names` (a class as `.name`, an id as `#name`; capitals not minded),
+    /// in the order they were written, each once. A rule is given where the
+    /// page has any of the names it is found by; whether it matches is the
+    /// engine's to find.
+    pub(crate) fn having<'a>(
+        &self,
+        host: &str,
+        names: impl IntoIterator<Item = &'a str>,
+    ) -> Vec<&str> {
+        let mut places: Vec<u32> = Vec::new();
+        for name in names {
+            let name = name.to_ascii_lowercase();
+            let number = number_of(&name);
+            let from = self.by_name.partition_point(|(at, _)| *at < number);
+            let found = self
+                .by_name
+                .get(from..)
+                .unwrap_or_default()
+                .iter()
+                .take_while(|(at, _)| *at == number)
+                .map(|(_, place)| *place);
+            // (Were two names ever to have one number, a rule would be given
+            // to a page that has neither of its names, where it matches
+            // nothing.)
+            places.extend(found);
+        }
+        self.hidden_by(places, host)
+    }
+
+    /// Of the rules at these places, the selectors hidden in a page of this
+    /// host: in the order the rules were written, each once, with what is
+    /// not for this site and what is excepted there taken out.
+    fn hidden_by(&self, mut places: Vec<u32>, host: &str) -> Vec<&str> {
+        // (A rule that is there more than once, by several sites or names,
         // is settled once, below.)
         places.sort_unstable();
         let mut hidden: Vec<&str> = Vec::new();
@@ -637,4 +832,61 @@ fn rule(selector: &str, sites: &Sites) -> Value {
         "action": { "type": "css-display-none", "selector": selector },
         "trigger": Value::Object(trigger),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::found_by;
+
+    /// The names a selector is found by, as they are read: what a rule of a
+    /// list can be, and what is no selector at all (which the blocker's
+    /// library does not let through, and which is read all the same).
+    #[test]
+    fn the_names_a_selector_is_found_by_are_read_whatever_it_is() {
+        let table: &[(&str, Option<&[&str]>)] = &[
+            (".ad-banner", Some(&[".ad-banner"])),
+            ("#sponsored", Some(&["#sponsored"])),
+            ("div#sponsored.wide", Some(&["#sponsored"])),
+            (".Ad", Some(&[".ad"])),
+            // Each once, in the order of the names.
+            (".b, .a", Some(&[".a", ".b"])),
+            (".a, .a > b", Some(&[".a"])),
+            (".a, [data-ad]", None),
+            ("[data-ad], .a", None),
+            (":is(.a, .b) .c", Some(&[".c"])),
+            (":is(.a, .b)", None),
+            ("a[href*='#promo']", None),
+            // What is between quotes of either kind is read to the quote
+            // that ends it; and what is in square brackets is no name,
+            // quoted or not.
+            ("a[title='x].y'] .z", Some(&[".z"])),
+            ("a[title=\"x].y\"] .z", Some(&[".z"])),
+            ("a[href*=.ads].tracked", Some(&[".tracked"])),
+            ("a[href*=#ads]", None),
+            // What is escaped: a letter, a number of up to six digits with
+            // one space after it, and a number that is no letter's.
+            (".ad\\:top", Some(&[".ad:top"])),
+            (".ad\\3a top", Some(&[".ad:top"])),
+            (".\\31 23", Some(&[".123"])),
+            (".x\\000061bc", Some(&[".xabc"])),
+            (".x\\61  y", Some(&[".xa"])),
+            ("#a\\.b", Some(&["#a.b"])),
+            (".x\\110000 y", None),
+            (".a\\", Some(&[".a"])),
+            // What is no selector.
+            ("", None),
+            (".", None),
+            ("#", None),
+            (". a", None),
+            (".a,", None),
+            (",.a", None),
+            ("div", None),
+            (".a)) .b, .c", Some(&[".a", ".c"])),
+        ];
+        for (selector, expected) in table {
+            let expected: Option<Vec<String>> =
+                expected.map(|names| names.iter().map(|name| (*name).to_owned()).collect());
+            assert_eq!(found_by(selector), expected, "{selector:?}");
+        }
+    }
 }

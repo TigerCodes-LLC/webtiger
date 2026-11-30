@@ -115,6 +115,8 @@ internal object CoreLibrary {
      * failure. Any thread.
      */
     @JvmStatic external fun guardHides(core: Long, pageUrl: String, webViewId: Long, out: ByteArray): Int
+
+    @JvmStatic external fun guardHidesHaving(core: Long, pageUrl: String, names: String, webViewId: Long, out: ByteArray): Int
 }
 
 /**
@@ -224,6 +226,17 @@ class NativeCore private constructor(
         return if (length in 1..room.size) String(room, 0, length, Charsets.UTF_8) else ""
     }
 
+    override fun hiddenHaving(pageUrl: String, names: String, webViewId: Long): String {
+        // As `hidden`: asked once more with the room the core says it takes.
+        var room = ByteArray(HIDDEN_ROOM)
+        var length = CoreLibrary.guardHidesHaving(handle, pageUrl, names, webViewId, room)
+        if (length > room.size) {
+            room = ByteArray(length)
+            length = CoreLibrary.guardHidesHaving(handle, pageUrl, names, webViewId, room)
+        }
+        return if (length in 1..room.size) String(room, 0, length, Charsets.UTF_8) else ""
+    }
+
     override fun stop() {
         if (!stopped.compareAndSet(false, true)) return
         answering.cancel()
@@ -245,7 +258,7 @@ class NativeCore private constructor(
     companion object {
         /** The contract this shell was built with (`WT_CONTRACT_*` in webtiger_core.h). */
         const val CONTRACT_MAJOR = 1
-        const val CONTRACT_MINOR = 69
+        const val CONTRACT_MINOR = 70
 
         /** How much longer than a pressed link the room for its clean address is (074). */
         private const val ROOM_TO_SPARE = 64

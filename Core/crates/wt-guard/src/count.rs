@@ -15,7 +15,7 @@ use adblock::filters::network::NetworkFilter;
 use adblock::lists::{ParseOptions, ParsedLine, RuleTypes, parse_filter};
 
 use crate::RuleList;
-use crate::hiding::Line;
+use crate::hiding::{Line, MOST_FOUND_BY_NOTHING};
 
 /// How many of a text's lines are rules in force, and how many are lines
 /// Guard cannot use.
@@ -42,9 +42,10 @@ impl RuleCount {
 
     /// The count for a list a person added (081), by itself: as
     /// [`RuleCount::of_rules`], but that where each page is asked what is
-    /// hidden in it (not `as_a_list`), a list's rule that hides for every
-    /// site is not in force, and is counted among the lines Guard cannot
-    /// use there (see [`crate::Guard::hides`]).
+    /// hidden in it (not `as_a_list`), of a list's rules that hide for every
+    /// site and are found by no class or id (082) only so many are in
+    /// force, and the rest are counted among the lines Guard cannot use
+    /// there (see [`crate::Guard::hides`]).
     #[must_use]
     pub fn of_a_list(text: &str, as_a_list: bool) -> RuleCount {
         RuleCount::count(text, as_a_list, true)
@@ -63,6 +64,8 @@ impl RuleCount {
         let mut rules: Vec<NetworkFilter<'_>> = Vec::new();
         // The lines that hide, and their exceptions (080).
         let mut hiding = 0_u32;
+        // A list's that are for every page, found by no name (082).
+        let mut by_nothing = 0_usize;
         let mut unused = 0_u32;
         for line in text.lines().map(str::trim) {
             if line.is_empty() || is_comment(line) {
@@ -78,9 +81,20 @@ impl RuleCount {
             };
             match read {
                 Line::Unusable => unused = unused.saturating_add(1),
-                // A list's rule for every site is not answered for a page.
-                Line::Hide(hide) if of_a_list && !as_a_list && hide.is_for_every_site() => {
-                    unused = unused.saturating_add(1);
+                // Of a list's rules for every site that are found by no
+                // name, a page is given so many and no more.
+                Line::Hide(hide)
+                    if of_a_list
+                        && !as_a_list
+                        && hide.is_for_every_site()
+                        && !hide.is_found_by_a_name() =>
+                {
+                    if by_nothing < MOST_FOUND_BY_NOTHING {
+                        by_nothing = by_nothing.saturating_add(1);
+                        hiding = hiding.saturating_add(1);
+                    } else {
+                        unused = unused.saturating_add(1);
+                    }
                 }
                 Line::Hide(_) | Line::Unhide(_) => hiding = hiding.saturating_add(1),
             }

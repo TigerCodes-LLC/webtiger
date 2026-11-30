@@ -121,6 +121,14 @@ internal interface PageHost {
     fun hidden(page: String, webViewId: Long): String
 
     /**
+     * What is hidden in the page a web view shows by the classes and ids a document of it has
+     * (082), as the core says: selectors, a selector to a line, or nothing. Asked as a
+     * document comes to have its elements, on a thread of the WebView's own. [names] is those
+     * the document has not asked about before, a name to a line.
+     */
+    fun hiddenHaving(page: String, names: String, webViewId: Long): String
+
+    /**
      * The page of the web view `askingId` asked for a new window (006). The engine makes the
      * page the window's web view is, in the asking page's login set, and reports it; what
      * becomes of it is the core's to say. Null when none could be made.

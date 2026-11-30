@@ -1050,6 +1050,25 @@
       "note": "A page with a box in it (080): a division of the class box, and a paragraph of the class kept. Says in its title how each is drawn, as a style sheet has it: the box as the page's first script found it and as it was once the page had loaded, and the paragraph then ('box block then block, kept block' where nothing is hidden; 'box none then none, kept block' where the box is hidden from the start). In a frame, it tells the page that holds it the same."
     },
     {
+      "path": "/grows",
+      "title": "Grows",
+      "body": [
+        "<div class=\"box\" id=\"box\">A box</div>",
+        "<p class=\"kept\" id=\"kept\">Kept</p>",
+        "<script>",
+        "function drawn(id) { var thing = document.getElementById(id); return thing ? getComputedStyle(thing).display : 'gone'; }",
+        "function frames(count, then) { if (count === 0) { then(); } else { requestAnimationFrame(function () { frames(count - 1, then); }); } }",
+        "addEventListener('load', function () { frames(2, function () {",
+        "  var said = 'box ' + drawn('box');",
+        "  var late = document.createElement('div'); late.id = 'late'; late.className = 'late'; late.innerHTML = '<span id=\"inner\" class=\"inner\">In</span>'; document.body.appendChild(late);",
+        "  document.getElementById('kept').className = 'kept turned';",
+        "  frames(2, function () { var all = said + ', late ' + drawn('late') + ', inner ' + drawn('inner') + ', kept ' + drawn('kept'); document.title = all; if (window.parent !== window) { window.parent.postMessage(all, '*'); } });",
+        "}); });",
+        "</script>"
+      ],
+      "note": "A page that comes to have things after it has loaded (082): a division of the class box and a paragraph of the class kept, as /boxed has; and, two frames after it has loaded, a division of the class late that a script adds, with a span of the class inner within it, and the class turned given to the paragraph. Says in its title how each is drawn: the box two frames after the load, and the rest two frames after they came ('box block, late block, inner inline, kept block' where nothing is hidden). It waits for frames to be drawn: in a web view nobody looks at it says nothing. In a frame, it tells the page that holds it the same."
+    },
+    {
       "path": "/lists/suite",
       "type": "text/plain",
       "headers": [

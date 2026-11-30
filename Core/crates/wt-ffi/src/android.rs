@@ -386,6 +386,56 @@ pub extern "system" fn Java_com_tigercodes_webtiger_core_CoreLibrary_guardHides<
     settle(length).unwrap_or(0)
 }
 
+/// `CoreLibrary.guardHidesHaving(core, pageUrl, names, webViewId, out)`:
+/// `wt_guard_hides_having`. What is hidden in a page by the names it has is
+/// written into `out`, as `guardHides` writes: its length is what is given
+/// back, written or not. 0 when nothing is hidden, and on any failure.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_tigercodes_webtiger_core_CoreLibrary_guardHidesHaving<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    core: jlong,
+    page_url: JString<'local>,
+    names: JString<'local>,
+    web_view_id: jlong,
+    out: JByteArray<'local>,
+) -> jint {
+    let length = env
+        .with_env(|env| -> jni::errors::Result<jint> {
+            let page_url = page_url.mutf8_chars(env)?;
+            let page = page_url.to_str();
+            let names = names.mutf8_chars(env)?;
+            let names = names.to_str();
+            let mut room = vec![0_u8; out.len(env)?];
+            let mut len = 0_usize;
+            // SAFETY: `len` is live for the call, the page's address and
+            // the names cover their bytes for as long, and `room` is
+            // writable for all of its length.
+            unsafe {
+                crate::wt_guard_hides_having(
+                    unsigned(core),
+                    unsigned(web_view_id),
+                    page.as_ptr(),
+                    page.len(),
+                    names.as_ptr(),
+                    names.len(),
+                    room.as_mut_ptr(),
+                    room.len(),
+                    &raw mut len,
+                )
+            };
+            // Written only where it fitted: a length past the room is the
+            // room to ask again with, and nothing was written.
+            if let Some(hidden) = room.get(..len).filter(|hidden| !hidden.is_empty()) {
+                let bytes: Vec<i8> = hidden.iter().map(|byte| byte.cast_signed()).collect();
+                out.set_region(env, 0, &bytes)?;
+            }
+            Ok(jint::try_from(len).unwrap_or(0))
+        })
+        .into_outcome();
+    settle(length).unwrap_or(0)
+}
+
 /// `CoreLibrary.guardCheck(core, url, sourceUrl, webViewId, resourceType)`:
 /// `wt_guard_check`'s verdict (`WT_VERDICT_*`). `WT_VERDICT_ALLOW` on any
 /// failure: a blocker that fails must not break the page.

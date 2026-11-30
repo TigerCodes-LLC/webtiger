@@ -18,8 +18,8 @@ use webtiger_core::{
     WT_NAV_EXTERNAL, WT_NAV_MAIN_FRAME, WT_NAV_USER_GESTURE, WT_SECURE_FIRST_NO,
     WT_SECURE_FIRST_YES, WT_STORAGE_APART, WT_STORAGE_OWN, WT_VERDICT_ALLOW, WT_VERDICT_BLOCK,
     WtFrame, WtNavVerdict, WtNavigation, WtRequest, WtStorageVerdict, WtVerdict, wt_core_send,
-    wt_core_start, wt_core_stop, wt_guard_check, wt_guard_hides, wt_guard_on, wt_nav_check,
-    wt_nav_clean, wt_nav_secure_first, wt_storage_check,
+    wt_core_start, wt_core_stop, wt_guard_check, wt_guard_hides, wt_guard_hides_having,
+    wt_guard_on, wt_nav_check, wt_nav_clean, wt_nav_secure_first, wt_storage_check,
 };
 use wt_proto::v1::{
     EngineEvent, LoadState, NavigationCommitted, NavigationFinished, OpenWindow, Ping,
@@ -1483,6 +1483,36 @@ fn hides(handle: u64, web_view: u64, page: &[u8]) -> (i32, Vec<String>) {
     (status, selectors)
 }
 
+/// What is hidden in a page of a web view by the names it has (082), as the
+/// fast path says it: its status, and the selectors, with room for four
+/// thousand bytes of them.
+fn hides_having(handle: u64, web_view: u64, page: &[u8], names: &str) -> (i32, Vec<String>) {
+    let mut out = vec![0_u8; 4096];
+    let mut len = usize::MAX;
+    // SAFETY: `page`, `names` and `out` cover their lengths, and `len` is live.
+    let status = unsafe {
+        wt_guard_hides_having(
+            handle,
+            web_view,
+            page.as_ptr(),
+            page.len(),
+            names.as_ptr(),
+            names.len(),
+            out.as_mut_ptr(),
+            out.len(),
+            &raw mut len,
+        )
+    };
+    assert!(len <= out.len(), "{len} bytes are said to be written");
+    let text = String::from_utf8(out[..len].to_vec()).expect("selectors are text");
+    let selectors = if text.is_empty() {
+        Vec::new()
+    } else {
+        text.split('\n').map(str::to_owned).collect()
+    };
+    (status, selectors)
+}
+
 /// Rules that hide: one for every site, one for the news site, one for
 /// another; and a rule for requests among them.
 const HIDES: &str =
@@ -2073,19 +2103,34 @@ fn a_list_a_person_added_is_in_force_when_it_has_arrived_with_their_own_rules_an
     );
     let list = a_list_arrives(&mut shell, "https://lists.example.org/a.txt", A_LIST);
     // Arrived: the very next thing asked is decided by it. Of what it hides,
-    // the rules for the page's site and for a name it is under are answered;
-    // its rule for every site is not, where each page is asked.
+    // the rules for the page's site and for a name it is under are answered
+    // for the page; its rule for every site is found by what a page has in
+    // it (082), on any site.
     assert_eq!(guard(shell.handle, show, PAGE, SCRIPT), blocked);
     assert_eq!(hides(shell.handle, 1, PAGE).1, [".promo", ".wide"]);
     assert_eq!(
         hides(shell.handle, 1, b"https://www.example.org/").1,
         [] as [&str; 0]
     );
-    // The blocker's own count of it, for this engine.
+    let names = ".ad\n.promo\n.wide\n#ad\n.page-own";
+    assert_eq!(
+        hides_having(shell.handle, 1, PAGE, names),
+        (0, vec![".ad".to_owned()])
+    );
+    assert_eq!(
+        hides_having(shell.handle, 1, b"https://www.example.org/", names).1,
+        [".ad"]
+    );
+    assert!(
+        hides_having(shell.handle, 1, PAGE, ".page-own\n#ad")
+            .1
+            .is_empty()
+    );
+    // The blocker's own count of it, for this engine: every line a rule.
     let said = lists_said(&mut shell);
     assert_eq!(said.len(), 1);
     assert_eq!((said[0].id, said[0].name.as_str()), (list, "A list"));
-    assert_eq!((said[0].in_force, said[0].unused), (3, 1));
+    assert_eq!((said[0].in_force, said[0].unused), (4, 0));
     assert!(said[0].on && !said[0].fetching && said[0].fetched_at > 0);
 
     // A person's own rules stand with it, as one set: an exception lets by
@@ -2098,6 +2143,26 @@ fn a_list_a_person_added_is_in_force_when_it_has_arrived_with_their_own_rules_an
     assert_eq!(guard(shell.handle, show, PAGE, SCRIPT), blocked);
     assert_eq!(guard(shell.handle, consent, PAGE, SCRIPT), allowed);
     assert_eq!(hides(shell.handle, 1, PAGE).1, [".wide", ".mine"]);
+    // A person's exception shows, on its site, what the list hides on every
+    // site; and a person's own rule is not waiting to be found by a name.
+    set_rules(
+        &mut shell,
+        "@@||ads.tracker.example.net/consent.js\nnews.example.com#@#.promo\nnews.example.com#@#.ad\n##.mine\n",
+    );
+    assert!(
+        hides_having(shell.handle, 1, PAGE, ".ad\n.mine")
+            .1
+            .is_empty()
+    );
+    assert_eq!(
+        hides_having(shell.handle, 1, b"https://www.example.org/", ".ad\n.mine").1,
+        [".ad"]
+    );
+    set_rules(
+        &mut shell,
+        "@@||ads.tracker.example.net/consent.js\nnews.example.com#@#.promo\n##.mine\n",
+    );
+    assert_eq!(hides_having(shell.handle, 1, PAGE, ".ad").1, [".ad"]);
 
     // Turned off: nothing of the list is in force, from the next thing
     // asked; a person's rules are. And on again.
@@ -2110,8 +2175,20 @@ fn a_list_a_person_added_is_in_force_when_it_has_arrived_with_their_own_rules_an
     turn(&mut shell, false);
     assert_eq!(guard(shell.handle, show, PAGE, SCRIPT), allowed);
     assert_eq!(hides(shell.handle, 1, PAGE).1, [".mine"]);
+    assert!(hides_having(shell.handle, 1, PAGE, ".ad").1.is_empty());
     turn(&mut shell, true);
     assert_eq!(guard(shell.handle, show, PAGE, SCRIPT), blocked);
+    assert_eq!(hides_having(shell.handle, 1, PAGE, ".ad").1, [".ad"]);
+    // Guard off for every site: nothing is found by any name, as nothing is
+    // hidden; and on again.
+    {
+        use wt_proto::v1::GuardSwitch::{Off, On};
+        use wt_proto::v1::set_guard::Of;
+        set_guard(&mut shell, Of::Everywhere(true), Off);
+        assert_eq!(hides_having(shell.handle, 1, PAGE, ".ad"), (0, Vec::new()));
+        set_guard(&mut shell, Of::Everywhere(true), On);
+        assert_eq!(hides_having(shell.handle, 1, PAGE, ".ad").1, [".ad"]);
+    }
     shell.stop();
 
     // Started again on the same store: the list is in force from the first
@@ -2120,6 +2197,7 @@ fn a_list_a_person_added_is_in_force_when_it_has_arrived_with_their_own_rules_an
     assert_eq!(guard(shell.handle, show, PAGE, SCRIPT), blocked);
     assert_eq!(guard(shell.handle, consent, PAGE, SCRIPT), allowed);
     assert_eq!(hides(shell.handle, 1, PAGE).1, [".wide", ".mine"]);
+    assert_eq!(hides_having(shell.handle, 1, PAGE, ".ad").1, [".ad"]);
     // Taken away: gone, with its rules.
     let answer = shell.request(request::Kind::RemoveGuardList(
         wt_proto::v1::RemoveGuardList { id: list },
@@ -2127,7 +2205,120 @@ fn a_list_a_person_added_is_in_force_when_it_has_arrived_with_their_own_rules_an
     assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
     assert_eq!(guard(shell.handle, show, PAGE, SCRIPT), allowed);
     assert_eq!(hides(shell.handle, 1, PAGE).1, [".mine"]);
+    assert!(hides_having(shell.handle, 1, PAGE, ".ad").1.is_empty());
     assert!(lists_said(&mut shell).is_empty());
+}
+
+#[test]
+fn the_question_about_what_a_pages_names_hide_fails_with_nothing_hidden() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = fake_config();
+    config.test_mode = wt_proto::v1::TestMode::Live as i32;
+    config.data_dir = folder.path().to_str().unwrap().to_owned();
+    config.engines[0].kind = wt_proto::v1::EngineKind::Chromium as i32;
+    let mut shell = TestShell::start(&config);
+    a_list_arrives(&mut shell, "https://lists.example.org/a.txt", A_LIST);
+    let handle = shell.handle;
+    // (Where more than one rule is found: a selector to a line.)
+    a_list_arrives(&mut shell, "https://lists.example.org/b.txt", "##.side\n");
+    assert_eq!(
+        hides_having(handle, 1, PAGE, ".side\n.ad"),
+        (0, vec![".ad".to_owned(), ".side".to_owned()])
+    );
+    let ask = |handle: u64, page: (*const u8, usize), names: (*const u8, usize), room: usize| {
+        let mut out = [7_u8; 32];
+        let mut written = usize::MAX;
+        // SAFETY: `out` covers `room` bytes or more and `written` is live; the
+        // address and the names are NULL or cover their lengths, and one that
+        // is NULL with a length is refused before anything is read.
+        let status = unsafe {
+            wt_guard_hides_having(
+                handle,
+                1,
+                page.0,
+                page.1,
+                names.0,
+                names.1,
+                out.as_mut_ptr(),
+                room,
+                &raw mut written,
+            )
+        };
+        (status, written, out)
+    };
+    let page = (PAGE.as_ptr(), PAGE.len());
+    let names = (b".ad".as_ptr(), 3);
+    // Something is found, where nothing fails: only a failure can have written 0.
+    let (status, written, out) = ask(handle, page, names, 32);
+    assert_eq!((status, written), (0, 3));
+    assert_eq!(&out[..3], b".ad");
+    assert!(out[3..].iter().all(|byte| *byte == 7));
+    // With too little room nothing is written, and the length says how much
+    // to ask again with.
+    for room in [2, 0] {
+        let (status, written, out) = ask(handle, page, names, room);
+        assert_eq!((status, written), (0, 3), "room for {room}");
+        assert_eq!(out, [7_u8; 32], "room for {room}");
+    }
+    // What is not text, for the address or for the names; and what is nowhere
+    // but has a length.
+    let not_text = [0xff_u8, 0xfe, 0xfd];
+    let bad = (Status::BadArgument as i32, 0);
+    let result = |(status, written, _): (i32, usize, [u8; 32])| (status, written);
+    assert_eq!(result(ask(handle, (not_text.as_ptr(), 3), names, 32)), bad);
+    assert_eq!(result(ask(handle, page, (not_text.as_ptr(), 3), 32)), bad);
+    assert_eq!(result(ask(handle, (std::ptr::null(), 4), names, 32)), bad);
+    assert_eq!(result(ask(handle, page, (std::ptr::null(), 4), 32)), bad);
+    // No address, and no names, are empty ones: answered, with nothing.
+    assert_eq!(
+        result(ask(handle, (std::ptr::null(), 0), names, 32)),
+        (0, 0)
+    );
+    assert_eq!(result(ask(handle, page, (std::ptr::null(), 0), 32)), (0, 0));
+    // No core of that handle, and none at all.
+    let unknown = (Status::UnknownCore as i32, 0);
+    assert_eq!(result(ask(handle + 1000, page, names, 32)), unknown);
+    assert_eq!(result(ask(0, page, names, 32)), unknown);
+    // Nowhere to write the selectors, and nowhere to write their length.
+    let mut written = usize::MAX;
+    // SAFETY: the address and the names cover their lengths and `written` is
+    // live; a NULL place for the selectors is refused before anything is
+    // written there.
+    let status = unsafe {
+        wt_guard_hides_having(
+            handle,
+            1,
+            page.0,
+            page.1,
+            names.0,
+            names.1,
+            std::ptr::null_mut(),
+            32,
+            &raw mut written,
+        )
+    };
+    assert_eq!((status, written), (Status::NullArgument as i32, 0));
+    let mut out = [7_u8; 32];
+    // SAFETY: the address, the names and `out` cover their lengths; a NULL
+    // length is refused before anything is written.
+    let status = unsafe {
+        wt_guard_hides_having(
+            handle,
+            1,
+            page.0,
+            page.1,
+            names.0,
+            names.1,
+            out.as_mut_ptr(),
+            out.len(),
+            std::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, Status::NullArgument as i32);
+    assert_eq!(out, [7_u8; 32], "nothing was written");
+    // A core that has stopped.
+    shell.stop();
+    assert_eq!(result(ask(handle, page, names, 32)), unknown);
 }
 
 #[test]

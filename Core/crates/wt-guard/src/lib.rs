@@ -170,6 +170,7 @@ impl Guard {
             .map(|list| (list, true))
             .chain(own.into_iter().map(|own| (own, false)));
         for (text, of_a_list) in texts {
+            hiding.begin_list();
             // (A text of nothing is none: with none, nothing is looked up.)
             any = any || !text.trim().is_empty();
             rules.add_filter_list(text.to_owned(), requests_only);
@@ -195,9 +196,11 @@ impl Guard {
     /// nobody's site. Whether Guard is on for the page is not asked here.
     ///
     /// This is for an engine that is given no list of what is hidden, and
-    /// puts these in each document as it starts. So a rule of a list a
-    /// person added (081) that is for every site is not among them: a list
-    /// has tens of thousands, of which a page has a handful.
+    /// puts these in each document as it starts. So of a list a person
+    /// added (081), a rule for every site that is found by a class or an id
+    /// is not among them: a list has tens of thousands, of which a page has
+    /// a handful, and they are asked for by what the page has
+    /// ([`Guard::hides_having`], 082).
     #[must_use]
     pub fn hides(&self, page_url: &str) -> Vec<&str> {
         let Ok(page) = Address::parse(page_url) else {
@@ -205,6 +208,26 @@ impl Guard {
         };
         page.host()
             .map(|host| self.hiding.for_host(host))
+            .unwrap_or_default()
+    }
+
+    /// What the rules hide in the page at `page_url` by the classes and ids
+    /// it has (082): `names`, a name to a line, a class written `.name` and
+    /// an id `#name`. The selectors of a list's rules for every site that
+    /// are found by one of those names, each once; with [`Guard::hides`],
+    /// all that is hidden in a page that has those names. Nothing for an
+    /// address that is none or is nobody's site, and for what is no name.
+    ///
+    /// For the same engine as [`Guard::hides`], asked as a document comes
+    /// to have its elements. Nothing of what is asked is kept.
+    #[must_use]
+    pub fn hides_having(&self, page_url: &str, names: &str) -> Vec<&str> {
+        let Ok(page) = Address::parse(page_url) else {
+            return Vec::new();
+        };
+        // (A line that is no name is no rule's: it finds nothing.)
+        page.host()
+            .map(|host| self.hiding.having(host, names.lines().map(str::trim)))
             .unwrap_or_default()
     }
 

@@ -946,6 +946,16 @@ internal object TestSitePages {
                 authorization = "",
             ),
             TestSitePage(
+                path = "/grows",
+                status = "200 OK",
+                type = "text/html",
+                headers = listOf(listOf(TestSitePiece.Text("Cache-Control: no-store"))),
+                body = listOf(TestSitePiece.Text("<!doctype html><title>Grows</title><h1>Grows</h1><div class=\"box\" id=\"box\">A box</div>\n<p class=\"kept\" id=\"kept\">Kept</p>\n<script>\nfunction drawn(id) { var thing = document.getElementById(id); return thing ? getComputedStyle(thing).display : 'gone'; }\nfunction frames(count, then) { if (count === 0) { then(); } else { requestAnimationFrame(function () { frames(count - 1, then); }); } }\naddEventListener('load', function () { frames(2, function () {\n  var said = 'box ' + drawn('box');\n  var late = document.createElement('div'); late.id = 'late'; late.className = 'late'; late.innerHTML = '<span id=\"inner\" class=\"inner\">In</span>'; document.body.appendChild(late);\n  document.getElementById('kept').className = 'kept turned';\n  frames(2, function () { var all = said + ', late ' + drawn('late') + ', inner ' + drawn('inner') + ', kept ' + drawn('kept'); document.title = all; if (window.parent !== window) { window.parent.postMessage(all, '*'); } });\n}); });\n</script>")),
+                bytes = "",
+                delayMilliseconds = 0,
+                authorization = "",
+            ),
+            TestSitePage(
                 path = "/lists/suite",
                 status = "200 OK",
                 type = "text/plain",

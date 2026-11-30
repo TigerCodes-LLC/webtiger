@@ -54,6 +54,7 @@ fn every_export_is_declared() {
         "int32_t wt_storage_check(uint64_t core, const wt_frame *frame, wt_storage_verdict *out);",
         "int32_t wt_guard_on(uint64_t core, uint64_t web_view_id, const uint8_t *page_url, size_t page_url_len, uint32_t *out);",
         "int32_t wt_guard_hides(uint64_t core, uint64_t web_view_id, const uint8_t *page_url, size_t page_url_len, uint8_t *out, size_t out_cap, size_t *out_len);",
+        "int32_t wt_guard_hides_having(uint64_t core, uint64_t web_view_id, const uint8_t *page_url, size_t page_url_len, const uint8_t *names, size_t names_len, uint8_t *out, size_t out_cap, size_t *out_len);",
         "int32_t wt_nav_secure_first(uint64_t core, uint64_t web_view_id, const uint8_t *url, size_t url_len, uint32_t *out);",
         "typedef void (*wt_sink)(void *context, const uint8_t *envelope, size_t len);",
     ] {

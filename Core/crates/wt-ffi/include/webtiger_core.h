@@ -32,7 +32,7 @@ extern "C" {
  * as (major << 16) | minor; a shell refuses to start on a major mismatch, and
  * puts its own in CoreConfig. */
 #define WT_CONTRACT_MAJOR 1u
-#define WT_CONTRACT_MINOR 69u
+#define WT_CONTRACT_MINOR 70u
 
 /* What wt_core_send, wt_core_stop and the fast path return. */
 #define WT_OK 0
@@ -240,6 +240,21 @@ int32_t wt_guard_on(uint64_t core, uint64_t web_view_id, const uint8_t *page_url
  * a page that is nobody's site, and on any error: a protection that fails
  * must not break the page. Since 1.67. */
 int32_t wt_guard_hides(uint64_t core, uint64_t web_view_id, const uint8_t *page_url, size_t page_url_len, uint8_t *out, size_t out_cap, size_t *out_len);
+
+/* What is hidden in a page in a web view by what the page has in it (082):
+ * of the lists a person added, the rules for every site are found by the
+ * classes and ids a document has, and are asked for as it comes to have
+ * them, by the same engine as wt_guard_hides asks. `names` is those the
+ * document has not asked about before: UTF-8, a name to a line, a class
+ * written `.name` and an id `#name`, capitals not minded; borrowed for the
+ * call, and not kept. A line that is no name finds nothing. The answer is as
+ * wt_guard_hides': the selectors of the rules found by one of the names, a
+ * selector to a line, each once; their length in `*out_len`, written or
+ * not. With wt_guard_hides' answer for the page, it is all that is hidden
+ * in a document that has those names. Nothing, and 0, where Guard is off
+ * for the page, in a page that is nobody's site, and on any error.
+ * Since 1.70. */
+int32_t wt_guard_hides_having(uint64_t core, uint64_t web_view_id, const uint8_t *page_url, size_t page_url_len, const uint8_t *names, size_t names_len, uint8_t *out, size_t out_cap, size_t *out_len);
 
 /* The navigation is made as the page asked. */
 #define WT_SECURE_FIRST_NO 0u

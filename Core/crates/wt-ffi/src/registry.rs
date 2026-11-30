@@ -150,6 +150,30 @@ pub(crate) fn hidden(handle: u64, web_view: u64, page_url: &str) -> Option<Strin
     })
 }
 
+/// What is hidden in the page a web view shows by the classes and ids it
+/// has (082), by the rules and the switches of the core with this handle:
+/// the fast path's lookup. `names`: a name to a line. The selectors, a
+/// selector to a line; none where Guard is off for the page. `None` when no
+/// such core runs. Nothing of the names is kept.
+pub(crate) fn hidden_having(
+    handle: u64,
+    web_view: u64,
+    page_url: &str,
+    names: &str,
+) -> Option<String> {
+    if handle == 0 {
+        return None;
+    }
+    SLOTS.iter().find_map(|slot| {
+        let entry = slot.load();
+        let entry = entry.as_ref().filter(|entry| entry.handle == handle)?;
+        if !entry.switches.load().on_for(WebViewId(web_view), page_url) {
+            return Some(String::new());
+        }
+        Some(entry.guard.load().hides_having(page_url, names).join("\n"))
+    })
+}
+
 /// Whether a navigation a web view is about to make is to be tried at its
 /// secure address first (077), by what the core with this handle holds of
 /// the hosts gone on to in the clear: the fast path's lookup. `None` when no

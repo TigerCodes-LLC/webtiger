@@ -2,9 +2,9 @@
 // the real WebView, and the device's own connections. A list added on the page of lists, by
 // its address, is fetched from the suite's site by the app's engine, arrives in the core,
 // says on the page what it is, and is what a page is held against: the picture it names is
-// not asked for, and what it hides on this site by name is hidden; what it hides on every
-// site is not, here (081 D6), and the page counts that line among those Guard cannot use.
-// Turned off it is in force no more, and taken away it is gone.
+// not asked for; what it hides on this site by name is hidden; and what it hides on every
+// site is hidden too, found by what the page has in it (082), so that every line of the list
+// is a rule in force. Turned off it is in force no more, and taken away it is gone.
 //
 // What a list is, is the core's suite's; how the engine fetches, the adapter's; what the page
 // does with what a core says, the page's own test's. This is the app as it is put together.
@@ -200,10 +200,10 @@ internal class AppGuardListsTest {
             throw AssertionError("the start never showed; the window shows <${pageTitle()}>")
         }
         try {
-            // With no list, the page of kinds asks for its picture, and the page with a box
-            // in it is as it was written.
+            // With no list, the page of kinds asks for its picture, and the page that comes
+            // to have things is as it was written.
             var pictures = asked("/kinds/picture")
-            load("/boxed") { it == "box block then block, kept block" }
+            load("/grows") { it == GROWN }
             loadThePageOfKinds()
             assertEquals("with no list, the picture is asked for", pictures + 1, asked("/kinds/picture"))
 
@@ -220,11 +220,10 @@ internal class AppGuardListsTest {
             compose.onNodeWithTag("lists-address").performTextReplacement(site.url("/lists/suite"))
             press("lists-add")
             awaitWords("list-name", "The suite's list")
-            // Where each page is asked what is hidden in it, the list's rule for every site
-            // is a line Guard cannot use: the rule for requests and the rule for this site
-            // are in force.
-            awaitWords("list-in-force", "Rules in force: 2")
-            awaitWords("list-unused", "Lines that are not rules Guard can use: 1")
+            // Every line of it is a rule in force: the rule for requests, the rule for this
+            // site, and the rule for every site, which is found by what a page has (082).
+            awaitWords("list-in-force", "Rules in force: 3")
+            assertEquals(false, exists("list-unused"))
             compose.onNodeWithTag("list-address").assertTextEquals(site.url("/lists/suite"))
             compose.onNodeWithTag("lists-address").assertTextEquals("")
             compose.onNodeWithTag("list-on").assertIsOn()
@@ -246,9 +245,10 @@ internal class AppGuardListsTest {
             pictures = asked("/kinds/picture")
             loadThePageOfKinds()
             assertEquals("held against the list", pictures, asked("/kinds/picture"))
-            // And the page with a box: what the list hides on this site by name is hidden;
-            // what it hides on every site is not, on this engine.
-            load("/boxed") { it == "box block then block, kept none" }
+            // And the page that comes to have things: the box the list hides on every site
+            // is hidden, found by its class; what the list hides on this site by name is
+            // hidden; and what the list does not name is drawn.
+            load("/grows") { it == "box none, late block, inner inline, kept none" }
 
             // Turned off: nothing of it is said to be in force, and nothing of it is.
             loadThePageOfKinds()
@@ -267,7 +267,7 @@ internal class AppGuardListsTest {
             openTheListsFromThePanel()
             awaitTag("list-on")
             press("list-on")
-            awaitWords("list-in-force", "Rules in force: 2")
+            awaitWords("list-in-force", "Rules in force: 3")
             press("list-remove")
             awaitTag("lists-none")
             assertEquals(false, exists("list-name"))
@@ -275,7 +275,7 @@ internal class AppGuardListsTest {
             pictures = asked("/kinds/picture")
             loadThePageOfKinds()
             assertEquals("taken away, the picture is asked for again", pictures + 1, asked("/kinds/picture"))
-            load("/boxed") { it == "box block then block, kept block" }
+            load("/grows") { it == GROWN }
             assertTrue(lists().isEmpty())
         } finally {
             // The app's core is every test's: left with no list, whatever became of the test.
@@ -283,5 +283,10 @@ internal class AppGuardListsTest {
                 runCatching { runBlocking { theCore().request(Request(remove_guard_list = RemoveGuardList(id = list.id))) } }
             }
         }
+    }
+
+    private companion object {
+        /** What the page that comes to have things says where nothing is hidden. */
+        const val GROWN = "box block, late block, inner inline, kept block"
     }
 }

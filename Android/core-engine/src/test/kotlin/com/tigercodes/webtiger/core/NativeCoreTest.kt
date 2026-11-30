@@ -3,6 +3,7 @@
 package com.tigercodes.webtiger.core
 
 import com.tigercodes.webtiger.core.v1.Ack
+import com.tigercodes.webtiger.core.v1.AddGuardList
 import com.tigercodes.webtiger.core.v1.AddressView
 import com.tigercodes.webtiger.core.v1.CleanLink
 import com.tigercodes.webtiger.core.v1.CloseTab
@@ -14,6 +15,8 @@ import com.tigercodes.webtiger.core.v1.EngineInfo
 import com.tigercodes.webtiger.core.v1.EngineKind
 import com.tigercodes.webtiger.core.v1.Event
 import com.tigercodes.webtiger.core.v1.FakeOptions
+import com.tigercodes.webtiger.core.v1.Fetched
+import com.tigercodes.webtiger.core.v1.FetchedEnd
 import com.tigercodes.webtiger.core.v1.ForgetHistory
 import com.tigercodes.webtiger.core.v1.HostPong
 import com.tigercodes.webtiger.core.v1.GuardSwitch
@@ -549,6 +552,64 @@ class NativeCoreTest {
             // A stopped core has nothing to say: nothing is hidden.
             core.stop()
             assertEquals("", core.hidden("https://news.example.com", webViewId = 1))
+        }
+
+    /**
+     * What a page's names hide (082), through the core's library: of a list a person added,
+     * the rules for every site are found by the classes and ids a document says it has, a
+     * name to a line; a selector to a line comes back, for more than the first room holds
+     * too; none in a page that is nobody's, none with Guard off, and none from a core that
+     * has stopped. The list arrives as a shell that fetched it would say: no test fetches
+     * anything.
+     */
+    @Test
+    fun whatAPagesNamesHideIsAnsweredSynchronouslyOfAListAPersonAdded() =
+        runBlocking {
+            val host = RecordingHost()
+            val core = start(host = host)
+            // With no list, no name finds anything.
+            assertEquals("", core.hiddenHaving("https://news.example.com", ".ad", webViewId = 1))
+
+            // A list is added (this device's, as fake mode has it), and its text arrives.
+            core.request(Request(add_guard_list = AddGuardList(address = "http://127.0.0.1:9/list.txt")))
+            val fetch =
+                withTimeout(PATIENCE_MS) {
+                    while (host.requests.none { it.fetch != null }) delay(5)
+                    checkNotNull(host.requests.first { it.fetch != null }.fetch)
+                }
+            val many = (0 until 400).map { ".a-thing-of-the-page-numbered-$it" }
+            val list = "! Title: A list\n##.ad\n##.büro-🐯\n~news.example.com##.side\n##[data-ad]\n" + many.joinToString("") { "##$it\n" }
+            core.request(Request(fetched = Fetched(fetch_id = fetch.fetch_id, part = list.encodeUtf8())))
+            core.request(Request(fetched = Fetched(fetch_id = fetch.fetch_id, end = FetchedEnd())))
+
+            // By the names a document has: the rules found by one of them, in the order they
+            // were written, whatever order the names are said in; not the rule that is not
+            // for this site; and nothing for names no rule is found by.
+            assertEquals(".ad", core.hiddenHaving("https://news.example.com/story", ".side\n.ad\n#ad\n.page-own", webViewId = 1))
+            assertEquals(".ad\n.side", core.hiddenHaving("https://www.example.org", ".side\n.ad", webViewId = 1))
+            assertEquals("", core.hiddenHaving("https://www.example.org", ".page-own\n#ad", webViewId = 1))
+            // Letters outside the Basic Multilingual Plane go in as a page has them, and come
+            // back as the rule wrote them.
+            assertEquals(".büro-🐯", core.hiddenHaving("https://www.example.org", ".büro-🐯", webViewId = 1))
+            // What is found by no name is for every document, with what is asked as it starts;
+            // and what is found by a name is not.
+            assertEquals("[data-ad]", core.hidden("https://www.example.org", webViewId = 1))
+            // A page that is nobody's site has nothing hidden.
+            for (page in listOf("about:blank", "null", "", "not an address")) assertEquals(page, "", core.hiddenHaving(page, ".ad", webViewId = 1))
+            // More than the first room holds: all of them.
+            val said = core.hiddenHaving("https://www.example.org", many.joinToString("\n"), webViewId = 1)
+            assertTrue("more than the first room holds", said.toByteArray(Charsets.UTF_8).size > 4096)
+            assertEquals(many, said.split('\n'))
+
+            // Guard off everywhere: nothing is found, from the very next question. And on.
+            core.request(Request(set_guard = SetGuard(everywhere = true, switch = GuardSwitch.GUARD_SWITCH_OFF)))
+            assertEquals("", core.hiddenHaving("https://www.example.org", ".ad", webViewId = 1))
+            core.request(Request(set_guard = SetGuard(everywhere = true, switch = GuardSwitch.GUARD_SWITCH_ON)))
+            assertEquals(".ad", core.hiddenHaving("https://www.example.org", ".ad", webViewId = 1))
+
+            // A stopped core has nothing to say.
+            core.stop()
+            assertEquals("", core.hiddenHaving("https://www.example.org", ".ad", webViewId = 1))
         }
 
     /**

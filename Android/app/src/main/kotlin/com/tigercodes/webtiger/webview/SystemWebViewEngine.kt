@@ -500,6 +500,8 @@ class SystemWebViewEngine internal constructor(
         // With no core to ask, nothing is hidden (080).
         override fun hidden(page: String, webViewId: Long): String = core?.hidden(page, webViewId).orEmpty()
 
+        override fun hiddenHaving(page: String, names: String, webViewId: Long): String = core?.hiddenHaving(page, names, webViewId).orEmpty()
+
         override fun newWindow(askingId: Long, userGesture: Boolean): Page? = this@SystemWebViewEngine.newWindow(askingId, userGesture)
 
         override fun permissionAsked(webViewId: Long, origin: String, kinds: List<PermissionKind>, answer: (Boolean) -> Unit): Long =

@@ -148,6 +148,18 @@ interface CoreClient {
      */
     fun hidden(pageUrl: String, webViewId: Long): String = ""
 
+    /**
+     * The fast path: what is hidden in a page by what it has in it (082), asked by the same
+     * engine as a document comes to have its elements. [names] is the classes and ids the
+     * document has not asked about before, a name to a line, a class written `.name` and an
+     * id `#name`. The answer is the selectors of the rules of the lists a person added that
+     * are for every site and are found by one of those names, a selector to a line; with
+     * [hidden], all that is hidden in a document that has them. Synchronous, and callable
+     * from any thread. Nothing of the names is kept. A core that has nothing to say of it
+     * hides nothing.
+     */
+    fun hiddenHaving(pageUrl: String, names: String, webViewId: Long): String = ""
+
     /** Stops the core. Requests still waiting throw [CoreError.Stopped]. */
     fun stop()
 }

@@ -523,7 +523,7 @@ internal class WebViewPage(
         // the adapter's asks, as each document starts, what is hidden in the page it is in,
         // and the core says. The page is the one the document itself says it is in: a
         // document that starts may be the first of a page whose commit is not heard of yet.
-        HiddenParts.hide(view) { page -> host.hidden(page, id) }
+        HiddenParts.hide(view, hidden = { page -> host.hidden(page, id) }, having = { page, names -> host.hiddenHaving(page, names, id) })
         // The WebView does not download: it says one was asked for (013). What it was loading
         // then comes to nothing, and the page stays. The name is what the site suggests, read
         // as the platform reads it; the core makes the name the file is saved under.

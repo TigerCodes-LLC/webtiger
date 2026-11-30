@@ -25,6 +25,9 @@ data class NavigationAsked(val url: String, val webViewId: Long)
 /** A page a [ScriptedCore] was asked about, what is hidden in it (080): the page as it was said, and the web view. */
 data class PageAsked(val pageUrl: String, val webViewId: Long)
 
+/** A question about what is hidden in a page by the names it has (082): the page, the names as they were asked (a name to a line), and the web view. */
+data class NamesAsked(val pageUrl: String, val names: String, val webViewId: Long)
+
 /**
  * A core that answers every request with what [script] returns; the default answers Ack. A
  * script refuses by throwing [CoreError.Refused].
@@ -44,6 +47,8 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
     private var storage: (FrameAsked) -> StorageVerdict = { StorageVerdict.OWN }
     private var hides: (PageAsked) -> String = { "" }
     private val pagesAskedOf = ArrayList<PageAsked>()
+    private var hidesHaving: (NamesAsked) -> String = { "" }
+    private val namesAskedOf = ArrayList<NamesAsked>()
     private var stopped = false
     private val channel = Channel<Event>(Channel.UNLIMITED)
 
@@ -107,6 +112,14 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
     /** The pages the core was asked about, what is hidden in each, in order. */
     val pagesAsked: List<PageAsked> get() = synchronized(lock) { pagesAskedOf.toList() }
 
+    /** What is hidden in a page by the names it has (082): the selectors, a selector to a line, for each question. Nothing until this is said. */
+    fun setHiddenHaving(hidden: (NamesAsked) -> String) {
+        synchronized(lock) { hidesHaving = hidden }
+    }
+
+    /** Every question about the names a page has, in order. */
+    val namesAsked: List<NamesAsked> get() = synchronized(lock) { namesAskedOf.toList() }
+
     /**
      * Sets what is said of a frame's storage (071). Until it is set, every frame has its
      * site's own: an engine under this core is as it is by itself.
@@ -160,6 +173,16 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
                 hides
             }
         return says(page)
+    }
+
+    override fun hiddenHaving(pageUrl: String, names: String, webViewId: Long): String {
+        val asked = NamesAsked(pageUrl, names, webViewId)
+        val says =
+            synchronized(lock) {
+                namesAskedOf.add(asked)
+                hidesHaving
+            }
+        return says(asked)
     }
 
     override fun storageVerdict(origin: String, topOrigin: String, pageUrl: String, webViewId: Long): StorageVerdict {

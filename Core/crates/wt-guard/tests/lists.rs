@@ -2,7 +2,8 @@
 //! set for requests, with a person's exceptions over a list's rules; and for
 //! what is hidden in a page, a person's rules all asked about, a list's for
 //! named sites found by the page's site, and a list's for every site not
-//! answered where each page is asked.
+//! among what every page of a site is given (they are found by what a page
+//! has in it: 082, `having.rs`).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -92,18 +93,30 @@ fn the_lists_and_a_persons_rules_are_one_set_for_requests() {
 }
 
 #[test]
-fn a_lists_rules_that_hide_for_named_sites_are_answered_and_those_for_every_site_are_not() {
+fn a_lists_rules_that_hide_for_named_sites_are_answered_for_a_page_and_those_for_every_site_by_what_it_has()
+ {
     let text = "##.ad\nshop.example.com##.promo\n~news.example.org##.side\nexample.com,news.example.org##.both\n";
-    // As a list: what names the page's site, or a name it is under.
+    // As a list: what names the page's site, or a name it is under. Its
+    // rules for every site are not for a page whatever it has in it: they
+    // are found by what it has (082).
     let guard = Guard::of([text], ["##.mine\n"]);
     assert_eq!(hidden(&guard, SHOP), [".promo", ".both", ".mine"]);
     assert_eq!(hidden(&guard, NEWS), [".both", ".mine"]);
     assert_eq!(hidden(&guard, "https://other.example.net/"), [".mine"]);
+    assert_eq!(
+        guard.hides_having(SHOP, ".ad\n.side\n.promo\n.mine"),
+        [".ad", ".side"]
+    );
+    assert_eq!(guard.hides_having(NEWS, ".ad\n.side"), [".ad"]);
     // As a person's own rules, the same text is answered whole.
     let own = Guard::with_rules([text]);
     assert_eq!(hidden(&own, SHOP), [".ad", ".promo", ".side", ".both"]);
     assert_eq!(hidden(&own, NEWS), [".ad", ".both"]);
     assert_eq!(hidden(&own, "https://other.example.net/"), [".ad", ".side"]);
+    assert!(
+        own.hides_having(SHOP, ".ad\n.side").is_empty(),
+        "and nothing of it waits to be found"
+    );
     // An engine that holds a list has all of it, whoever's the rules are.
     let listed = RuleList::of_rules([text, "##.mine\n"]);
     for selector in [".ad", ".promo", ".side", ".both", ".mine"] {
@@ -185,9 +198,9 @@ fn an_exception_is_over_every_rule_that_names_the_same_thing_whoevers_it_is() {
 fn a_lists_lines_are_counted_by_what_is_in_force_on_each_kind_of_engine() {
     let list = "! Title: A list\n[Adblock Plus 2.0]\n||ads.example.com^\n##.ad\n~news.example.org##.side\nshop.example.com##.promo\nshop.example.com#@#.ad\nshop.example.com##+js(nowebrtc)\n";
     // Where each page is asked what is hidden: a list's rules for every site
-    // are not answered, and are lines Guard cannot use there.
+    // are found by what a page has (082), and are in force there too.
     let asked = RuleCount::of_a_list(list, false);
-    assert_eq!((asked.in_force, asked.unused), (3, 3));
+    assert_eq!((asked.in_force, asked.unused), (5, 1));
     // As a list an engine holds: every rule that hides is in force.
     let listed = RuleCount::of_a_list(list, true);
     assert_eq!((listed.in_force, listed.unused), (5, 1));
