@@ -519,6 +519,11 @@ internal class WebViewPage(
         // what its address has to follow the click (074): put right at the click itself, as
         // the core says. The page is the one whose commit the adapter has heard of.
         CleanLinks.clean(view) { link -> host.cleanedLink(link, topUrl, id) }
+        // What Guard's rules hide (080): the WebView is given no list of it, so a script of
+        // the adapter's asks, as each document starts, what is hidden in the page it is in,
+        // and the core says. The page is the one the document itself says it is in: a
+        // document that starts may be the first of a page whose commit is not heard of yet.
+        HiddenParts.hide(view) { page -> host.hidden(page, id) }
         // The WebView does not download: it says one was asked for (013). What it was loading
         // then comes to nothing, and the page stays. The name is what the site suggests, read
         // as the platform reads it; the core makes the name the file is saved under.

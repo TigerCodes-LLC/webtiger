@@ -26,7 +26,7 @@ And when I write something Guard cannot use, I want to be told so, and not to wo
 
 - **Pointing at a thing to block it** ("block this picture"): a rule written for the person. Its own feature.
 - **The public lists,** and a page that turns them on and off: the owner's word first (064 D6).
-- **Rules that hide or mend a page's content:** not taken in (064 §2). The page counts such a line among those it cannot use.
+- **Rules that hide or mend a page's content:** not taken in (064 §2). The page counts such a line among those it cannot use. (Since [080](080-what-a-rule-hides.md) a line that hides is a rule in force, and is counted as one; the page's words say so, with a second example line. A line that mends a page, or puts a script in it, is still one Guard cannot use: the apps' tests and the catalogue's sample use such a line where this document speaks of "a line that hides content".)
 - **Which line is the one that cannot be used.** The count says there are some; marking each line in the text is an editor's work, and later.
 - **Rules for one Space, or one site:** a rule says which sites it is for in its own syntax (066 D2).
 - **Windows:** not started.

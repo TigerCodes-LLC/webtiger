@@ -34,6 +34,7 @@ import com.tigercodes.webtiger.core.v1.QuerySpaces
 import com.tigercodes.webtiger.core.v1.Request
 import com.tigercodes.webtiger.core.v1.Response
 import com.tigercodes.webtiger.core.v1.SetGuard
+import com.tigercodes.webtiger.core.v1.SetGuardRules
 import com.tigercodes.webtiger.core.v1.SubmitAddress
 import com.tigercodes.webtiger.core.v1.SuggestAddresses
 import com.tigercodes.webtiger.core.v1.SwitchSpace
@@ -505,6 +506,49 @@ class NativeCoreTest {
             assertEquals(RequestVerdict.ALLOW, verdict())
             core.request(Request(set_guard = SetGuard(everywhere = true, switch = GuardSwitch.GUARD_SWITCH_ON)))
             assertEquals(RequestVerdict.BLOCK, verdict())
+        }
+
+    /**
+     * What a rule hides (080), through the core's library: the selectors that the rules name
+     * for pages of a page's site, a selector to a line, by as much of the page's address as
+     * says whose it is; more of them than the first room holds; none in a page that is
+     * nobody's; none with Guard off, from the very next question; and none from a core that
+     * has stopped.
+     */
+    @Test
+    fun whatIsHiddenInAPageIsAnsweredSynchronouslyAndGuardsSwitchIsHeeded() =
+        runBlocking {
+            val rules = "##.box\nnews.example.com##.offer\nwww.example.org##.büro-🐯\n||ads.tracker.example.net^\n"
+            val core = start(fakeConfig().copy(fake = FakeOptions(guard_rules = rules)))
+            assertEquals(".box\n.offer", core.hidden("https://news.example.com/story", webViewId = 1))
+            // By the page's origin alone, which is what a document says of the page it is in;
+            // and by any name under the site's.
+            assertEquals(".box\n.offer", core.hidden("https://news.example.com", webViewId = 1))
+            assertEquals(".box\n.offer", core.hidden("https://live.news.example.com:8443", webViewId = 1))
+            // Letters outside the Basic Multilingual Plane come back as the rule wrote them.
+            assertEquals(".box\n.büro-🐯", core.hidden("https://www.example.org", webViewId = 1))
+            // A page that is nobody's site has nothing hidden.
+            for (page in listOf("about:blank", "null", "", "not an address")) assertEquals(page, "", core.hidden(page, webViewId = 1))
+            // Another core, with no rules, hides nothing.
+            assertEquals("", start().hidden("https://news.example.com", webViewId = 1))
+
+            // Guard off everywhere: nothing is hidden, from the very next question. And on.
+            core.request(Request(set_guard = SetGuard(everywhere = true, switch = GuardSwitch.GUARD_SWITCH_OFF)))
+            assertEquals("", core.hidden("https://news.example.com", webViewId = 1))
+            core.request(Request(set_guard = SetGuard(everywhere = true, switch = GuardSwitch.GUARD_SWITCH_ON)))
+            assertEquals(".box\n.offer", core.hidden("https://news.example.com", webViewId = 1))
+
+            // A person's rules in their place, that name more than the first room holds: all
+            // of them, in the order written.
+            val many = (0 until 400).map { ".a-thing-of-the-page-numbered-$it" }
+            core.request(Request(set_guard_rules = SetGuardRules(text = many.joinToString("") { "##$it\n" })))
+            val said = core.hidden("https://news.example.com", webViewId = 1)
+            assertTrue("more than the first room holds", said.toByteArray(Charsets.UTF_8).size > 4096)
+            assertEquals(many, said.split('\n'))
+
+            // A stopped core has nothing to say: nothing is hidden.
+            core.stop()
+            assertEquals("", core.hidden("https://news.example.com", webViewId = 1))
         }
 
     /**

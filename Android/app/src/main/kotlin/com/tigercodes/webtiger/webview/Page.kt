@@ -113,6 +113,14 @@ internal interface PageHost {
     fun secureFirst(url: String, webViewId: Long): Boolean
 
     /**
+     * What is hidden in the page a web view shows (080), as the core says: selectors, a
+     * selector to a line, or nothing. Asked as each document starts, on a thread of the
+     * WebView's own. [page] is the origin of the page the tab shows, as the document that
+     * asks has it.
+     */
+    fun hidden(page: String, webViewId: Long): String
+
+    /**
      * The page of the web view `askingId` asked for a new window (006). The engine makes the
      * page the window's web view is, in the asking page's login set, and reports it; what
      * becomes of it is the core's to say. Null when none could be made.

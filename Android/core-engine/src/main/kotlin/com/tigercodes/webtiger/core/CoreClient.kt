@@ -137,6 +137,17 @@ interface CoreClient {
      */
     fun secureFirst(url: String, webViewId: Long): Boolean = false
 
+    /**
+     * The fast path: what is hidden in a page (080), asked as each document starts by an
+     * engine that is given no list of it: the selectors Guard's rules name for pages of the
+     * site at [pageUrl], a selector to a line, in the order the rules were written; nothing
+     * where Guard is off for the page, and where no rule hides anything there. [pageUrl] is
+     * the address of the page the web view shows, or as much of it as says whose site it is.
+     * Synchronous, and callable from any thread. A core that has nothing to say of it hides
+     * nothing.
+     */
+    fun hidden(pageUrl: String, webViewId: Long): String = ""
+
     /** Stops the core. Requests still waiting throw [CoreError.Stopped]. */
     fun stop()
 }

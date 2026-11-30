@@ -445,6 +445,9 @@ class SystemWebViewEngine internal constructor(
         // With no core to ask, a navigation is made as written (077).
         override fun secureFirst(url: String, webViewId: Long): Boolean = core?.secureFirst(url, webViewId) ?: false
 
+        // With no core to ask, nothing is hidden (080).
+        override fun hidden(page: String, webViewId: Long): String = core?.hidden(page, webViewId).orEmpty()
+
         override fun newWindow(askingId: Long, userGesture: Boolean): Page? = this@SystemWebViewEngine.newWindow(askingId, userGesture)
 
         override fun permissionAsked(webViewId: Long, origin: String, kinds: List<PermissionKind>, answer: (Boolean) -> Unit): Long =

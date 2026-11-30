@@ -21,7 +21,7 @@ A site I use shows me the same box every day, fetched from one address. I know t
 - **Where a person writes them:** a page of settings, which is a shell's design and waits for the Guard panel.
 - **The public lists.** [064](064-guards-request-engine.md) D6: the owner's word first. A person's rules are the only rules there are until then.
 - **The switches** (this site, this Space, everywhere): their own feature.
-- **Rules that hide or mend a page's content:** not taken in (064 §2); a line that is one is kept as the person wrote it, and does nothing yet.
+- **Rules that hide or mend a page's content:** not taken in (064 §2); a line that is one is kept as the person wrote it, and does nothing yet. (A line that hides does, since [080](080-what-a-rule-hides.md).)
 - **Rules for one Space alone.** A person's rules are for everywhere.
 
 ## 3. The rule

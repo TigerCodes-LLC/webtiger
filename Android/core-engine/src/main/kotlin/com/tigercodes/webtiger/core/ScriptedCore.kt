@@ -22,6 +22,9 @@ data class LinkAsked(val url: String, val pageUrl: String, val webViewId: Long)
 /** A navigation a [ScriptedCore] was asked about, whether it is to be tried securely first (077). */
 data class NavigationAsked(val url: String, val webViewId: Long)
 
+/** A page a [ScriptedCore] was asked about, what is hidden in it (080): the page as it was said, and the web view. */
+data class PageAsked(val pageUrl: String, val webViewId: Long)
+
 /**
  * A core that answers every request with what [script] returns; the default answers Ack. A
  * script refuses by throwing [CoreError.Refused].
@@ -39,6 +42,8 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
     private val securelyFirst = HashSet<String>()
     private val navigationsAskedOf = ArrayList<NavigationAsked>()
     private var storage: (FrameAsked) -> StorageVerdict = { StorageVerdict.OWN }
+    private var hides: (PageAsked) -> String = { "" }
+    private val pagesAskedOf = ArrayList<PageAsked>()
     private var stopped = false
     private val channel = Channel<Event>(Channel.UNLIMITED)
 
@@ -94,6 +99,14 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
     /** The navigations the core was asked about, whether each is to be tried securely first, in order. */
     val navigationsAsked: List<NavigationAsked> get() = synchronized(lock) { navigationsAskedOf.toList() }
 
+    /** Sets what is hidden in a page (080): selectors, a selector to a line. Until it is set, nothing is. */
+    fun setHidden(hidden: (PageAsked) -> String) {
+        synchronized(lock) { hides = hidden }
+    }
+
+    /** The pages the core was asked about, what is hidden in each, in order. */
+    val pagesAsked: List<PageAsked> get() = synchronized(lock) { pagesAskedOf.toList() }
+
     /**
      * Sets what is said of a frame's storage (071). Until it is set, every frame has its
      * site's own: an engine under this core is as it is by itself.
@@ -138,6 +151,16 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
             linksAskedOf.add(LinkAsked(url, pageUrl, webViewId))
             cleaned[url]
         }
+
+    override fun hidden(pageUrl: String, webViewId: Long): String {
+        val page = PageAsked(pageUrl, webViewId)
+        val says =
+            synchronized(lock) {
+                pagesAskedOf.add(page)
+                hides
+            }
+        return says(page)
+    }
 
     override fun storageVerdict(origin: String, topOrigin: String, pageUrl: String, webViewId: Long): StorageVerdict {
         val frame = FrameAsked(origin, topOrigin, pageUrl, webViewId)

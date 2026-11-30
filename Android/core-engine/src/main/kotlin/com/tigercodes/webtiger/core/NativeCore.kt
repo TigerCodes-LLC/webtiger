@@ -107,6 +107,14 @@ internal object CoreLibrary {
      * [SECURE_FIRST_NO] on any failure. Any thread.
      */
     @JvmStatic external fun navSecureFirst(core: Long, url: String, webViewId: Long): Int
+
+    /**
+     * What is hidden in a page (080), written into [out] as UTF-8, a selector to a line, where
+     * [out] has room for all of it: how many bytes it is, written or not, so that more than
+     * [out] holds says how much room to ask again with. 0 when nothing is hidden, and on any
+     * failure. Any thread.
+     */
+    @JvmStatic external fun guardHides(core: Long, pageUrl: String, webViewId: Long, out: ByteArray): Int
 }
 
 /**
@@ -202,6 +210,20 @@ class NativeCore private constructor(
         return if (written in 1..room.size) String(room, 0, written, Charsets.UTF_8) else null
     }
 
+    override fun hidden(pageUrl: String, webViewId: Long): String {
+        // Room for what a person's few rules name. Where they name more, the core says how
+        // much room that takes, and is asked once more with as much. (Rules that grew
+        // between the two questions do not fit again: nothing is hidden in that one
+        // document, as on any failure.)
+        var room = ByteArray(HIDDEN_ROOM)
+        var length = CoreLibrary.guardHides(handle, pageUrl, webViewId, room)
+        if (length > room.size) {
+            room = ByteArray(length)
+            length = CoreLibrary.guardHides(handle, pageUrl, webViewId, room)
+        }
+        return if (length in 1..room.size) String(room, 0, length, Charsets.UTF_8) else ""
+    }
+
     override fun stop() {
         if (!stopped.compareAndSet(false, true)) return
         answering.cancel()
@@ -227,6 +249,9 @@ class NativeCore private constructor(
 
         /** How much longer than a pressed link the room for its clean address is (074). */
         private const val ROOM_TO_SPARE = 64
+
+        /** The room for what is hidden in a page (080) the first time it is asked: more than a person's few rules name. */
+        private const val HIDDEN_ROOM = 4096
 
         /**
          * Starts the core. [config] needs no contract version: it is filled in here. Host
