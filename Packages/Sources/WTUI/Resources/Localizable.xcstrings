@@ -2485,6 +2485,18 @@
         }
       }
     },
+    "guard.refused": {
+      "comment": "In Guard's panel, under the sentence that says Guard is on for the site, where the number is known (on Android, where the browser is asked about each thing a page fetches): how many requests Guard kept this page from making since it began to load. %ld is the number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refused on this page: %ld"
+          }
+        }
+      }
+    },
     "guard.rules.open": {
       "comment": "Button in Guard's panel, behind 'More': opens the page where a person writes their own rules for Guard. The ellipsis says a page opens.",
       "extractionState": "manual",

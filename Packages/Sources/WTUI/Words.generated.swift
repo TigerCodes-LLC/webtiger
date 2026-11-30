@@ -1038,6 +1038,11 @@ enum Words {
     /// Under the buttons of Guard's panel: what turning Guard off for a site does.
     static let guardOffMeans = Word(key: "guard.off.means")
 
+    /// Refused on this page: %ld
+    ///
+    /// In Guard's panel, under the sentence that says Guard is on for the site, where the number is known (on Android, where the browser is asked about each thing a page fetches): how many requests Guard kept this page from making since it began to load. %ld is the number.
+    static let guardRefused = Word(key: "guard.refused")
+
     /// Your Rules…
     ///
     /// Button in Guard's panel, behind 'More': opens the page where a person writes their own rules for Guard. The ellipsis says a page opens.
@@ -2299,6 +2304,7 @@ extension Word {
         "guard.more",
         "guard.more.note",
         "guard.off.means",
+        "guard.refused",
         "guard.rules.open",
         "guard.says.off.everywhere",
         "guard.says.off.site",

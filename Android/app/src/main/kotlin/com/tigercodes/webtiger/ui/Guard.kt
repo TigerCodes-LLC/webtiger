@@ -160,12 +160,20 @@ internal fun GuardMarkButton(model: BrowserModel) {
 }
 
 /**
- * The panel, over the window: what Guard is for the site, in a sentence; the one press; what
- * off means; and, behind "More", the Space's switch and everywhere's. `startsWithMore`: with
- * those shown from the start, for a picture of the panel.
+ * The panel, over the window: what Guard is for the site, in a sentence; how many requests it
+ * refused for the page (`refused`, where the core says that is known: 083); the one press;
+ * what off means; and, behind "More", the Space's switch and everywhere's. `startsWithMore`:
+ * with those shown from the start, for a picture of the panel.
  */
 @Composable
-internal fun GuardPage(panel: GuardPanel, ways: GuardWays, onDone: () -> Unit, modifier: Modifier = Modifier, startsWithMore: Boolean = false) {
+internal fun GuardPage(
+    panel: GuardPanel,
+    ways: GuardWays,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+    startsWithMore: Boolean = false,
+    refused: Int? = null,
+) {
     BackHandler(onBack = onDone)
     var showsMore by rememberSaveable { mutableStateOf(startsWithMore) }
     Column(
@@ -185,6 +193,11 @@ internal fun GuardPage(panel: GuardPanel, ways: GuardWays, onDone: () -> Unit, m
             modifier = Modifier.semantics { heading() },
         )
         Text(text = stringResource(panel.sentence, panel.site), modifier = Modifier.testTag("guard-says"))
+        // What Guard refused for the page (083), where the core says it is known; and not
+        // under a sentence that says Guard is off, whatever was last said of a count.
+        if (panel.isOn && refused != null) {
+            Text(text = stringResource(R.string.guard_refused, refused), modifier = Modifier.testTag("guard-refused"))
+        }
         Column {
             val (word, sets) = panel.press
             // The one that does something stands out by its weight.

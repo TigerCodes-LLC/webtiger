@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | **Designed, and measured first (step 0, §5.1); nothing is built.** Guard's panel says whether Guard is on for a page, and nothing of what it did there: when the panel was built there were no lists to refuse by, and WebKit says nothing of what a list refused ([078](078-the-guard-mark-and-its-panel.md) D4). There are lists now ([081](081-a-list-a-person-adds.md)). This is a count of what Guard refused for the page a tab shows. Where the core is asked about every request (Android) it can count exactly, and that much is recommended to be built. What WebKit can be made to say was measured (§5.1: a refused picture, script or style sheet can be heard of, and a refused frame, font or fetch cannot), and what the panel says there is the owner's to choose (§6 D2): nothing of a count is built on WebKit until then. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **Built in the core and on Android, as recommended; nothing of it on WebKit, which waits on the owner (D2).** Guard's panel said whether Guard is on for a page, and nothing of what it did there: when the panel was built there were no lists to refuse by, and WebKit says nothing of what a list refused ([078](078-the-guard-mark-and-its-panel.md) D4). There are lists now ([081](081-a-list-a-person-adds.md)). The core counts what Guard refused for the page a web view shows, on the fast path, from the page's own document to the next, and says it when asked. Android's panel says it: "Refused on this page: 12". The app's own test on an emulator adds the suite's list and sees the panel say the one thing it refused. What WebKit can be made to say was measured (§5.1: a refused picture, script or style sheet can be heard of, and a refused frame, font or fetch cannot), and what the panel says there is the owner's to choose: on Apple's systems the panel is as it was. The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "the Guard panel". 000 §5.8: "The Guard mark in the address field shows a count and opens a panel" |
-| **Contract** | **1.71, to come** (§4): what the panel is told of a page, asked when it opens |
+| **Contract** | **1.71** (§4): `QueryGuardRefused` and its answer, `GuardRefused`: what the panel is told of a page, asked when it opens and while it is open |
 | **Builds on** | [064](064-guards-request-engine.md): the blocker, and the fast path that asks it about each request. [067](067-guards-switches.md): the switches. [078](078-the-guard-mark-and-its-panel.md): the mark and the panel, its "not in: a count", and its D4. [076](076-guard-on-webkit.md) §8: WebKit says nothing of what a list refused |
 | **Last updated** | 2026-11-30 |
 
@@ -40,7 +40,7 @@ A request the blocker refused for a page in a web view: one for which the fast p
 
 ### 3.2 Where it is kept
 
-With the fast path's own state, beside the switches: a number for each web view, which the fast path adds to from any thread and the core's thread reads when the panel asks. It is not in the store, and is gone with the web view.
+With the fast path's own state, beside the switches: a number for each web view, which the fast path adds to from any thread and the core's thread reads when the panel asks. A fixed table of atomic numbers, and no lock: the fast path waits for nobody. It is not in the store, and is gone with the web view: a web view's place is given up when the core next says which web views there are. (More web views at once than the table has places, 256, are not counted for.)
 
 It is not in the window's snapshot. A snapshot is sent when a model changes; a count changes with every refused request, from threads that are not the core's. The panel asks.
 
@@ -55,7 +55,7 @@ That is a different thing from Android's count. Whether WebKit's panel says such
 
 ## 4. The contract
 
-**To come, as 1.71:** a request by which a shell asks what Guard did for the page a tab shows, answered with whether a count is known there and what it is. Asked when the panel opens and while it is open. No event, and nothing in the window's snapshot.
+**1.71, as built:** `QueryGuardRefused { tab_id }` → `GuardRefused { known, count }`. Known where the shell's engine asks the core about each request, for a tab that shows a page in a web view, while Guard is on for the page; elsewhere `known` is false and `count` 0: for a shell whose engine holds a list (WebKit), a tab with no page yet, one that is asleep, a page Guard is off for, and a tab there is none of. Asked when the panel opens and while it is open. No event, and nothing in the window's snapshot. No function of the fast path's is new: `wt_guard_check` counts as it answers.
 
 ## 5. In what order
 
@@ -85,6 +85,16 @@ So three kinds of six can be heard of, and for those the address is known. Nothi
 
 **Not measured:** a phone; an iPhone (the probe ran on the Mac alone); a page the WebView keeps whole in memory and shows again with nothing asked, which these pages were not.
 
+### 5.2 Steps 1 and 2, as built
+
+**The core.** The count is kept beside the fast path's switches (`wt-ffi`, `refused.rs`): `wt_guard_check` begins a web view's count again when it is asked about the top frame's own document, and adds one for each request it answers "block" for. The models answer `QueryGuardRefused` (`wt-app`): known or not as §4 says, and the number read from whoever answers the fast path.
+
+**Android.** The window's model asks when the panel opens and every second while it is open, and forgets what it was told when the panel is shut; the panel says the count under the sentence that says Guard is on, and says none under one that says it is off, whatever was last said. The words are in `Localization/strings.json` (`guard.refused`) for every platform; only Android's panel says them.
+
+**What the tests hold.** The table by itself (`wt-ffi`, 3): a page begins at nought and each refusal is one more, for its web view alone; a web view that has gone gives its place up, and one past the last place is not counted for; refusals counted from eight threads at once are all counted. Through the C ABI with the real blocker (`wt-ffi`, 3): what is refused is counted, whatever it is for, and what is allowed is not; what is refused in another web view is not this page's; the page's own document begins the count again, and a frame's document, and another web view's, begin nothing; with Guard off for the site, the Space or everywhere nothing is refused, counted or said to be known; a tab there is none of has nothing known; nothing is known of what an engine that holds a list refused, whoever asks the fast path, nor of a tab with no page yet, nor of one whose first page is on its way; and three hundred web views one after another, more than the table has places, each give their place up for the next. On the JVM, Android's panel against a scripted core (`GuardTest`, 3 more): it says how many requests were refused where the core says that is known (nought is a count), and nothing where it is not; it asks again every second while it is open and not after, and shows nothing of the old count when opened again; and under a sentence that says Guard is off no count is said. The real core through JNI answers the question (`NativeCoreTest`, in the test of what a page's names hide). On the emulator (`AppGuardListsTest`, the same 1): the panel says "Refused on this page: 0" with no list, 1 with the suite's list (the picture; what the list hides is no request), and 0 for a page loaded with the list off. The catalogue's picture of the panel with nothing turned shows the line on Android (2 pictures drawn again, and looked at).
+
+**Broken on purpose** (2026-11-30): 32 changes, 22 in the core and 10 in Android's panel; every one fails a test now. One did not at first: a web view given a new place each time something was counted of it passed, because in every test its own place came before any that was nobody's; the table's test now counts of a web view that has such places before it. Three checks were taken out before that for changing nothing a test could see: that a web view is one the core knows before anything is counted of it (what is counted of one it does not know is let go when the core next says which there are); that no web view at all, 0, has no place (what is counted there is nobody's); and that the panel's model shows only the answer to its last question (it asks again a second later).
+
 ## 6. Decisions
 
 **All of these are recommendations.** The first column is the recommendation.
@@ -102,13 +112,16 @@ To be written with each step.
 
 ## 8. What is not verified
 
-- **Everything but step 0:** nothing is built.
+- **WebKit:** nothing is built there, by D2. The measurement of §5.1 was of the Mac alone.
+- **A phone.** The emulator is what there is.
+- **A page the WebView shows again from its memory with nothing asked:** the pages measured asked for their document again (§5.1). One that did not would keep the count it had.
+- **More than 256 web views alive at once:** not counted for past the 256th, and not tried in the app (a tab out of sight sleeps and gives its web view up).
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6, and on D2 above all.
 - [x] Measured first (step 0): §5.1.
-- [ ] The core (step 1).
-- [ ] Android (step 2).
+- [x] The core (step 1): contract 1.71.
+- [x] Android (step 2): on the JVM and on an emulator.
 - [ ] WebKit, as chosen (step 3).
 - [ ] The gate.

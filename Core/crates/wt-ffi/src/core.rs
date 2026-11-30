@@ -13,10 +13,11 @@ use arc_swap::ArcSwap;
 use prost::Message as _;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use wt_app::{Dispatcher, Outbox};
-use wt_core::GuardSwitches;
+use wt_core::{GuardSwitches, WebViewId};
 use wt_guard::{Guard, MOST_BYTES_A_PART, MOST_RULES_A_PART, RuleCount, RuleLists};
 use wt_proto::v1::{CoreConfig, Envelope, GuardRuleList, TestMode};
 
+use crate::refused::Refused;
 use crate::{SinkTarget, Status};
 
 enum Message {
@@ -40,6 +41,7 @@ impl Core {
         target: SinkTarget,
         guard: Arc<ArcSwap<Guard>>,
         switches: Arc<ArcSwap<GuardSwitches>>,
+        refused: Arc<Refused>,
     ) -> Result<Core, &'static str> {
         let (sender, receiver) = unbounded_channel();
         let (started, starting) = sync_channel::<Result<(), &'static str>>(1);
@@ -47,7 +49,9 @@ impl Core {
             .name("wt-core".to_owned())
             .spawn(move || {
                 let ran = catch_unwind(AssertUnwindSafe(|| {
-                    run(&config, target, receiver, &started, guard, switches);
+                    run(
+                        &config, target, receiver, &started, guard, switches, refused,
+                    );
                 }));
                 if ran.is_err() {
                     // Before the dispatcher was up: the starter hears of it.
@@ -111,6 +115,7 @@ fn run(
     started: &std::sync::mpsc::SyncSender<Result<(), &'static str>>,
     guard: Arc<ArcSwap<Guard>>,
     switches: Arc<ArcSwap<GuardSwitches>>,
+    refused: Arc<Refused>,
 ) {
     let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
         .enable_time()
@@ -194,8 +199,14 @@ fn run(
     // way. The switches the core starts with are in place before a shell is
     // told it has started; a web view is known here before the shell is
     // asked to make it.
+    // What the fast path counts of what was refused (083) is read here,
+    // when a shell asks; and a web view that has gone gives its count up
+    // when the core says which web views there are.
+    let counts = Arc::clone(&refused);
+    dispatcher.on_guard_refused(Rc::new(move |web_view: WebViewId| counts.of(web_view.0)));
     dispatcher.on_guard_switches(Rc::new(move |now: &GuardSwitches| {
         switches.store(Arc::new(now.clone()));
+        refused.keep_only(|web_view| now.web_views.contains_key(&WebViewId(web_view)));
     }));
     let _ = started.send(Ok(()));
 

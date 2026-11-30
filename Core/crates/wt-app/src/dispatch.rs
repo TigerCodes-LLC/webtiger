@@ -377,6 +377,14 @@ impl Dispatcher {
         self.app.on_guard_switches(sink);
     }
 
+    /// Has `reader` say how many requests Guard refused for the page a web
+    /// view shows (083): asked when a shell asks what Guard refused for a
+    /// tab. With no reader nothing is known of it. For whoever answers the
+    /// fast path, and counts there.
+    pub fn on_guard_refused(&self, reader: Rc<dyn Fn(wt_core::WebViewId) -> u32>) {
+        self.app.on_guard_refused(reader);
+    }
+
     /// How many times one of the core's own timers has woken it since it
     /// started (060): what "idle, with no timers" is counted by.
     #[must_use]

@@ -4618,6 +4618,17 @@ impl State {
         None
     }
 
+    /// The web view of the page a tab shows, where Guard is on for that
+    /// page (083): whose refused requests there are to count. None for a tab
+    /// there is none of, one with no web view (asleep, or never loaded), one
+    /// that shows no page yet, and a page Guard is off for.
+    pub(crate) fn web_view_under_guard(&self, tab: TabId) -> Option<WebViewId> {
+        let tab = self.tabs.get(&tab)?;
+        tab.committed.as_ref()?;
+        let (on, _) = self.guard.for_page(tab.space, tab.login_set, tab.site());
+        if on { tab.web_view } else { None }
+    }
+
     /// Guard, for the page a tab shows (067): by the nearest switch that
     /// says; and what each of the three says, with the name the page's site
     /// goes by, for a panel that is drawn from it (078).

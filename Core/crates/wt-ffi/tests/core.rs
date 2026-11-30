@@ -947,6 +947,247 @@ fn a_page_in_a_web_view(shell: &mut TestShell) -> (u64, u64, u64) {
     (opened.tab_id, web_view, space)
 }
 
+/// Guard's decision for a request of the page a web view shows, for a thing
+/// of a kind, as the fast path answers it: its status and the verdict.
+fn guard_of_kind(
+    handle: u64,
+    web_view: u64,
+    url: &[u8],
+    source: &[u8],
+    resource_type: u32,
+) -> (i32, u32) {
+    let request = WtRequest {
+        url: url.as_ptr(),
+        url_len: url.len(),
+        source_url: source.as_ptr(),
+        source_url_len: source.len(),
+        web_view_id: web_view,
+        resource_type,
+    };
+    let mut verdict = WtVerdict {
+        action: WT_VERDICT_BLOCK,
+    };
+    // SAFETY: both structures are live, and each address covers its length.
+    let status = unsafe { wt_guard_check(handle, &raw const request, &raw mut verdict) };
+    (status, verdict.action)
+}
+
+/// What Guard refused for the page a tab shows (083), as the core answers a
+/// shell that asks: whether it is known, and how many.
+fn refused_said(shell: &mut TestShell, tab: u64) -> (bool, u32) {
+    match shell.request(request::Kind::QueryGuardRefused(
+        wt_proto::v1::QueryGuardRefused { tab_id: tab },
+    )) {
+        response::Kind::GuardRefused(said) => (said.known, said.count),
+        other => panic!("QueryGuardRefused answers GuardRefused: {other:?}"),
+    }
+}
+
+/// A core whose engine asks about each request a page makes, as the System
+/// WebView's adapter does.
+fn asking_about_each_request() -> TestShell {
+    let mut config = fake_config();
+    config.engines[0].kind = wt_proto::v1::EngineKind::Chromium as i32;
+    TestShell::start(&config)
+}
+
+#[test]
+fn what_guard_refuses_is_counted_for_a_page_from_its_own_document_to_the_next() {
+    use wt_proto::v1::GuardSwitch::{Off, On, Unspecified};
+    use wt_proto::v1::set_guard::Of;
+    let mut shell = asking_about_each_request();
+    let (tab, web_view, space) = a_page_in_a_web_view(&mut shell);
+    let handle = shell.handle;
+    let show = b"https://ads.tracker.example.net/show.js";
+    let frame = b"https://ads.tracker.example.net/frame.html";
+    let other = b"https://www.example.org/x.js";
+    let blocked = (0, WT_VERDICT_BLOCK);
+    let allowed = (0, WT_VERDICT_ALLOW);
+
+    // With no rules nothing is refused: known, and nought.
+    assert_eq!(guard_of_kind(handle, web_view, show, PAGE, SCRIPT), allowed);
+    assert_eq!(refused_said(&mut shell, tab), (true, 0));
+
+    // Rules: what is refused is counted, each time, whatever it is for; what
+    // is allowed is not.
+    set_rules(&mut shell, "||ads.tracker.example.net^\n");
+    for _ in 0..3 {
+        assert_eq!(guard_of_kind(handle, web_view, show, PAGE, SCRIPT), blocked);
+    }
+    assert_eq!(guard_of_kind(handle, web_view, frame, PAGE, 2), blocked);
+    assert_eq!(
+        guard_of_kind(handle, web_view, other, PAGE, SCRIPT),
+        allowed
+    );
+    assert_eq!(refused_said(&mut shell, tab), (true, 4));
+    // What is refused in another web view is not this page's.
+    assert_eq!(
+        guard_of_kind(handle, web_view + 500, show, PAGE, SCRIPT),
+        blocked
+    );
+    assert_eq!(refused_said(&mut shell, tab), (true, 4));
+
+    // The page's own document is asked for again (it is loaded again, or come
+    // back to): never refused, and the count begins again with it. A frame's
+    // document begins nothing.
+    assert_eq!(
+        guard_of_kind(handle, web_view, PAGE, PAGE, DOCUMENT),
+        allowed
+    );
+    assert_eq!(refused_said(&mut shell, tab), (true, 0));
+    assert_eq!(guard_of_kind(handle, web_view, show, PAGE, SCRIPT), blocked);
+    assert_eq!(guard_of_kind(handle, web_view, other, PAGE, 2), allowed);
+    assert_eq!(refused_said(&mut shell, tab), (true, 1));
+    // The document of a page in another web view begins nothing here.
+    assert_eq!(
+        guard_of_kind(handle, web_view + 500, PAGE, PAGE, DOCUMENT),
+        allowed
+    );
+    assert_eq!(refused_said(&mut shell, tab), (true, 1));
+
+    // Guard off for the site: nothing is refused, nothing is counted, and
+    // nothing is said to be known. On again by the site saying nothing: what
+    // was counted is as it was (the page that is loaded again for the switch
+    // asks for its document, and begins again).
+    set_guard(&mut shell, Of::TabId(tab), Off);
+    assert_eq!(guard_of_kind(handle, web_view, show, PAGE, SCRIPT), allowed);
+    assert_eq!(refused_said(&mut shell, tab), (false, 0));
+    set_guard(&mut shell, Of::TabId(tab), Unspecified);
+    assert_eq!(refused_said(&mut shell, tab), (true, 1));
+    // Off for the Space, and off everywhere: the same.
+    set_guard(&mut shell, Of::SpaceId(space), Off);
+    assert_eq!(refused_said(&mut shell, tab), (false, 0));
+    set_guard(&mut shell, Of::SpaceId(space), Unspecified);
+    set_guard(&mut shell, Of::Everywhere(true), Off);
+    assert_eq!(refused_said(&mut shell, tab), (false, 0));
+    set_guard(&mut shell, Of::Everywhere(true), On);
+    assert_eq!(guard_of_kind(handle, web_view, show, PAGE, SCRIPT), blocked);
+    assert_eq!(refused_said(&mut shell, tab), (true, 2));
+
+    // A tab there is none of has nothing known of it.
+    assert_eq!(refused_said(&mut shell, tab + 999), (false, 0));
+}
+
+#[test]
+fn nothing_is_known_of_what_an_engine_that_holds_a_list_refused_or_of_a_tab_with_no_page() {
+    // An engine that reads the rules as a list (WebKit) asks about no request,
+    // and tells nobody what it refused: whoever asks the fast path all the
+    // same, nothing is said to be known.
+    let mut shell = TestShell::fake();
+    let (tab, web_view, _) = a_page_in_a_web_view(&mut shell);
+    set_rules(&mut shell, "||ads.tracker.example.net^\n");
+    let show = b"https://ads.tracker.example.net/show.js";
+    assert_eq!(
+        guard_of_kind(shell.handle, web_view, show, PAGE, SCRIPT),
+        (0, WT_VERDICT_BLOCK)
+    );
+    assert_eq!(refused_said(&mut shell, tab), (false, 0));
+
+    // An engine that asks: a tab that shows no page yet has nothing known of
+    // it; once its page has arrived, it has.
+    let mut shell = asking_about_each_request();
+    let response::Kind::WindowOpened(opened) =
+        shell.request(request::Kind::OpenWindow(OpenWindow::default()))
+    else {
+        panic!("OpenWindow answers WindowOpened");
+    };
+    assert_eq!(refused_said(&mut shell, opened.tab_id), (false, 0));
+    // Nor has one whose first page is on its way: it has a web view, and
+    // shows no page yet.
+    let answer = shell.request(request::Kind::SubmitAddress(SubmitAddress {
+        tab_id: opened.tab_id,
+        text: "https://news.example.com/story".to_owned(),
+    }));
+    assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
+    let web_view = shell
+        .host_requests
+        .iter()
+        .find_map(|request| match request {
+            host_request::Kind::WebViewCreate(create) => Some(create.web_view_id),
+            _ => None,
+        })
+        .expect("a web view was asked for");
+    assert_eq!(refused_said(&mut shell, opened.tab_id), (false, 0));
+    shell.report(EngineEvent {
+        web_view_id: web_view,
+        kind: Some(engine_event::Kind::NavigationCommitted(
+            NavigationCommitted {
+                url: "https://news.example.com/story".to_owned(),
+            },
+        )),
+    });
+    assert_eq!(refused_said(&mut shell, opened.tab_id), (true, 0));
+}
+
+#[test]
+fn a_web_view_that_has_gone_gives_its_count_up_for_another() {
+    let mut shell = asking_about_each_request();
+    let (first, _, _) = a_page_in_a_web_view(&mut shell);
+    set_rules(&mut shell, "||ads.tracker.example.net^\n");
+    let handle = shell.handle;
+    let show = b"https://ads.tracker.example.net/show.js";
+    let window = {
+        let response::Kind::WindowOpened(opened) =
+            shell.request(request::Kind::OpenWindow(OpenWindow::default()))
+        else {
+            panic!("OpenWindow answers WindowOpened");
+        };
+        opened.window_id
+    };
+    // The newest web view the shell was asked to make.
+    let newest = |shell: &TestShell| {
+        shell
+            .host_requests
+            .iter()
+            .rev()
+            .find_map(|request| match request {
+                host_request::Kind::WebViewCreate(create) => Some(create.web_view_id),
+                _ => None,
+            })
+            .expect("a web view was asked for")
+    };
+    // More tabs, one after another, than there are places to count in: each
+    // has something refused in its web view, and is closed.
+    let mut last = (0, 0);
+    for round in 0..300 {
+        let response::Kind::TabOpened(opened) =
+            shell.request(request::Kind::OpenTab(wt_proto::v1::OpenTab {
+                window_id: window,
+                text: format!("https://news.example.com/page-{round}"),
+                ..wt_proto::v1::OpenTab::default()
+            }))
+        else {
+            panic!("OpenTab answers TabOpened");
+        };
+        let web_view = newest(&shell);
+        assert_ne!(web_view, last.1, "a web view of its own");
+        assert_eq!(
+            guard_of_kind(handle, web_view, show, PAGE, SCRIPT),
+            (0, WT_VERDICT_BLOCK)
+        );
+        if round < 299 {
+            let answer = shell.request(request::Kind::CloseTab(wt_proto::v1::CloseTab {
+                tab_id: opened.tab_id,
+            }));
+            assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
+        }
+        last = (opened.tab_id, web_view);
+    }
+    // The last of them, whose page has arrived: counted, for the places of
+    // those that went were given up.
+    shell.report(EngineEvent {
+        web_view_id: last.1,
+        kind: Some(engine_event::Kind::NavigationCommitted(
+            NavigationCommitted {
+                url: "https://news.example.com/page-299".to_owned(),
+            },
+        )),
+    });
+    assert_eq!(refused_said(&mut shell, last.0), (true, 1));
+    // And the first tab's count is its own, as it was.
+    assert_eq!(refused_said(&mut shell, first), (true, 0));
+}
+
 #[test]
 fn guards_switches_are_heeded_from_the_next_request_and_the_nearest_wins() {
     use wt_proto::v1::GuardSwitch::{Off, On, Unspecified};

@@ -259,6 +259,7 @@
     "guard.site.turn_on": { "en": "Turn On for This Site", "note": "Button in Guard's panel, where Guard is off for the page: turns Guard on for this site and loads the page again." },
     "guard.site.follow": { "en": "Use This Space’s Setting", "note": "Button in Guard's panel, shown once the person has turned Guard on or off for this site: the site goes back to whatever its Space says." },
     "guard.site.follow.private": { "en": "Use the Setting for Everywhere", "note": "The same button in a private window, which has no Space: the site goes back to whatever the setting for every site says." },
+    "guard.refused": { "en": "Refused on this page: %ld", "note": "In Guard's panel, under the sentence that says Guard is on for the site, where the number is known (on Android, where the browser is asked about each thing a page fetches): how many requests Guard kept this page from making since it began to load. %ld is the number." },
     "guard.off.means": { "en": "Off, this site is loaded as it was written: nothing is refused, links are followed as written, and other sites in its pages keep what they stored.", "note": "Under the buttons of Guard's panel: what turning Guard off for a site does." },
     "guard.more": { "en": "More", "note": "Button in Guard's panel that shows the switches for the whole Space and for every site, and hides them again." },
     "guard.space": { "en": "This Space: %@", "note": "Heading in Guard's panel, over the choice of Guard for the whole Space the window shows. %@ is the Space's name." },

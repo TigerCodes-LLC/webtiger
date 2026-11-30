@@ -36,6 +36,7 @@ import com.tigercodes.webtiger.core.v1.OpenAddress
 import com.tigercodes.webtiger.core.v1.OpenTab
 import com.tigercodes.webtiger.core.v1.ProceedPastCertificate
 import com.tigercodes.webtiger.core.v1.PromptView
+import com.tigercodes.webtiger.core.v1.QueryGuardRefused
 import com.tigercodes.webtiger.core.v1.QuerySearch
 import com.tigercodes.webtiger.core.v1.QuerySpaces
 import com.tigercodes.webtiger.core.v1.RenameSpace
@@ -854,6 +855,30 @@ class BrowserModel(
 
     fun closeGuard() {
         asksForGuard = false
+        guardRefused = null
+    }
+
+    /**
+     * How many requests Guard refused for the page in front (083), as the core last said; null
+     * until it has said, and where it says that is not known (an engine that tells nobody what
+     * it refused, a page Guard is off for). The panel's to show, and asked for while it is open:
+     * the core does not push it.
+     */
+    var guardRefused: Int? by mutableStateOf(null)
+        private set
+
+    /** Asks the core what Guard refused for the page in front. (It is asked again a second later: an answer that came out of turn is put right then.) */
+    fun askGuardRefused() {
+        val front = frontTabId ?: return
+        session.scope.launch {
+            val said =
+                try {
+                    session.core.request(Request(query_guard_refused = QueryGuardRefused(tab_id = front))).guard_refused
+                } catch (_: CoreError) {
+                    null
+                }
+            guardRefused = said?.takeIf { it.known }?.count
+        }
     }
 
     /** The page of a person's rules for Guard was asked for (079): from Guard's panel, or from the command bar, where no page need be open. */

@@ -12,8 +12,8 @@ use std::rc::Rc;
 
 use wt_core::{GuardSwitches, LoginSetId, SpaceId, TabId};
 use wt_proto::v1::{
-    Ack, GuardRuleList, GuardRules, GuardSwitch, NavigationCommand, SetGuard, SetGuardRules,
-    WebViewCommand, host_request, response, set_guard,
+    Ack, GuardRefused, GuardRuleList, GuardRules, GuardSwitch, NavigationCommand,
+    QueryGuardRefused, SetGuard, SetGuardRules, WebViewCommand, host_request, response, set_guard,
 };
 use wt_store::Store;
 
@@ -53,6 +53,10 @@ pub(crate) type RulesCounter = Rc<dyn Fn(&str, bool, bool) -> (u32, u32)>;
 /// Who is told Guard's switches, and which web view is whose (067): at once
 /// when it begins to listen, and each time either changes.
 pub(crate) type SwitchesSink = Rc<dyn Fn(&GuardSwitches)>;
+
+/// Who says how many requests Guard refused for the page a web view shows
+/// (083): whoever answers the fast path, where they are counted.
+pub(crate) type RefusedReader = Rc<dyn Fn(wt_core::WebViewId) -> u32>;
 
 /// The setting everywhere's switch is kept in: "off", or nothing for on.
 const EVERYWHERE: &str = "guard.everywhere";
@@ -120,6 +124,37 @@ impl App {
     /// for (079).
     pub(crate) fn on_guard_rules_counted(&self, counter: RulesCounter) {
         *self.rules_counter.borrow_mut() = Some(counter);
+    }
+
+    /// Has `reader` say how many requests were refused for a web view's
+    /// page (083).
+    pub(crate) fn on_guard_refused(&self, reader: RefusedReader) {
+        *self.refused_reader.borrow_mut() = Some(reader);
+    }
+
+    /// What Guard refused for the page a tab shows (083): how many requests,
+    /// where that is known. It is known where the shell's engine asks about
+    /// each request (one that reads the rules as a list tells nobody what it
+    /// refused, 076), for a tab that shows a page in a web view, while Guard
+    /// is on for the page; and where there is somebody who counted. A tab
+    /// there is none of has nothing known of it.
+    pub(crate) fn query_guard_refused(&self, query: &QueryGuardRefused) -> response::Kind {
+        let counted = if self.rule_lists {
+            None
+        } else {
+            self.state
+                .borrow()
+                .web_view_under_guard(TabId(query.tab_id))
+        };
+        // (Nothing is borrowed while the reader's code runs.)
+        let reader = self.refused_reader.borrow().clone();
+        response::Kind::GuardRefused(match (counted, reader) {
+            (Some(web_view), Some(read)) => GuardRefused {
+                known: true,
+                count: read(web_view),
+            },
+            _ => GuardRefused::default(),
+        })
     }
 
     /// Sets a person's own rules: the whole text, in place of what there

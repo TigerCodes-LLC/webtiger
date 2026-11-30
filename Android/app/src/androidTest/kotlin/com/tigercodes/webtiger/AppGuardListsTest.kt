@@ -171,11 +171,12 @@ internal class AppGuardListsTest {
         compose.waitForIdle()
     }
 
-    /** From a page: the mark, "More", "Filter Lists…". */
-    private fun openTheListsFromThePanel() {
+    /** From a page: the mark, "More", "Filter Lists…". The panel on the way says how many requests Guard refused for the page (083). */
+    private fun openTheListsFromThePanel(refused: Int? = null) {
         awaitTag("guard-on")
         press("guard-on")
         awaitTag("guard-more")
+        if (refused != null) awaitWords("guard-refused", "Refused on this page: $refused")
         press("guard-more")
         awaitTag("guard-lists")
         press("guard-lists")
@@ -207,8 +208,9 @@ internal class AppGuardListsTest {
             loadThePageOfKinds()
             assertEquals("with no list, the picture is asked for", pictures + 1, asked("/kinds/picture"))
 
-            // The page of lists, from Guard's panel: none, nothing to add, nothing to update.
-            openTheListsFromThePanel()
+            // The page of lists, from Guard's panel, which says Guard refused nothing here:
+            // none, nothing to add, nothing to update.
+            openTheListsFromThePanel(refused = 0)
             awaitTag("lists-none")
             compose.onNodeWithTag("lists-add").assertIsNotEnabled()
             compose.onNodeWithTag("lists-update").assertIsNotEnabled()
@@ -250,9 +252,11 @@ internal class AppGuardListsTest {
             // hidden; and what the list does not name is drawn.
             load("/grows") { it == "box none, late block, inner inline, kept none" }
 
-            // Turned off: nothing of it is said to be in force, and nothing of it is.
+            // The page of kinds again, held against the list: the panel says the one thing
+            // Guard refused for it, the picture (what it hides is no request). Turned off:
+            // nothing of the list is said to be in force, and nothing of it is.
             loadThePageOfKinds()
-            openTheListsFromThePanel()
+            openTheListsFromThePanel(refused = 1)
             awaitTag("list-on")
             press("list-on")
             awaitGone("list-in-force")
@@ -263,8 +267,9 @@ internal class AppGuardListsTest {
             loadThePageOfKinds()
             assertEquals("off, the picture is asked for", pictures + 1, asked("/kinds/picture"))
 
-            // On again, and taken away: gone from the page, and from the next load.
-            openTheListsFromThePanel()
+            // The page was loaded with the list off: nothing was refused for it. On again,
+            // and taken away: gone from the page, and from the next load.
+            openTheListsFromThePanel(refused = 0)
             awaitTag("list-on")
             press("list-on")
             awaitWords("list-in-force", "Rules in force: 3")

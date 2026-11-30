@@ -258,7 +258,7 @@ class NativeCore private constructor(
     companion object {
         /** The contract this shell was built with (`WT_CONTRACT_*` in webtiger_core.h). */
         const val CONTRACT_MAJOR = 1
-        const val CONTRACT_MINOR = 70
+        const val CONTRACT_MINOR = 71
 
         /** How much longer than a pressed link the room for its clean address is (074). */
         private const val ROOM_TO_SPARE = 64
@@ -366,5 +366,5 @@ internal fun Response.hasKind(): Boolean =
     listOf(
         ack, pong, subscribed, window_opened, tab_opened, history_page, address_suggestions, downloads_page, permissions_page,
         search_settings, spaces_page, space_created, group_made, icons_page, archive_page, awake_page, pictures_page, guard_rules,
-        cleaned_link, guard_lists, guard_list_added,
+        cleaned_link, guard_lists, guard_list_added, guard_refused,
     ).any { it != null }

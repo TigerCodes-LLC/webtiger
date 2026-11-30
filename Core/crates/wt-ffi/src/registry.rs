@@ -12,6 +12,7 @@ use wt_guard::{Guard, Kind, Verdict};
 use wt_proto::v1::CoreConfig;
 
 use crate::core::Core;
+use crate::refused::Refused;
 use crate::{SinkTarget, Status};
 
 /// How many cores may run at once in one process (`WT_MAX_CORES`). A shell
@@ -29,6 +30,10 @@ struct Entry {
     /// Guard's switches, and which web view is whose (067): put here by the
     /// core's own thread, at a stroke, each time either changes.
     switches: Arc<ArcSwap<GuardSwitches>>,
+    /// How many requests were refused for the page each web view shows
+    /// (083): counted here, on the fast path, and read by the core's own
+    /// thread.
+    refused: Arc<Refused>,
 }
 
 static SLOTS: [ArcSwapOption<Entry>; MAX_CORES] =
@@ -49,12 +54,20 @@ pub(crate) fn start(config: CoreConfig, target: SinkTarget) -> Result<u64, &'sta
     // which it has by the time `Core::start` returns.
     let guard = Arc::new(ArcSwap::from_pointee(Guard::default()));
     let switches = Arc::new(ArcSwap::from_pointee(GuardSwitches::default()));
-    let core = Core::start(config, target, Arc::clone(&guard), Arc::clone(&switches))?;
+    let refused = Arc::new(Refused::new());
+    let core = Core::start(
+        config,
+        target,
+        Arc::clone(&guard),
+        Arc::clone(&switches),
+        Arc::clone(&refused),
+    )?;
     let entry = Arc::new(Entry {
         handle,
         core,
         guard,
         switches,
+        refused,
     });
     for slot in &SLOTS {
         let empty: Option<Arc<Entry>> = None;
@@ -92,6 +105,12 @@ pub(crate) fn is_running(handle: u64) -> bool {
 /// fast path's lookup. Where Guard is off for the page, by the nearest
 /// switch that says anything, the request is allowed and the blocker is not
 /// asked. `None` when no such core runs.
+///
+/// What is refused is counted for the web view's page (083), from the
+/// request for the page's own document, which begins the count again, to
+/// the next. (What is counted of a web view the core does not know is
+/// nobody's to ask about, and is let go when the core next says which web
+/// views there are.)
 pub(crate) fn decide(
     handle: u64,
     web_view: u64,
@@ -105,6 +124,9 @@ pub(crate) fn decide(
     SLOTS.iter().find_map(|slot| {
         let entry = slot.load();
         let entry = entry.as_ref().filter(|entry| entry.handle == handle)?;
+        if kind == Kind::Document {
+            entry.refused.begin(web_view);
+        }
         if !entry
             .switches
             .load()
@@ -112,7 +134,11 @@ pub(crate) fn decide(
         {
             return Some(Verdict::Allow);
         }
-        Some(entry.guard.load().decide(url, source_url, kind))
+        let verdict = entry.guard.load().decide(url, source_url, kind);
+        if verdict == Verdict::Block {
+            entry.refused.add(web_view);
+        }
+        Some(verdict)
     })
 }
 

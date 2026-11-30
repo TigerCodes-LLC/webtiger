@@ -19,9 +19,11 @@ import androidx.compose.ui.unit.dp
 import com.tigercodes.webtiger.core.ScriptedCore
 import com.tigercodes.webtiger.core.v1.AddressView
 import com.tigercodes.webtiger.core.v1.GuardLevel
+import com.tigercodes.webtiger.core.v1.GuardRefused
 import com.tigercodes.webtiger.core.v1.GuardSwitch
 import com.tigercodes.webtiger.core.v1.GuardView
 import com.tigercodes.webtiger.core.v1.LoadState
+import com.tigercodes.webtiger.core.v1.Response
 import com.tigercodes.webtiger.design.WebTigerTheme
 import com.tigercodes.webtiger.webview.FakePages
 import com.tigercodes.webtiger.webview.SystemWebViewEngine
@@ -49,7 +51,17 @@ private val UNSAID = AddressView.Security.SECURITY_UNSPECIFIED
 class GuardTest {
     @get:Rule val compose = createComposeRule()
 
-    private val core = ScriptedCore(::windowScript)
+    /** What the core says Guard refused for the page in front (083): null where it says that is not known. */
+    private var refused: Int? = null
+
+    private val core =
+        ScriptedCore { request ->
+            if (request.query_guard_refused != null) {
+                Response(guard_refused = GuardRefused(known = refused != null, count = refused ?: 0))
+            } else {
+                windowScript(request)
+            }
+        }
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val session = BrowserSession(core, SystemWebViewEngine(FakePages()), scope)
     private var model = BrowserModel(session)
@@ -323,6 +335,92 @@ class GuardTest {
         compose.runOnIdle { model.closeGuard() }
         says()
         assertFalse(exists("guard-page"))
+    }
+
+    /** The tabs the core was asked about, what Guard refused for each, in order. */
+    private fun askedWhatWasRefused(): List<Long> = core.requests.mapNotNull { it.query_guard_refused?.tab_id }
+
+    @Test
+    fun thePanelSaysHowManyRequestsGuardRefusedWhereTheCoreSaysThatIsKnown() {
+        show()
+        says()
+        // Nothing is asked of a count while the panel is shut.
+        assertEquals(emptyList<Long>(), askedWhatWasRefused())
+
+        // Known: the panel says it, under what Guard is for the site; asked of the tab in front.
+        refused = 12
+        compose.onNodeWithTag("guard-on").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("guard-refused").assertTextEquals("Refused on this page: 12")
+        assertEquals(listOf(2L), askedWhatWasRefused().distinct())
+        // Nought is a count like any other: the page was left alone.
+        compose.onNodeWithTag("guard-done").performClick()
+        compose.waitForIdle()
+        refused = 0
+        compose.onNodeWithTag("guard-on").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("guard-refused").assertTextEquals("Refused on this page: 0")
+
+        // Not known (an engine that tells nobody what it refused): nothing is said of a count.
+        compose.onNodeWithTag("guard-done").performClick()
+        compose.waitForIdle()
+        refused = null
+        compose.onNodeWithTag("guard-on").performClick()
+        compose.waitForIdle()
+        assertFalse(exists("guard-refused"))
+        assertTrue(exists("guard-says"))
+    }
+
+    @Test
+    fun theCountIsAskedForAgainEverySecondWhileThePanelIsOpenAndNotAfter() {
+        show()
+        says()
+        refused = 3
+        compose.onNodeWithTag("guard-on").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("guard-refused").assertTextEquals("Refused on this page: 3")
+        compose.mainClock.autoAdvance = false
+        val first = askedWhatWasRefused().size
+
+        // The page goes on fetching: a second later the panel says what the core says then.
+        refused = 5
+        compose.mainClock.advanceTimeBy(1_050)
+        compose.waitForIdle()
+        assertEquals(first + 1, askedWhatWasRefused().size)
+        compose.onNodeWithTag("guard-refused").assertTextEquals("Refused on this page: 5")
+        compose.mainClock.advanceTimeBy(1_050)
+        compose.waitForIdle()
+        assertEquals(first + 2, askedWhatWasRefused().size)
+
+        // Shut: nothing more is asked; and opened again, nothing of the old count is shown
+        // until the core has said.
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithTag("guard-done").performClick()
+        compose.waitForIdle()
+        val shut = askedWhatWasRefused().size
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.waitForIdle()
+        assertEquals(shut, askedWhatWasRefused().size)
+        assertEquals(null, model.guardRefused)
+    }
+
+    @Test
+    fun underASentenceThatSaysGuardIsOffNoCountIsSaidWhateverWasLastSaidOfOne() {
+        show()
+        says()
+        refused = 7
+        compose.onNodeWithTag("guard-on").performClick()
+        compose.waitForIdle()
+        assertTrue(exists("guard-refused"))
+        // The site's switch is turned off: the panel says so at once, and the count the core
+        // said a moment ago is not under it.
+        compose.mainClock.autoAdvance = false
+        says(on = false, by = GuardLevel.GUARD_LEVEL_SITE, siteSays = OFF)
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+        assertFalse(exists("guard-refused"))
+        assertEquals("the model still has what the core last said", 7, model.guardRefused)
     }
 
     @Test

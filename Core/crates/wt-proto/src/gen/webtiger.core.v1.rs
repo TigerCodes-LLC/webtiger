@@ -1955,6 +1955,27 @@ pub struct RefreshGuardLists {
     #[prost(uint64, tag = "1")]
     pub id: u64,
 }
+/// Since 1.71. Asks what Guard refused for the page a tab shows (083).
+/// Answered with GuardRefused, also for a tab there is none of.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct QueryGuardRefused {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+}
+/// How many requests Guard refused for a page, where that is known.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GuardRefused {
+    /// Whether it is known: where the shell's engine asks the core about each
+    /// request a page makes, for a tab that shows a page, while Guard is on
+    /// for the page. An engine that holds a list of the rules by itself tells
+    /// nobody what it refused.
+    #[prost(bool, tag = "1")]
+    pub known: bool,
+    /// The requests refused for the page since its own document was asked
+    /// for, in the page and in the frames within it. 0 where it is not known.
+    #[prost(uint32, tag = "2")]
+    pub count: u32,
+}
 /// Since 1.68. Shell → core: what has come of a fetch the core asked for
 /// (host.proto: Fetch), named by its `fetch_id`. Parts of the body, in the
 /// order they came; then its end. Or that what is there has not changed
@@ -3582,7 +3603,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -3767,6 +3788,9 @@ pub mod request {
         /// May be sent as a notification (envelope id 0).
         #[prost(message, tag = "70")]
         Fetched(super::Fetched),
+        /// Since 1.71
+        #[prost(message, tag = "71")]
+        QueryGuardRefused(super::QueryGuardRefused),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.
@@ -3774,7 +3798,7 @@ pub mod request {
 pub struct Response {
     #[prost(
         oneof = "response::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23"
     )]
     pub kind: ::core::option::Option<response::Kind>,
 }
@@ -3841,6 +3865,9 @@ pub mod response {
         GuardLists(super::GuardLists),
         #[prost(message, tag = "22")]
         GuardListAdded(super::GuardListAdded),
+        /// Since 1.71
+        #[prost(message, tag = "23")]
+        GuardRefused(super::GuardRefused),
     }
 }
 /// Core → shell, unasked.

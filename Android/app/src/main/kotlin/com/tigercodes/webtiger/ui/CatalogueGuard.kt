@@ -12,7 +12,7 @@ import com.tigercodes.webtiger.core.v1.GuardView
 
 /** One state of Guard's panel. */
 internal enum class CatalogueGuard(@StringRes val title: Int) {
-    /** Nothing turned: on, by everywhere's switch. */
+    /** Nothing turned: on, by everywhere's switch; with what Guard refused for the page, where the core says that is known (083). */
     ON(R.string.catalogue_state_guard_panel_on),
 
     /** Turned off for the site: the way back to the Space's setting is offered. */
@@ -27,6 +27,9 @@ internal enum class CatalogueGuard(@StringRes val title: Int) {
 
     /** The Space's switch and everywhere's are shown in this state. */
     val showsMore: Boolean get() = this == MORE || this == PRIVATE
+
+    /** How many requests a core says Guard refused for the page (083); null where it says that is not known. */
+    val refused: Int? get() = if (this == ON) 12 else null
 
     /** What the panel is drawn from. The sites are the documentation's own; one has a name longer than the panel is wide. */
     val panel: GuardPanel
@@ -69,5 +72,5 @@ internal enum class CatalogueGuard(@StringRes val title: Int) {
 /** Guard's panel in one state. */
 @Composable
 internal fun CatalogueGuardPage(state: CatalogueGuard, modifier: Modifier = Modifier) {
-    GuardPage(state.panel, GuardWays(), onDone = {}, modifier = modifier, startsWithMore = state.showsMore)
+    GuardPage(state.panel, GuardWays(), onDone = {}, modifier = modifier, startsWithMore = state.showsMore, refused = state.refused)
 }

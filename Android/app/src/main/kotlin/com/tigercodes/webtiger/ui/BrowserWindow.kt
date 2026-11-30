@@ -113,6 +113,7 @@ import com.tigercodes.webtiger.core.v1.TabSummary
 import com.tigercodes.webtiger.core.v1.ZoomChange
 import com.tigercodes.webtiger.core.v1.ZoomView
 import com.tigercodes.webtiger.design.Tokens
+import kotlinx.coroutines.delay
 
 /** One window over `model`. The system's Back goes back in the page while it can. */
 @Composable
@@ -312,6 +313,14 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
         // Guard's panel (078): over the window, as the list of Spaces is, while it is asked for
         // and the page in front has a site.
         model.guardPanel?.takeIf { model.showsGuard }?.let { panel ->
+            // What Guard refused for the page (083) is asked when the panel opens, and every
+            // second while it is open: a count changes with every request, and is not pushed.
+            LaunchedEffect(Unit) {
+                while (true) {
+                    model.askGuardRefused()
+                    delay(GUARD_REFUSED_ASK_AGAIN_MS)
+                }
+            }
             GuardPage(
                 panel,
                 GuardWays(
@@ -323,6 +332,7 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
                 ),
                 onDone = model::closeGuard,
                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+                refused = model.guardRefused,
             )
         }
         // The page of a person's rules (079): over the panel when it was opened from there, so
@@ -908,6 +918,9 @@ internal fun promptWords(prompt: PromptView): String {
 
 /** Actual size, in per cent: the level at which there is nothing to put back. */
 private const val ACTUAL_SIZE = 100
+
+/** How long the panel waits before it asks again what Guard refused (083). */
+internal const val GUARD_REFUSED_ASK_AGAIN_MS = 1_000L
 
 @Composable
 private fun ToolbarButton(@StringRes title: Int, @DrawableRes icon: Int, tag: String, enabled: Boolean, onClick: () -> Unit) {

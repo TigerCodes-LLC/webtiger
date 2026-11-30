@@ -122,6 +122,9 @@ pub struct App {
     pub(crate) rule_list_maker: Rc<RefCell<Option<crate::guard::RuleListMaker>>>,
     /// Who counts a text of rules (079); none until somebody says.
     pub(crate) rules_counter: Rc<RefCell<Option<crate::guard::RulesCounter>>>,
+    /// Who says how many requests were refused for a web view's page
+    /// (083); none until somebody says.
+    pub(crate) refused_reader: Rc<RefCell<Option<crate::guard::RefusedReader>>>,
     /// The lists of rules a person added (081), and the fetches of them
     /// that are going.
     pub(crate) lists: Rc<RefCell<crate::lists::Lists>>,
@@ -222,6 +225,7 @@ impl App {
             rule_lists: options.rule_lists,
             rule_list_maker: Rc::new(RefCell::new(None)),
             rules_counter: Rc::new(RefCell::new(None)),
+            refused_reader: Rc::new(RefCell::new(None)),
             lists: Rc::new(RefCell::new(lists)),
             lists_of_this_device_only: options.lists_of_this_device_only,
             guard_switches_sink: Rc::new(RefCell::new(None)),
@@ -337,6 +341,7 @@ impl App {
             request::Kind::SetGuard(set) => self.set_guard(&set),
             request::Kind::CleanLink(asked) => answer(Ok(clean_link(&asked))),
             request::Kind::QueryGuardLists(_) => answer(Ok(self.query_guard_lists())),
+            request::Kind::QueryGuardRefused(query) => answer(Ok(self.query_guard_refused(&query))),
             request::Kind::AddGuardList(add) => self.add_guard_list(&add),
             request::Kind::RemoveGuardList(remove) => self.remove_guard_list(&remove),
             request::Kind::SetGuardListOn(set) => self.set_guard_list_on(&set),

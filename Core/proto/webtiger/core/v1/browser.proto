@@ -1497,6 +1497,24 @@ message RefreshGuardLists {
   uint64 id = 1;
 }
 
+// Since 1.71. Asks what Guard refused for the page a tab shows (083).
+// Answered with GuardRefused, also for a tab there is none of.
+message QueryGuardRefused {
+  uint64 tab_id = 1;
+}
+
+// How many requests Guard refused for a page, where that is known.
+message GuardRefused {
+  // Whether it is known: where the shell's engine asks the core about each
+  // request a page makes, for a tab that shows a page, while Guard is on
+  // for the page. An engine that holds a list of the rules by itself tells
+  // nobody what it refused.
+  bool known = 1;
+  // The requests refused for the page since its own document was asked
+  // for, in the page and in the frames within it. 0 where it is not known.
+  uint32 count = 2;
+}
+
 // Since 1.68. Shell → core: what has come of a fetch the core asked for
 // (host.proto: Fetch), named by its `fetch_id`. Parts of the body, in the
 // order they came; then its end. Or that what is there has not changed

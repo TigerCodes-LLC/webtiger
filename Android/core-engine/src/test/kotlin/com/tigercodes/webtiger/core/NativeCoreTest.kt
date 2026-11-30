@@ -30,6 +30,7 @@ import com.tigercodes.webtiger.core.v1.OpenWindow
 import com.tigercodes.webtiger.core.v1.Ping
 import com.tigercodes.webtiger.core.v1.Platform
 import com.tigercodes.webtiger.core.v1.QueryDownloads
+import com.tigercodes.webtiger.core.v1.QueryGuardRefused
 import com.tigercodes.webtiger.core.v1.QueryHistory
 import com.tigercodes.webtiger.core.v1.QueryPermissions
 import com.tigercodes.webtiger.core.v1.QuerySearch
@@ -606,6 +607,12 @@ class NativeCoreTest {
             assertEquals("", core.hiddenHaving("https://www.example.org", ".ad", webViewId = 1))
             core.request(Request(set_guard = SetGuard(everywhere = true, switch = GuardSwitch.GUARD_SWITCH_ON)))
             assertEquals(".ad", core.hiddenHaving("https://www.example.org", ".ad", webViewId = 1))
+
+            // What Guard refused for a page (083) is asked of the core, and answered: for a
+            // tab there is none of, that nothing is known.
+            val refused = core.request(Request(query_guard_refused = QueryGuardRefused(tab_id = 999))).guard_refused
+            assertNotNull("the answer is one the client knows the name of", refused)
+            assertEquals(false to 0, refused?.known to refused?.count)
 
             // A stopped core has nothing to say.
             core.stop()
