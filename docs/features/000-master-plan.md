@@ -1166,7 +1166,7 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 8. The Space's switch and everywhere's are each a choice of one ("On", "Off", "Same as Everywhere"), and not a toggle.
 9. On a phone the mark takes its 20 points from the address, in a row that is short already (on an iPhone 17 the address has 109 points where it had 133): the other way is the mark only when Guard is off, on a phone alone.
 
-**A list a person adds** ([081](081-a-list-a-person-adds.md) §6, put on 2026-11-29; designed, and nothing is built on these yet):
+**A list a person adds** ([081](081-a-list-a-person-adds.md) §6, put on 2026-11-29; designed, and measured first; nothing is built on these yet):
 
 1. A person adds lists by address, and WebTiger ships none until the owner has said which: it needs nobody's licence but the person's own choice, and is the machinery the shipped lists need.
 2. Secure addresses only.

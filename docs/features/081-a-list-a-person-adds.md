@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; nothing is built.** Guard refuses and hides by a person's own rules ([066](066-a-persons-own-rules.md), [079](079-the-page-of-your-rules.md), [080](080-what-a-rule-hides.md)), on every engine there is. It has no lists: which public lists WebTiger ships, and on what terms, is the owner's to say first ([064](064-guards-request-engine.md) D6), and has not been said. This is the part of "the lists" that does not wait for that: a list a person adds themselves, by its address, which WebTiger fetches and keeps fresh for them. It is also nearly all of the machinery the lists WebTiger ships will run on. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **Designed, and measured first (step 0 of §5, in §5.1); nothing is built.** Guard refuses and hides by a person's own rules ([066](066-a-persons-own-rules.md), [079](079-the-page-of-your-rules.md), [080](080-what-a-rule-hides.md)), on every engine there is. It has no lists: which public lists WebTiger ships, and on what terms, is the owner's to say first ([064](064-guards-request-engine.md) D6), and has not been said. This is the part of "the lists" that does not wait for that: a list a person adds themselves, by its address, which WebTiger fetches and keeps fresh for them. It is also nearly all of the machinery the lists WebTiger ships will run on. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "lists and the daily bundle". 000 §5.8: "The user can add lists and write rules" |
 | **Contract** | Designed (§4): the lists a person has, asked for and changed; a host request by which a shell fetches a list for the core; and Guard's list for WebKit in parts. Nothing is built |
 | **Builds on** | [064](064-guards-request-engine.md): the blocker, which takes rules as text from as many lists as there are. [066](066-a-persons-own-rules.md): a person's rules, kept and in force the moment they are set. [076](076-guard-on-webkit.md): the list WebKit holds, and its D4, "one list, for now". [079](079-the-page-of-your-rules.md): the counts a person is shown. [080](080-what-a-rule-hides.md): rules that hide, and its §2: a list's rules for every site are not to be sent to a page whole |
@@ -65,7 +65,7 @@ A person's own rules that hide are few, and all of them are answered for a page 
 - **On WebKit** they go into the list WebKit holds, as a person's do: it is made for that.
 - **On Android** a document asks what is hidden as it starts, and is given selectors to put in a sheet one by one (080 §3.2). A list's rules **for named sites** are few for any one page, and are answered. Its rules **for every site** would be tens of thousands of selectors in every document, of which a page has a handful: they are not answered, and are counted among the lines Guard cannot use there. They wait for the blocker's own way with them, which is to be asked about the classes and ids a page turns out to have.
 
-To be measured before it is built on (§5, step 0): what tens of thousands of selectors cost a document on Android, in case the answer is "little".
+*As measured (§5.1):* fifteen thousand selectors add about ten milliseconds to a document on this Mac's emulator, in the page and again in each frame, and a phone is several times slower. That is not little, at the start of every document. So it stands: on Android a list's rules for every site wait.
 
 **Two things of 080's that a list outgrows,** to be put right as the core is built:
 
@@ -78,7 +78,7 @@ One list of everything is too much twice over: the contract carries four megabyt
 
 **So Guard's rules reach WebKit as several lists,** each within both limits, all on a web view together or none. WebKit lets a rule of one list undo only rules of the same list. So **each part carries every exception,** and the rule for a page's own document (076), after its share of the rules that refuse; and rules that hide go after those (080 §3.3).
 
-To be measured first (§5, step 0): that several lists on one web view act as one where no rule undoes another; what a part costs to compile on the iPhone simulator; and how many parts a list of a public list's size comes to.
+*As measured (§5.1):* several lists on a web view each refuse what they name, in whatever order they were put on; a rule that undoes reaches no rule of another list, and with the exception in each part it holds for each; a page's own document is let by only by a list that says so itself; and what one list hides, another's rules do not undo. WebKit's ceiling is 150,000 rules to a list, to the rule. A hundred thousand made-up rules for requests are 12.7 MB as WebKit reads them: four parts or more, by the size of a message alone.
 
 ## 4. The contract
 
@@ -99,6 +99,40 @@ To be measured first (§5, step 0): that several lists on one web view act as on
 3. **WebKit's list in parts.**
 4. **The page of lists,** in both shells: reached from Guard's panel beside "Your Rules…", and from the command bar.
 5. **The gate.**
+
+### 5.1 Step 0, as measured (2026-11-29)
+
+With made-up rules of the public lists' shapes, made by the tests themselves. No public list was fetched, and none is checked in. On this Mac; times are of one machine, and say how much of a matter each thing is, not what a phone will take.
+
+**The core** (a release build; a probe run by hand, and not kept):
+
+| Rules | The blocker made | What is hidden in a page | The list for WebKit |
+|---|---|---|---|
+| 100,000 for requests | 22 ms | nothing | made in 127 ms; 12.7 MB; 100,001 rules |
+| 48,000 that hide (15,000 for every site, 30,000 for named sites, 3,000 exceptions) | 21 ms | 15,003 selectors, 279 KB, found in 1.4 ms | made in 63 ms; 6.6 MB; 45,000 rules |
+| Both | 43 ms | the same | made in 187 ms; 19.3 MB; 145,001 rules |
+| A small list (15,300 lines) | 4 ms | 2,000 selectors, 36 KB, in 0.16 ms | made in 19 ms; 2.0 MB |
+
+A decision about a request is 0.8 µs among 100,000 rules, as 064 measured. What follows from it: the blocker can be made on the core's own thread when a list arrives (tens of milliseconds here), though a phone's start is to be measured with a list in place; what is hidden in a page must not be found by going through every rule (1.4 ms here, at every document's start: §3.3); and the list for WebKit is several messages long.
+
+**WebKit** (`WebKitListPartsTests`, 4, kept, on the Mac and on the iPhone simulator, which agree; and a probe of sizes run by hand):
+
+- Each of several lists on a web view refuses what it names, in whatever order they were put on.
+- A rule that undoes reaches no rule of another list, put on before or after. With the exception in each part, what it lets by is let by, and what the other part refuses is refused.
+- A page's own document is let by only by a list that says so itself: the rule in another list lets nothing by.
+- What one list hides is hidden whatever other lists say, the rule for a page's own document among them; two lists that each hide a thing hide both.
+- **The ceiling is 150,000 rules to a list:** 150,000 compile, 150,001 do not, on both systems.
+- **Compiling:** 100,001 rules (11.4 MB) in 0.26 s on the Mac and 0.82 s on the iPhone simulator; four parts of 30,000 in 0.45 s and 0.64 s. 50,000 rules that hide in under 0.1 s on both. The page of kinds loads under four such parts in 70 ms where it loads in 35 ms under none, on the Mac.
+
+**The System WebView** (an emulator on this Mac; a probe run by hand, and not kept), a page's load to its title with so many selectors put in its sheet one by one, the middle of five:
+
+| Selectors | A page | A page with a frame of another site | The sheet alone, in a page that is open |
+|---|---|---|---|
+| 1,000 | 13 ms | 33 ms | made in 0.7 ms, laid out in 0.2 ms |
+| 15,000 | 23 ms | 58 ms | 6.7 ms, 2.4 ms |
+| 50,000 | 44 ms | 74 ms | 19.3 ms, 6.5 ms |
+
+(With none the first loads of the run took 40 ms and 64 ms: they paid for the WebView's start, and are no measure of "none".) About ten milliseconds more a document for fifteen thousand, here; in each frame again.
 
 ## 6. Decisions
 
@@ -122,13 +156,14 @@ To be written with each step.
 
 ## 8. What is not verified
 
-- **Everything.** Nothing is built, and nothing measured.
+- **Everything but §5.1.** Nothing is built.
+- **A phone.** §5.1 is this Mac, its iPhone simulator and its Android emulator. What a phone takes to make the blocker at its start, to compile a part, and to put selectors in a sheet, is not known.
 - **The public lists themselves.** No public list is fetched or checked in by anything here until the owner has said which, and on what terms: the measures of step 0 are of made-up rules of their shapes, and say what the machinery does, not what a public list does.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] Measured first (step 0).
+- [x] Measured first (step 0): §5.1; `WebKitListPartsTests`, 4, on the Mac and on the iPhone simulator.
 - [ ] The core.
 - [ ] The shells' fetching.
 - [ ] WebKit's list in parts.
