@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.webkit.WebViewCompat
 import com.tigercodes.webtiger.core.CoreClient
+import com.tigercodes.webtiger.core.CoreError
 import com.tigercodes.webtiger.core.HostServices
 import com.tigercodes.webtiger.core.NavigationVerdict
 import com.tigercodes.webtiger.core.RequestVerdict
@@ -30,6 +31,9 @@ import com.tigercodes.webtiger.core.v1.EngineEvent
 import com.tigercodes.webtiger.core.v1.EngineInfo
 import com.tigercodes.webtiger.core.v1.EngineKind
 import com.tigercodes.webtiger.core.v1.Error
+import com.tigercodes.webtiger.core.v1.Fetch
+import com.tigercodes.webtiger.core.v1.Fetched
+import com.tigercodes.webtiger.core.v1.FetchedEnd
 import com.tigercodes.webtiger.core.v1.HostPong
 import com.tigercodes.webtiger.core.v1.HostRequest
 import com.tigercodes.webtiger.core.v1.HostResponse
@@ -37,6 +41,7 @@ import com.tigercodes.webtiger.core.v1.LinkOpenRequested
 import com.tigercodes.webtiger.core.v1.NavigationCommand
 import com.tigercodes.webtiger.core.v1.NewWindowRequested
 import com.tigercodes.webtiger.core.v1.PermissionKind
+import com.tigercodes.webtiger.core.v1.Request
 import com.tigercodes.webtiger.core.v1.SearchRequested
 import com.tigercodes.webtiger.core.v1.WebViewCommand
 import com.tigercodes.webtiger.core.v1.WebViewCreate
@@ -44,6 +49,9 @@ import com.tigercodes.webtiger.core.v1.WebViewLoad
 import com.tigercodes.webtiger.core.v1.WebViewPicture
 import com.tigercodes.webtiger.core.v1.WebViewSnapshot
 import com.tigercodes.webtiger.core.v1.WebViewState
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import kotlinx.coroutines.runBlocking
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
 
@@ -184,6 +192,47 @@ class SystemWebViewEngine internal constructor(
     /** How many web views exist. A tab that is asleep has none. */
     val webViewCount: Int get() = pages.size
 
+    /**
+     * Whether a list of rules is fetched when the core asks for one (081), and from where.
+     * Never, unless the engine is made otherwise: only the app itself, started for real,
+     * fetches anything from the web that a page did not; a suite's lists are on this device.
+     */
+    var listFetching: ListFetching = ListFetching.NEVER
+
+    /** Where a list is fetched: one thread, off the main one, so that fetches are made one at a time. */
+    private val listFetcher: Executor by lazy { Executors.newSingleThreadExecutor() }
+
+    /**
+     * The core asked for a list. Answered at once: begun, or a code where this engine does not
+     * fetch or the address is none it may ask. What comes of it is sent to the core as it
+     * comes, in the order it came.
+     */
+    private fun fetch(asked: Fetch): HostResponse {
+        val core = core
+        if (listFetching == ListFetching.NEVER || core == null) return failure("fetch.unavailable")
+        if (!ListFetch.allows(asked.url, listFetching)) return failure("fetch.not_allowed")
+        val reach = listFetching
+        listFetcher.execute {
+            ListFetch.run(asked.url, asked.etag, asked.last_modified, asked.most_bytes, reach) { came ->
+                val fetched =
+                    when (came) {
+                        is Came.Part -> Fetched(fetch_id = asked.fetch_id, part = came.bytes.toByteString())
+                        is Came.End -> Fetched(fetch_id = asked.fetch_id, end = FetchedEnd(etag = came.etag, last_modified = came.lastModified))
+                        Came.NotChanged -> Fetched(fetch_id = asked.fetch_id, not_changed = true)
+                        is Came.Failed -> Fetched(fetch_id = asked.fetch_id, failed = came.code)
+                    }
+                // Each is the core's before the next is read: in the order they came. A core
+                // that has stopped is told nothing.
+                try {
+                    runBlocking { core.request(Request(fetched = fetched)) }
+                } catch (_: CoreError) {
+                } catch (_: RuntimeException) {
+                }
+            }
+        }
+        return done
+    }
+
     override suspend fun answer(request: HostRequest): HostResponse {
         val ping = request.ping
         val create = request.web_view_create
@@ -201,8 +250,11 @@ class SystemWebViewEngine internal constructor(
         val saveState = request.web_view_save_state
         val restore = request.web_view_restore
         val snapshot = request.web_view_snapshot
+        val fetch = request.fetch
         val response =
             when {
+                // A list of rules for the core (081).
+                fetch != null -> fetch(fetch)
                 // The core's word on a download this adapter reported (013).
                 start != null ->
                     if (downloads.start(start.download_id, start.file_name)) {

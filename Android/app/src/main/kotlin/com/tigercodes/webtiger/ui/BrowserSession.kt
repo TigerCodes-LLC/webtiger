@@ -23,6 +23,7 @@ import com.tigercodes.webtiger.core.v1.WindowTopic
 import com.tigercodes.webtiger.webview.AppFiles
 import com.tigercodes.webtiger.webview.AppPermissions
 import com.tigercodes.webtiger.webview.DownloadPlace
+import com.tigercodes.webtiger.webview.ListFetching
 import com.tigercodes.webtiger.webview.NoFiles
 import com.tigercodes.webtiger.webview.SystemWebViewEngine
 import java.io.File
@@ -198,6 +199,10 @@ class BrowserSession(
             // picks nothing, and starts nothing of the system's.
             val files = AppFiles().takeIf { !launch.fake }
             val engine = SystemWebViewEngine(application, downloadPlace(launch), permissions, files ?: NoFiles)
+            // A list a person added to Guard (081) is fetched when the core asks for it: from
+            // the web by the app started for real, and in fake mode from this device only,
+            // where a suite's lists are (the core asks for no other there).
+            engine.listFetching = if (launch.fake) ListFetching.THIS_DEVICE else ListFetching.WEB
             val config =
                 coreConfig(
                     launch = launch,
