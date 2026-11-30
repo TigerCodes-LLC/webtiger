@@ -193,9 +193,10 @@ public final class WebKitEngine: HostServices {
                 }
             }
             return .ack(WTAck())
-        case .openOutside, .openFile:
+        case .openOutside, .openFile, .fetch:
             // The System service's, which the shell answers itself (007, 030): opening a
-            // link or a file with another app is nothing to do with a web engine.
+            // link or a file with another app is nothing to do with a web engine. Nor is
+            // fetching a list of rules for the core (081).
             return failure("host.unsupported")
         case let .webViewFind(find):
             guard let page = pages[find.webViewID] else { return failure("webview.unknown") }

@@ -82,7 +82,7 @@ fn a_shell_with_webkit_is_handed_the_list_of_the_rules_each_time_they_are_set() 
             response::Kind::Ack(_)
         ));
         let handed = shell.engine.rule_lists.clone();
-        assert_eq!(handed, [list_of(RULES)]);
+        assert_eq!(handed, [list_of(&[], RULES)]);
         // What the maker made of the rules in force, whole: the list, under its name,
         // and how many rules are in it and are not.
         assert!(!handed[0].rules.is_empty() && !handed[0].name.is_empty());
@@ -157,7 +157,7 @@ fn a_shell_without_webkit_is_handed_no_list() {
         });
         let mut shell = FakeShell::start(&config).unwrap();
         set(&mut shell, RULES).await;
-        assert_eq!(shell.engine.rule_lists, [list_of(RULES)]);
+        assert_eq!(shell.engine.rule_lists, [list_of(&[], RULES)]);
     });
 }
 
@@ -207,7 +207,7 @@ fn a_core_that_starts_with_rules_hands_the_list_over_before_it_asks_for_a_web_vi
         // was asked for before it.
         shell.open_window().await;
         assert_eq!(asked(&shell), ["list", "web view"]);
-        assert_eq!(shell.engine.rule_lists, [list_of(RULES)]);
+        assert_eq!(shell.engine.rule_lists, [list_of(&[], RULES)]);
         // Once: what the shell sends next brings no list.
         shell.open_window().await;
         assert_eq!(asked(&shell), ["list", "web view", "web view"]);
@@ -223,7 +223,7 @@ fn a_core_that_starts_with_rules_hands_the_list_over_before_it_asks_for_a_web_vi
         let mut shell = FakeShell::live(folder.path());
         assert_eq!(rules(&mut shell).await, RULES);
         assert_eq!(asked(&shell), ["list"]);
-        assert_eq!(shell.engine.rule_lists, [list_of(RULES)]);
+        assert_eq!(shell.engine.rule_lists, [list_of(&[], RULES)]);
 
         // Taken away: the shell is told there is none; and at the start after that,
         // nothing.

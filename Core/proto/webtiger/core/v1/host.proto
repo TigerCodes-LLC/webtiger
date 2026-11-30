@@ -54,6 +54,8 @@ message HostRequest {
     WebViewSnapshot web_view_snapshot = 19;
     // Since 1.63
     GuardRuleList guard_rule_list = 20;
+    // Since 1.68
+    Fetch fetch = 21;
   }
 }
 
@@ -346,4 +348,25 @@ message GuardRuleList {
   // because the list's form cannot say them.
   uint32 kept = 3;
   uint32 left_out = 4;
+}
+
+// Since 1.68. The core asks the shell to fetch a thing for it (081): a list
+// of rules a person added to Guard. The core does no networking.
+//
+// The shell fetches as nobody: with no cookie sent or kept, no login, and
+// nothing kept of what comes back; following only what stays on `https`, or
+// on this device. With `etag` or `last_modified` it asks only for what has
+// changed since the answer that said them ("If-None-Match",
+// "If-Modified-Since"). It takes no more than `most_bytes`.
+//
+// Answered with Ack at once, the fetch begun; or with a code when it cannot
+// begin. What comes of it is sent as it comes, as Fetched requests naming
+// `fetch_id`.
+message Fetch {
+  // Never 0. Names the fetch in what comes back.
+  uint64 fetch_id = 1;
+  string url = 2 [(wt.redact) = true];
+  string etag = 3;
+  string last_modified = 4;
+  uint64 most_bytes = 5;
 }

@@ -2001,6 +2001,169 @@ fn lists_handed(shell: &TestShell) -> Vec<wt_proto::v1::GuardRuleList> {
         .collect()
 }
 
+/// A list for the tests of lists a person added (081): what it calls itself,
+/// a rule for requests, a rule that hides on every site, and two for named
+/// sites.
+const A_LIST: &str = "! Title: A list\n||ads.tracker.example.net^\n##.ad\nnews.example.com##.promo\nexample.com##.wide\n";
+
+/// Adds a list by its address and says its text has arrived, in two parts,
+/// as a shell that fetched it would. The list's number.
+fn a_list_arrives(shell: &mut TestShell, address: &str, text: &str) -> u64 {
+    let answer = shell.request(request::Kind::AddGuardList(wt_proto::v1::AddGuardList {
+        address: address.to_owned(),
+    }));
+    let response::Kind::GuardListAdded(added) = answer else {
+        panic!("the list added, not {answer:?}");
+    };
+    // The shell was asked to fetch it, at its address.
+    let fetch = shell
+        .host_requests
+        .iter()
+        .rev()
+        .find_map(|request| match request {
+            host_request::Kind::Fetch(fetch) => Some(fetch.clone()),
+            _ => None,
+        })
+        .expect("a fetch was asked for");
+    assert_eq!(fetch.url, address);
+    let (first, second) = text.as_bytes().split_at(text.len() / 2);
+    for what in [
+        wt_proto::v1::fetched::What::Part(first.to_vec()),
+        wt_proto::v1::fetched::What::Part(second.to_vec()),
+        wt_proto::v1::fetched::What::End(wt_proto::v1::FetchedEnd::default()),
+    ] {
+        let answer = shell.request(request::Kind::Fetched(wt_proto::v1::Fetched {
+            fetch_id: fetch.fetch_id,
+            what: Some(what),
+        }));
+        assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
+    }
+    added.id
+}
+
+/// The lists, as the core says them.
+fn lists_said(shell: &mut TestShell) -> Vec<wt_proto::v1::GuardList> {
+    let answer = shell.request(request::Kind::QueryGuardLists(
+        wt_proto::v1::QueryGuardLists {},
+    ));
+    let response::Kind::GuardLists(lists) = answer else {
+        panic!("the lists, not {answer:?}");
+    };
+    lists.lists
+}
+
+#[test]
+fn a_list_a_person_added_is_in_force_when_it_has_arrived_with_their_own_rules_and_after_a_start() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = fake_config();
+    config.test_mode = wt_proto::v1::TestMode::Live as i32;
+    config.data_dir = folder.path().to_str().unwrap().to_owned();
+    // An engine that asks about each request, and what is hidden in each page.
+    config.engines[0].kind = wt_proto::v1::EngineKind::Chromium as i32;
+    let show = b"https://ads.tracker.example.net/show.js";
+    let consent = b"https://ads.tracker.example.net/consent.js";
+    let blocked = (0, WT_VERDICT_BLOCK);
+    let allowed = (0, WT_VERDICT_ALLOW);
+
+    let mut shell = TestShell::start(&config);
+    assert_eq!(
+        guard(shell.handle, show, PAGE, SCRIPT),
+        allowed,
+        "no rules yet"
+    );
+    let list = a_list_arrives(&mut shell, "https://lists.example.org/a.txt", A_LIST);
+    // Arrived: the very next thing asked is decided by it. Of what it hides,
+    // the rules for the page's site and for a name it is under are answered;
+    // its rule for every site is not, where each page is asked.
+    assert_eq!(guard(shell.handle, show, PAGE, SCRIPT), blocked);
+    assert_eq!(hides(shell.handle, 1, PAGE).1, [".promo", ".wide"]);
+    assert_eq!(
+        hides(shell.handle, 1, b"https://www.example.org/").1,
+        [] as [&str; 0]
+    );
+    // The blocker's own count of it, for this engine.
+    let said = lists_said(&mut shell);
+    assert_eq!(said.len(), 1);
+    assert_eq!((said[0].id, said[0].name.as_str()), (list, "A list"));
+    assert_eq!((said[0].in_force, said[0].unused), (3, 1));
+    assert!(said[0].on && !said[0].fetching && said[0].fetched_at > 0);
+
+    // A person's own rules stand with it, as one set: an exception lets by
+    // what the list refuses and shows what it hides; and their own rule for
+    // every site is answered.
+    set_rules(
+        &mut shell,
+        "@@||ads.tracker.example.net/consent.js\nnews.example.com#@#.promo\n##.mine\n",
+    );
+    assert_eq!(guard(shell.handle, show, PAGE, SCRIPT), blocked);
+    assert_eq!(guard(shell.handle, consent, PAGE, SCRIPT), allowed);
+    assert_eq!(hides(shell.handle, 1, PAGE).1, [".wide", ".mine"]);
+
+    // Turned off: nothing of the list is in force, from the next thing
+    // asked; a person's rules are. And on again.
+    let turn = |shell: &mut TestShell, on: bool| {
+        let answer = shell.request(request::Kind::SetGuardListOn(
+            wt_proto::v1::SetGuardListOn { id: list, on },
+        ));
+        assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
+    };
+    turn(&mut shell, false);
+    assert_eq!(guard(shell.handle, show, PAGE, SCRIPT), allowed);
+    assert_eq!(hides(shell.handle, 1, PAGE).1, [".mine"]);
+    turn(&mut shell, true);
+    assert_eq!(guard(shell.handle, show, PAGE, SCRIPT), blocked);
+    shell.stop();
+
+    // Started again on the same store: the list is in force from the first
+    // question, with a person's rules, before anything is asked of the core.
+    let mut shell = TestShell::start(&config);
+    assert_eq!(guard(shell.handle, show, PAGE, SCRIPT), blocked);
+    assert_eq!(guard(shell.handle, consent, PAGE, SCRIPT), allowed);
+    assert_eq!(hides(shell.handle, 1, PAGE).1, [".wide", ".mine"]);
+    // Taken away: gone, with its rules.
+    let answer = shell.request(request::Kind::RemoveGuardList(
+        wt_proto::v1::RemoveGuardList { id: list },
+    ));
+    assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
+    assert_eq!(guard(shell.handle, show, PAGE, SCRIPT), allowed);
+    assert_eq!(hides(shell.handle, 1, PAGE).1, [".mine"]);
+    assert!(lists_said(&mut shell).is_empty());
+}
+
+#[test]
+fn a_shell_with_webkit_is_handed_a_lists_rules_with_a_persons_and_counts_what_hides_everywhere() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = fake_config();
+    config.test_mode = wt_proto::v1::TestMode::Live as i32;
+    config.data_dir = folder.path().to_str().unwrap().to_owned();
+    let mut shell = TestShell::start(&config);
+    set_rules(&mut shell, "##.mine\n");
+    a_list_arrives(&mut shell, "https://lists.example.org/a.txt", A_LIST);
+    // The list the engine reads has the list's rules and the person's: what
+    // refuses, and all that hides, the rule for every site among it.
+    let handed = lists_handed(&shell);
+    let last = handed.last().expect("a list was handed over");
+    assert_eq!(last, &{
+        let list = wt_guard::RuleList::of_rules([A_LIST, "##.mine\n"]);
+        wt_proto::v1::GuardRuleList {
+            name: list.name,
+            rules: list.rules,
+            kept: list.kept,
+            left_out: list.left_out,
+        }
+    });
+    for selector in [".ad", ".promo", ".wide", ".mine"] {
+        assert!(
+            last.rules.contains(&format!("\"selector\":\"{selector}\"")),
+            "{selector}"
+        );
+    }
+    assert_eq!((last.kept, last.left_out), (5, 0));
+    // And where an engine holds a list, every rule of the list's is in force.
+    let said = lists_said(&mut shell);
+    assert_eq!((said[0].in_force, said[0].unused), (4, 0));
+}
+
 /// The list the blocker makes of a text of rules, as the contract carries
 /// it.
 fn list_of(rules: &str) -> wt_proto::v1::GuardRuleList {

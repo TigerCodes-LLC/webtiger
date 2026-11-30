@@ -27,6 +27,7 @@ use crate::app::{App, AppFuture, AppOptions};
 use crate::error::AppError;
 use crate::fence::CatchUnwind;
 use crate::host::{HOST_TIMEOUT, Host as _, HostBridge};
+use crate::lists::{LISTS_FIRST_LOOK, LISTS_LOOK_EVERY};
 use crate::tidying::TIDY_LOOK_EVERY;
 
 /// Where the dispatcher puts every envelope it sends, in order.
@@ -110,6 +111,8 @@ pub struct Dispatcher {
     /// The look for tabs to tidy (049) is going round: once a minute while
     /// some Space is tidied.
     tidying: std::cell::Cell<bool>,
+    /// Whether the look for lists to fetch is going (081).
+    listing: std::cell::Cell<bool>,
     /// The look for tabs to put to sleep (053) is going.
     sleeping: std::cell::Cell<bool>,
     /// Fake mode, for a suite (055): how often the core acts as though it
@@ -251,6 +254,7 @@ impl Dispatcher {
                 .iter()
                 .any(|engine| engine.kind() == EngineKind::Webkit),
             https_first_fake_host: fake,
+            lists_of_this_device_only: fake,
             new_login_set: if fake {
                 // The same ones in the same order every run: each a step
                 // on from the app's own.
@@ -280,6 +284,7 @@ impl Dispatcher {
             next_subscription: std::cell::Cell::new(1),
             fake,
             tidying: std::cell::Cell::new(false),
+            listing: std::cell::Cell::new(false),
             sleeping: std::cell::Cell::new(false),
             wakeups: std::cell::Cell::new(0),
             rule_list_handed: std::cell::Cell::new(false),
@@ -339,7 +344,7 @@ impl Dispatcher {
     /// Has `sink` told the rules of a person's own that are in force for
     /// Guard (066): now, and each time they are set, before the request that
     /// set them is answered. For whoever holds the blocker.
-    pub fn on_guard_rules(&self, sink: Rc<dyn Fn(&str)>) {
+    pub fn on_guard_rules(&self, sink: crate::guard::RulesSink) {
         self.app.on_guard_rules(sink);
     }
 
@@ -350,7 +355,7 @@ impl Dispatcher {
     /// first thing the shell sends; and only where the shell has such an
     /// engine. With no maker, no shell is handed a list. For whoever has the
     /// blocker's reading of the rules.
-    pub fn on_guard_rule_list(&self, maker: Rc<dyn Fn(&str) -> wt_proto::v1::GuardRuleList>) {
+    pub fn on_guard_rule_list(&self, maker: crate::guard::RuleListMaker) {
         self.app.on_guard_rule_list(maker);
     }
 
@@ -563,6 +568,39 @@ impl Dispatcher {
             // from the start (049): a shell's first request sets the look
             // going.
             this.watch_for_tidying();
+            // And a list may have been added, or the store have had one
+            // (081): the same.
+            this.watch_for_lists();
+        });
+    }
+
+    /// Sets the look for lists to fetch going (081), when some list is on
+    /// and it is not going already: a little after it is set going, and then
+    /// once every [`LISTS_LOOK_EVERY`], by the runtime's own time; which
+    /// list is due is by the core's clock. It stops when no list is on any
+    /// longer, and with the core.
+    fn watch_for_lists(self: &Rc<Self>) {
+        if self.listing.get() || !self.app.fetches_lists() {
+            return;
+        }
+        self.listing.set(true);
+        let core = Rc::downgrade(self);
+        tokio::task::spawn_local(async move {
+            let mut wait = LISTS_FIRST_LOOK;
+            loop {
+                tokio::time::sleep(wait).await;
+                wait = LISTS_LOOK_EVERY;
+                let Some(core) = core.upgrade() else {
+                    break;
+                };
+                core.woken();
+                if !core.app.fetches_lists() {
+                    core.listing.set(false);
+                    break;
+                }
+                core.app.fetch_due_lists();
+                core.flush();
+            }
         });
     }
 

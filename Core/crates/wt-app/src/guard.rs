@@ -29,18 +29,21 @@ const SETTING: &str = "guard.rules";
 pub(crate) const MOST_RULES: usize = 256 * 1024;
 
 /// Who is told the rules that are in force: at once when it begins to
-/// listen, and each time they change.
-pub(crate) type RulesSink = Rc<dyn Fn(&str)>;
+/// listen, and each time they change. The texts of the lists a person added
+/// that are on (081), and the person's own rules.
+pub(crate) type RulesSink = Rc<dyn Fn(&[String], &str)>;
 
-/// Who makes of a text of rules the list an engine reads (076), as the
-/// contract carries it: with no name and no text when the rules have nothing
-/// such a list can say.
-pub(crate) type RuleListMaker = Rc<dyn Fn(&str) -> GuardRuleList>;
+/// Who makes of the rules (the lists' texts, and a person's own) the list an
+/// engine reads (076), as the contract carries it: with no name and no text
+/// when the rules have nothing such a list can say.
+pub(crate) type RuleListMaker = Rc<dyn Fn(&[String], &str) -> GuardRuleList>;
 
 /// Who counts, of a text of rules, the lines that are rules in force and the
 /// lines that cannot be used (079): on an engine that asks about each
-/// request, or, when asked so, on one that reads the rules as a list (076).
-pub(crate) type RulesCounter = Rc<dyn Fn(&str, bool) -> (u32, u32)>;
+/// request, or, when asked so (the first `bool`), on one that reads the
+/// rules as a list (076). The second `bool`: the text is a list a person
+/// added (081), and not their own rules.
+pub(crate) type RulesCounter = Rc<dyn Fn(&str, bool, bool) -> (u32, u32)>;
 
 /// Who is told Guard's switches, and which web view is whose (067): at once
 /// when it begins to listen, and each time either changes.
@@ -99,7 +102,8 @@ impl App {
         let text = Rc::clone(&self.guard_rules.borrow());
         // (Nothing is borrowed while the counter's code runs.)
         let counter = self.rules_counter.borrow().clone();
-        let (in_force, unused) = counter.map_or((0, 0), |count| count(&text, self.rule_lists));
+        let (in_force, unused) =
+            counter.map_or((0, 0), |count| count(&text, self.rule_lists, false));
         response::Kind::GuardRules(GuardRules {
             text: text.to_string(),
             in_force,
@@ -158,7 +162,8 @@ impl App {
         // (Neither is borrowed while the maker's code runs.)
         let maker = self.rule_list_maker.borrow().clone()?;
         let rules = Rc::clone(&self.guard_rules.borrow());
-        let list = maker(&rules);
+        let lists = self.list_texts_in_force();
+        let list = maker(&lists, &rules);
         if at_start && list.rules.is_empty() {
             return None;
         }
@@ -286,12 +291,13 @@ impl App {
         *self.guard_switches_told.borrow_mut() = Some(now);
     }
 
-    fn tell_guard_rules(&self) {
+    pub(crate) fn tell_guard_rules(&self) {
         // (Neither is borrowed while the other's code runs.)
         let sink = self.guard_sink.borrow().clone();
         let rules = Rc::clone(&self.guard_rules.borrow());
         if let Some(sink) = sink {
-            sink(&rules);
+            let lists = self.list_texts_in_force();
+            sink(&lists, &rules);
         }
     }
 }

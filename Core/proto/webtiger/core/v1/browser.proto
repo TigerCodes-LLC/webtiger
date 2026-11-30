@@ -1416,3 +1416,114 @@ message CleanedLink {
   // of the web.
   string url = 1 [(wt.redact) = true];
 }
+
+// Since 1.68. Asks for the lists of rules a person added to Guard (081).
+// Answered with GuardLists.
+message QueryGuardLists {}
+
+// The lists a person added, in the order they were added.
+message GuardLists {
+  repeated GuardList lists = 1;
+}
+
+// A list of rules a person added to Guard by its address (081). The shell
+// fetches it for the core (host.proto: Fetch), which keeps its text and
+// makes it part of Guard's rules with a person's own.
+message GuardList {
+  // Never 0, and never used twice.
+  uint64 id = 1;
+  // Where it is fetched from, as it was given.
+  string address = 2 [(wt.redact) = true];
+  // What the list calls itself (its "! Title:"); the host of its address
+  // when it says nothing, or has not arrived yet.
+  string name = 3 [(wt.redact) = true];
+  // Whether it is on. One that is off has no rule in force, and is not
+  // fetched.
+  bool on = 4;
+  // How many of its lines are rules in force on this shell's engine, and how
+  // many are lines Guard cannot use there (as GuardRules has them, 079),
+  // counted of the list by itself. Where an engine is asked what is hidden
+  // in each page, a list's rule that hides on every site is not in force
+  // (081 D6), and is among the second.
+  uint32 in_force = 5;
+  uint32 unused = 6;
+  // When its text last arrived, in milliseconds since 1970; 0 when it never
+  // has.
+  int64 fetched_at = 7;
+  // The code of what went wrong at the last try; empty when nothing did, and
+  // when it has not been tried. "guard.list_unreachable" (nobody answered),
+  // "guard.list_not_found" (somebody did, and had no such list),
+  // "guard.list_too_long", "guard.list_not_text", "guard.list_not_secure"
+  // (it led to an address in the clear), "guard.list_failed" (anything
+  // else). The list as it last arrived stays in force.
+  string error = 8;
+  // It is being fetched now.
+  bool fetching = 9;
+}
+
+// Since 1.68. Adds a list by its address (081): kept, on, and fetched at
+// once; what comes of the fetch is in GuardLists when it has. Answered with
+// GuardListAdded. "guard.list_address" for what is no address;
+// "guard.list_not_secure" for an address that is not `https` (in fake mode a
+// list is this device's, in the clear or not, and no other's:
+// "guard.list_not_this_device"); "guard.list_exists" for one already there;
+// "guard.lists_full" past twenty.
+message AddGuardList {
+  string address = 1 [(wt.redact) = true];
+}
+
+message GuardListAdded {
+  uint64 id = 1;
+}
+
+// Since 1.68. Takes a list away, with its rules, which are in force no more
+// when this is answered. Answered with Ack; "guard.list_unknown".
+message RemoveGuardList {
+  uint64 id = 1;
+}
+
+// Since 1.68. Turns a list off, or on: in force, or not, when this is
+// answered. A list turned on that is due to be fetched is fetched. Answered
+// with Ack; "guard.list_unknown".
+message SetGuardListOn {
+  uint64 id = 1;
+  bool on = 2;
+}
+
+// Since 1.68. Fetches a list again now, whenever it was last fetched; with
+// no id (0), every list that is on. Answered with Ack at once: what comes of
+// it is in GuardLists when it has. "guard.list_unknown".
+message RefreshGuardLists {
+  uint64 id = 1;
+}
+
+// Since 1.68. Shell → core: what has come of a fetch the core asked for
+// (host.proto: Fetch), named by its `fetch_id`. Parts of the body, in the
+// order they came; then its end. Or that what is there has not changed
+// since the answer the core named; or that the fetch failed. Answered with
+// Ack, also for a fetch the core no longer knows of.
+message Fetched {
+  uint64 fetch_id = 1;
+  oneof what {
+    // Some of the body: no more than a message may carry, and less is
+    // better (a megabyte).
+    bytes part = 2;
+    // The body is whole.
+    FetchedEnd end = 3;
+    // What is there is what the core has (the answer was "not modified").
+    bool not_changed = 4;
+    // "fetch.unreachable" (no answer), "fetch.status" (an answer that was
+    // neither the thing nor "not modified"), "fetch.too_long" (more than
+    // was asked for), "fetch.not_secure" (it led to an address in the
+    // clear), or another code of the shell's own.
+    string failed = 5;
+  }
+}
+
+// What an answer said of itself, for asking next time only for what has
+// changed since: its "ETag" and its "Last-Modified", as they were; empty
+// when it said nothing.
+message FetchedEnd {
+  string etag = 1;
+  string last_modified = 2;
+}

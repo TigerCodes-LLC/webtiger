@@ -69,14 +69,21 @@ pub struct FakeShell {
 /// `||` or `@@` is a rule that is kept, and one that begins `/` a rule that
 /// is left out; any other line is no rule. The list is the kept lines, and
 /// its name says how many they are and how long: the same for the same
-/// rules. With nothing kept there is no list, and no name.
+/// rules. With nothing kept there is no list, and no name. The rules are
+/// those of the lists a person added (081), in their order, and then the
+/// person's own.
 #[must_use]
-pub fn rule_list_of(text: &str) -> GuardRuleList {
-    let kept: Vec<&str> = text
-        .lines()
+pub fn rule_list_of(lists: &[String], text: &str) -> GuardRuleList {
+    let lines = || {
+        lists
+            .iter()
+            .flat_map(|list| list.lines())
+            .chain(text.lines())
+    };
+    let kept: Vec<&str> = lines()
         .filter(|line| line.starts_with("||") || line.starts_with("@@"))
         .collect();
-    let left_out = text.lines().filter(|line| line.starts_with('/')).count();
+    let left_out = lines().filter(|line| line.starts_with('/')).count();
     let rules = kept.join("\n");
     GuardRuleList {
         name: if kept.is_empty() {
@@ -97,9 +104,12 @@ pub fn rule_list_of(text: &str) -> GuardRuleList {
 /// line that begins `||` or `@@` is a rule; one that begins `/` is a rule
 /// too, which a list leaves out, so that it is in force only where each
 /// request is asked about; a blank line and one that begins `!` are
-/// nothing; any other line cannot be used.
+/// nothing; any other line cannot be used. And of a list a person added
+/// (081, `of_a_list`), a line that begins `##` is a rule too, which hides on
+/// every site: in force where an engine holds a list, and not where each
+/// page is asked what is hidden in it.
 #[must_use]
-pub fn rule_count_of(text: &str, as_a_list: bool) -> (u32, u32) {
+pub fn rule_count_of(text: &str, as_a_list: bool, of_a_list: bool) -> (u32, u32) {
     let mut in_force = 0_u32;
     let mut unused = 0_u32;
     for line in text.lines().map(str::trim) {
@@ -107,7 +117,8 @@ pub fn rule_count_of(text: &str, as_a_list: bool) -> (u32, u32) {
             continue;
         }
         let a_rule = line.starts_with("||") || line.starts_with("@@");
-        if a_rule || (line.starts_with('/') && !as_a_list) {
+        let hides_everywhere = of_a_list && line.starts_with("##");
+        if a_rule || (line.starts_with('/') && !as_a_list) || (hides_everywhere && as_a_list) {
             in_force += 1;
         } else {
             unused += 1;
@@ -124,6 +135,10 @@ pub type SwitchesTold = Rc<RefCell<Vec<(wt_core::GuardSwitches, Vec<u64>)>>>;
 /// What whoever answers the fast path was told, each time; and the addresses
 /// the core had by then asked the shell to load, unread.
 pub type LoadsTold = Rc<RefCell<Vec<(wt_core::GuardSwitches, Vec<String>)>>>;
+
+/// What whoever holds Guard's blocker was told the rules in force are, each
+/// time (081): the texts of the lists that are on, and a person's own rules.
+pub type RulesTold = Rc<RefCell<Vec<(Vec<String>, String)>>>;
 
 impl FakeShell {
     /// A configuration for fake mode with one engine.
@@ -508,9 +523,23 @@ impl FakeShell {
     pub fn guard_rules_told(&self) -> Rc<RefCell<Vec<String>>> {
         let told = Rc::new(RefCell::new(Vec::new()));
         let noted = Rc::clone(&told);
-        self.dispatcher.on_guard_rules(Rc::new(move |rules: &str| {
-            noted.borrow_mut().push(rules.to_owned())
-        }));
+        self.dispatcher
+            .on_guard_rules(Rc::new(move |_lists: &[String], rules: &str| {
+                noted.borrow_mut().push(rules.to_owned())
+            }));
+        told
+    }
+
+    /// The same, with the lists a person added (081): each time it is told,
+    /// the texts of the lists that are on, and the person's own rules.
+    #[must_use]
+    pub fn guard_lists_told(&self) -> RulesTold {
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let noted = Rc::clone(&told);
+        self.dispatcher
+            .on_guard_rules(Rc::new(move |lists: &[String], rules: &str| {
+                noted.borrow_mut().push((lists.to_vec(), rules.to_owned()))
+            }));
         told
     }
 

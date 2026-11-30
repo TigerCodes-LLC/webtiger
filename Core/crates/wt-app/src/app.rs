@@ -96,6 +96,9 @@ pub struct AppOptions {
     /// The shell has an engine that is handed Guard's rules as a list, and
     /// acts on them by itself (076): WebKit.
     pub rule_lists: bool,
+    /// Fake mode: a list a person adds to Guard (081) is this device's, and
+    /// no other's, so that a suite's lists come from the suite's own site.
+    pub lists_of_this_device_only: bool,
     /// Fake mode: an address in the clear at [`crate::HTTPS_FIRST_FAKE_HOST`],
     /// which is this device, is tried at its secure address first too
     /// (075), for a suite that must see what follows where a site has none.
@@ -119,6 +122,10 @@ pub struct App {
     pub(crate) rule_list_maker: Rc<RefCell<Option<crate::guard::RuleListMaker>>>,
     /// Who counts a text of rules (079); none until somebody says.
     pub(crate) rules_counter: Rc<RefCell<Option<crate::guard::RulesCounter>>>,
+    /// The lists of rules a person added (081), and the fetches of them
+    /// that are going.
+    pub(crate) lists: Rc<RefCell<crate::lists::Lists>>,
+    pub(crate) lists_of_this_device_only: bool,
     /// Who is told Guard's switches and which web view is whose (067), and
     /// what it was last told.
     pub(crate) guard_switches_sink: Rc<RefCell<Option<crate::guard::SwitchesSink>>>,
@@ -184,6 +191,8 @@ impl App {
             Some(given) => given.into(),
             None => crate::guard::kept(&store.borrow()),
         };
+        // The lists a person added (081), as the store has kept them.
+        let lists = crate::lists::Lists::kept(&store.borrow());
         // What the journal has of each Space's closed tabs (033): what was
         // closed before the app was, can be brought back after.
         let closed: Vec<_> = kept
@@ -213,6 +222,8 @@ impl App {
             rule_lists: options.rule_lists,
             rule_list_maker: Rc::new(RefCell::new(None)),
             rules_counter: Rc::new(RefCell::new(None)),
+            lists: Rc::new(RefCell::new(lists)),
+            lists_of_this_device_only: options.lists_of_this_device_only,
             guard_switches_sink: Rc::new(RefCell::new(None)),
             guard_switches_told: Rc::new(RefCell::new(None)),
             fake_start: options.fake_start.map(Into::into),
@@ -325,6 +336,12 @@ impl App {
             request::Kind::QueryGuardRules(_) => answer(Ok(self.query_guard_rules())),
             request::Kind::SetGuard(set) => self.set_guard(&set),
             request::Kind::CleanLink(asked) => answer(Ok(clean_link(&asked))),
+            request::Kind::QueryGuardLists(_) => answer(Ok(self.query_guard_lists())),
+            request::Kind::AddGuardList(add) => self.add_guard_list(&add),
+            request::Kind::RemoveGuardList(remove) => self.remove_guard_list(&remove),
+            request::Kind::SetGuardListOn(set) => self.set_guard_list_on(&set),
+            request::Kind::RefreshGuardLists(refresh) => self.refresh_guard_lists(&refresh),
+            request::Kind::Fetched(arrived) => self.fetched(arrived),
             request::Kind::Ping(_)
             | request::Kind::Subscribe(_)
             | request::Kind::Unsubscribe(_)

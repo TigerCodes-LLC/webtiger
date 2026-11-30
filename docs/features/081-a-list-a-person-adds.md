@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | **Designed, and measured first (step 0 of §5, in §5.1); nothing is built.** Guard refuses and hides by a person's own rules ([066](066-a-persons-own-rules.md), [079](079-the-page-of-your-rules.md), [080](080-what-a-rule-hides.md)), on every engine there is. It has no lists: which public lists WebTiger ships, and on what terms, is the owner's to say first ([064](064-guards-request-engine.md) D6), and has not been said. This is the part of "the lists" that does not wait for that: a list a person adds themselves, by its address, which WebTiger fetches and keeps fresh for them. It is also nearly all of the machinery the lists WebTiger ships will run on. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **Designed; measured first (step 0, §5.1); and the core built (step 1, §5.2). No shell fetches anything yet, and there is no page.** The core keeps the lists a person adds, asks its shell to fetch each, puts together what arrives, and makes Guard's rules of the lists that are on and of a person's own (contract 1.68). Until the shells fetch (step 2), a list that is added says it could not be reached; until WebKit's list comes in parts (step 3), a list of a public list's size is more than one message carries to a shell with WebKit; and nothing in either app adds a list (step 4). Guard has no lists of WebTiger's choosing: which public lists it ships, and on what terms, is the owner's to say first ([064](064-guards-request-engine.md) D6), and has not been said. This is the part of "the lists" that does not wait for that, and nearly all of the machinery the shipped lists will run on. The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "lists and the daily bundle". 000 §5.8: "The user can add lists and write rules" |
-| **Contract** | Designed (§4): the lists a person has, asked for and changed; a host request by which a shell fetches a list for the core; and Guard's list for WebKit in parts. Nothing is built |
+| **Contract** | **1.68** (§4): the lists a person has, asked for, added, turned, taken away and fetched again; a host request by which a shell fetches a list for the core, and the request by which it says what came. Designed, not built: Guard's list for WebKit in parts |
 | **Builds on** | [064](064-guards-request-engine.md): the blocker, which takes rules as text from as many lists as there are. [066](066-a-persons-own-rules.md): a person's rules, kept and in force the moment they are set. [076](076-guard-on-webkit.md): the list WebKit holds, and its D4, "one list, for now". [079](079-the-page-of-your-rules.md): the counts a person is shown. [080](080-what-a-rule-hides.md): rules that hide, and its §2: a list's rules for every site are not to be sent to a page whole |
 | **Last updated** | 2026-11-29 |
 
@@ -82,14 +82,15 @@ One list of everything is too much twice over: the contract carries four megabyt
 
 ## 4. The contract
 
-**Designed.**
+**1.68, as built;** the last item is designed.
 
-- **A topic, the lists** (the second there is, after a window): a shell that subscribes is sent them at once and each time anything of them changes (a list added, turned, taken away; a fetch that arrived, or failed). Of each list: its id, its address (not for a log), its name, whether it is on, its two counts on the shell's engine (079), when its text last arrived, and the code of what went wrong at the last try, if anything did.
-- **`AddGuardList { address }`,** answered with the list's id once it is kept: the fetch follows by itself, and what comes of it is in the topic. Refused with a code where the address is none, is not secure, or is one already there; and past the most lists there may be.
-- **`RemoveGuardList { id }`, `SetGuardListOn { id, on }`, `RefreshGuardLists { id }`** (every list, with no id). Each is in force when it is answered, as a person's rules are (066): the blocker is made again, and a shell whose engine reads a list has been handed it.
-- **A host request, `Fetch { fetch_id, url, etag, last_modified, most_bytes }`:** the shell fetches as nobody (§3.2), and answers at once that it has begun, or with a code that it cannot. What comes of it the shell sends as it comes, each naming the fetch: **parts of the body,** in order, none longer than a message may be; then **its end,** with what the answer said of itself; or **not changed;** or **a code** (not reached, not found, too long, not secure). The core puts the parts together and takes nothing that was cut short. Nothing is waited for: the core acts on each as it arrives, and a fetch that never ends is given up after a time.
-- **`GuardRuleList`** (1.63) says which part of how many it is. A shell compiles each, and puts them on a web view together.
-- **In fake mode** the core asks for no address that is not this device's: a suite's lists come from the suite's own site.
+- **`QueryGuardLists` → `GuardLists`:** the lists in the order they were added. Of each: its id, its address (not for a log), its name (what it calls itself in its first sixty lines, cut at 120 letters; its address's host until then), whether it is on, its two counts on the shell's engine (079) counted of the list by itself, when its text last arrived, the code of what went wrong at the last try, and whether it is being fetched now. (Designed as a topic a shell subscribes to. There is one topic, a window, and every other page asks: a page of lists asks again while one of them is being fetched.)
+- **`AddGuardList { address }` → `GuardListAdded { id }`:** kept, on, and asked for at once. Refused: `guard.list_address` (no address of the web), `guard.list_not_secure` (not `https`, and not this device's), `guard.list_exists`, `guard.lists_full` (past twenty). In fake mode a list is this device's and no other's: `guard.list_not_this_device`.
+- **`RemoveGuardList { id }`, `SetGuardListOn { id, on }`:** in force when answered, as a person's rules are (066): whoever holds the blocker has been told, and the answer waits for a shell whose engine reads a list to say it is in place (076). `guard.list_unknown`.
+- **`RefreshGuardLists { id }`:** asked for now, whenever it was last; with no id, every list that is on. Answered at once.
+- **A host request, `Fetch { fetch_id, url, etag, last_modified, most_bytes }`:** the shell fetches as nobody (§3.2), and answers at once that it has begun, or with a code that it cannot.
+- **`Fetched { fetch_id, … }`,** shell to core, as it comes: **a part** of the body, in order, none longer than a message may be; then **its end,** with what the answer said of itself; or **not changed;** or **failed,** by a code (`fetch.unreachable`, `fetch.status`, `fetch.too_long`, `fetch.not_secure`). The core puts the parts together and takes nothing that was cut short: more than sixteen megabytes, and what is no text, is no list. What a list is then said to have failed by: `guard.list_unreachable`, `guard.list_not_found`, `guard.list_too_long`, `guard.list_not_text`, `guard.list_not_secure`, `guard.list_failed`. Nothing is waited for: each is acted on as it arrives, and a fetch that has not ended in five minutes is given up at the next look.
+- **Designed: `GuardRuleList`** (1.63) says which part of how many it is. A shell compiles each, and puts them on a web view together.
 
 ## 5. In what order
 
@@ -140,6 +141,17 @@ A decision about a request is 0.8 µs among 100,000 rules, as 064 measured. What
 
 **The blocker** (`wt-guard`): `Guard::of(lists, own)`, one set of rules for requests. For what is hidden in a page, a person's own rules are all asked about; a list's rules for named sites are found by the page's site (by its host, and each name the host is under), and a list's rules for every site are not answered where each page is asked (D6). `RuleCount::of_a_list` counts a list's lines so: where each page is asked, its rules for every site are lines Guard cannot use. The two things of 080's that a list outgrows (§3.3) are put right: the bound counts what multiplies, and a rule for a named site is found by the site. A rule that hides is held in 117 bytes, where it was 101. (`tests/lists.rs`, 7: the lists and a person's rules one set for requests; a list's rules for named sites answered and those for every site not; found by the page's host and by each name it is under; said in the order written, each once, across lists and a person's rules; an exception over every rule that names the same thing, whoever's; a list's lines counted by what is in force on each kind of engine; and what is hidden found by the page's site among a list's tens of thousands, six thousand questions in a part of a second. 20 mutants over the new lines, 20 caught.)
 
+**The models** (`wt-app`, `lists.rs`): the lists as the store keeps them, without their texts. A list's text is megabytes and is wanted only when the blocker is made: it is read from the store then, and not held. Whoever holds the blocker is told the texts of the lists that are on with a person's rules, each time any of it changes; the list an engine reads is made of the same. What a list counts is counted when somebody asks, and kept until its text changes.
+
+- **When a list is asked for:** when it is added; when a day has gone by since it was last asked for (a try that failed is a try), looked for ten seconds after a shell's first request and every ten minutes after, while some list is on; when it is turned on and is due; and when a person says so. Never twice at once. A list that is off is not asked for.
+- **What arrives:** parts are put together; at the end the text is kept in place of what there was, with what the answer said of itself, and is in force then if the list is on. A list that arrives while it is off is kept, and tells nobody.
+- **What fails changes nothing but what the list says of itself.**
+- **The core is not woken for lists it has none of:** with no list on there is no look.
+
+(`wt-app`, `tests/guard_lists.rs`, 15, with the fake shell writing down what it was asked to fetch and the test saying what came: a list added, on, and asked for at once; what comes put together and in force when it has arrived, with a person's rules; counted for each kind of engine; unchanged, and each way of failing; too long, and no text; named by what it calls itself; arriving while off; turned and taken away; which addresses are a list's; asked for again a day later; one that is off not asked for while another is; an answer that waits for the shell's list; a fetch given up; nothing looked for with no list on; kept across a start. `wt-ffi`, `tests/core.rs`, 2, with the real blocker: a list in force when it has arrived, with a person's exceptions over it, what it hides for named sites answered and for every site not, counted, turned, in force after a start with nothing asked, and taken away; and a shell with WebKit handed the list's rules with a person's. 58 mutants over the new lines, 58 caught, four of them by tests added for them; two conditions that nothing could tell apart were taken out.)
+
+**The shells, for now:** the Apple shell answers `Fetch` with "this shell fetches nothing", and Android's with "not known"; either way the core says the list was not reached. Nothing in either adds a list.
+
 ## 6. Decisions
 
 **All of these are recommendations.** The first column is the recommendation.
@@ -170,7 +182,7 @@ To be written with each step.
 
 - [ ] The owner's word on §6.
 - [x] Measured first (step 0): §5.1; `WebKitListPartsTests`, 4, on the Mac and on the iPhone simulator.
-- [ ] The core.
+- [x] The core (step 1): schema 19, `Guard::of`, contract 1.68; `wt-store`, `wt-guard`, `wt-app`, `wt-ffi`.
 - [ ] The shells' fetching.
 - [ ] WebKit's list in parts.
 - [ ] The page of lists.

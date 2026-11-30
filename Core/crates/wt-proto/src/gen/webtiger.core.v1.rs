@@ -1859,6 +1859,146 @@ pub struct CleanedLink {
     #[prost(string, tag = "1")]
     pub url: ::prost::alloc::string::String,
 }
+/// Since 1.68. Asks for the lists of rules a person added to Guard (081).
+/// Answered with GuardLists.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct QueryGuardLists {}
+/// The lists a person added, in the order they were added.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GuardLists {
+    #[prost(message, repeated, tag = "1")]
+    pub lists: ::prost::alloc::vec::Vec<GuardList>,
+}
+/// A list of rules a person added to Guard by its address (081). The shell
+/// fetches it for the core (host.proto: Fetch), which keeps its text and
+/// makes it part of Guard's rules with a person's own.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GuardList {
+    /// Never 0, and never used twice.
+    #[prost(uint64, tag = "1")]
+    pub id: u64,
+    /// Where it is fetched from, as it was given.
+    #[prost(string, tag = "2")]
+    pub address: ::prost::alloc::string::String,
+    /// What the list calls itself (its "! Title:"); the host of its address
+    /// when it says nothing, or has not arrived yet.
+    #[prost(string, tag = "3")]
+    pub name: ::prost::alloc::string::String,
+    /// Whether it is on. One that is off has no rule in force, and is not
+    /// fetched.
+    #[prost(bool, tag = "4")]
+    pub on: bool,
+    /// How many of its lines are rules in force on this shell's engine, and how
+    /// many are lines Guard cannot use there (as GuardRules has them, 079),
+    /// counted of the list by itself. Where an engine is asked what is hidden
+    /// in each page, a list's rule that hides on every site is not in force
+    /// (081 D6), and is among the second.
+    #[prost(uint32, tag = "5")]
+    pub in_force: u32,
+    #[prost(uint32, tag = "6")]
+    pub unused: u32,
+    /// When its text last arrived, in milliseconds since 1970; 0 when it never
+    /// has.
+    #[prost(int64, tag = "7")]
+    pub fetched_at: i64,
+    /// The code of what went wrong at the last try; empty when nothing did, and
+    /// when it has not been tried. "guard.list_unreachable" (nobody answered),
+    /// "guard.list_not_found" (somebody did, and had no such list),
+    /// "guard.list_too_long", "guard.list_not_text", "guard.list_not_secure"
+    /// (it led to an address in the clear), "guard.list_failed" (anything
+    /// else). The list as it last arrived stays in force.
+    #[prost(string, tag = "8")]
+    pub error: ::prost::alloc::string::String,
+    /// It is being fetched now.
+    #[prost(bool, tag = "9")]
+    pub fetching: bool,
+}
+/// Since 1.68. Adds a list by its address (081): kept, on, and fetched at
+/// once; what comes of the fetch is in GuardLists when it has. Answered with
+/// GuardListAdded. "guard.list_address" for what is no address;
+/// "guard.list_not_secure" for an address that is not `https` (in fake mode a
+/// list is this device's, in the clear or not, and no other's:
+/// "guard.list_not_this_device"); "guard.list_exists" for one already there;
+/// "guard.lists_full" past twenty.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AddGuardList {
+    #[prost(string, tag = "1")]
+    pub address: ::prost::alloc::string::String,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GuardListAdded {
+    #[prost(uint64, tag = "1")]
+    pub id: u64,
+}
+/// Since 1.68. Takes a list away, with its rules, which are in force no more
+/// when this is answered. Answered with Ack; "guard.list_unknown".
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RemoveGuardList {
+    #[prost(uint64, tag = "1")]
+    pub id: u64,
+}
+/// Since 1.68. Turns a list off, or on: in force, or not, when this is
+/// answered. A list turned on that is due to be fetched is fetched. Answered
+/// with Ack; "guard.list_unknown".
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetGuardListOn {
+    #[prost(uint64, tag = "1")]
+    pub id: u64,
+    #[prost(bool, tag = "2")]
+    pub on: bool,
+}
+/// Since 1.68. Fetches a list again now, whenever it was last fetched; with
+/// no id (0), every list that is on. Answered with Ack at once: what comes of
+/// it is in GuardLists when it has. "guard.list_unknown".
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RefreshGuardLists {
+    #[prost(uint64, tag = "1")]
+    pub id: u64,
+}
+/// Since 1.68. Shell → core: what has come of a fetch the core asked for
+/// (host.proto: Fetch), named by its `fetch_id`. Parts of the body, in the
+/// order they came; then its end. Or that what is there has not changed
+/// since the answer the core named; or that the fetch failed. Answered with
+/// Ack, also for a fetch the core no longer knows of.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Fetched {
+    #[prost(uint64, tag = "1")]
+    pub fetch_id: u64,
+    #[prost(oneof = "fetched::What", tags = "2, 3, 4, 5")]
+    pub what: ::core::option::Option<fetched::What>,
+}
+/// Nested message and enum types in `Fetched`.
+pub mod fetched {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum What {
+        /// Some of the body: no more than a message may carry, and less is
+        /// better (a megabyte).
+        #[prost(bytes, tag = "2")]
+        Part(::prost::alloc::vec::Vec<u8>),
+        /// The body is whole.
+        #[prost(message, tag = "3")]
+        End(super::FetchedEnd),
+        /// What is there is what the core has (the answer was "not modified").
+        #[prost(bool, tag = "4")]
+        NotChanged(bool),
+        /// "fetch.unreachable" (no answer), "fetch.status" (an answer that was
+        /// neither the thing nor "not modified"), "fetch.too_long" (more than
+        /// was asked for), "fetch.not_secure" (it led to an address in the
+        /// clear), or another code of the shell's own.
+        #[prost(string, tag = "5")]
+        Failed(::prost::alloc::string::String),
+    }
+}
+/// What an answer said of itself, for asking next time only for what has
+/// changed since: its "ETag" and its "Last-Modified", as they were; empty
+/// when it said nothing.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FetchedEnd {
+    #[prost(string, tag = "1")]
+    pub etag: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub last_modified: ::prost::alloc::string::String,
+}
 /// The layout of a window (043). Since 1.33.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -2942,7 +3082,7 @@ pub struct SecureFirstRequested {
 pub struct HostRequest {
     #[prost(
         oneof = "host_request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21"
     )]
     pub kind: ::core::option::Option<host_request::Kind>,
 }
@@ -3003,6 +3143,9 @@ pub mod host_request {
         /// Since 1.63
         #[prost(message, tag = "20")]
         GuardRuleList(super::GuardRuleList),
+        /// Since 1.68
+        #[prost(message, tag = "21")]
+        Fetch(super::Fetch),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3358,6 +3501,32 @@ pub struct GuardRuleList {
     #[prost(uint32, tag = "4")]
     pub left_out: u32,
 }
+/// Since 1.68. The core asks the shell to fetch a thing for it (081): a list
+/// of rules a person added to Guard. The core does no networking.
+///
+/// The shell fetches as nobody: with no cookie sent or kept, no login, and
+/// nothing kept of what comes back; following only what stays on `https`, or
+/// on this device. With `etag` or `last_modified` it asks only for what has
+/// changed since the answer that said them ("If-None-Match",
+/// "If-Modified-Since"). It takes no more than `most_bytes`.
+///
+/// Answered with Ack at once, the fetch begun; or with a code when it cannot
+/// begin. What comes of it is sent as it comes, as Fetched requests naming
+/// `fetch_id`.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Fetch {
+    /// Never 0. Names the fetch in what comes back.
+    #[prost(uint64, tag = "1")]
+    pub fetch_id: u64,
+    #[prost(string, tag = "2")]
+    pub url: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub etag: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub last_modified: ::prost::alloc::string::String,
+    #[prost(uint64, tag = "5")]
+    pub most_bytes: u64,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Envelope {
     /// A request's id, chosen by the shell, correlates its response; a request
@@ -3391,7 +3560,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -3562,6 +3731,20 @@ pub mod request {
         /// Since 1.62
         #[prost(message, tag = "64")]
         LoadInTheClear(super::LoadInTheClear),
+        /// Since 1.68
+        #[prost(message, tag = "65")]
+        QueryGuardLists(super::QueryGuardLists),
+        #[prost(message, tag = "66")]
+        AddGuardList(super::AddGuardList),
+        #[prost(message, tag = "67")]
+        RemoveGuardList(super::RemoveGuardList),
+        #[prost(message, tag = "68")]
+        SetGuardListOn(super::SetGuardListOn),
+        #[prost(message, tag = "69")]
+        RefreshGuardLists(super::RefreshGuardLists),
+        /// May be sent as a notification (envelope id 0).
+        #[prost(message, tag = "70")]
+        Fetched(super::Fetched),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.
@@ -3569,7 +3752,7 @@ pub mod request {
 pub struct Response {
     #[prost(
         oneof = "response::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22"
     )]
     pub kind: ::core::option::Option<response::Kind>,
 }
@@ -3631,6 +3814,11 @@ pub mod response {
         /// Since 1.58
         #[prost(message, tag = "20")]
         CleanedLink(super::CleanedLink),
+        /// Since 1.68
+        #[prost(message, tag = "21")]
+        GuardLists(super::GuardLists),
+        #[prost(message, tag = "22")]
+        GuardListAdded(super::GuardListAdded),
     }
 }
 /// Core → shell, unasked.

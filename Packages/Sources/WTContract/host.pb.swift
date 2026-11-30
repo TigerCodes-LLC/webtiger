@@ -216,6 +216,15 @@ public nonisolated struct WTHostRequest: Sendable {
     set {kind = .guardRuleList(newValue)}
   }
 
+  /// Since 1.68
+  public var fetch: WTFetch {
+    get {
+      if case .fetch(let v)? = kind {return v}
+      return WTFetch()
+    }
+    set {kind = .fetch(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -252,6 +261,8 @@ public nonisolated struct WTHostRequest: Sendable {
     case webViewSnapshot(WTWebViewSnapshot)
     /// Since 1.63
     case guardRuleList(WTGuardRuleList)
+    /// Since 1.68
+    case fetch(WTFetch)
 
   }
 
@@ -830,13 +841,46 @@ public nonisolated struct WTGuardRuleList: Sendable {
   public init() {}
 }
 
+/// Since 1.68. The core asks the shell to fetch a thing for it (081): a list
+/// of rules a person added to Guard. The core does no networking.
+///
+/// The shell fetches as nobody: with no cookie sent or kept, no login, and
+/// nothing kept of what comes back; following only what stays on `https`, or
+/// on this device. With `etag` or `last_modified` it asks only for what has
+/// changed since the answer that said them ("If-None-Match",
+/// "If-Modified-Since"). It takes no more than `most_bytes`.
+///
+/// Answered with Ack at once, the fetch begun; or with a code when it cannot
+/// begin. What comes of it is sent as it comes, as Fetched requests naming
+/// `fetch_id`.
+public nonisolated struct WTFetch: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Never 0. Names the fetch in what comes back.
+  public var fetchID: UInt64 = 0
+
+  public var url: String = String()
+
+  public var etag: String = String()
+
+  public var lastModified: String = String()
+
+  public var mostBytes: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "webtiger.core.v1"
 
 nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0\u{1}fetch\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1104,6 +1148,19 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
           self.kind = .guardRuleList(v)
         }
       }()
+      case 21: try {
+        var v: WTFetch?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .fetch(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .fetch(v)
+        }
+      }()
       default: break
       }
     }
@@ -1194,6 +1251,10 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .guardRuleList?: try {
       guard case .guardRuleList(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case .fetch?: try {
+      guard case .fetch(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
     }()
     case nil: break
     }
@@ -2189,6 +2250,56 @@ nonisolated extension WTGuardRuleList: SwiftProtobuf.Message, SwiftProtobuf._Mes
     if lhs.rules != rhs.rules {return false}
     if lhs.kept != rhs.kept {return false}
     if lhs.leftOut != rhs.leftOut {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTFetch: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Fetch"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}fetch_id\0\u{1}url\0\u{1}etag\0\u{3}last_modified\0\u{3}most_bytes\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.fetchID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.etag) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.lastModified) }()
+      case 5: try { try decoder.decodeSingularUInt64Field(value: &self.mostBytes) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.fetchID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.fetchID, fieldNumber: 1)
+    }
+    if !self.url.isEmpty {
+      try visitor.visitSingularStringField(value: self.url, fieldNumber: 2)
+    }
+    if !self.etag.isEmpty {
+      try visitor.visitSingularStringField(value: self.etag, fieldNumber: 3)
+    }
+    if !self.lastModified.isEmpty {
+      try visitor.visitSingularStringField(value: self.lastModified, fieldNumber: 4)
+    }
+    if self.mostBytes != 0 {
+      try visitor.visitSingularUInt64Field(value: self.mostBytes, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTFetch, rhs: WTFetch) -> Bool {
+    if lhs.fetchID != rhs.fetchID {return false}
+    if lhs.url != rhs.url {return false}
+    if lhs.etag != rhs.etag {return false}
+    if lhs.lastModified != rhs.lastModified {return false}
+    if lhs.mostBytes != rhs.mostBytes {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

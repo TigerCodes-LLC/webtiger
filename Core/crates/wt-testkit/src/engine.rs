@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use wt_proto::v1::{
     Ack, AddressChanged, CloseRequested, DialogKind, DialogRequested, DownloadFailed,
-    DownloadFinished, DownloadProgress, DownloadRequested, EngineEvent, EngineKind, Error,
+    DownloadFinished, DownloadProgress, DownloadRequested, EngineEvent, EngineKind, Error, Fetch,
     FindResult, GuardRuleList, HistoryChanged, HostPong, IconNamed, IconReceived,
     LinkOpenRequested, NamedIcon, NavigationCommand, NavigationCommitted, NavigationFailed,
     NavigationFinished, NavigationStarted, NewWindowRequested, OutsideLinkRequested,
@@ -183,6 +183,11 @@ pub struct FakeEngine {
     /// This shell's engine takes no list: `GuardRuleList` is answered with
     /// "guard.rule_list".
     pub takes_no_rule_list: bool,
+    /// Every fetch this shell was asked for (081), in order. It fetches
+    /// nothing: a test says what came of each, as a shell would.
+    pub fetches: Vec<Fetch>,
+    /// This shell cannot fetch: `Fetch` is answered with "fetch.unavailable".
+    pub cannot_fetch: bool,
 }
 
 impl FakeEngine {
@@ -223,6 +228,8 @@ impl FakeEngine {
             missing_files: Vec::new(),
             rule_lists: Vec::new(),
             takes_no_rule_list: false,
+            fetches: Vec::new(),
+            cannot_fetch: false,
         }
     }
 
@@ -639,6 +646,14 @@ impl FakeEngine {
                 self.rule_lists.push(list);
                 if self.takes_no_rule_list {
                     return (error("guard.rule_list"), Vec::new());
+                }
+                (ack, Vec::new())
+            }
+            // Begun: this shell fetches nothing, and a test says what came.
+            Kind::Fetch(fetch) => {
+                self.fetches.push(fetch);
+                if self.cannot_fetch {
+                    return (error("fetch.unavailable"), Vec::new());
                 }
                 (ack, Vec::new())
             }

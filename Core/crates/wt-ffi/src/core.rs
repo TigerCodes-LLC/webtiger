@@ -133,14 +133,17 @@ fn run(
     // thread and off the fast path, and put in the old one's place at a
     // stroke. Now, for the rules the core starts with; and each time they are
     // set, before the request that set them is answered.
-    dispatcher.on_guard_rules(Rc::new(move |rules: &str| {
-        guard.store(Arc::new(Guard::with_rules([rules])));
+    dispatcher.on_guard_rules(Rc::new(move |lists: &[String], rules: &str| {
+        guard.store(Arc::new(Guard::of(
+            lists.iter().map(String::as_str),
+            [rules],
+        )));
     }));
     // The same rules as the list an engine reads by itself (076), for a
     // shell that has such an engine: made here too, when the core is about
     // to hand one over, and kept by nobody.
-    dispatcher.on_guard_rule_list(Rc::new(|rules: &str| {
-        let list = RuleList::of_rules([rules]);
+    dispatcher.on_guard_rule_list(Rc::new(|lists: &[String], rules: &str| {
+        let list = RuleList::of_rules(lists.iter().map(String::as_str).chain([rules]));
         GuardRuleList {
             name: list.name,
             rules: list.rules,
@@ -150,8 +153,12 @@ fn run(
     }));
     // And the count of them the page of a person's rules shows (079): by the
     // blocker's own reading, for the engine the shell has.
-    dispatcher.on_guard_rules_counted(Rc::new(|rules: &str, as_a_list: bool| {
-        let count = RuleCount::of_rules(rules, as_a_list);
+    dispatcher.on_guard_rules_counted(Rc::new(|rules: &str, as_a_list: bool, of_a_list: bool| {
+        let count = if of_a_list {
+            RuleCount::of_a_list(rules, as_a_list)
+        } else {
+            RuleCount::of_rules(rules, as_a_list)
+        };
         (count.in_force, count.unused)
     }));
     // And Guard's switches, with which web view is whose (067): the same

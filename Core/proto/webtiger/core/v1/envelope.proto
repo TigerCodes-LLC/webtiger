@@ -1,6 +1,6 @@
 // WebTiger Core ↔ shell contract (docs/features/000-master-plan.md §5.5,
 // docs/features/001-foundations.md §4).
-// Contract version: 1.67 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
+// Contract version: 1.68 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
 //   1.1  Tabs: OpenTab, CloseTab, ActivateTab, TabOpened; WindowSnapshot.tabs.
 //   1.2  A page that asks for a new window: NewWindowRequested, CloseRequested;
 //        web view ids with their top bit set are the shell's.
@@ -176,6 +176,14 @@ message Request {
     CleanLink clean_link = 63;
     // Since 1.62
     LoadInTheClear load_in_the_clear = 64;
+    // Since 1.68
+    QueryGuardLists query_guard_lists = 65;
+    AddGuardList add_guard_list = 66;
+    RemoveGuardList remove_guard_list = 67;
+    SetGuardListOn set_guard_list_on = 68;
+    RefreshGuardLists refresh_guard_lists = 69;
+    // May be sent as a notification (envelope id 0).
+    Fetched fetched = 70;
   }
 }
 
@@ -216,6 +224,9 @@ message Response {
     GuardRules guard_rules = 19;
     // Since 1.58
     CleanedLink cleaned_link = 20;
+    // Since 1.68
+    GuardLists guard_lists = 21;
+    GuardListAdded guard_list_added = 22;
   }
 }
 
