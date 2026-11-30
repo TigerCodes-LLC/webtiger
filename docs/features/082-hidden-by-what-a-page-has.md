@@ -153,4 +153,4 @@ With each step: §5.1 (what was measured), §5.2 (the core), §5.3 (Android). Th
 - [x] Measured first (step 0): §5.1.
 - [x] The core (step 1): contract 1.70.
 - [x] Android (step 2): on the JVM and on an emulator.
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (1021, and the strings tool's 24), `unit` (548 on the Mac), `build`, the Mac's UI suite (83), `ios` (529 on the iPhone simulator), the iPhone's UI suite (72), `android` (633 and 43 on the JVM) and `android-device` (266 on the emulator).
