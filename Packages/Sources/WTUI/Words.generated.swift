@@ -1398,6 +1398,11 @@ enum Words {
     /// Under that: one rule, and what it does. The rule itself (||ads.example.com^) and the site's name are not translated.
     static let rulesExample = Word(key: "rules.example")
 
+    /// example.com##.banner hides what .banner names on example.com.
+    ///
+    /// Under that: another rule, of the kind that hides part of a page, and what it does. The rule itself (example.com##.banner), the selector (.banner) and the site's name are not translated.
+    static let rulesExampleHides = Word(key: "rules.example_hides")
+
     /// Rules
     ///
     /// Accessibility label of the field on the rules page that holds the rules, one to a line.
@@ -1413,9 +1418,9 @@ enum Words {
     /// Button on the rules page: puts the text in the field in the place of the rules there were.
     static let rulesSave = Word(key: "rules.save")
 
-    /// Saved rules hold from the next thing a page asks for. Load a page again to see it without what you blocked.
+    /// Saved rules hold from the next thing a page asks for. Load a page again to see it without what you blocked or hid.
     ///
-    /// Under the Save button: saving loads nothing again.
+    /// Under the Save button: saving loads nothing again. A rule refuses a thing a page would fetch ('blocked') or hides a part of a page ('hid').
     static let rulesSaves = Word(key: "rules.saves")
 
     /// Your Rules
@@ -2226,6 +2231,7 @@ extension Word {
         "rules.command",
         "rules.done",
         "rules.example",
+        "rules.example_hides",
         "rules.field",
         "rules.in_force",
         "rules.save",

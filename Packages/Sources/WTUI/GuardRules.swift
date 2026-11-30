@@ -50,6 +50,8 @@ struct GuardRulesView: View {
                     Text(Words.rulesAbout)
                     Text(Words.rulesExample)
                         .font(.callout)
+                    Text(Words.rulesExampleHides)
+                        .font(.callout)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 RulesField(text: $model.text, label: Words.rulesField.string(locale))

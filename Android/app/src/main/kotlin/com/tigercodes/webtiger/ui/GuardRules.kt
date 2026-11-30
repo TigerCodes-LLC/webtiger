@@ -74,6 +74,7 @@ internal fun GuardRulesView(model: GuardRulesModel, onDone: () -> Unit, modifier
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.Space.xs)) {
             Text(text = stringResource(R.string.rules_about))
             Text(text = stringResource(R.string.rules_example), style = MaterialTheme.typography.bodyMedium)
+            Text(text = stringResource(R.string.rules_example_hides), style = MaterialTheme.typography.bodyMedium)
         }
         RulesField(model)
         Said(model)

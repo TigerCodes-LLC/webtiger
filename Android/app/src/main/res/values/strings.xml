@@ -559,14 +559,16 @@
     <string name="rules_done">Done</string>
     <!-- Under that: one rule, and what it does. The rule itself (||ads.example.com^) and the site's name are not translated. -->
     <string name="rules_example">||ads.example.com^ refuses everything from ads.example.com.</string>
+    <!-- Under that: another rule, of the kind that hides part of a page, and what it does. The rule itself (example.com##.banner), the selector (.banner) and the site's name are not translated. -->
+    <string name="rules_example_hides">example.com##.banner hides what .banner names on example.com.</string>
     <!-- Accessibility label of the field on the rules page that holds the rules, one to a line. -->
     <string name="rules_field">Rules</string>
     <!-- On the rules page, once rules are saved: how many of the lines are rules Guard holds requests against. %ld is the number. -->
     <string name="rules_in_force">Rules in force: %d</string>
     <!-- Button on the rules page: puts the text in the field in the place of the rules there were. -->
     <string name="rules_save">Save</string>
-    <!-- Under the Save button: saving loads nothing again. -->
-    <string name="rules_saves">Saved rules hold from the next thing a page asks for. Load a page again to see it without what you blocked.</string>
+    <!-- Under the Save button: saving loads nothing again. A rule refuses a thing a page would fetch ('blocked') or hides a part of a page ('hid'). -->
+    <string name="rules_saves">Saved rules hold from the next thing a page asks for. Load a page again to see it without what you blocked or hid.</string>
     <!-- Heading of the page where a person writes their own rules for Guard (what the browser refuses to fetch). -->
     <string name="rules_title">Your Rules</string>
     <!-- Under that, when there are any: how many lines are neither blank, nor a comment, nor a rule in force. %ld is the number. -->

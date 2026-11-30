@@ -20,14 +20,14 @@ import kotlinx.coroutines.CoroutineScope
 private const val RULES =
     "! What I do not want fetched.\n||ads.example.com^\n||tracker.example.net^\$third-party\n" +
         "@@||ads.example.com/consent.js\$script,domain=shop.example.org|news.example.org|a-site-whose-name-is-long.example.com\n" +
-        "shop.example.org##.banner\n"
+        "shop.example.org##+js(nowebrtc)\n"
 
 /** One state of the page of a person's rules. */
 internal enum class CatalogueRules(@StringRes val title: Int) {
     /** No rules yet: an empty field, nothing said of any, and nothing to save. */
     NONE(R.string.catalogue_state_rules_none),
 
-    /** Rules that are saved: a comment, three rules in force, and a line that hides content, which Guard cannot use. */
+    /** Rules that are saved: a comment, three rules in force, and a line that would put a script in a page, which Guard cannot use. */
     SAVED(R.string.catalogue_state_rules_saved),
 
     /** The same, with a rule typed since and not saved: "Cancel", and "Save" to be pressed. */

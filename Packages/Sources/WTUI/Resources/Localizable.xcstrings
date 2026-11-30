@@ -3349,6 +3349,18 @@
         }
       }
     },
+    "rules.example_hides": {
+      "comment": "Under that: another rule, of the kind that hides part of a page, and what it does. The rule itself (example.com##.banner), the selector (.banner) and the site's name are not translated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "example.com##.banner hides what .banner names on example.com."
+          }
+        }
+      }
+    },
     "rules.field": {
       "comment": "Accessibility label of the field on the rules page that holds the rules, one to a line.",
       "extractionState": "manual",
@@ -3386,13 +3398,13 @@
       }
     },
     "rules.saves": {
-      "comment": "Under the Save button: saving loads nothing again.",
+      "comment": "Under the Save button: saving loads nothing again. A rule refuses a thing a page would fetch ('blocked') or hides a part of a page ('hid').",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved rules hold from the next thing a page asks for. Load a page again to see it without what you blocked."
+            "value": "Saved rules hold from the next thing a page asks for. Load a page again to see it without what you blocked or hid."
           }
         }
       }

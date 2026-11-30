@@ -8,8 +8,8 @@ import WTCoreClient
 enum CatalogueRules: String, CaseIterable, Identifiable {
     /// No rules yet: an empty field, nothing said of any, and nothing to save.
     case none
-    /// Rules that are saved: a comment, three rules in force, and a line that hides content,
-    /// which Guard cannot use. One line is longer than the field is wide.
+    /// Rules that are saved: a comment, three rules in force, and a line that would put a
+    /// script in a page, which Guard cannot use. One line is longer than the field is wide.
     case saved
     /// The same, with a rule typed since and not saved: "Cancel", and "Save" to be pressed.
     case changed
@@ -36,7 +36,7 @@ enum CatalogueRules: String, CaseIterable, Identifiable {
     ||ads.example.com^
     ||tracker.example.net^$third-party
     @@||ads.example.com/consent.js$script,domain=shop.example.org|news.example.org|a-site-whose-name-is-long.example.com
-    shop.example.org##.banner
+    shop.example.org##+js(nowebrtc)
 
     """
 

@@ -115,7 +115,7 @@ class GuardRulesTest {
 
     @Test
     fun thePageHoldsTheRulesTheCoreHasAndWhatItSaysOfThem() {
-        kept = "! mine\n||ads.example.com^\nshop.example.org##.banner\n"
+        kept = "! mine\n||ads.example.com^\nshop.example.org##+js(nowebrtc)\n"
         counts = 1 to 1
         show()
         assertFalse(exists("rules-page"))

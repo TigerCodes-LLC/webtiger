@@ -71,7 +71,7 @@ final class GuardRulesModelTests: XCTestCase {
 
     func testThePageHoldsTheRulesTheCoreHasAndWhatItSaysOfThem() async {
         let kept = Kept()
-        kept.text = "! mine\n||ads.example.com^\nshop.example.org##.banner\n"
+        kept.text = "! mine\n||ads.example.com^\nshop.example.org##+js(nowebrtc)\n"
         kept.counts = (1, 1)
         let core = core(kept)
         let model = GuardRulesModel(core: core)
