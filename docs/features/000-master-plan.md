@@ -732,7 +732,7 @@ The request engine and fast path; lists and the daily bundle; the WebKit compile
 
 Split view; Android postures and continuity; multi-window and drag and drop; iPad windows; the Duo on both displays and in every pose; Windows snap layouts, touch and pen. Runs alongside W6, which touches a different shell.
 
-**Where W5 stands (2026-11-30).** Split view is designed, the core's part first ([084](084-split-view.md)); nothing is built. (W4 is as far as it goes without the owner's word: which public lists Guard ships, the rest of page fixes, and what WebKit's panel says of a count.)
+**Where W5 stands (2026-11-30).** Split view's core is built ([084](084-split-view.md)): which tabs of a row are shown side by side, which is in use, what becomes of a split when a tab is closed, sleeps, is tidied or comes back, undo, and a split kept across a quit (contract 1.73; the store's version 20). No shell draws one yet: the Mac and the iPad are next, then Android. (W4 is as far as it goes without the owner's word: which public lists Guard ships, and the rest of page fixes.)
 
 ### W6 — Chromium on the Mac (large)
 
@@ -1186,7 +1186,7 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 14. Of a list that is off the page says no count.
 15. A list's address is shown whole, on as many lines as it takes.
 
-**Split view** ([084](084-split-view.md) §6, put on 2026-11-30; nothing is built on them yet):
+**Split view** ([084](084-split-view.md) §6, put on 2026-11-30; the core is built on them, and no shell yet):
 
 1. A split is tabs of the row shown together, each still a tab (and not one thing in the row with pages inside it, as Arc has it).
 2. Two first; the model allows more.
@@ -1195,6 +1195,7 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 5. A phone shows no split, and offers none; a narrow window shows the page in use.
 6. "Split View" opens an empty tab beside the tab in front.
 7. Closing one tab of a split leaves the other in front, whichever was in use.
+8. A tab chosen while typing in a split's empty tab is shown in the empty tab's place (and does not come in front alone, ending the split).
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 

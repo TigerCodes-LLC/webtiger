@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use crate::StoreError;
 
 /// The version this build's store is at.
-pub const SCHEMA_VERSION: u32 = 19;
+pub const SCHEMA_VERSION: u32 = 20;
 
 /// The migrations, in order: `MIGRATIONS[n]` takes version `n` to `n + 1`.
 const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
@@ -231,6 +231,12 @@ const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
          error TEXT NOT NULL DEFAULT '',
          added_at INTEGER NOT NULL
      ) STRICT;",
+    // 20 (W5, 084): split view. A saved tab says which split of its row it
+    // is of, by that split's place among the row's, counted from one, and
+    // where it is drawn in it, counted from one. Nought and nought for a
+    // tab of none, which is every tab there was.
+    "ALTER TABLE tab ADD COLUMN split INTEGER NOT NULL DEFAULT 0;
+     ALTER TABLE tab ADD COLUMN split_place INTEGER NOT NULL DEFAULT 0;",
 ];
 
 pub(crate) fn version(connection: &Connection) -> Result<u32, StoreError> {

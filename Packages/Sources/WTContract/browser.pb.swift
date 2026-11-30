@@ -1107,8 +1107,9 @@ public nonisolated struct WTWindowSnapshot: Sendable {
   /// Since 1.34. What UndoArrangement would undo in the row the window shows
   /// (044), by its kind: "site.kept", "site.let_go", "group.made",
   /// "group.removed", "group.renamed", "group.coloured", "group.moved",
-  /// "favourite.added", "favourite.removed", and since 1.35 "tab.moved" and
-  /// "group.reordered"; empty when there is nothing. A
+  /// "favourite.added", "favourite.removed", since 1.35 "tab.moved" and
+  /// "group.reordered", and since 1.73 "split.made" and "split.ended"; empty
+  /// when there is nothing. A
   /// kind a shell does not know is undone all the same: it is named only.
   public var undoArrangement: String = String()
 
@@ -1121,11 +1122,53 @@ public nonisolated struct WTWindowSnapshot: Sendable {
   /// SpacesPage.icons, an emoji, or empty for none.
   public var spaceIcon: String = String()
 
+  /// Since 1.73. The pages the window shows side by side (084), in the order
+  /// they are drawn, when the tab in front is of a split: the tab in front is
+  /// among them, and is the one in use, of which `tab` says everything. Empty
+  /// when the tab in front is of no split: the window shows it alone, as it
+  /// always has. A window with no room for them all shows the one in use.
+  public var panes: [WTPane] = []
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _tab: WTTabView? = nil
+}
+
+/// Since 1.73. A page a window shows beside others (084): what it takes to
+/// draw it and to mark it, and no more. What else a window says of a page
+/// (find, zoom, a prompt, Guard) it says of the one in use.
+public nonisolated struct WTPane: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
+
+  /// The web view the shell shows for it; 0 while it has none.
+  public var webViewID: UInt64 = 0
+
+  /// Its address, as the address field would show it were it the one in use.
+  public var address: WTAddressView {
+    get {_address ?? WTAddressView()}
+    set {_address = newValue}
+  }
+  /// Returns true if `address` has been explicitly set.
+  public var hasAddress: Bool {self._address != nil}
+  /// Clears the value of `address`. Subsequent reads from it will return its default value.
+  public mutating func clearAddress() {self._address = nil}
+
+  /// The page's title. Empty: the shell shows the address's host.
+  public var title: String = String()
+
+  public var loadState: WTLoadState = .unspecified
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _address: WTAddressView? = nil
 }
 
 /// A tab as a strip of tabs shows it: enough to name it, and no more.
@@ -1189,6 +1232,12 @@ public nonisolated struct WTTabSummary: Sendable {
   /// the kinds; empty when nothing would keep it awake, and for a tab that is
   /// asleep. A shell with no mark for a kind shows none.
   public var keepsAwake: [WTKeepAwake] = []
+
+  /// Since 1.73. The split the tab is of (084): a number the tabs that are
+  /// shown together share, and no other tab of the row has; 0 for a tab of
+  /// none. The same for as long as the split lasts. The tabs of a split
+  /// need not be next to each other in the row: each stays in its part.
+  public var splitID: UInt64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3428,6 +3477,59 @@ public nonisolated struct WTFetchedEnd: Sendable {
   public init() {}
 }
 
+/// Since 1.73. Makes a split (084) of a tab and another of its row: the two
+/// are shown side by side whenever either is in front, the other drawn after
+/// the tab. With `beside_tab_id` 0 an empty tab is opened after the tab,
+/// among the tabs that are no Sites, and is the one in front. With a tab
+/// named, `tab_id` comes in front. Answered with SplitMade; or "tab.unknown"
+/// (its field says which), "split.same_tab" (a tab beside itself),
+/// "split.another_row" (two tabs of different rows), "split.already" (either
+/// is of a split: two pages are the most).
+public nonisolated struct WTSplitTab: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
+
+  public var besideTabID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.73. The split that was made, and the tab that is in front: the
+/// one in use.
+public nonisolated struct WTSplitMade: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var splitID: UInt64 = 0
+
+  public var tabID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.73. Ends the split a tab is of (084): its tabs stay in the row,
+/// each by itself, and the tab in front stays in front. Answered with Ack,
+/// "tab.unknown", or "split.none" (the tab is of no split).
+public nonisolated struct WTEndSplit: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "webtiger.core.v1"
@@ -4470,7 +4572,7 @@ nonisolated extension WTIcon: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".WindowSnapshot"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4493,6 +4595,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       case 13: try { try decoder.decodeSingularStringField(value: &self.undoArrangement) }()
       case 14: try { try decoder.decodeSingularUInt32Field(value: &self.rowTabs) }()
       case 15: try { try decoder.decodeSingularStringField(value: &self.spaceIcon) }()
+      case 16: try { try decoder.decodeRepeatedMessageField(value: &self.panes) }()
       default: break
       }
     }
@@ -4548,6 +4651,9 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
     if !self.spaceIcon.isEmpty {
       try visitor.visitSingularStringField(value: self.spaceIcon, fieldNumber: 15)
     }
+    if !self.panes.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.panes, fieldNumber: 16)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4567,6 +4673,61 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
     if lhs.undoArrangement != rhs.undoArrangement {return false}
     if lhs.rowTabs != rhs.rowTabs {return false}
     if lhs.spaceIcon != rhs.spaceIcon {return false}
+    if lhs.panes != rhs.panes {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTPane: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Pane"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{3}web_view_id\0\u{1}address\0\u{1}title\0\u{3}load_state\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.webViewID) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._address) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.title) }()
+      case 5: try { try decoder.decodeSingularEnumField(value: &self.loadState) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    if self.webViewID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.webViewID, fieldNumber: 2)
+    }
+    try { if let v = self._address {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    if !self.title.isEmpty {
+      try visitor.visitSingularStringField(value: self.title, fieldNumber: 4)
+    }
+    if self.loadState != .unspecified {
+      try visitor.visitSingularEnumField(value: self.loadState, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTPane, rhs: WTPane) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.webViewID != rhs.webViewID {return false}
+    if lhs._address != rhs._address {return false}
+    if lhs.title != rhs.title {return false}
+    if lhs.loadState != rhs.loadState {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4574,7 +4735,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 nonisolated extension WTTabSummary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TabSummary"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{1}title\0\u{1}host\0\u{1}loading\0\u{1}kept\0\u{1}asleep\0\u{1}away\0\u{3}site_name\0\u{3}group_id\0\u{1}favourite\0\u{3}steps_back\0\u{3}steps_forward\0\u{3}icon_id\0\u{3}keeps_awake\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{1}title\0\u{1}host\0\u{1}loading\0\u{1}kept\0\u{1}asleep\0\u{1}away\0\u{3}site_name\0\u{3}group_id\0\u{1}favourite\0\u{3}steps_back\0\u{3}steps_forward\0\u{3}icon_id\0\u{3}keeps_awake\0\u{3}split_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4596,6 +4757,7 @@ nonisolated extension WTTabSummary: SwiftProtobuf.Message, SwiftProtobuf._Messag
       case 12: try { try decoder.decodeSingularBoolField(value: &self.stepsForward) }()
       case 13: try { try decoder.decodeSingularUInt64Field(value: &self.iconID) }()
       case 14: try { try decoder.decodeRepeatedEnumField(value: &self.keepsAwake) }()
+      case 15: try { try decoder.decodeSingularUInt64Field(value: &self.splitID) }()
       default: break
       }
     }
@@ -4644,6 +4806,9 @@ nonisolated extension WTTabSummary: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if !self.keepsAwake.isEmpty {
       try visitor.visitPackedEnumField(value: self.keepsAwake, fieldNumber: 14)
     }
+    if self.splitID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.splitID, fieldNumber: 15)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4662,6 +4827,7 @@ nonisolated extension WTTabSummary: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if lhs.stepsForward != rhs.stepsForward {return false}
     if lhs.iconID != rhs.iconID {return false}
     if lhs.keepsAwake != rhs.keepsAwake {return false}
+    if lhs.splitID != rhs.splitID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8233,6 +8399,106 @@ nonisolated extension WTFetchedEnd: SwiftProtobuf.Message, SwiftProtobuf._Messag
   public static func ==(lhs: WTFetchedEnd, rhs: WTFetchedEnd) -> Bool {
     if lhs.etag != rhs.etag {return false}
     if lhs.lastModified != rhs.lastModified {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTSplitTab: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SplitTab"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{3}beside_tab_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.besideTabID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    if self.besideTabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.besideTabID, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTSplitTab, rhs: WTSplitTab) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.besideTabID != rhs.besideTabID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTSplitMade: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SplitMade"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}split_id\0\u{3}tab_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.splitID) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.splitID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.splitID, fieldNumber: 1)
+    }
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTSplitMade, rhs: WTSplitMade) -> Bool {
+    if lhs.splitID != rhs.splitID {return false}
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTEndSplit: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".EndSplit"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTEndSplit, rhs: WTEndSplit) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

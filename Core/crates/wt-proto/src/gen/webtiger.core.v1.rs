@@ -531,8 +531,9 @@ pub struct WindowSnapshot {
     /// Since 1.34. What UndoArrangement would undo in the row the window shows
     /// (044), by its kind: "site.kept", "site.let_go", "group.made",
     /// "group.removed", "group.renamed", "group.coloured", "group.moved",
-    /// "favourite.added", "favourite.removed", and since 1.35 "tab.moved" and
-    /// "group.reordered"; empty when there is nothing. A
+    /// "favourite.added", "favourite.removed", since 1.35 "tab.moved" and
+    /// "group.reordered", and since 1.73 "split.made" and "split.ended"; empty
+    /// when there is nothing. A
     /// kind a shell does not know is undone all the same: it is named only.
     #[prost(string, tag = "13")]
     pub undo_arrangement: ::prost::alloc::string::String,
@@ -545,6 +546,32 @@ pub struct WindowSnapshot {
     /// SpacesPage.icons, an emoji, or empty for none.
     #[prost(string, tag = "15")]
     pub space_icon: ::prost::alloc::string::String,
+    /// Since 1.73. The pages the window shows side by side (084), in the order
+    /// they are drawn, when the tab in front is of a split: the tab in front is
+    /// among them, and is the one in use, of which `tab` says everything. Empty
+    /// when the tab in front is of no split: the window shows it alone, as it
+    /// always has. A window with no room for them all shows the one in use.
+    #[prost(message, repeated, tag = "16")]
+    pub panes: ::prost::alloc::vec::Vec<Pane>,
+}
+/// Since 1.73. A page a window shows beside others (084): what it takes to
+/// draw it and to mark it, and no more. What else a window says of a page
+/// (find, zoom, a prompt, Guard) it says of the one in use.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Pane {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+    /// The web view the shell shows for it; 0 while it has none.
+    #[prost(uint64, tag = "2")]
+    pub web_view_id: u64,
+    /// Its address, as the address field would show it were it the one in use.
+    #[prost(message, optional, tag = "3")]
+    pub address: ::core::option::Option<AddressView>,
+    /// The page's title. Empty: the shell shows the address's host.
+    #[prost(string, tag = "4")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(enumeration = "LoadState", tag = "5")]
+    pub load_state: i32,
 }
 /// A tab as a strip of tabs shows it: enough to name it, and no more.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -605,6 +632,12 @@ pub struct TabSummary {
     /// asleep. A shell with no mark for a kind shows none.
     #[prost(enumeration = "KeepAwake", repeated, tag = "14")]
     pub keeps_awake: ::prost::alloc::vec::Vec<i32>,
+    /// Since 1.73. The split the tab is of (084): a number the tabs that are
+    /// shown together share, and no other tab of the row has; 0 for a tab of
+    /// none. The same for as long as the split lasts. The tabs of a split
+    /// need not be next to each other in the row: each stays in its part.
+    #[prost(uint64, tag = "15")]
+    pub split_id: u64,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct TabView {
@@ -2025,6 +2058,38 @@ pub struct FetchedEnd {
     pub etag: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub last_modified: ::prost::alloc::string::String,
+}
+/// Since 1.73. Makes a split (084) of a tab and another of its row: the two
+/// are shown side by side whenever either is in front, the other drawn after
+/// the tab. With `beside_tab_id` 0 an empty tab is opened after the tab,
+/// among the tabs that are no Sites, and is the one in front. With a tab
+/// named, `tab_id` comes in front. Answered with SplitMade; or "tab.unknown"
+/// (its field says which), "split.same_tab" (a tab beside itself),
+/// "split.another_row" (two tabs of different rows), "split.already" (either
+/// is of a split: two pages are the most).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SplitTab {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+    #[prost(uint64, tag = "2")]
+    pub beside_tab_id: u64,
+}
+/// Since 1.73. The split that was made, and the tab that is in front: the
+/// one in use.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SplitMade {
+    #[prost(uint64, tag = "1")]
+    pub split_id: u64,
+    #[prost(uint64, tag = "2")]
+    pub tab_id: u64,
+}
+/// Since 1.73. Ends the split a tab is of (084): its tabs stay in the row,
+/// each by itself, and the tab in front stays in front. Answered with Ack,
+/// "tab.unknown", or "split.none" (the tab is of no split).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EndSplit {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
 }
 /// The layout of a window (043). Since 1.33.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -3609,7 +3674,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -3797,6 +3862,11 @@ pub mod request {
         /// Since 1.71
         #[prost(message, tag = "71")]
         QueryGuardRefused(super::QueryGuardRefused),
+        /// Since 1.73
+        #[prost(message, tag = "72")]
+        SplitTab(super::SplitTab),
+        #[prost(message, tag = "73")]
+        EndSplit(super::EndSplit),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.
@@ -3804,7 +3874,7 @@ pub mod request {
 pub struct Response {
     #[prost(
         oneof = "response::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24"
     )]
     pub kind: ::core::option::Option<response::Kind>,
 }
@@ -3874,6 +3944,9 @@ pub mod response {
         /// Since 1.71
         #[prost(message, tag = "23")]
         GuardRefused(super::GuardRefused),
+        /// Since 1.73
+        #[prost(message, tag = "24")]
+        SplitMade(super::SplitMade),
     }
 }
 /// Core → shell, unasked.

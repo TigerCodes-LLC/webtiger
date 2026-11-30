@@ -16,15 +16,15 @@ use wt_core::{
 };
 use wt_proto::v1::{
     Ack, ActivateTab, AddressSuggestion, AddressSuggestions, CleanLink, CleanedLink, CloseTab,
-    CloseWindow, EngineEvent, EngineKind, FindInPage, ForgetHistory, GroupMade, HistoryEntry,
-    HistoryPage, KeepTab, LetGoSite, LinkOpenRequested, LoginSet, MakeGroup, MoveGroup, MoveTab,
-    MoveToGroup, NavigationCommand, OfferedCommand, OpenAddress, OpenOutside, OpenTab, OpenWindow,
-    OutsideLinkRequested, QueryHistory, RemoveGroup, RowPart, RowStep, SearchRequested,
-    SearchWords, SecureFirstRequested, SendSiteHome, SetFavourite, StepTab, SubmitAddress,
-    SuggestAddresses, TabCommand, TabOpened, Undo, UndoArrangement, WebViewCommand, WebViewCreate,
-    WebViewDestroy, WebViewFind, WebViewLoad, WebViewRestore, WebViewSetZoom, WindowOpened,
-    WindowSnapshot, ZoomChange, ZoomPage, engine_event, forget_history, host_request, move_tab,
-    request, response, step_tab,
+    CloseWindow, EndSplit, EngineEvent, EngineKind, FindInPage, ForgetHistory, GroupMade,
+    HistoryEntry, HistoryPage, KeepTab, LetGoSite, LinkOpenRequested, LoginSet, MakeGroup,
+    MoveGroup, MoveTab, MoveToGroup, NavigationCommand, OfferedCommand, OpenAddress, OpenOutside,
+    OpenTab, OpenWindow, OutsideLinkRequested, QueryHistory, RemoveGroup, RowPart, RowStep,
+    SearchRequested, SearchWords, SecureFirstRequested, SendSiteHome, SetFavourite, SplitMade,
+    SplitTab, StepTab, SubmitAddress, SuggestAddresses, TabCommand, TabOpened, Undo,
+    UndoArrangement, WebViewCommand, WebViewCreate, WebViewDestroy, WebViewFind, WebViewLoad,
+    WebViewRestore, WebViewSetZoom, WindowOpened, WindowSnapshot, ZoomChange, ZoomPage,
+    engine_event, forget_history, host_request, move_tab, request, response, step_tab,
 };
 use wt_store::{ClosedTab, MAX_SUGGESTIONS, SavedTab, Space, Store};
 
@@ -274,6 +274,8 @@ impl App {
                 closing
             }
             request::Kind::ActivateTab(activate) => self.activate_tab(&activate),
+            request::Kind::SplitTab(split) => self.split_tab(&split),
+            request::Kind::EndSplit(end) => answer(self.end_split(&end)),
             request::Kind::SubmitAddress(submit) => self.submit_address(&submit),
             request::Kind::TabCommand(command) => self.tab_command(&command),
             request::Kind::FindInPage(find) => self.find_in_page(&find),
@@ -890,6 +892,8 @@ impl App {
             favourite: false,
             shown_at: 0,
             state: 0,
+            split: 0,
+            split_place: 0,
         };
         let reopened = self
             .state
@@ -1211,6 +1215,10 @@ impl App {
             return refuse(AppError::new("tab.unknown").field("tab_id"));
         }
         if let Some(left) = left {
+            // An empty tab that was shown beside another (084) was opened
+            // to become a page there: the tab that was chosen is shown in
+            // its place.
+            self.state.borrow_mut().take_place_in_split(left, chosen);
             // It has no web view to destroy, and nothing to bring back: the
             // journal keeps no empty tab (033).
             self.state.borrow_mut().close_tab(left);
@@ -1224,6 +1232,55 @@ impl App {
             }
             Ok(response::Kind::Ack(Ack {}))
         })
+    }
+
+    /// Makes a split of a tab and another of its row (084): one that is
+    /// there, or an empty one opened beside it. What a split is, and which
+    /// tab is in front once it is made, are the model's.
+    fn split_tab(&self, split: &SplitTab) -> AppFuture {
+        let tab = TabId(split.tab_id);
+        let beside = (split.beside_tab_id != 0).then_some(TabId(split.beside_tab_id));
+        let made = {
+            let mut state = self.state.borrow_mut();
+            if state.window_of(tab).is_none() {
+                return refuse(AppError::new("tab.unknown").field("tab_id"));
+            }
+            if beside.is_some_and(|beside| state.window_of(beside).is_none()) {
+                return refuse(AppError::new("tab.unknown").field("beside_tab_id"));
+            }
+            // A split made is a thing done to arrange the row (044): an
+            // undo ends it.
+            let row = state.row_of_tab(tab);
+            state.arranging(row, "split.made", |state| state.split_tab(tab, beside))
+        };
+        let (split_id, front) = match made {
+            Ok(made) => made,
+            Err(code) => return refuse(AppError::new(code).field("tab_id")),
+        };
+        // What has come into sight may be asleep (009): it is woken. The
+        // split is made whatever becomes of a page.
+        let waking = self.wake();
+        Box::pin(async move {
+            for loading in waking {
+                let _ = loading.await;
+            }
+            Ok(response::Kind::SplitMade(SplitMade {
+                split_id,
+                tab_id: front.get(),
+            }))
+        })
+    }
+
+    /// Ends the split a tab is of (084).
+    fn end_split(&self, end: &EndSplit) -> Result<response::Kind, AppError> {
+        let tab = TabId(end.tab_id);
+        let mut state = self.state.borrow_mut();
+        // And a split ended is another: an undo brings it back.
+        let row = state.row_of_tab(tab);
+        state
+            .arranging(row, "split.ended", |state| state.end_split(tab))
+            .map_err(|code| AppError::new(code).field("tab_id"))?;
+        Ok(response::Kind::Ack(Ack {}))
     }
 
     /// Keeps a tab: it becomes a Site (039). Its place in the row, and what

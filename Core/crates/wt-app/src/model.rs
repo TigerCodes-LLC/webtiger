@@ -12,7 +12,7 @@ use wt_core::{
 use wt_proto::v1::{
     AddressView, AwakePage, AwakeTab, DialogKind, DialogPrompt, DownloadPrompt, EngineKind,
     FindView, GroupSummary, IconNamed, KeepAwake, Layout, LoadState, NavigationFailed, PagePicture,
-    PermissionKind, PermissionPrompt, PromptView, SignInPrompt, TabSummary, TabView,
+    Pane, PermissionKind, PermissionPrompt, PromptView, SignInPrompt, TabSummary, TabView,
     WindowSnapshot, ZoomView, address_view, engine_event, prompt_view,
 };
 use wt_store::{SavedGroup, SavedTab, Space};
@@ -654,6 +654,8 @@ impl Tab {
                 favourite: false,
                 shown_at,
                 state: 0,
+                split: 0,
+                split_place: 0,
             };
         }
         let url = self
@@ -673,6 +675,8 @@ impl Tab {
                 favourite: false,
                 shown_at,
                 state: 0,
+                split: 0,
+                split_place: 0,
             };
         }
         let kept = self
@@ -700,6 +704,8 @@ impl Tab {
             favourite: false,
             shown_at,
             state: self.kept.unwrap_or(0),
+            split: 0,
+            split_place: 0,
         }
     }
 
@@ -999,10 +1005,12 @@ impl Tab {
             favourite: self.favourite,
             keeps_awake: self.keeps_awake(),
             // Which way a step would move it is the row's to say (045),
-            // and which icon it has is the icons' (046).
+            // which icon it has is the icons' (046), and which split it is
+            // of is the row's (084).
             steps_back: false,
             steps_forward: false,
             icon_id: 0,
+            split_id: 0,
         }
     }
 
@@ -1180,6 +1188,51 @@ struct Row {
     /// What each of the newest things done to arrange the row changed (044,
     /// 062), the newest last: what undoing them puts back.
     arrangements: Vec<Arrangement>,
+    /// The splits (084): which of the tabs are shown together.
+    splits: Vec<Split>,
+}
+
+/// Tabs of a row that are shown together (084): side by side, in this
+/// order, whenever one of them is in front. At least two, each a tab of the
+/// row, and none of them in another split. Each stays where it is in the
+/// row, in its own part of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Split {
+    /// Its number: what a window is told of each of its tabs, so that it
+    /// can draw them as one.
+    id: u64,
+    tabs: Vec<TabId>,
+}
+
+/// The most pages a split shows (084 D2).
+const MOST_SHOWN_TOGETHER: usize = 2;
+
+/// The split a tab is of, in its row.
+fn split_of(row: &Row, id: TabId) -> Option<&Split> {
+    row.splits.iter().find(|split| split.tabs.contains(&id))
+}
+
+/// The tabs a row shows when its window shows it (084): the tab in front,
+/// and with it the others of its split, in the order they are drawn.
+fn shown_together(row: &Row) -> Vec<TabId> {
+    split_of(row, row.front).map_or_else(|| vec![row.front], |split| split.tabs.clone())
+}
+
+/// Takes a tab out of the split it is of. A split left with one tab is no
+/// split, and ends. The tab it was shown beside. (A split is of two: when
+/// one may be of more, which of the others that is, is to be said.)
+fn leave_split(row: &mut Row, id: TabId) -> Option<TabId> {
+    let place = row
+        .splits
+        .iter()
+        .position(|split| split.tabs.contains(&id))?;
+    let split = row.splits.get_mut(place)?;
+    split.tabs.retain(|tab| *tab != id);
+    let beside = split.tabs.first().copied();
+    if split.tabs.len() < 2 {
+        row.splits.remove(place);
+    }
+    beside
 }
 
 /// What a thing done to arrange a row changed (044): what undoing it puts
@@ -1197,6 +1250,8 @@ struct Arrangement {
     order: Option<Vec<TabId>>,
     /// The tabs the thing changed, each as it was.
     tabs: Vec<Arranged>,
+    /// The splits there were (084), when the thing changed a split.
+    splits: Option<Vec<Split>>,
 }
 
 /// A row's whole arrangement, as it is for a moment: what the row is
@@ -1204,6 +1259,7 @@ struct Arrangement {
 struct WholeRow {
     groups: Vec<Group>,
     tabs: Vec<Arranged>,
+    splits: Vec<Split>,
 }
 
 /// A tab as an arrangement has it: whether it was a Site, and of which
@@ -1300,13 +1356,17 @@ pub(crate) enum MoveTo {
 const MOST_FAVOURITES: usize = 12;
 
 /// Whether a tab is out of the way (041): a Site of a Group that is shut,
-/// unless it is the tab in front, which is always shown.
+/// unless it is the tab in front, which is always shown, or is shown beside
+/// it (084).
 fn is_hidden(tabs: &Tabs, row: &Row, id: TabId) -> bool {
     id != row.front
         && tabs
             .get(&id)
             .and_then(|tab| tab.group)
             .is_some_and(|group| row.groups.iter().any(|one| one.id == group && one.shut))
+        // (Asked last, and so only of a Site of a shut Group: a row is gone
+        // over tab by tab each time a window is told anything.)
+        && !split_of(row, row.front).is_some_and(|split| split.tabs.contains(&id))
 }
 
 /// The tabs of a row that are shown, in order: all but those out of the way.
@@ -1446,9 +1506,10 @@ pub(crate) struct State {
     /// tab of its that is no Site is tidied. A Space that is not here is
     /// never tidied.
     tidy_after: BTreeMap<SpaceId, u32>,
-    /// The tab each window showed when the tabs that had left the front
-    /// were last asked for (051).
-    was_front: BTreeMap<WindowId, TabId>,
+    /// The tabs each window showed when the tabs that had left the front
+    /// were last asked for (051): its tab in front, and those shown beside
+    /// it (084).
+    was_front: BTreeMap<WindowId, Vec<TabId>>,
     /// The kept states whose tabs are gone, or have gone on to another page
     /// (051): to be dropped from the store.
     states_to_drop: Vec<i64>,
@@ -1605,6 +1666,30 @@ impl State {
             }
             tabs.push(id);
         }
+        // The splits the row had (084), under numbers of this run's own: the
+        // tabs that said the same split, in the order each said it is drawn
+        // in. What is no split (a store that was meddled with) is none: one
+        // tab by itself; and of more tabs than a split shows, the first.
+        let mut together: BTreeMap<u32, Vec<(u32, TabId)>> = BTreeMap::new();
+        for (saved, id) in kept.iter().zip(&tabs) {
+            if saved.split != 0 {
+                together
+                    .entry(saved.split)
+                    .or_default()
+                    .push((saved.split_place, *id));
+            }
+        }
+        let mut splits = Vec::new();
+        for mut shown in together.into_values() {
+            shown.sort_by_key(|(place, _)| *place);
+            shown.truncate(MOST_SHOWN_TOGETHER);
+            if shown.len() > 1 {
+                splits.push(Split {
+                    id: self.ids.mint(),
+                    tabs: shown.into_iter().map(|(_, id)| id).collect(),
+                });
+            }
+        }
         let restored = !tabs.is_empty();
         let first = match tabs.first() {
             Some(first) => *first,
@@ -1626,6 +1711,7 @@ impl State {
             front,
             groups,
             arrangements: Vec::new(),
+            splits,
         };
         // What was kept is in a row's order already; a store that was
         // meddled with is put in it.
@@ -1837,17 +1923,13 @@ impl State {
         }
     }
 
-    /// The tabs in front that are asleep, and where each was (009): each is
+    /// The tabs in sight that are asleep, and where each was (009): each is
     /// to be loaded now, and is asleep no longer. The tab in front of what
-    /// a window shows is never left asleep; one in front of a Space that is
-    /// not shown sleeps on until it is.
+    /// a window shows is never left asleep, nor one that is shown beside it
+    /// (084); one in front of a Space that is not shown sleeps on until it
+    /// is.
     pub(crate) fn tabs_to_wake(&mut self) -> Vec<(TabId, Address, Option<i64>)> {
-        let fronts: Vec<TabId> = self
-            .windows
-            .values()
-            .filter_map(|window| window.shown().map(|row| row.front))
-            .collect();
-        fronts
+        self.in_sight()
             .into_iter()
             .filter_map(|id| {
                 let tab = self.tabs.get_mut(&id)?;
@@ -1862,23 +1944,28 @@ impl State {
     }
 
     /// The tabs that have left the front since this was last asked (051):
-    /// each was the tab its window showed, is so no longer, and is at rest
+    /// each was a tab its window showed (the one in front, or one shown
+    /// beside it, 084), is so no longer, and is at rest
     /// on a page of the web's in a web view of its own. A Site is none of them (it
     /// sleeps at its home, 039), nor a private window's tab, of which
     /// nothing is written (037), nor one whose list may hold what was asked
     /// to be forgotten. With each: its web view, how many pages it has
     /// committed, and the engine its state will be of.
     pub(crate) fn left_the_front(&mut self) -> Vec<(TabId, WebViewId, u64, i32)> {
-        let now: BTreeMap<WindowId, TabId> = self
+        let now: BTreeMap<WindowId, Vec<TabId>> = self
             .windows
             .iter()
-            .filter_map(|(id, window)| window.shown().map(|row| (*id, row.front)))
+            .filter_map(|(id, window)| window.shown().map(|row| (*id, shown_together(row))))
             .collect();
         let before = std::mem::replace(&mut self.was_front, now);
         let left: Vec<TabId> = before
             .into_iter()
-            .filter(|(window, tab)| self.was_front.get(window) != Some(tab))
-            .map(|(_, id)| id)
+            .flat_map(|(window, tabs)| {
+                let still = self.was_front.get(&window);
+                tabs.into_iter()
+                    .filter(|tab| !still.is_some_and(|still| still.contains(tab)))
+                    .collect::<Vec<TabId>>()
+            })
             .collect();
         // Its time out of sight begins now (053), however long it was out of
         // sight before it was last seen: a tab that was in front between two
@@ -1922,11 +2009,12 @@ impl State {
     }
 
     /// The tabs that are in sight: each the one in front of the row its
-    /// window shows.
+    /// window shows, or one that is shown beside it (084).
     fn in_sight(&self) -> BTreeSet<TabId> {
         self.windows
             .values()
-            .filter_map(|window| window.shown().map(|row| row.front))
+            .filter_map(Window::shown)
+            .flat_map(shown_together)
             .collect()
     }
 
@@ -2258,14 +2346,48 @@ impl State {
         self.saved.as_ref()?;
         let window = self.windows.get(&self.session_window?)?;
         let shown = window.space;
-        let listed: Vec<(SpaceId, TabId, Vec<TabId>, Vec<Group>)> = window
+        /// A row as the session is made from it.
+        struct Listed {
+            space: SpaceId,
+            front: TabId,
+            ids: Vec<TabId>,
+            groups: Vec<Group>,
+            splits: Vec<Split>,
+        }
+        let listed: Vec<Listed> = window
             .rows
             .iter()
-            .map(|(space, row)| (*space, row.front, row.tabs.clone(), row.groups.clone()))
+            .map(|(space, row)| Listed {
+                space: *space,
+                front: row.front,
+                ids: row.tabs.clone(),
+                groups: row.groups.clone(),
+                splits: row.splits.clone(),
+            })
             .collect();
         let mut rows = BTreeMap::new();
         let mut groups = BTreeMap::new();
-        for (space, front, ids, row_groups) in listed {
+        for Listed {
+            space,
+            front,
+            ids,
+            groups: row_groups,
+            splits: row_splits,
+        } in listed
+        {
+            // The split each tab is of (084), by its place among the row's,
+            // and the tab's place in it: each counted from one.
+            let together: BTreeMap<TabId, (u32, u32)> = row_splits
+                .iter()
+                .zip(1_u32..)
+                .flat_map(|(split, number)| {
+                    split
+                        .tabs
+                        .iter()
+                        .zip(1_u32..)
+                        .map(move |(tab, place)| (*tab, (number, place)))
+                })
+                .collect();
             let tabs: Vec<SavedTab> = ids
                 .into_iter()
                 .filter_map(|id| {
@@ -2278,6 +2400,7 @@ impl State {
                         .and_then(|place| u32::try_from(place + 1).ok())
                         .unwrap_or(0);
                     saved.favourite = tab.favourite;
+                    (saved.split, saved.split_place) = together.get(&id).copied().unwrap_or((0, 0));
                     Some(saved)
                 })
                 .collect();
@@ -2414,6 +2537,8 @@ impl State {
         if let Some(row) = row {
             let index = row.tabs.iter().position(|id| *id == tab_id);
             row.tabs.retain(|id| *id != tab_id);
+            // It is shown with nothing any more (084): a split of two ends.
+            let beside = leave_split(row, tab_id);
             if row.tabs.is_empty() {
                 let fresh = TabId(self.ids.mint());
                 let mut stand_in = Tab::new(tab.window, tab.space, self.engine, tab.login_set);
@@ -2422,7 +2547,9 @@ impl State {
                 row.tabs.push(fresh);
                 row.front = fresh;
             } else if row.front == tab_id {
-                // Back to the tab whose page opened it, when that is still
+                // To the tab it was shown beside (084 D7): the page that is
+                // left is the one the person is looking at. Otherwise
+                // back to the tab whose page opened it, when that is still
                 // here. Otherwise what was after it, which is now where it
                 // was; past the end, the last. Only among the tabs that are
                 // shown: a Site out of the way in a Group that is shut is
@@ -2442,7 +2569,7 @@ impl State {
                             .find(shown)
                     })
                     .copied();
-                match opener.or(next) {
+                match beside.or(opener).or(next) {
                     Some(next) => row.front = next,
                     None => {
                         let fresh = TabId(self.ids.mint());
@@ -2478,6 +2605,14 @@ impl State {
             self.web_views.remove(&web_view);
         }
         self.tabs.insert(tab_id, Box::new(asleep));
+        // A Site that is closed is shown with nothing any more (084): its
+        // split ends, and the tab it was shown beside comes in front when
+        // the Site was there.
+        let beside = self
+            .windows
+            .get_mut(&window)
+            .and_then(|found| found.rows.get_mut(&space))
+            .and_then(|row| leave_split(row, tab_id));
         let row = self.windows.get(&window)?.rows.get(&space)?;
         if row.front == tab_id {
             let index = row.tabs.iter().position(|id| *id == tab_id).unwrap_or(0);
@@ -2494,7 +2629,7 @@ impl State {
                 .find(comes_forward)
                 .or_else(|| row.tabs[..index].iter().rev().find(comes_forward))
                 .copied();
-            let next = next.unwrap_or_else(|| {
+            let next = beside.or(next).unwrap_or_else(|| {
                 let fresh = TabId(self.ids.mint());
                 self.tabs.insert(
                     fresh,
@@ -2559,6 +2694,7 @@ impl State {
         let found = self.windows.get(&row.0)?.rows.get(&row.1)?;
         Some(WholeRow {
             groups: found.groups.clone(),
+            splits: found.splits.clone(),
             tabs: found
                 .tabs
                 .iter()
@@ -2590,6 +2726,7 @@ impl State {
         let order = (!before.tabs.iter().map(|was| &was.tab).eq(now))
             .then(|| before.tabs.iter().map(|was| was.tab).collect());
         let groups = (before.groups != found.groups).then_some(before.groups);
+        let splits = (before.splits != found.splits).then_some(before.splits);
         // (Gathered into a list of their own: one made by sifting the whole
         // row's keeps the room the whole row took, however few are left.)
         let mut tabs = Vec::new();
@@ -2601,12 +2738,15 @@ impl State {
             }
         }
         tabs.shrink_to_fit();
-        (order.is_some() || groups.is_some() || !tabs.is_empty()).then_some(Arrangement {
-            kind,
-            groups,
-            order,
-            tabs,
-        })
+        (order.is_some() || groups.is_some() || splits.is_some() || !tabs.is_empty()).then_some(
+            Arrangement {
+                kind,
+                groups,
+                order,
+                tabs,
+                splits,
+            },
+        )
     }
 
     /// Does one of the things that arrange a row (044), and keeps what the
@@ -2685,6 +2825,17 @@ impl State {
                 tab.group = arranged.group;
                 tab.favourite = arranged.favourite;
             }
+        }
+        if let Some(splits) = was.splits {
+            // The splits there were (084), of the tabs that are still in
+            // the row: one that is left with a single tab is none.
+            row.splits = splits
+                .into_iter()
+                .filter_map(|mut split| {
+                    split.tabs.retain(|tab| here.contains(tab));
+                    (split.tabs.len() > 1).then_some(split)
+                })
+                .collect();
         }
         // In a row's order (041), whatever has come since: the row was in
         // one when the thing was done, a tab that has gone leaves the rest
@@ -3230,6 +3381,119 @@ impl State {
 
     /// Brings a tab in front in its row: among its Space's tabs in its
     /// window. Whether there is such a tab.
+    /// Makes a split (084) of a tab and another of its row, which is drawn
+    /// after it: `beside`, or an empty tab opened after the tab, among the
+    /// tabs that are no Sites. The split's number, and the tab that is in
+    /// front: the tab, when another was put beside it; the empty one, when
+    /// one was opened. Or the code to refuse with: for a tab there is none
+    /// of, a tab beside itself, two tabs of different rows, and a tab that
+    /// is of a split already (two pages are the most, D2). What is refused
+    /// opens no tab.
+    pub(crate) fn split_tab(
+        &mut self,
+        tab_id: TabId,
+        beside: Option<TabId>,
+    ) -> Result<(u64, TabId), &'static str> {
+        let tab = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
+        let (window, space, login_set) = (tab.window, tab.space, tab.login_set);
+        if let Some(beside) = beside {
+            if beside == tab_id {
+                return Err("split.same_tab");
+            }
+            let other = self.tabs.get(&beside).ok_or("tab.unknown")?;
+            if (other.window, other.space) != (window, space) {
+                return Err("split.another_row");
+            }
+        }
+        let row = self
+            .windows
+            .get_mut(&window)
+            .and_then(|found| found.rows.get_mut(&space))
+            .ok_or("tab.unknown")?;
+        if split_of(row, tab_id).is_some()
+            || beside.is_some_and(|beside| split_of(row, beside).is_some())
+        {
+            return Err("split.already");
+        }
+        let (beside, front) = match beside {
+            Some(beside) => (beside, tab_id),
+            None => {
+                let fresh = TabId(self.ids.mint());
+                let place = row
+                    .tabs
+                    .iter()
+                    .position(|id| *id == tab_id)
+                    .map_or(row.tabs.len(), |index| index + 1)
+                    .max(sites_in(&self.tabs, row));
+                row.tabs.insert(place, fresh);
+                self.tabs.insert(
+                    fresh,
+                    Box::new(Tab::new(window, space, self.engine, login_set)),
+                );
+                (fresh, fresh)
+            }
+        };
+        let id = self.ids.mint();
+        row.splits.push(Split {
+            id,
+            tabs: vec![tab_id, beside],
+        });
+        row.front = front;
+        self.dirty.insert(window);
+        Ok((id, front))
+    }
+
+    /// Ends the split a tab is of (084): its tabs stay in the row, each by
+    /// itself, and the tab in front stays in front. The code to refuse
+    /// with: for a tab there is none of, and one that is of no split.
+    pub(crate) fn end_split(&mut self, tab_id: TabId) -> Result<(), &'static str> {
+        let tab = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
+        let window = tab.window;
+        let row = self
+            .windows
+            .get_mut(&window)
+            .and_then(|found| found.rows.get_mut(&tab.space))
+            .ok_or("tab.unknown")?;
+        let place = row
+            .splits
+            .iter()
+            .position(|split| split.tabs.contains(&tab_id))
+            .ok_or("split.none")?;
+        row.splits.remove(place);
+        self.dirty.insert(window);
+        Ok(())
+    }
+
+    /// A tab takes another's place in the split that one is of (084): a tab
+    /// chosen while typing in the empty tab of a split, which was opened to
+    /// become a page beside the other, and is to go. Nothing, when the one
+    /// that leaves is of no split, and when the one that would take its
+    /// place is of a split already, that one or another. (The two are of
+    /// one row: the one that leaves is the tab in front of the other's.)
+    pub(crate) fn take_place_in_split(&mut self, leaving: TabId, taking: TabId) {
+        let Some(tab) = self.tabs.get(&leaving) else {
+            return;
+        };
+        let Some(row) = self
+            .windows
+            .get_mut(&tab.window)
+            .and_then(|found| found.rows.get_mut(&tab.space))
+        else {
+            return;
+        };
+        if split_of(row, taking).is_some() {
+            return;
+        }
+        if let Some(place) = row
+            .splits
+            .iter_mut()
+            .flat_map(|split| split.tabs.iter_mut())
+            .find(|one| **one == leaving)
+        {
+            *place = taking;
+        }
+    }
+
     pub(crate) fn activate_tab(&mut self, tab_id: TabId) -> bool {
         let Some(tab) = self.tabs.get(&tab_id) else {
             return false;
@@ -4352,8 +4616,8 @@ impl State {
     }
 
     /// Looks for tabs to tidy (049): each a tab that is no Site, shows a page
-    /// of the web's, is not in front of its row, and was last in front its
-    /// Space's time ago or longer. What the Archive is to list of each. None
+    /// of the web's, is not in front of its row nor shown beside the tab
+    /// that is (084), and was last in front its Space's time ago or longer. What the Archive is to list of each. None
     /// is taken out of its row here: a tab goes once the Archive has it.
     ///
     /// A tab's time is counted from when it was last seen in front: a tab
@@ -4373,11 +4637,12 @@ impl State {
                     continue;
                 }
                 let limit = i64::from(*after).saturating_mul(1_000);
+                let together = shown_together(row);
                 for id in &row.tabs {
                     let Some(tab) = self.tabs.get(id) else {
                         continue;
                     };
-                    if *id == row.front {
+                    if together.contains(id) {
                         in_front.push(*id);
                         continue;
                     }
@@ -4656,23 +4921,55 @@ impl State {
         }
     }
 
+    /// A tab as a window is told of it when it shows the tab's page: its
+    /// view, with a page whose certificate the person went on past never
+    /// shown as secure (026 §3), whatever its address says.
+    fn page_view(&self, id: TabId, tab: &Tab) -> TabView {
+        let mut view = tab.view(id);
+        let excepted = tab
+            .shown()
+            .and_then(Address::origin)
+            .is_some_and(|origin| self.exceptions.contains(&(tab.login_set, origin)));
+        if excepted && let Some(address) = &mut view.address {
+            address.security = address_view::Security::Insecure as i32;
+        }
+        view
+    }
+
     pub(crate) fn window_snapshot(&self, window_id: WindowId) -> Option<WindowSnapshot> {
         let window = self.windows.get(&window_id)?;
         let space = self.space(window.space)?;
         let private = self.is_private_space(space.id);
         let row = window.shown()?;
         let front = self.tabs.get(&row.front)?;
-        let mut view = front.view(row.front);
+        let mut view = self.page_view(row.front, front);
         view.guard = Some(self.guard_view(front));
-        // A page whose certificate the person went on past is never shown as
-        // secure (026 §3), whatever its address says.
-        let excepted = front
-            .shown()
-            .and_then(Address::origin)
-            .is_some_and(|origin| self.exceptions.contains(&(front.login_set, origin)));
-        if excepted && let Some(address) = &mut view.address {
-            address.security = address_view::Security::Insecure as i32;
-        }
+        // The pages shown side by side (084), when the tab in front is of a
+        // split: each as the window would say it were it the one in use.
+        let together = shown_together(row);
+        let panes: Vec<Pane> = if together.len() > 1 {
+            together
+                .iter()
+                .filter_map(|id| {
+                    let shown = self.page_view(*id, self.tabs.get(id)?);
+                    Some(Pane {
+                        tab_id: shown.tab_id,
+                        web_view_id: shown.web_view_id,
+                        address: shown.address,
+                        title: shown.title,
+                        load_state: shown.load_state,
+                    })
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        // The split each tab is of: gone over once, and not for every tab.
+        let splits: BTreeMap<TabId, u64> = row
+            .splits
+            .iter()
+            .flat_map(|split| split.tabs.iter().map(move |tab| (*tab, split.id)))
+            .collect();
         // How many Sites each Group holds, and how many Favourites the row has: counted
         // in one pass over the row. (Counted Group by Group, a row of thousands was gone
         // over once for every Group, each time the window was told anything: 043 §8a.)
@@ -4716,6 +5013,7 @@ impl State {
                     };
                     summary.steps_back = beside(place.checked_sub(1));
                     summary.steps_forward = beside(place.checked_add(1));
+                    summary.split_id = splits.get(id).copied().unwrap_or(0);
                     Some(summary)
                 })
                 .collect(),
@@ -4754,6 +5052,7 @@ impl State {
                 String::new()
             },
             private_window: private,
+            panes,
         })
     }
 

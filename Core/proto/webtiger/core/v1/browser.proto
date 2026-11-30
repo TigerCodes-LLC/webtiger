@@ -351,8 +351,9 @@ message WindowSnapshot {
   // Since 1.34. What UndoArrangement would undo in the row the window shows
   // (044), by its kind: "site.kept", "site.let_go", "group.made",
   // "group.removed", "group.renamed", "group.coloured", "group.moved",
-  // "favourite.added", "favourite.removed", and since 1.35 "tab.moved" and
-  // "group.reordered"; empty when there is nothing. A
+  // "favourite.added", "favourite.removed", since 1.35 "tab.moved" and
+  // "group.reordered", and since 1.73 "split.made" and "split.ended"; empty
+  // when there is nothing. A
   // kind a shell does not know is undone all the same: it is named only.
   string undo_arrangement = 13;
   // Since 1.38. How many tabs the row has (047): every one, those that are
@@ -362,6 +363,26 @@ message WindowSnapshot {
   // Since 1.43. The icon of the Space the window shows (050): one of
   // SpacesPage.icons, an emoji, or empty for none.
   string space_icon = 15 [(wt.redact) = true];
+  // Since 1.73. The pages the window shows side by side (084), in the order
+  // they are drawn, when the tab in front is of a split: the tab in front is
+  // among them, and is the one in use, of which `tab` says everything. Empty
+  // when the tab in front is of no split: the window shows it alone, as it
+  // always has. A window with no room for them all shows the one in use.
+  repeated Pane panes = 16;
+}
+
+// Since 1.73. A page a window shows beside others (084): what it takes to
+// draw it and to mark it, and no more. What else a window says of a page
+// (find, zoom, a prompt, Guard) it says of the one in use.
+message Pane {
+  uint64 tab_id = 1;
+  // The web view the shell shows for it; 0 while it has none.
+  uint64 web_view_id = 2;
+  // Its address, as the address field would show it were it the one in use.
+  AddressView address = 3;
+  // The page's title. Empty: the shell shows the address's host.
+  string title = 4 [(wt.redact) = true];
+  LoadState load_state = 5;
 }
 
 // A tab as a strip of tabs shows it: enough to name it, and no more.
@@ -408,6 +429,11 @@ message TabSummary {
   // the kinds; empty when nothing would keep it awake, and for a tab that is
   // asleep. A shell with no mark for a kind shows none.
   repeated KeepAwake keeps_awake = 14;
+  // Since 1.73. The split the tab is of (084): a number the tabs that are
+  // shown together share, and no other tab of the row has; 0 for a tab of
+  // none. The same for as long as the split lasts. The tabs of a split
+  // need not be next to each other in the row: each stays in its part.
+  uint64 split_id = 15;
 }
 
 // Since 1.45. A reason a tab is kept awake (052).
@@ -1550,4 +1576,31 @@ message Fetched {
 message FetchedEnd {
   string etag = 1;
   string last_modified = 2;
+}
+
+// Since 1.73. Makes a split (084) of a tab and another of its row: the two
+// are shown side by side whenever either is in front, the other drawn after
+// the tab. With `beside_tab_id` 0 an empty tab is opened after the tab,
+// among the tabs that are no Sites, and is the one in front. With a tab
+// named, `tab_id` comes in front. Answered with SplitMade; or "tab.unknown"
+// (its field says which), "split.same_tab" (a tab beside itself),
+// "split.another_row" (two tabs of different rows), "split.already" (either
+// is of a split: two pages are the most).
+message SplitTab {
+  uint64 tab_id = 1;
+  uint64 beside_tab_id = 2;
+}
+
+// Since 1.73. The split that was made, and the tab that is in front: the
+// one in use.
+message SplitMade {
+  uint64 split_id = 1;
+  uint64 tab_id = 2;
+}
+
+// Since 1.73. Ends the split a tab is of (084): its tabs stay in the row,
+// each by itself, and the tab in front stays in front. Answered with Ack,
+// "tab.unknown", or "split.none" (the tab is of no split).
+message EndSplit {
+  uint64 tab_id = 1;
 }
