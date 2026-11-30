@@ -1184,10 +1184,10 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 14. Of a list that is off the page says no count.
 15. A list's address is shown whole, on as many lines as it takes.
 
-**What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; nothing is built on them yet):
+**What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first, and nothing is built on them yet):
 
 1. The count is of requests refused for the page a tab shows, since its own document was asked for; in the panel; asked, and not pushed.
-2. **The owner's to choose, and not only to confirm:** Android can say an exact count; WebKit tells nobody what a list refused, and at best a count there is of some kinds of thing and always too low. Recommended until chosen: Android says its count, and on WebKit the panel says nothing of one. The other ways: "at least N" on WebKit; no count on either system, so that they agree; the count on Android alone, said plainly to be Android's.
+2. **The owner's to choose, and not only to confirm:** Android can say an exact count; WebKit tells nobody what a list refused, and at best a count there is of some kinds of thing and always too low (as measured on 2026-11-30, 083 §5.1: a refused picture, script or style sheet can be heard of; a refused frame, font or fetch cannot). Recommended until chosen: Android says its count, and on WebKit the panel says nothing of one. The other ways: "at least N" on WebKit; no count on either system, so that they agree; the count on Android alone, said plainly to be Android's.
 3. The mark carries no number (the plan has it show one).
 4. Nothing of what was refused is kept or shown but how many.
 

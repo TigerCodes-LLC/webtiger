@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; nothing is built or measured.** Guard's panel says whether Guard is on for a page, and nothing of what it did there: when the panel was built there were no lists to refuse by, and WebKit says nothing of what a list refused ([078](078-the-guard-mark-and-its-panel.md) D4). There are lists now ([081](081-a-list-a-person-adds.md)). This is a count of what Guard refused for the page a tab shows. Where the core is asked about every request (Android) it can count exactly, and that much is recommended to be built. What WebKit can be made to say is to be measured first, and what the panel says there is the owner's to choose (§6 D2): nothing of a count is built on WebKit until then. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **Designed, and measured first (step 0, §5.1); nothing is built.** Guard's panel says whether Guard is on for a page, and nothing of what it did there: when the panel was built there were no lists to refuse by, and WebKit says nothing of what a list refused ([078](078-the-guard-mark-and-its-panel.md) D4). There are lists now ([081](081-a-list-a-person-adds.md)). This is a count of what Guard refused for the page a tab shows. Where the core is asked about every request (Android) it can count exactly, and that much is recommended to be built. What WebKit can be made to say was measured (§5.1: a refused picture, script or style sheet can be heard of, and a refused frame, font or fetch cannot), and what the panel says there is the owner's to choose (§6 D2): nothing of a count is built on WebKit until then. The choices of §6 are recommendations, to be built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W4 of [000](000-master-plan.md) §9: "the Guard panel". 000 §5.8: "The Guard mark in the address field shows a count and opens a panel" |
 | **Contract** | **1.71, to come** (§4): what the panel is told of a page, asked when it opens |
 | **Builds on** | [064](064-guards-request-engine.md): the blocker, and the fast path that asks it about each request. [067](067-guards-switches.md): the switches. [078](078-the-guard-mark-and-its-panel.md): the mark and the panel, its "not in: a count", and its D4. [076](076-guard-on-webkit.md) §8: WebKit says nothing of what a list refused |
@@ -36,7 +36,7 @@ A request the blocker refused for a page in a web view: one for which the fast p
 
 - **A page begins** when its web view asks about a request for the top frame's own document. That request is never refused (064 D5) and is asked about all the same: it is where one page's count ends and the next begins, on the fast path itself, with no wait for the shell to say a page has committed.
 - **Guard off for the page:** nothing is refused, and the count is nought. The panel then says nothing of a count: "off" is what it says.
-- **A page that came back** without asking for its document again (back, from the WebView's own memory of it) has asked for nothing: its count is what it was when it was left, if the web view has asked for no other document since, and otherwise it is not known. *To be measured in step 0: what the System WebView asks for when a page comes back.*
+- **A page that comes back,** and one that is loaded again, ask for their own document again (§5.1): the count begins again with it. What the WebView still has of the page is not asked for a second time; a thing that was refused was never had, and is asked for, and counted, again.
 
 ### 3.2 Where it is kept
 
@@ -48,8 +48,8 @@ It is not in the window's snapshot. A snapshot is sent when a model changes; a c
 
 WebKit holds a page against a list by itself (076), and tells nobody what it refused: there is no public way to be told. What can be known without one is to be measured (step 0):
 
-- **What a refused load looks like to a script.** An element whose load fails is told so. A script of the adapter's, in a world of its own that the page's scripts cannot reach, could hear that for pictures, scripts and style sheets, say what was asked for, and have the core say whether Guard's rules would have refused it. What a page fetches by script, a frame, a font and a beacon say nothing when refused.
-- So such a count would be **of some kinds of thing and not others**: a number that is always too low, by how much depending on the page.
+- **What a refused load looks like to a script** (as measured, §5.1). An element whose load fails is told so, and a script of the adapter's, in a world of its own that the page's scripts cannot reach, hears it: for a picture, a script and a style sheet, with the address that was asked for. The core could then say whether Guard's rules would have refused that address (a load that failed by itself looks the same). A refused frame, a font and what a page fetches by script say nothing, to anybody; and nothing that was refused is among what the page is told it loaded.
+- So such a count would be **of some kinds of thing and not others**: a number that is always too low, by how much depending on the page. A page's advertisements are most often frames, and what follows a person about is as often fetched by script as it is a picture.
 
 That is a different thing from Android's count. Whether WebKit's panel says such a number ("at least 7"), says nothing, or both systems say nothing so that they agree, is D2.
 
@@ -59,11 +59,31 @@ That is a different thing from Android's count. Whether WebKit's panel says such
 
 ## 5. In what order
 
-0. **Measured first.** On Android: what the WebView asks about when a page comes back from its memory, and when a page is loaded again. On WebKit, in the adapter's suite against the test site's page of kinds: which kinds of refused load a script in a world of its own is told of, and whether it is told the address.
+0. **Measured first** (§5.1). On Android: what the WebView asks about when a page comes back, and when a page is loaded again. On WebKit, against the test site's page of kinds: which kinds of refused load a script in a world of its own is told of, and whether it is told the address.
 1. **The core:** the count on the fast path, begun again at a page's own document; the request; `FakeShell`, with a scripted engine that asks about requests.
 2. **Android:** the panel's line, asked while the panel is open; the app's own test, with the suite's list.
 3. **WebKit:** as the owner chooses (D2).
 4. **The gate.**
+
+### 5.1 Step 0, as measured (2026-11-30)
+
+With probes run by hand and not kept, against the test site's page of kinds, which fetches one thing of each kind.
+
+**WebKit** (the Mac; a web view of the probe's own, a script of the probe's at each document's start in a world of its own, which hears of every load and every failed load, and of what the page is told it fetched):
+
+| | with no list | under a list that refuses all six |
+|---|---|---|
+| The site was asked for | the page and all six | the page alone |
+| A picture, a script, a style sheet | each "loaded" | each "failed", with its address |
+| A frame | "loaded" | nothing |
+| A font, what a script fetched | nothing of either, loaded or failed | nothing |
+| What the page is told it fetched (its own record of timings) | all six | none of the six |
+
+So three kinds of six can be heard of, and for those the address is known. Nothing tells a refused frame, font or fetch from one that was never asked for.
+
+**The System WebView** (the emulator; the adapter's suite, the core's part played by the test, which sees every request it is asked about): a page asks about its own document first, and then each thing it fetches; a page loaded again, a page gone back to, and one gone forward to each ask about their document again, and then about what they fetch (but for what the WebView still holds: the picture was not asked about a second time). So a page's count begins at its own document, however the page came.
+
+**Not measured:** a phone; an iPhone (the probe ran on the Mac alone); a page the WebView keeps whole in memory and shows again with nothing asked, which these pages were not.
 
 ## 6. Decisions
 
@@ -72,7 +92,7 @@ That is a different thing from Android's count. Whether WebKit's panel says such
 | # | Recommendation | Why | Other ways |
 |---|---|---|---|
 | D1 | The count is of requests refused for the page a tab shows, since its own document was asked for; in the panel; asked, not pushed | It answers "did Guard do anything here", for the page in front, and costs nothing while nobody looks | A count pushed in the snapshot: live in the mark, and a message for every refused request |
-| D2 | **The owner's:** Android says its exact count. On WebKit the panel says nothing of a count, until it is measured what WebKit can say, and then the owner chooses | A number that is always too low is not the number Android's is; and 078 D4 held that a count on one system alone says something false. Both cannot be had | "At least N" on WebKit. Or no count on either system, so that they agree. Or the exact count on Android alone, said plainly to be Android's |
+| D2 | **The owner's:** Android says its exact count. On WebKit the panel says nothing of a count until the owner has chosen, knowing what WebKit can say (§5.1: pictures, scripts and style sheets, and not frames, fonts or fetches) | A number that is always too low is not the number Android's is; and 078 D4 held that a count on one system alone says something false. Both cannot be had | "At least N" on WebKit. Or no count on either system, so that they agree. Or the exact count on Android alone, said plainly to be Android's |
 | D3 | The mark carries no number | It is drawn at every page; a number that climbs while a page loads draws the eye to itself (078 D2) | A number on the mark, as the plan has it |
 | D4 | Nothing of what was refused is kept or shown but how many | The addresses are what a person visited | A list of what was refused, in the panel: useful to somebody mending a broken page, and a record of browsing |
 
@@ -82,12 +102,12 @@ To be written with each step.
 
 ## 8. What is not verified
 
-- **Everything:** nothing is built or measured yet.
+- **Everything but step 0:** nothing is built.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6, and on D2 above all.
-- [ ] Measured first (step 0).
+- [x] Measured first (step 0): §5.1.
 - [ ] The core (step 1).
 - [ ] Android (step 2).
 - [ ] WebKit, as chosen (step 3).
