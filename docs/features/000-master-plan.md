@@ -732,6 +732,8 @@ The request engine and fast path; lists and the daily bundle; the WebKit compile
 
 Split view; Android postures and continuity; multi-window and drag and drop; iPad windows; the Duo on both displays and in every pose; Windows snap layouts, touch and pen. Runs alongside W6, which touches a different shell.
 
+**Where W5 stands (2026-11-30).** Split view is designed, the core's part first ([084](084-split-view.md)); nothing is built. (W4 is as far as it goes without the owner's word: which public lists Guard ships, the rest of page fixes, and what WebKit's panel says of a count.)
+
 ### W6 — Chromium on the Mac (large)
 
 The pack: download, verification, updates, removal, the minimum-safe-version rule. The CEF adapter passing the adapter suite. The engine mark, the per-Site and per-Space choices, engine link rules, the "this page needs…" offers, DRM routing to WebKit.
@@ -1183,6 +1185,16 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 13. A list's on and off is a switch, the system's own: the first in either app. "Remove" takes a list away at once, and asks nothing.
 14. Of a list that is off the page says no count.
 15. A list's address is shown whole, on as many lines as it takes.
+
+**Split view** ([084](084-split-view.md) §6, put on 2026-11-30; nothing is built on them yet):
+
+1. A split is tabs of the row shown together, each still a tab (and not one thing in the row with pages inside it, as Arc has it).
+2. Two first; the model allows more.
+3. Half and half: no divider that moves.
+4. A link opened in a new tab from a split takes the window, as from any tab.
+5. A phone shows no split, and offers none; a narrow window shows the page in use.
+6. "Split View" opens an empty tab beside the tab in front.
+7. Closing one tab of a split leaves the other in front, whichever was in use.
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on them in the core and on Android, and nothing on WebKit, which waits on the second):
 
