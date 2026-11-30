@@ -1048,6 +1048,51 @@
         "</script>"
       ],
       "note": "A page with a box in it (080): a division of the class box, and a paragraph of the class kept. Says in its title how each is drawn, as a style sheet has it: the box as the page's first script found it and as it was once the page had loaded, and the paragraph then ('box block then block, kept block' where nothing is hidden; 'box none then none, kept block' where the box is hidden from the start). In a frame, it tells the page that holds it the same."
+    },
+    {
+      "path": "/lists/suite",
+      "type": "text/plain",
+      "headers": [
+        "ETag: \"suite-1\"",
+        "Last-Modified: Sun, 29 Nov 2026 10:00:00 GMT",
+        "Set-Cookie: list=seen; Path=/; Max-Age=3600"
+      ],
+      "content": [
+        "! Title: The suite's list",
+        "! A list of rules for Guard, as a person might add one (081). It is the suite's own:",
+        "! what it names is of the test site, and of nowhere else.",
+        "/kinds/picture",
+        "##.box",
+        "127.0.0.1##.kept",
+        ""
+      ],
+      "note": "A list of rules (081): what it calls itself, a rule that refuses the picture of /kinds, a rule that hides the box of /boxed on every site, and one for this site that hides /boxed's paragraph. Says what it is to be asked again by (an ETag, when it last changed), and sets a cookie, which a fetch made as nobody neither keeps nor sends."
+    },
+    {
+      "path": "/lists/unchanged",
+      "status": "304 Not Modified",
+      "content": "",
+      "note": "A list that has not changed since it was last fetched (081): what a server says to a fetch that asked only for what has."
+    },
+    {
+      "path": "/lists/moved",
+      "status": "302 Found",
+      "headers": ["Location: /lists/suite"],
+      "content": "",
+      "note": "A list that has moved, to another address of this site (081): followed."
+    },
+    {
+      "path": "/lists/moved-away",
+      "status": "302 Found",
+      "headers": ["Location: http://lists.example.org/suite.txt"],
+      "content": "",
+      "note": "A list that has moved to an address in the clear, elsewhere (081): not followed, by a fetch that follows only what stays secure or on this device. Nothing is asked of that address."
+    },
+    {
+      "path": "/lists/not-text",
+      "type": "application/octet-stream",
+      "base64": "//4AQUJD",
+      "note": "What is no text, at an address given as a list's (081): six bytes that are no UTF-8."
     }
   ],
   "not_found": {

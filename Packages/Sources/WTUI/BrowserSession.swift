@@ -99,6 +99,10 @@ public final class BrowserSession {
                 downloads: downloads, deviceAccess: deviceAccess(fake: fake), webData: webData(fake: fake), ruleLists: ruleLists
             )
             engine.iconFetching = iconFetching(fake: fake, environment: environment)
+            // A list a person added to Guard (081) is fetched when the core asks for it:
+            // from the web by the app started for real, and in fake mode from this device
+            // only, where a suite's lists are (the core asks for no other there).
+            engine.listFetching = fake ? .thisDevice : .web
             #if os(macOS)
                 // A page's file input opens the system's picker (019). Not in fake mode: its
                 // engine picks nothing, and shows nothing of the system's.

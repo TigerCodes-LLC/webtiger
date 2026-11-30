@@ -943,6 +943,56 @@ enum TestSitePages {
             delayMilliseconds: 0,
             authorization: ""
         ),
+        TestSitePage(
+            path: "/lists/suite",
+            status: "200 OK",
+            type: "text/plain",
+            headers: [[.text("Cache-Control: no-store")], [.text("ETag: \"suite-1\"")], [.text("Last-Modified: Sun, 29 Nov 2026 10:00:00 GMT")], [.text("Set-Cookie: list=seen; Path=/; Max-Age=3600")]],
+            body: [.text("! Title: The suite's list\n! A list of rules for Guard, as a person might add one (081). It is the suite's own:\n! what it names is of the test site, and of nowhere else.\n/kinds/picture\n##.box\n127.0.0.1##.kept\n")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/lists/unchanged",
+            status: "304 Not Modified",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/lists/moved",
+            status: "302 Found",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")], [.text("Location: /lists/suite")]],
+            body: [],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/lists/moved-away",
+            status: "302 Found",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")], [.text("Location: http://lists.example.org/suite.txt")]],
+            body: [],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/lists/not-text",
+            status: "200 OK",
+            type: "application/octet-stream",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [],
+            bytes: "//4AQUJD",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
     ]
 
     /// What every other path is answered with.

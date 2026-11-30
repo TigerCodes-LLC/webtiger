@@ -82,6 +82,12 @@ public final class WebKitEngine: HostServices {
     /// Which icons each page names, and the fetch of the one the core asks for (046 §5a).
     private(set) lazy var icons = Icons(report: reporting)
 
+    /// The lists of rules the core asks for (081): what comes of each fetch is sent to the
+    /// core as it comes.
+    private(set) lazy var lists = Lists { [weak self] fetched in
+        _ = self?.core?.send(.fetched(fetched))
+    }
+
     /// Where each of those sends what it has to say of a web view: to the core.
     private var reporting: @MainActor (UInt64, WTEngineEvent.OneOf_Kind) -> Void {
         { [weak self] in self?.report($0, $1) }
@@ -193,10 +199,9 @@ public final class WebKitEngine: HostServices {
                 }
             }
             return .ack(WTAck())
-        case .openOutside, .openFile, .fetch:
+        case .openOutside, .openFile:
             // The System service's, which the shell answers itself (007, 030): opening a
-            // link or a file with another app is nothing to do with a web engine. Nor is
-            // fetching a list of rules for the core (081).
+            // link or a file with another app is nothing to do with a web engine.
             return failure("host.unsupported")
         case let .webViewFind(find):
             guard let page = pages[find.webViewID] else { return failure("webview.unknown") }
@@ -230,6 +235,7 @@ public final class WebKitEngine: HostServices {
         case let .webViewRestore(restore): return self.restore(restore)
         case let .webViewSnapshot(asked): return await picture(asked)
         case let .guardRuleList(handed): return await takeGuardRules(handed)
+        case let .fetch(asked): return lists.fetch(asked)
         }
     }
 

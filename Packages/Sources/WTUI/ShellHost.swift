@@ -170,15 +170,9 @@ public final class ShellHost: HostServices {
             case .missing: error.code = "download.missing"
             }
             return .error(error)
-        case .fetch:
-            // A list of rules for the core (081). This shell fetches nothing yet: the core
-            // is told so, and says of the list that it was not reached.
-            var error = WTError()
-            error.code = "fetch.unavailable"
-            return .error(error)
         case .ping, .webViewCreate, .webViewLoad, .webViewCommand, .webViewDestroy, .webViewFind, .webViewSetZoom, .downloadStart,
              .downloadCancel, .permissionAnswer, .dialogAnswer, .signInAnswer, .webViewTrustCertificate, .webViewFetchIcon,
-             .webViewSaveState, .webViewRestore, .webViewSnapshot, .guardRuleList:
+             .webViewSaveState, .webViewRestore, .webViewSnapshot, .guardRuleList, .fetch:
             return await engine.answer(request)
         }
     }
