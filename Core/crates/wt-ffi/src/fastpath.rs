@@ -380,6 +380,61 @@ pub unsafe extern "C" fn wt_guard_on(
     }
 }
 
+/// What is hidden in a page; see webtiger_core.h.
+///
+/// # Safety
+/// `page_url` must be NULL or cover `page_url_len` readable bytes for the
+/// duration of the call. `out` must be NULL or point to `out_cap` writable
+/// bytes, and `out_len` must be NULL or point to a writable `size_t`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wt_guard_hides(
+    core: u64,
+    web_view_id: u64,
+    page_url: *const u8,
+    page_url_len: usize,
+    out: *mut u8,
+    out_cap: usize,
+    out_len: *mut usize,
+) -> i32 {
+    if out_len.is_null() {
+        return Status::NullArgument as i32;
+    }
+    // Nothing is hidden unless the core says otherwise: a protection that
+    // fails must not break the page.
+    // SAFETY: `out_len` is non-NULL and, by the caller's contract, writable.
+    unsafe { *out_len = 0 };
+    if out.is_null() {
+        return Status::NullArgument as i32;
+    }
+    let hidden = catch_unwind(AssertUnwindSafe(|| {
+        if !registry::is_running(core) {
+            return Err(Status::UnknownCore);
+        }
+        // SAFETY: the caller guarantees `page_url` covers `page_url_len`.
+        let page_url = unsafe { borrow_text(page_url, page_url_len) }.ok_or(Status::BadArgument)?;
+        // `None`: the core stopped between the two looks.
+        registry::hidden(core, web_view_id, page_url).ok_or(Status::UnknownCore)
+    }));
+    match hidden {
+        Ok(Ok(selectors)) => {
+            if selectors.len() <= out_cap {
+                // SAFETY: `out` is non-NULL and, by the caller's contract,
+                // covers `out_cap` writable bytes, of which
+                // `selectors.len()` are written; `selectors` is the core's
+                // own and does not overlap it.
+                unsafe { std::ptr::copy_nonoverlapping(selectors.as_ptr(), out, selectors.len()) };
+            }
+            // How long they are, written or not: with too little room, the
+            // room to ask again with.
+            // SAFETY: `out_len` is non-NULL and writable, as above.
+            unsafe { *out_len = selectors.len() };
+            Status::Ok as i32
+        }
+        Ok(Err(status)) => status as i32,
+        Err(_) => Status::Panic as i32,
+    }
+}
+
 /// Whether a navigation is to be tried securely first; see webtiger_core.h.
 ///
 /// # Safety

@@ -104,7 +104,9 @@ fn with_no_rules_there_is_no_list() {
         "",
         "\n\n",
         "! a comment\n! another",
-        "this is not a rule ##\nexample.com##.ad",
+        // (What hides part of a page is a rule since 080; what does more
+        // to a page than that is none yet.)
+        "this is not a rule ##\nexample.com##.ad:has-text(Sponsored)",
     ] {
         let made = RuleList::of_rules([rules]);
         assert!(made.is_empty(), "{rules:?}");
@@ -411,8 +413,8 @@ fn what_is_no_rule_to_the_blocker_is_none_here_and_is_not_counted() {
     // list nor left out.
     for line in [
         "! a comment",
-        "example.com##.ad",
-        "example.com#@#.ad",
+        "example.com##.ad:has-text(Sponsored)",
+        "example.com##+js(nowebrtc)",
         "||x.example.com^$match-case",
         "||x.example.com^$denyallow=y.example.com",
         "||x.example.com^$header=x",

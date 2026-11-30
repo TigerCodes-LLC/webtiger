@@ -34,8 +34,8 @@ pub use fastpath::{
     WT_GUARD_OFF, WT_GUARD_ON, WT_NAV_ALLOW, WT_NAV_CANCEL, WT_NAV_EXTERNAL, WT_NAV_MAIN_FRAME,
     WT_NAV_USER_GESTURE, WT_SECURE_FIRST_NO, WT_SECURE_FIRST_YES, WT_STORAGE_APART, WT_STORAGE_OWN,
     WT_VERDICT_ALLOW, WT_VERDICT_BLOCK, WtFrame, WtNavVerdict, WtNavigation, WtRequest,
-    WtStorageVerdict, WtVerdict, wt_guard_check, wt_guard_on, wt_nav_check, wt_nav_clean,
-    wt_nav_secure_first, wt_storage_check,
+    WtStorageVerdict, WtVerdict, wt_guard_check, wt_guard_hides, wt_guard_on, wt_nav_check,
+    wt_nav_clean, wt_nav_secure_first, wt_storage_check,
 };
 pub use registry::MAX_CORES;
 

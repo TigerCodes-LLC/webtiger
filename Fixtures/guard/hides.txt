@@ -1,0 +1,69 @@
+! Rules that hide (080), of every kind the core takes: what the adapter's
+! suite gives WebKit, as the core makes a list of them (hides.list.json).
+! The sites are the documentation's own.
+##.box
+##div.banner
+###side
+##.box, .other
+##div.box > p
+##div > .box + p ~ span
+##body .box
+##[class="box"]
+##[class^='b']
+##a[href*="ads" i]
+##*[hidden]
+##.box:not(.kept)
+##.box:not(:has(.x))
+##.box:has(p)
+##div:has(> .box)
+##.box:is(div, section)
+##.box:where(div)
+##html:root .box
+##.box:empty
+##.box:first-child
+##.box:last-child
+##.box:only-child
+##.box:first-of-type
+##.box:last-of-type
+##.box:only-of-type
+##.box:nth-child(2)
+##.box:nth-last-child(2)
+##.box:nth-of-type(2n+1)
+##.box:nth-last-of-type(odd)
+##.box:hover
+##.box:active
+##.box:focus
+##.box:focus-within
+##.box:focus-visible
+##a:link
+##a:visited
+##a:any-link
+##.box:target
+##input:checked
+##input:disabled
+##input:enabled
+##input:required
+##input:optional
+##input:read-only
+##input:read-write
+##input:placeholder-shown
+##p:lang(en)
+##.box::before
+##.box::after
+##p::first-line
+##p::first-letter
+##input::placeholder
+##p::selection
+##li::marker
+##.bóx
+##[title=":nonsense"]
+##.a\:b
+shop.example.com##.offer
+shop.example.com,news.example.org##.promo
+~shop.example.com##.newsletter
+##.cookie
+news.example.org#@#.cookie
+shop.example.com,news.example.org##.rail
+news.example.org#@#.rail
+shop.example.com##.gone
+shop.example.com#@#.gone

@@ -92,8 +92,10 @@ final class GuardRulesTests: AppTestCase {
         audit(app, "the page of your rules, with none")
 
         // A comment with what a system would make prettier, a rule that names the page's
-        // picture, and a line that hides content, which Guard cannot use.
-        let typed = "! \"mine\" -- as typed\n/kinds/picture\nshop.example.org##.banner\n"
+        // picture, and a line that would put a script in a page, which Guard cannot use.
+        // (A line that hides part of a page was the example here until Guard took those,
+        // 080: `GuardHidesTests` has one.)
+        let typed = "! \"mine\" -- as typed\n/kinds/picture\nshop.example.org##+js(nowebrtc)\n"
         type(typed, atTheEndOf: field)
         XCTAssertEqual(value(of: field), typed, "kept as it was typed: nothing corrected, substituted or completed")
         XCTAssertTrue(save.isEnabled)

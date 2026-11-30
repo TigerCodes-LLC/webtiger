@@ -15,13 +15,14 @@
 //! for the half microsecond one takes (064 §5.1).
 
 mod count;
+mod hiding;
 mod rule_list;
 mod sites;
 
 pub use count::RuleCount;
 pub use rule_list::RuleList;
 
-use adblock::lists::{ParseOptions, RuleTypes};
+use adblock::lists::{ParseOptions, ParsedLine, RuleTypes, parse_filter};
 use adblock::request::Request;
 use adblock::{Engine, FilterSet};
 use wt_core::Address;
@@ -113,10 +114,13 @@ pub enum Verdict {
     Block,
 }
 
-/// The blocker, made from rules. With no rules it allows everything.
+/// The blocker, made from rules. With no rules it allows everything, and
+/// hides nothing.
 pub struct Guard {
     /// `None` with no rules: nothing is looked up, and nothing parsed.
     blocker: Option<Engine>,
+    /// What the rules hide in a page (080).
+    hiding: hiding::Hiding,
 }
 
 impl Default for Guard {
@@ -127,26 +131,57 @@ impl Default for Guard {
 
 impl Guard {
     /// A blocker of these lists' rules: each a list's whole text, a rule to
-    /// a line. What is no rule is ignored, as a comment is. Only the rules
-    /// for requests are taken: what hides or mends a page's own content is
-    /// not Guard's yet (064 §2).
+    /// a line. What is no rule is ignored, as a comment is. The rules for
+    /// requests are the blocker's; of those for a page's own content, the
+    /// ones that hide what a selector names are kept here (080), and the
+    /// rest, which mend a page or put a script in it, are not Guard's yet
+    /// (064 §2).
     #[must_use]
     pub fn with_rules<'a>(lists: impl IntoIterator<Item = &'a str>) -> Guard {
         sites::tell_the_blocker();
         let mut rules = FilterSet::new(false);
         let mut any = false;
+        let mut hiding = hiding::Hiding::default();
         let requests_only = ParseOptions {
             rule_types: RuleTypes::NetworkOnly,
+            ..ParseOptions::default()
+        };
+        let content_only = ParseOptions {
+            rule_types: RuleTypes::CosmeticOnly,
             ..ParseOptions::default()
         };
         for list in lists {
             // (A list of nothing is no list: with none, nothing is looked up.)
             any = any || !list.trim().is_empty();
             rules.add_filter_list(list.to_owned(), requests_only);
+            for line in list.lines() {
+                if let Ok(ParsedLine::Cosmetic(rule)) = parse_filter(line, true, content_only) {
+                    hiding.take(hiding::Line::read(&rule));
+                }
+            }
         }
+        hiding.settle();
         Guard {
             blocker: any.then(|| Engine::new_with_filter_set(rules)),
+            hiding,
         }
+    }
+
+    /// What is hidden in the page at `page_url` (080): the selectors the
+    /// rules name for pages of its site, in the order they were written,
+    /// each once. The address is that of the page a tab shows; what is
+    /// hidden there is hidden in its frames too.
+    ///
+    /// None for an address that is none, or has no host: such a page is
+    /// nobody's site. Whether Guard is on for the page is not asked here.
+    #[must_use]
+    pub fn hides(&self, page_url: &str) -> Vec<&str> {
+        let Ok(page) = Address::parse(page_url) else {
+            return Vec::new();
+        };
+        page.host()
+            .map(|host| self.hiding.for_host(host))
+            .unwrap_or_default()
     }
 
     /// Whether a page may fetch a thing: `url`, asked for by the page at

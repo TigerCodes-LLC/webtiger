@@ -32,7 +32,7 @@ extern "C" {
  * as (major << 16) | minor; a shell refuses to start on a major mismatch, and
  * puts its own in CoreConfig. */
 #define WT_CONTRACT_MAJOR 1u
-#define WT_CONTRACT_MINOR 66u
+#define WT_CONTRACT_MINOR 67u
 
 /* What wt_core_send, wt_core_stop and the fast path return. */
 #define WT_OK 0
@@ -225,6 +225,21 @@ int32_t wt_storage_check(uint64_t core, const wt_frame *frame, wt_storage_verdic
  * opened a moment ago) is under everywhere's switch. On any error OFF is
  * written: a protection that fails must not break the page. Since 1.63. */
 int32_t wt_guard_on(uint64_t core, uint64_t web_view_id, const uint8_t *page_url, size_t page_url_len, uint32_t *out);
+
+/* What is hidden in a page in a web view (080): the selectors that Guard's
+ * rules name for pages of its site, for an engine that is given no list of
+ * them and puts them in a style sheet of its own as each document starts.
+ * `page_url` is the address of the page the web view shows (a frame within
+ * it has the same answer): UTF-8, not NUL-terminated, borrowed for the
+ * call. The selectors are text, a selector to a line ('\n' between them,
+ * none after the last), in the order the rules were written, each once.
+ * Their length in bytes is written to `*out_len`, and they are written to
+ * `out` where `out_cap` has room for all of them: with too little room
+ * nothing is written, and the length says how much room to ask again with.
+ * Nothing is hidden, and 0 is written, where Guard is off for the page, in
+ * a page that is nobody's site, and on any error: a protection that fails
+ * must not break the page. Since 1.67. */
+int32_t wt_guard_hides(uint64_t core, uint64_t web_view_id, const uint8_t *page_url, size_t page_url_len, uint8_t *out, size_t out_cap, size_t *out_len);
 
 /* The navigation is made as the page asked. */
 #define WT_SECURE_FIRST_NO 0u

@@ -50,8 +50,15 @@ arc-swap = "1.9"
 # answer to "is this the same site", handed over with each request. With its
 # conversion of a rule into the form WebKit's rule lists are written in
 # (`content-blocking`, 076): WebKit has no question an app can answer for
-# each request, and is handed the rules instead.
-adblock = { version = "=0.13.6", default-features = false, features = ["full-regex-handling", "content-blocking"] }
+# each request, and is handed the rules instead. With its reader of CSS
+# (`css-validation`, 080): a rule that hides part of a page names it by a
+# selector, and what is put in a page, and counted for a person as a rule in
+# force, must be a selector and nothing more. Without it the library takes
+# any text after `##` for one. It brings the selector reader and the CSS
+# tokeniser of a browser engine (Servo's `selectors` and `cssparser`,
+# MPL-2.0) and what they are built on: the reader the blocker's own makers
+# use, in place of a second opinion of what CSS is written here.
+adblock = { version = "=0.13.6", default-features = false, features = ["full-regex-handling", "content-blocking", "css-validation"] }
 # wt-guard's tests alone: the patterns of a rule list for WebKit, read as
 # WebKit reads them, to put the corpus to the list (076). Already in the
 # build, as the blocker's own.

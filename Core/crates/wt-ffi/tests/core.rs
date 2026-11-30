@@ -18,8 +18,8 @@ use webtiger_core::{
     WT_NAV_EXTERNAL, WT_NAV_MAIN_FRAME, WT_NAV_USER_GESTURE, WT_SECURE_FIRST_NO,
     WT_SECURE_FIRST_YES, WT_STORAGE_APART, WT_STORAGE_OWN, WT_VERDICT_ALLOW, WT_VERDICT_BLOCK,
     WtFrame, WtNavVerdict, WtNavigation, WtRequest, WtStorageVerdict, WtVerdict, wt_core_send,
-    wt_core_start, wt_core_stop, wt_guard_check, wt_guard_on, wt_nav_check, wt_nav_clean,
-    wt_nav_secure_first, wt_storage_check,
+    wt_core_start, wt_core_stop, wt_guard_check, wt_guard_hides, wt_guard_on, wt_nav_check,
+    wt_nav_clean, wt_nav_secure_first, wt_storage_check,
 };
 use wt_proto::v1::{
     EngineEvent, LoadState, NavigationCommitted, NavigationFinished, OpenWindow, Ping,
@@ -1456,6 +1456,312 @@ fn whether_guard_is_on_is_asked_from_many_threads_while_a_switch_is_turned() {
     assert_eq!(guard_on(handle, web_view, PAGE), (0, WT_GUARD_ON));
 }
 
+/// What is hidden in a page of a web view (080), as the fast path says it:
+/// its status, and the selectors, with room for four thousand bytes of them.
+fn hides(handle: u64, web_view: u64, page: &[u8]) -> (i32, Vec<String>) {
+    let mut out = vec![0_u8; 4096];
+    let mut len = usize::MAX;
+    // SAFETY: `page` and `out` cover their lengths, and `len` is live.
+    let status = unsafe {
+        wt_guard_hides(
+            handle,
+            web_view,
+            page.as_ptr(),
+            page.len(),
+            out.as_mut_ptr(),
+            out.len(),
+            &raw mut len,
+        )
+    };
+    assert!(len <= out.len(), "{len} bytes are said to be written");
+    let text = String::from_utf8(out[..len].to_vec()).expect("selectors are text");
+    let selectors = if text.is_empty() {
+        Vec::new()
+    } else {
+        text.split('\n').map(str::to_owned).collect()
+    };
+    (status, selectors)
+}
+
+/// Rules that hide: one for every site, one for the news site, one for
+/// another; and a rule for requests among them.
+const HIDES: &str =
+    "##.box\nnews.example.com##.offer\nwww.example.org##.rail\n||ads.tracker.example.net^\n";
+
+#[test]
+fn what_is_hidden_in_a_page_is_answered_by_the_rules_and_the_nearest_switch_from_the_next_question()
+{
+    use wt_proto::v1::GuardSwitch::{Off, On, Unspecified};
+    use wt_proto::v1::set_guard::Of;
+    let mut shell = TestShell::fake();
+    let (tab, web_view, space) = a_page_in_a_web_view(&mut shell);
+    let handle = shell.handle;
+    let elsewhere: &[u8] = b"https://www.example.org/";
+    let here = |web_view: u64| hides(handle, web_view, PAGE);
+    let there = || hides(handle, web_view, elsewhere);
+    let said = |selectors: &[&str]| (0, selectors.iter().map(|s| (*s).to_owned()).collect());
+
+    // With no rules, nothing is hidden anywhere.
+    assert_eq!(here(web_view), said(&[]));
+
+    // Rules are set: from the very next question, what they name for the page's
+    // site, in the order written; by any host of the site; and in a web view the
+    // core does not know, which is under everywhere's switch.
+    set_rules(&mut shell, HIDES);
+    assert_eq!(here(web_view), said(&[".box", ".offer"]));
+    assert_eq!(
+        hides(handle, web_view, b"https://live.news.example.com/now"),
+        said(&[".box", ".offer"])
+    );
+    assert_eq!(there(), said(&[".box", ".rail"]));
+    assert_eq!(here(web_view + 500), said(&[".box", ".offer"]));
+    // And the rule for requests among them holds as it did.
+    assert_eq!(
+        guard(
+            handle,
+            b"https://ads.tracker.example.net/show.js",
+            PAGE,
+            SCRIPT
+        ),
+        (0, WT_VERDICT_BLOCK)
+    );
+
+    // Guard off for the site: nothing is hidden in its pages, and other sites'
+    // are as they were. On again by the site saying nothing.
+    set_guard(&mut shell, Of::TabId(tab), Off);
+    assert_eq!(here(web_view), said(&[]));
+    assert_eq!(there(), said(&[".box", ".rail"]));
+    set_guard(&mut shell, Of::TabId(tab), Unspecified);
+    assert_eq!(here(web_view), said(&[".box", ".offer"]));
+    // Off for the Space: nothing in any page of its web views; a web view that is
+    // not known is under everywhere's switch, which is on.
+    set_guard(&mut shell, Of::SpaceId(space), Off);
+    assert_eq!(here(web_view), said(&[]));
+    assert_eq!(there(), said(&[]));
+    assert_eq!(here(web_view + 500), said(&[".box", ".offer"]));
+    set_guard(&mut shell, Of::SpaceId(space), Unspecified);
+    // Off everywhere, and on again.
+    set_guard(&mut shell, Of::Everywhere(true), Off);
+    assert_eq!(here(web_view), said(&[]));
+    assert_eq!(here(web_view + 500), said(&[]));
+    set_guard(&mut shell, Of::Everywhere(true), On);
+    assert_eq!(here(web_view), said(&[".box", ".offer"]));
+
+    // Other rules in their place: the next question has those. An exception takes
+    // the site out of a rule for every site.
+    set_rules(
+        &mut shell,
+        "##.banner\nnews.example.com#@#.banner\n##.side\n",
+    );
+    assert_eq!(here(web_view), said(&[".side"]));
+    assert_eq!(there(), said(&[".banner", ".side"]));
+    // A page that is nobody's site has nothing hidden; and with the rules taken
+    // away, no page has.
+    assert_eq!(hides(handle, web_view, b"about:blank"), said(&[]));
+    assert_eq!(hides(handle, web_view, b""), said(&[]));
+    set_rules(&mut shell, "");
+    assert_eq!(there(), said(&[]));
+}
+
+#[test]
+fn what_is_hidden_is_in_force_after_a_start_with_nothing_asked() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = fake_config();
+    config.test_mode = wt_proto::v1::TestMode::Live as i32;
+    config.data_dir = folder.path().to_str().unwrap().to_owned();
+    let mut shell = TestShell::start(&config);
+    set_rules(&mut shell, HIDES);
+    assert_eq!(hides(shell.handle, 1, PAGE).1, [".box", ".offer"]);
+    shell.stop();
+
+    // Started again on the same store: the rules a person saved hide from the
+    // first question, before anything is asked of the core.
+    let shell = TestShell::start(&config);
+    assert_eq!(
+        hides(shell.handle, 1, PAGE),
+        (0, vec![".box".to_owned(), ".offer".to_owned()])
+    );
+}
+
+#[test]
+fn the_question_about_what_is_hidden_fails_with_nothing_hidden() {
+    let mut shell = TestShell::fake();
+    set_rules(&mut shell, HIDES);
+    let handle = shell.handle;
+    let ask = |handle: u64, page: *const u8, len: usize| {
+        let mut out = [7_u8; 64];
+        let mut written = usize::MAX;
+        // SAFETY: `out` covers its length and `written` is live; the address is
+        // NULL or covers its length, and one that is NULL with a length is
+        // refused before anything is read.
+        let status = unsafe {
+            wt_guard_hides(
+                handle,
+                1,
+                page,
+                len,
+                out.as_mut_ptr(),
+                out.len(),
+                &raw mut written,
+            )
+        };
+        (status, written)
+    };
+    // Something is hidden, where nothing fails: only a failure can have written 0.
+    assert_eq!(
+        ask(handle, PAGE.as_ptr(), PAGE.len()),
+        (0, ".box\n.offer".len())
+    );
+    // An address that is not text, and one that is nowhere but has a length.
+    let not_text = [0xff_u8, 0xfe, 0xfd];
+    assert_eq!(
+        ask(handle, not_text.as_ptr(), not_text.len()),
+        (Status::BadArgument as i32, 0)
+    );
+    assert_eq!(
+        ask(handle, std::ptr::null(), 4),
+        (Status::BadArgument as i32, 0)
+    );
+    // No address at all is an empty one: nobody's site, and answered.
+    assert_eq!(ask(handle, std::ptr::null(), 0), (0, 0));
+    // No core of that handle, and none at all.
+    assert_eq!(
+        ask(handle + 1000, PAGE.as_ptr(), PAGE.len()),
+        (Status::UnknownCore as i32, 0)
+    );
+    assert_eq!(
+        ask(0, PAGE.as_ptr(), PAGE.len()),
+        (Status::UnknownCore as i32, 0)
+    );
+    // Nowhere to write the selectors: refused, and nothing is said to be written.
+    let mut written = usize::MAX;
+    // SAFETY: the address covers its length and `written` is live; a NULL place
+    // for the selectors is refused before anything is written there.
+    let status = unsafe {
+        wt_guard_hides(
+            handle,
+            1,
+            PAGE.as_ptr(),
+            PAGE.len(),
+            std::ptr::null_mut(),
+            64,
+            &raw mut written,
+        )
+    };
+    assert_eq!((status, written), (Status::NullArgument as i32, 0));
+    // Nowhere to write their length.
+    let mut out = [7_u8; 64];
+    // SAFETY: the address and `out` cover their lengths; a NULL length is refused
+    // before anything is written.
+    let status = unsafe {
+        wt_guard_hides(
+            handle,
+            1,
+            PAGE.as_ptr(),
+            PAGE.len(),
+            out.as_mut_ptr(),
+            out.len(),
+            std::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, Status::NullArgument as i32);
+    assert_eq!(out, [7_u8; 64], "nothing was written");
+    // A core that has stopped.
+    shell.stop();
+    assert_eq!(
+        ask(handle, PAGE.as_ptr(), PAGE.len()),
+        (Status::UnknownCore as i32, 0)
+    );
+}
+
+#[test]
+fn with_too_little_room_nothing_is_written_and_the_length_says_how_much_to_ask_with() {
+    let mut shell = TestShell::fake();
+    set_rules(&mut shell, HIDES);
+    let handle = shell.handle;
+    let needed = ".box\n.offer".len();
+    let ask = |room: usize| {
+        let mut out = [7_u8; 32];
+        let mut written = usize::MAX;
+        // SAFETY: the address covers its length, `out` covers `room` bytes or
+        // more, and `written` is live.
+        let status = unsafe {
+            wt_guard_hides(
+                handle,
+                1,
+                PAGE.as_ptr(),
+                PAGE.len(),
+                out.as_mut_ptr(),
+                room,
+                &raw mut written,
+            )
+        };
+        (status, written, out)
+    };
+    // One byte short, and no room at all: answered, with the length, and nothing
+    // written anywhere.
+    for room in [needed - 1, 0] {
+        let (status, written, out) = ask(room);
+        assert_eq!((status, written), (0, needed), "room for {room}");
+        assert_eq!(out, [7_u8; 32], "room for {room}");
+    }
+    // Asked again with that much: written, and nothing past it.
+    let (status, written, out) = ask(needed);
+    assert_eq!((status, written), (0, needed));
+    assert_eq!(&out[..needed], b".box\n.offer");
+    assert!(out[needed..].iter().all(|byte| *byte == 7));
+}
+
+#[test]
+fn what_is_hidden_is_asked_from_many_threads_while_the_rules_change() {
+    let mut shell = TestShell::fake();
+    let (_, web_view, _) = a_page_in_a_web_view(&mut shell);
+    let handle = shell.handle;
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let threads: Vec<_> = (0..8)
+        .map(|_| {
+            let stop = std::sync::Arc::clone(&stop);
+            std::thread::spawn(move || {
+                // Each answer is what one set of rules hides, whole: never an
+                // error, and never part of one and part of another.
+                let (mut first, mut second, mut none, mut wrong) = (0_u32, 0_u32, 0_u32, 0_u32);
+                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                    let (status, selectors) = hides(handle, web_view, PAGE);
+                    let selectors: Vec<&str> = selectors.iter().map(String::as_str).collect();
+                    match (status, selectors.as_slice()) {
+                        (0, [".box", ".offer"]) => first += 1,
+                        (0, [".banner"]) => second += 1,
+                        (0, []) => none += 1,
+                        _ => wrong += 1,
+                    }
+                }
+                (first, second, none, wrong)
+            })
+        })
+        .collect();
+    for round in 0..60 {
+        set_rules(
+            &mut shell,
+            match round % 3 {
+                0 => HIDES,
+                1 => "##.banner\n",
+                _ => "",
+            },
+        );
+    }
+    set_rules(&mut shell, HIDES);
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    let mut asked = 0;
+    for thread in threads {
+        let (first, second, none, wrong) = thread.join().unwrap();
+        assert_eq!(wrong, 0);
+        asked += first + second + none;
+    }
+    assert!(asked > 0);
+    // The last rules set are the ones in force, to whoever asks now.
+    assert_eq!(hides(handle, web_view, PAGE).1, [".box", ".offer"]);
+}
+
 /// Whether a navigation a web view is about to make is to be tried securely
 /// first (077): the fast path's answer, and its status.
 fn secure_first(handle: u64, web_view: u64, url: &[u8]) -> (i32, u32) {
@@ -1813,12 +2119,13 @@ fn rules_said(shell: &mut TestShell) -> (String, u32, u32) {
 #[test]
 fn a_persons_rules_are_counted_by_the_blocker_for_the_engine_the_shell_has() {
     // A comment; a rule either engine holds; a rule only the blocker itself
-    // can hold, its pattern a regular expression WebKit's list cannot say;
-    // and a line that hides content, which Guard does not take.
-    let text = "! mine\n||ads.tracker.example.net^\n/banner\\d+/\nexample.com##.box\n";
+    // can hold, its pattern a regular expression WebKit's list cannot say; a
+    // line that hides part of a page (080), in force on either; and one that
+    // would put a script in a page, which Guard does not take.
+    let text = "! mine\n||ads.tracker.example.net^\n/banner\\d+/\nexample.com##.box\nexample.com##+js(nowebrtc)\n";
     for (engine, in_force, unused) in [
-        (wt_proto::v1::EngineKind::Webkit, 1, 2),
-        (wt_proto::v1::EngineKind::Chromium, 2, 1),
+        (wt_proto::v1::EngineKind::Webkit, 2, 2),
+        (wt_proto::v1::EngineKind::Chromium, 3, 1),
     ] {
         let mut config = fake_config();
         config.engines[0].kind = engine as i32;
@@ -1833,7 +2140,11 @@ fn a_persons_rules_are_counted_by_the_blocker_for_the_engine_the_shell_has() {
         );
         // It is what is so. Where the rules are a list, the list has as many.
         if let Some(list) = lists_handed(&shell).last() {
-            assert_eq!((list.kept, list.left_out), (1, 1));
+            assert_eq!((list.kept, list.left_out), (2, 1));
+            assert!(
+                list.rules.contains("css-display-none"),
+                "what hides is in the list"
+            );
         }
         // And the blocker holds what is counted, on either.
         assert_eq!(

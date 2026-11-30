@@ -18,7 +18,10 @@
 //! those before it. So: the rules that refuse; then the exceptions, which
 //! undo them; then the rules no exception undoes; and last one rule that
 //! undoes everything for a page's own document, which Guard never refuses
-//! (064 D5) and WebKit's form has no other way to say.
+//! (064 D5) and WebKit's form has no other way to say. **And after that
+//! rule, what hides** (080): a rule that hides is undone by it with the
+//! rest where it stands before it, in the page a tab shows; after it, it
+//! holds there and in the page's frames (080 §3.3).
 //!
 //! **What WebKit does was measured** (076 §5.2), in the adapter's suite:
 //! the shapes of pattern it takes, the kinds it names and what each holds
@@ -35,6 +38,8 @@ use adblock::filters::network::{FilterPart, NetworkFilter, NetworkFilterMask};
 use adblock::lists::{ParseOptions, ParsedLine, RuleTypes, parse_filter};
 use serde_json::Value;
 use wt_core::Address;
+
+use crate::hiding::{Hiding, Line};
 
 /// The lists' `^`, where more of the address follows it: any character but
 /// a letter, a digit, and `_`, `-`, `.`, `%`.
@@ -74,16 +79,28 @@ impl RuleList {
             rule_types: RuleTypes::NetworkOnly,
             ..ParseOptions::default()
         };
+        let content_only = ParseOptions {
+            rule_types: RuleTypes::CosmeticOnly,
+            ..ParseOptions::default()
+        };
+        let lines: Vec<&str> = lists.into_iter().flat_map(str::lines).collect();
         // (Parsed so that each rule keeps its own text: the conversion reads
         // a rule's sites from it.)
-        let parsed: Vec<NetworkFilter<'_>> = lists
-            .into_iter()
-            .flat_map(str::lines)
+        let parsed: Vec<NetworkFilter<'_>> = lines
+            .iter()
             .filter_map(|line| match parse_filter(line, true, requests_only) {
                 Ok(ParsedLine::Network(rule)) => Some(rule),
                 _ => None,
             })
             .collect();
+        // What hides (080): the rules for a page's content that name a
+        // thing by a selector. The rest of those are no rules here.
+        let mut hiding = Hiding::default();
+        for line in &lines {
+            if let Ok(ParsedLine::Cosmetic(rule)) = parse_filter(line, true, content_only) {
+                hiding.take(Line::read(&rule));
+            }
+        }
         // A rule that says another is no rule takes that one away, and is
         // none itself: neither is in the list, and neither was left out.
         let undone: Vec<_> = parsed
@@ -99,20 +116,22 @@ impl RuleList {
             }
             parts.take(rule);
         }
-        parts.into_list()
+        parts.into_list(&hiding)
     }
 
-    /// Whether there is no list: no rule is in it.
+    /// Whether there is no list: nothing for WebKit to hold anything
+    /// against. (Rules may be kept all the same: a rule that hides and the
+    /// exception that takes every site from it are said by saying nothing.)
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.kept == 0
+        self.rules.is_empty()
     }
 
-    fn none(left_out: u32) -> RuleList {
+    fn none(kept: u32, left_out: u32) -> RuleList {
         RuleList {
             rules: String::new(),
             name: String::new(),
-            kept: 0,
+            kept,
             left_out,
         }
     }
@@ -159,24 +178,33 @@ impl Parts {
         }
     }
 
-    fn into_list(self) -> RuleList {
-        if self.kept == 0 {
-            return RuleList::none(self.left_out);
+    fn into_list(self, hiding: &Hiding) -> RuleList {
+        let hidden = hiding.in_webkits_form();
+        let kept = self.kept.saturating_add(hidden.kept);
+        let left_out = self.left_out.saturating_add(hidden.left_out);
+        let for_requests = self.kept > 0;
+        if !for_requests && hidden.rules.is_empty() {
+            return RuleList::none(kept, left_out);
         }
         let mut rules = self.refusing;
         rules.extend(self.exceptions);
         rules.extend(self.whatever);
-        rules.push(for_a_pages_own_document());
+        if for_requests {
+            rules.push(for_a_pages_own_document());
+        }
+        // What hides, after the rule that undoes everything before it for a
+        // page's own document: before it, that rule undoes this too.
+        rules.extend(hidden.rules);
         // (Rules of text and lists of text: there is nothing in one that
         // JSON cannot say. Were there, there is no list.)
         let Ok(rules) = serde_json::to_string(&rules) else {
-            return RuleList::none(self.left_out.saturating_add(self.kept));
+            return RuleList::none(0, left_out.saturating_add(kept));
         };
         RuleList {
             name: name_of(&rules),
             rules,
-            kept: self.kept,
-            left_out: self.left_out,
+            kept,
+            left_out,
         }
     }
 }

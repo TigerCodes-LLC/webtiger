@@ -55,10 +55,17 @@ fn a_rule_for_requests_is_in_force_on_either_engine() {
 #[test]
 fn a_line_guard_cannot_use_is_counted_and_is_not_in_force() {
     for line in [
-        // What hides or mends a page's content, which Guard does not take.
-        "example.com##.ad",
-        "example.com#@#.ad",
-        "##.banner",
+        // What does more to a page's content than hide part of it, which
+        // Guard does not take: a rule that reads a page's text, a script
+        // for a page, a style of the rule's own.
+        "example.com##.ad:has-text(Sponsored)",
+        "##+js(nowebrtc)",
+        "example.com##.ad:style(color: red)",
+        // What names no part of a page: no selector, or one with a name in
+        // it that no engine knows; and a rule for sites that are no hosts.
+        "##.box{",
+        "##:nonsense",
+        "shop.*##.ad",
         // A rule with something in it the blocker does not know, or will not hold.
         "||x.example.com^$match-case",
         "||x.example.com^$popup",
@@ -73,10 +80,15 @@ fn a_line_guard_cannot_use_is_counted_and_is_not_in_force() {
         let beside = format!("||ads.example.net^\n{line}\n! and a comment\n");
         assert_eq!(asked(&beside), (1, 1), "{line}");
         assert_eq!(listed(&beside), (1, 1), "{line}");
-        // It holds nothing back: what the count says is so.
+        // It holds nothing back, and hides nothing: what the count says is so.
+        let guard = Guard::with_rules([line]);
         assert_eq!(
-            Guard::with_rules([line]).decide("https://x.example.com/a.js", PAGE, Kind::Script),
+            guard.decide("https://x.example.com/a.js", PAGE, Kind::Script),
             Verdict::Allow,
+            "{line}"
+        );
+        assert!(
+            guard.hides("https://shop.example.com/").is_empty(),
             "{line}"
         );
     }
@@ -98,9 +110,41 @@ fn a_rule_a_list_cannot_say_is_in_force_where_requests_are_asked_about_and_not_a
         assert_eq!((list.kept, list.left_out), (0, 1), "{rule}");
     }
     // Among others: each engine's count is of what holds there.
-    let rules = "||ads.example.net^\n/ad[0-9]+x/\nexample.com##.ad\n||x.example.com^$object\n";
+    let rules =
+        "||ads.example.net^\n/ad[0-9]+x/\nexample.com##.ad:has-text(x)\n||x.example.com^$object\n";
     assert_eq!(asked(rules), (3, 1));
     assert_eq!(listed(rules), (1, 3));
+}
+
+#[test]
+fn a_line_that_hides_is_in_force_on_either_engine_where_its_form_can_say_it() {
+    // What a selector names, on every site, on some, on all but some; and an
+    // exception, which is a rule too.
+    let rules = "##.box\nexample.com##.box\n~example.com##.banner\nexample.com,example.org###side\nnews.example.org#@#.banner\n";
+    assert_eq!(asked(rules), (5, 0));
+    assert_eq!(listed(rules), (5, 0));
+    // And it is what is hidden: the count says what Guard does.
+    let guard = Guard::with_rules([rules]);
+    assert_eq!(guard.hides("https://www.example.com/"), [".box", "#side"]);
+    assert_eq!(guard.hides("https://news.example.org/"), [".box", "#side"]);
+    assert_eq!(
+        guard.hides("https://other.example.net/"),
+        [".box", ".banner"]
+    );
+
+    // A rule for some sites and not for others at once: in force where each
+    // page is asked about; WebKit's form cannot say it.
+    for rule in [
+        "example.com,~shop.example.com##.box",
+        "example.com##.box\nshop.example.com#@#.box",
+    ] {
+        let lines = u32::try_from(rule.lines().count()).unwrap();
+        assert_eq!(asked(rule), (lines, 0), "{rule}");
+        // (The exception is said; the rule it takes from is not.)
+        assert_eq!(listed(rule), (lines - 1, 1), "{rule}");
+        let list = RuleList::of_rules([rule]);
+        assert!(list.is_empty(), "{rule}: no list, and nothing hidden there");
+    }
 }
 
 #[test]
@@ -119,10 +163,11 @@ fn a_rule_that_is_taken_away_and_the_rule_that_takes_it_are_neither() {
 #[test]
 fn every_line_is_counted_once_as_it_is_written() {
     // A person's rules as they might be: a comment, a rule, a blank line, an
-    // exception, a comment that is not ASCII, and a line that hides content.
-    let rules = "! What I do not want fetched.\n||ads.tracker.example.net^\n\n@@||ads.tracker.example.net/consent.js$script\n! Größe\nexample.com##.box\n";
-    assert_eq!(asked(rules), (2, 1));
-    assert_eq!(listed(rules), (2, 1));
+    // exception, a comment that is not ASCII, a line that hides part of a
+    // page, and one that would put a script in a page.
+    let rules = "! What I do not want fetched.\n||ads.tracker.example.net^\n\n@@||ads.tracker.example.net/consent.js$script\n! Größe\nexample.com##.box\nexample.com##+js(nowebrtc)\n";
+    assert_eq!(asked(rules), (3, 1));
+    assert_eq!(listed(rules), (3, 1));
     // The same rule twice is two lines, and both are in force.
     assert_eq!(asked("||ads.example.net^\n||ads.example.net^\n"), (2, 0));
     assert_eq!(listed("||ads.example.net^\n||ads.example.net^\n"), (2, 0));

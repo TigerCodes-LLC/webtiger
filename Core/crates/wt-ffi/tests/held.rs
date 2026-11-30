@@ -552,8 +552,10 @@ fn guards_blocker_holds_what_its_rules_for_requests_take_and_gives_it_back() {
         drop(guard);
     }
 
-    // As many rules again that hide what is in a page: they are not Guard's yet (064 §2),
-    // and a blocker holds nothing for them.
+    // As many rules again that hide what is in a page, each for a site of its own: Guard
+    // holds them since 080, each as little as says it (a selector and a site). So a
+    // person's rules cost what they say. (The public lists' rules that hide are not to be
+    // held this way: they are answered by what a page has in it, with the lists, 080 §2.)
     use std::fmt::Write as _;
     let mut both = rules;
     for n in 0..100_000 {
@@ -562,10 +564,29 @@ fn guards_blocker_holds_what_its_rules_for_requests_take_and_gives_it_back() {
     let before = held();
     let guard = wt_guard::Guard::with_rules([both.as_str()]);
     let with_hiding = held() - before;
-    println!("with 100,000 rules more that hide a page's content: {with_hiding} bytes");
+    let a_rule = (with_hiding - with) / 100_000;
+    println!(
+        "with 100,000 rules more that hide a page's content: {with_hiding} bytes, which is {a_rule} a rule"
+    );
     assert!(
-        with_hiding <= with + with / 20,
-        "rules that hide a page's content are held: {with_hiding} bytes, where {with} are the rules for requests"
+        a_rule <= 160,
+        "a rule that hides is held in {a_rule} bytes: {with_hiding} in all, where {with} are the rules for requests"
+    );
+    // And they are what is asked for: held, and answered from.
+    assert_eq!(
+        guard.hides("https://www.site77.example.com/"),
+        [".ad-banner-77"]
     );
     drop(guard);
+    // Gone with the blocker, as the rest is. (The reader of selectors keeps a little of
+    // its own from the first rule it reads, once, for as long as the process runs: so it
+    // is a second blocker of the same rules that is held to leave nothing more.)
+    let after_one = held();
+    let again = wt_guard::Guard::with_rules([both.as_str()]);
+    drop(again);
+    let more = held().saturating_sub(after_one);
+    assert!(
+        more <= 4096,
+        "a second blocker that has gone leaves {more} bytes more of what it hid"
+    );
 }

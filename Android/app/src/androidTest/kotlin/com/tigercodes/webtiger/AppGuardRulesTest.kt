@@ -195,9 +195,10 @@ internal class AppGuardRulesTest {
             assertEquals(false, exists("rules-in-force"))
             compose.onRoot().tryPerformAccessibilityChecks()
 
-            // A comment, a rule that names the page's picture, and a line that hides content,
-            // which Guard cannot use.
-            val typed = "! mine\n/kinds/picture\nshop.example.org##.banner\n"
+            // A comment, a rule that names the page's picture, and a line that would put a
+            // script in a page, which Guard cannot use. (A line that hides part of a page was
+            // the example here until Guard took those, 080.)
+            val typed = "! mine\n/kinds/picture\nshop.example.org##+js(nowebrtc)\n"
             compose.onNodeWithTag("rules-text").performTextReplacement(typed)
             compose.onNodeWithTag("rules-done").assertTextEquals("Cancel")
             press("rules-save")

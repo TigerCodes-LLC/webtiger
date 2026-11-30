@@ -133,6 +133,35 @@ final class WebKitHidingListTests: RuleListTestCase {
         }
     }
 
+    /// The core counts a rule that hides as in force when it keeps it (080 D5). WebKit leaves
+    /// out a selector it will not take and says nothing of it, so the count is right only
+    /// while WebKit takes every selector the core keeps: each rule of the core's own list of
+    /// every kind it takes (`Fixtures/guard/hides.list.json`, made and held fresh by the
+    /// core's tests) is given to WebKit alone, where one it would leave out is no list.
+    func testEveryRuleThatHidesWhichTheCoreKeepsIsOneWebKitTakes() async throws {
+        let json = coresList("hides.list.json")
+        XCTAssertFalse(json.isEmpty, "hides.list.json is in Fixtures/guard")
+        let whole = await compiled(json: json)
+        XCTAssertNotNil(whole, "WebKit compiles the core's list of what hides")
+
+        let rules = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]])
+        XCTAssertGreaterThan(rules.count, 50, "one of every kind")
+        for rule in rules {
+            let action = rule["action"] as? [String: Any]
+            XCTAssertEqual(action?["type"] as? String, "css-display-none")
+            let selector = action?["selector"] as? String ?? "?"
+            let alone = try String(data: JSONSerialization.data(withJSONObject: [rule]), encoding: .utf8) ?? ""
+            let taken = await compiled(json: alone)
+            XCTAssertNotNil(taken, "the core keeps <\(selector)>, and WebKit leaves it out")
+        }
+        // And the whole list hides what its first rule names, in a page.
+        if let whole {
+            let webView = webView(under: [whole])
+            let inThePage = await said(webView, page)
+            XCTAssertEqual(inThePage, Self.hidden)
+        }
+    }
+
     func testSelectorsOfManyKindsAreTaken() async {
         // What a person or a list might write that is CSS: each is a list by itself.
         let taken = [
@@ -157,6 +186,32 @@ final class WebKitHidingListTests: RuleListTestCase {
             let inThePage = await said(webView, page)
             XCTAssertEqual(inThePage, Self.hidden)
         }
+    }
+
+    /// The core's list ends with a rule that undoes every rule before it for a page's own
+    /// document, which Guard never refuses (076). That rule undoes what hides, too, where it
+    /// stands after it: so what hides goes after that rule, where it holds for the page and
+    /// for its frames alike.
+    func testWhatHidesStandsAfterTheRuleThatLetsAPagesOwnDocumentByOrIsUndoneWithTheRest() async {
+        // Before it: undone for the page a tab shows. (A frame's document is no page's own,
+        // and what hides holds there.)
+        let before = await webView(under: list([rule("/kinds/picture"), hides(".box"), forAPagesOwnDocument]))
+        let undone = await said(before, page)
+        XCTAssertEqual(undone, Self.shown, "undone with the rules before it")
+        let inAFrame = await said(before, holdsOtherSite, "frame: ")
+        XCTAssertEqual(inAFrame, "frame: " + Self.hidden)
+
+        // After it: hidden in the page, and in a frame; and the rule that refuses holds as
+        // it did.
+        let after = await webView(under: list([rule("/kinds/picture"), forAPagesOwnDocument, hides(".box")]))
+        let held = await said(after, page)
+        XCTAssertEqual(held, Self.hidden)
+        let heldInAFrame = await said(after, holdsOtherSite, "frame: ")
+        XCTAssertEqual(heldInAFrame, "frame: " + Self.hidden)
+        let asked = site.requests.count(where: { $0 == "/kinds/picture" })
+        let loaded = await show(after, site.url("/kinds"), titled: "Kinds")
+        XCTAssertTrue(loaded, "the page's own document is not refused")
+        XCTAssertEqual(site.requests.count(where: { $0 == "/kinds/picture" }), asked, "and its picture is")
     }
 
     func testAListTakenOffAWebViewShowsWhatWasHiddenFromTheNextLoadAndNotBefore() async {

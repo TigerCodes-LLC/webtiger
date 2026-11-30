@@ -5,14 +5,17 @@
 //! A line that is blank or a comment is nothing. A line that is a rule for
 //! requests is in force on an engine that asks about each request; on one
 //! that reads the rules as a list (076), only if that list can say it.
-//! Every other line is one Guard cannot use: a rule that hides or mends a
-//! page's content (064 §2), a rule with something in it the blocker does
-//! not know, a rule the list cannot say.
+//! A line that hides what a selector names (080) is in force on either, by
+//! the same reckoning. Every other line is one Guard cannot use: a rule
+//! that mends a page's content or puts a script in it (064 §2), a rule
+//! with something in it the blocker does not know, a rule the list cannot
+//! say.
 
 use adblock::filters::network::NetworkFilter;
 use adblock::lists::{ParseOptions, ParsedLine, RuleTypes, parse_filter};
 
 use crate::RuleList;
+use crate::hiding::Line;
 
 /// How many of a text's lines are rules in force, and how many are lines
 /// Guard cannot use.
@@ -39,14 +42,26 @@ impl RuleCount {
             rule_types: RuleTypes::NetworkOnly,
             ..ParseOptions::default()
         };
+        let content_only = ParseOptions {
+            rule_types: RuleTypes::CosmeticOnly,
+            ..ParseOptions::default()
+        };
         let mut rules: Vec<NetworkFilter<'_>> = Vec::new();
+        // The lines that hide, and their exceptions (080).
+        let mut hiding = 0_u32;
         let mut unused = 0_u32;
         for line in text.lines().map(str::trim) {
             if line.is_empty() || is_comment(line) {
                 continue;
             }
-            match parse_filter(line, true, requests_only) {
-                Ok(ParsedLine::Network(rule)) => rules.push(rule),
+            if let Ok(ParsedLine::Network(rule)) = parse_filter(line, true, requests_only) {
+                rules.push(rule);
+                continue;
+            }
+            match parse_filter(line, true, content_only) {
+                Ok(ParsedLine::Cosmetic(rule)) if Line::read(&rule) != Line::Unusable => {
+                    hiding = hiding.saturating_add(1);
+                }
                 _ => unused = unused.saturating_add(1),
             }
         }
@@ -70,7 +85,9 @@ impl RuleCount {
             .filter(|rule| !undone.contains(&rule.get_id()))
             .count();
         RuleCount {
-            in_force: u32::try_from(standing).unwrap_or(u32::MAX),
+            in_force: u32::try_from(standing)
+                .unwrap_or(u32::MAX)
+                .saturating_add(hiding),
             unused,
         }
     }
