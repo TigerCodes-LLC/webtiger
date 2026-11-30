@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use crate::StoreError;
 
 /// The version this build's store is at.
-pub const SCHEMA_VERSION: u32 = 18;
+pub const SCHEMA_VERSION: u32 = 19;
 
 /// The migrations, in order: `MIGRATIONS[n]` takes version `n` to `n + 1`.
 const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
@@ -211,6 +211,26 @@ const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
          guard INTEGER NOT NULL CHECK (guard IN (0, 1)),
          PRIMARY KEY (login_set_id, site)
      ) STRICT, WITHOUT ROWID;",
+    // 19 (W4, 081): the lists of rules a person added to Guard. Each is an
+    // address, never there twice; the text last fetched from it (empty until
+    // it has arrived); what the list calls itself; whether it is on; what
+    // the last answer said of itself, for asking only for what has changed;
+    // when it last arrived and when it was last asked for, in milliseconds
+    // (nought: never); and the code of what went wrong at the last try. Its
+    // number is never used twice.
+    "CREATE TABLE guard_list (
+         id INTEGER PRIMARY KEY AUTOINCREMENT,
+         address TEXT NOT NULL UNIQUE,
+         title TEXT NOT NULL DEFAULT '',
+         text TEXT NOT NULL DEFAULT '',
+         is_on INTEGER NOT NULL DEFAULT 1 CHECK (is_on IN (0, 1)),
+         etag TEXT NOT NULL DEFAULT '',
+         last_modified TEXT NOT NULL DEFAULT '',
+         fetched_at INTEGER NOT NULL DEFAULT 0,
+         tried_at INTEGER NOT NULL DEFAULT 0,
+         error TEXT NOT NULL DEFAULT '',
+         added_at INTEGER NOT NULL
+     ) STRICT;",
 ];
 
 pub(crate) fn version(connection: &Connection) -> Result<u32, StoreError> {

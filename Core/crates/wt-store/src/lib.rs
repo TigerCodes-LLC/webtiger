@@ -11,6 +11,7 @@
 
 mod archive;
 mod download;
+mod guard_list;
 mod history;
 mod icon;
 mod journal;
@@ -31,6 +32,7 @@ use wt_core::{LoginSetId, SpaceId, Timestamp, Uuid};
 
 pub use archive::{Archived, MAX_ARCHIVED};
 pub use download::{COMING, Download, DownloadPage, FINISHED, INTERRUPTED};
+pub use guard_list::{Arrived, KeptList};
 pub use history::{MAX_VISITS_PER_PAGE, Visit, VisitPage};
 pub use icon::{MAX_ICON_BYTES, MAX_ICONS};
 pub use journal::{CLOSED_TABS_KEPT, ClosedTab};
