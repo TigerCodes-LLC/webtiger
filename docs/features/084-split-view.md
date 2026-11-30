@@ -63,11 +63,20 @@ A window too narrow for two pages (a phone; a window made narrow) is told the sp
 
 ## 4. The contract
 
-**To come:** in a row's tab, the split it is of (none, or a number shared by the tabs shown together). In the window's snapshot, the other pages shown, in order. A request that makes a split of the tab in front and another (a new empty one, or a tab of the row), and one that ends the split a tab is of. Bringing a tab in front, closing, moving and undoing are the requests there are.
+**To come, as designed** (the numbers are given when it is built; within v1 it only adds):
+
+- **In a row's tab** (`TabSummary`): `split_id`, the number of the split the tab is of, which the tabs shown together share and no other tab of the row has; 0 for a tab of none. The same from one snapshot to the next while the split lasts.
+- **In the window's snapshot** (`WindowSnapshot`): `panes`, the pages the window shows side by side, in the order they are drawn, the one in use among them. Empty when the tab in front is of no split: the window then shows its tab in front as it always has, and a shell that knows nothing of splits draws what it drew. Each pane says its tab, its web view, its title, whether it is loading, and its address as the field would show it: what a page needs to be drawn and marked, and no more. Everything else a window says of a page (find, zoom, a prompt, Guard) it says of the tab in use, as now.
+- **`SplitTab { tab_id, beside_tab_id }`:** makes a split of a tab and another of its row, the other drawn after it. With no other named, an empty tab is opened beside it, and is the one in use (D6). Answered with the tab in use. Refused, by a code, for a tab there is none of, two tabs of different rows, and a tab that is of a split already.
+- **`EndSplit { tab_id }`:** ends the split a tab is of. The tabs stay; the one in use stays in front.
+- Bringing a tab in front, closing, moving and undoing are the requests there are.
 
 ## 5. In what order
 
-1. **The core:** the model (which tabs are shown together; front, close, move, new tab, undo, sleep, restore), with `FakeShell`; the contract; the store (a split is kept with the row).
+1. **The core,** in three parts, each tested with `FakeShell` before the next:
+   - **1a. A split in the row:** the model (which tabs are shown together), the two requests, what bringing a tab in front and closing one do to a split, and what the snapshot says. The contract.
+   - **1b. In sight:** every tab of the split that is shown counts as in sight wherever the core goes by the tab in front: it is woken when the split is brought back, does not sleep or get tidied for being out of use, and its state is kept when the split leaves the window (§3.2).
+   - **1c. Kept:** undo (a split made or ended is an arrangement of the row, 044), and the session and the store (a split is there after a quit).
 2. **The Mac and the iPad:** two web views side by side, the one in use marked, and the commands; the adapter suite is not touched (a page is a page). Pictures of a window with a split.
 3. **Android** (a tablet's width; a phone shows one).
 4. **The gate.**
