@@ -107,6 +107,8 @@ extension BrowserModel {
         }
         // The page of a person's rules for Guard (079): it needs no page to be open.
         commands.append(BarCommand(name: "guard.rules", words: Words.rulesCommand) { [weak self] in self?.openGuardRules() })
+        // And the page of the lists a person added (081).
+        commands.append(BarCommand(name: "guard.lists", words: Words.listsCommand) { [weak self] in self?.openGuardLists() })
         return commands
     }
 

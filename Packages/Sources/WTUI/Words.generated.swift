@@ -328,6 +328,21 @@ enum Words {
     /// Design catalogue: a state of the window.
     static let catalogueStateLinkMenu = Word(key: "catalogue.state.link_menu")
 
+    /// Filter lists, with none yet
+    ///
+    /// Design catalogue: a state of the filter lists page.
+    static let catalogueStateListsNone = Word(key: "catalogue.state.lists_none")
+
+    /// Filter lists, with an address that was not taken
+    ///
+    /// Design catalogue: a state of the filter lists page.
+    static let catalogueStateListsRefused = Word(key: "catalogue.state.lists_refused")
+
+    /// Filter lists, with some
+    ///
+    /// Design catalogue: a state of the filter lists page.
+    static let catalogueStateListsSome = Word(key: "catalogue.state.lists_some")
+
     /// A page loading
     ///
     /// Design catalogue: a state of the window.
@@ -663,6 +678,56 @@ enum Words {
     /// Said on the page that edits a Group when the Group has been removed meanwhile.
     static let errorGroupUnknown = Word(key: "error.group.unknown")
 
+    /// That isn’t a web address.
+    ///
+    /// Said on the filter lists page when what was typed is no address of the web.
+    static let errorGuardListAddress = Word(key: "error.guard.list_address")
+
+    /// That list is already here.
+    ///
+    /// Said on the filter lists page when a list of that address was added before.
+    static let errorGuardListExists = Word(key: "error.guard.list_exists")
+
+    /// The list couldn’t be fetched.
+    ///
+    /// Under a list on the filter lists page when fetching it failed and no more is known; and when adding one failed so.
+    static let errorGuardListFailed = Word(key: "error.guard.list_failed")
+
+    /// The list couldn’t be added.
+    ///
+    /// Said on the filter lists page when adding a list failed and no more is known.
+    static let errorGuardListNotAdded = Word(key: "error.guard.list_not_added")
+
+    /// There’s no list at that address.
+    ///
+    /// Under a list on the filter lists page when its address answered, and had no such list.
+    static let errorGuardListNotFound = Word(key: "error.guard.list_not_found")
+
+    /// A list must come from a secure address (https).
+    ///
+    /// Said on the filter lists page when the address is not https, and under a list whose address led somewhere that is not.
+    static let errorGuardListNotSecure = Word(key: "error.guard.list_not_secure")
+
+    /// What’s at that address isn’t a list.
+    ///
+    /// Under a list on the filter lists page when what is at its address is not text.
+    static let errorGuardListNotText = Word(key: "error.guard.list_not_text")
+
+    /// The list is too long.
+    ///
+    /// Under a list on the filter lists page when what is at its address is more than a list may be (16 MB).
+    static let errorGuardListTooLong = Word(key: "error.guard.list_too_long")
+
+    /// The list couldn’t be reached.
+    ///
+    /// Under a list on the filter lists page when nobody answered at its address the last time it was fetched. The rules that arrived before are still in force.
+    static let errorGuardListUnreachable = Word(key: "error.guard.list_unreachable")
+
+    /// There’s no room for another list.
+    ///
+    /// Said on the filter lists page when there are already as many lists as there may be (twenty).
+    static let errorGuardListsFull = Word(key: "error.guard.lists_full")
+
     /// The rules couldn’t be saved.
     ///
     /// Said on the rules page when saving failed and no more is known.
@@ -938,6 +1003,11 @@ enum Words {
     /// Heading in Guard's panel, over the choice of Guard for every site in every Space.
     static let guardEverywhere = Word(key: "guard.everywhere")
 
+    /// Filter Lists…
+    ///
+    /// Button in Guard's panel, behind 'More', beside 'Your Rules…': opens the page of the filter lists a person has added. The ellipsis says a page opens.
+    static let guardListsOpen = Word(key: "guard.lists.open")
+
     /// Opens Guard’s settings for this site.
     ///
     /// Accessibility hint of the shield in the address field: what pressing it does.
@@ -1172,6 +1242,76 @@ enum Words {
     ///
     /// In a link's menu: open the link in a new tab, behind the one being read.
     static let linkOpenNewTab = Word(key: "link.open_new_tab")
+
+    /// Lists of rules that other people keep. WebTiger fetches each one from its address once a day, and the list’s host sees this device ask for it.
+    ///
+    /// Under the heading of the filter lists page: what a list is, and the one thing adding a list tells anybody. 'Host' is the server the list is fetched from.
+    static let listsAbout = Word(key: "lists.about")
+
+    /// Add
+    ///
+    /// Button beside that field: adds the list at the address, and fetches it.
+    static let listsAdd = Word(key: "lists.add")
+
+    /// A list’s address
+    ///
+    /// Label and placeholder of the field on the filter lists page where a person types or pastes the web address of a list to add.
+    static let listsAddress = Word(key: "lists.address")
+
+    /// Filter Lists
+    ///
+    /// The same page as a command in the address field's list (the command bar): chosen, the page opens. No ellipsis: commands there have none.
+    static let listsCommand = Word(key: "lists.command")
+
+    /// Done
+    ///
+    /// Button that closes the filter lists page.
+    static let listsDone = Word(key: "lists.done")
+
+    /// Fetched %@
+    ///
+    /// Under a list on the filter lists page: when its rules last arrived. %@ is a date, written the way the system writes dates, such as 29 Nov 2026.
+    static let listsFetched = Word(key: "lists.fetched")
+
+    /// Fetching…
+    ///
+    /// Under a list on the filter lists page while it is being fetched.
+    static let listsFetching = Word(key: "lists.fetching")
+
+    /// Not fetched yet
+    ///
+    /// Under a list on the filter lists page whose rules have never arrived.
+    static let listsNever = Word(key: "lists.never")
+
+    /// No lists yet.
+    ///
+    /// On the filter lists page, where a person has added none.
+    static let listsNone = Word(key: "lists.none")
+
+    /// Use %@
+    ///
+    /// Accessibility name of the switch beside a list on the filter lists page: on, the list's rules are in force. %@ is the list's name.
+    static let listsOn = Word(key: "lists.on")
+
+    /// Remove
+    ///
+    /// Button under a list on the filter lists page: takes the list away, with its rules.
+    static let listsRemove = Word(key: "lists.remove")
+
+    /// Remove %@
+    ///
+    /// Accessibility name of that button. %@ is the list's name.
+    static let listsRemoveNamed = Word(key: "lists.remove.named")
+
+    /// Filter Lists
+    ///
+    /// Heading of the page where a person adds filter lists: lists of rules for Guard that other people keep and publish, such as EasyList.
+    static let listsTitle = Word(key: "lists.title")
+
+    /// Update Now
+    ///
+    /// Button on the filter lists page: fetches every list that is on again now, whenever it was last fetched.
+    static let listsUpdate = Word(key: "lists.update")
 
     /// Close Window
     ///
@@ -2017,6 +2157,9 @@ extension Word {
         "catalogue.state.history_none_found",
         "catalogue.state.insecure",
         "catalogue.state.link_menu",
+        "catalogue.state.lists_none",
+        "catalogue.state.lists_refused",
+        "catalogue.state.lists_some",
         "catalogue.state.loading",
         "catalogue.state.long",
         "catalogue.state.permissions_empty",
@@ -2084,6 +2227,16 @@ extension Word {
         "error.group.name_empty",
         "error.group.too_many",
         "error.group.unknown",
+        "error.guard.list_address",
+        "error.guard.list_exists",
+        "error.guard.list_failed",
+        "error.guard.list_not_added",
+        "error.guard.list_not_found",
+        "error.guard.list_not_secure",
+        "error.guard.list_not_text",
+        "error.guard.list_too_long",
+        "error.guard.list_unreachable",
+        "error.guard.lists_full",
         "error.guard.rules_failed",
         "error.guard.rules_too_long",
         "error.net.connect",
@@ -2139,6 +2292,7 @@ extension Word {
         "guard.choice.on",
         "guard.done",
         "guard.everywhere",
+        "guard.lists.open",
         "guard.mark.hint",
         "guard.mark.off",
         "guard.mark.on",
@@ -2186,6 +2340,20 @@ extension Word {
         "link.open_image_new_tab",
         "link.open_link_new_tab",
         "link.open_new_tab",
+        "lists.about",
+        "lists.add",
+        "lists.address",
+        "lists.command",
+        "lists.done",
+        "lists.fetched",
+        "lists.fetching",
+        "lists.never",
+        "lists.none",
+        "lists.on",
+        "lists.remove",
+        "lists.remove.named",
+        "lists.title",
+        "lists.update",
         "menu.close_window",
         "menu.history",
         "outside.search",

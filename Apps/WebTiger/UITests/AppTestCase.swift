@@ -192,6 +192,11 @@ class AppTestCase: XCTestCase {
                 if issue.auditType == .sufficientElementDescription, element?.identifier == "tab" {
                     return true
                 }
+                // The address a list of rules is fetched from (081) is shown as it is, whole:
+                // the audit takes an address, too, for a label nobody could read.
+                if issue.auditType == .sufficientElementDescription, element?.identifier == "list-address" {
+                    return true
+                }
                 // An element cut by the window's edge is not drawn whole, and what is not drawn
                 // has no contrast to measure. (A long screen that scrolls has one at its foot.)
                 if issue.auditType == .contrast, let frame = element?.frame, !app.windows.firstMatch.frame.contains(frame) {

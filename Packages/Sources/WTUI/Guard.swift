@@ -38,21 +38,27 @@ struct GuardMarkButton: View {
 }
 
 /// Guard's panel, over the window: there while it is asked for and the page in front has a
-/// site. And the page of a person's rules (079), in the same sheet: over the panel when it
-/// was opened from there, so that "Done" comes back to the panel; and by itself when it was
-/// asked for by the command bar, which needs no page.
+/// site. And the page of a person's rules (079) and the page of lists (081), in the same
+/// sheet: over the panel when one was opened from there, so that "Done" comes back to the
+/// panel; and by itself when it was asked for by the command bar, which needs no page.
 struct GuardSheet: ViewModifier {
     let model: BrowserModel
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: Binding(get: { model.showsGuard || model.asksForRules }, set: { shown in
+        content.sheet(isPresented: Binding(get: { model.showsGuard || model.asksForRules || model.asksForLists }, set: { shown in
             if !shown {
                 model.closeGuardRules()
+                model.closeGuardLists()
                 model.closeGuard()
             }
         })) {
             if model.asksForRules {
                 GuardRulesPage(core: model.session.core) { model.closeGuardRules() }
+                #if os(macOS)
+                    .frame(minWidth: 480, idealWidth: 560, minHeight: 480)
+                #endif
+            } else if model.asksForLists {
+                GuardListsPage(core: model.session.core) { model.closeGuardLists() }
                 #if os(macOS)
                     .frame(minWidth: 480, idealWidth: 560, minHeight: 480)
                 #endif
@@ -64,6 +70,7 @@ struct GuardSheet: ViewModifier {
                         space: { model.setGuard(forSpace: $0) },
                         everywhere: { model.setGuard(everywhere: $0) },
                         rules: { model.openGuardRules() },
+                        lists: { model.openGuardLists() },
                         done: { model.closeGuard() }
                     )
                 )
@@ -82,6 +89,8 @@ struct GuardWays {
     var everywhere: (Bool) -> Void = { _ in }
     /// Opens the page of a person's own rules (079).
     var rules: () -> Void = {}
+    /// Opens the page of the lists a person added (081).
+    var lists: () -> Void = {}
     var done: () -> Void = {}
 }
 
@@ -187,13 +196,21 @@ struct GuardPage: View {
             Text(Words.guardMoreNote)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
-            // A person's own rules (079): a page of their own.
+            // A person's own rules (079), and the lists they added (081): a page each. One
+            // under the other, so that neither is crowded at a phone's width, whatever the
+            // size of the text.
             Button(action: ways.rules) {
                 Text(Words.guardRulesOpen).frame(minHeight: BrowserWindowView.hitSize)
             }
             .buttonStyle(.bordered)
             .tint(.primary)
             .accessibilityIdentifier("guard-rules")
+            Button(action: ways.lists) {
+                Text(Words.guardListsOpen).frame(minHeight: BrowserWindowView.hitSize)
+            }
+            .buttonStyle(.bordered)
+            .tint(.primary)
+            .accessibilityIdentifier("guard-lists")
         }
     }
 

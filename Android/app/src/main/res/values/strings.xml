@@ -131,6 +131,12 @@
     <string name="catalogue_state_insecure">A page that is not secure</string>
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_link_menu">A link was pressed and held</string>
+    <!-- Design catalogue: a state of the filter lists page. -->
+    <string name="catalogue_state_lists_none">Filter lists, with none yet</string>
+    <!-- Design catalogue: a state of the filter lists page. -->
+    <string name="catalogue_state_lists_refused">Filter lists, with an address that was not taken</string>
+    <!-- Design catalogue: a state of the filter lists page. -->
+    <string name="catalogue_state_lists_some">Filter lists, with some</string>
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_loading">A page loading</string>
     <!-- Design catalogue: a state of the window. -->
@@ -265,6 +271,26 @@
     <string name="error_group_too_many">There are as many Groups as there can be.</string>
     <!-- Said on the page that edits a Group when the Group has been removed meanwhile. -->
     <string name="error_group_unknown">That Group isn’t there any more.</string>
+    <!-- Said on the filter lists page when what was typed is no address of the web. -->
+    <string name="error_guard_list_address">That isn’t a web address.</string>
+    <!-- Said on the filter lists page when a list of that address was added before. -->
+    <string name="error_guard_list_exists">That list is already here.</string>
+    <!-- Under a list on the filter lists page when fetching it failed and no more is known; and when adding one failed so. -->
+    <string name="error_guard_list_failed">The list couldn’t be fetched.</string>
+    <!-- Said on the filter lists page when adding a list failed and no more is known. -->
+    <string name="error_guard_list_not_added">The list couldn’t be added.</string>
+    <!-- Under a list on the filter lists page when its address answered, and had no such list. -->
+    <string name="error_guard_list_not_found">There’s no list at that address.</string>
+    <!-- Said on the filter lists page when the address is not https, and under a list whose address led somewhere that is not. -->
+    <string name="error_guard_list_not_secure">A list must come from a secure address (https).</string>
+    <!-- Under a list on the filter lists page when what is at its address is not text. -->
+    <string name="error_guard_list_not_text">What’s at that address isn’t a list.</string>
+    <!-- Under a list on the filter lists page when what is at its address is more than a list may be (16 MB). -->
+    <string name="error_guard_list_too_long">The list is too long.</string>
+    <!-- Under a list on the filter lists page when nobody answered at its address the last time it was fetched. The rules that arrived before are still in force. -->
+    <string name="error_guard_list_unreachable">The list couldn’t be reached.</string>
+    <!-- Said on the filter lists page when there are already as many lists as there may be (twenty). -->
+    <string name="error_guard_lists_full">There’s no room for another list.</string>
     <!-- Said on the rules page when saving failed and no more is known. -->
     <string name="error_guard_rules_failed">The rules couldn’t be saved.</string>
     <!-- Said on the rules page when the core refuses the text for its length (more than 256 KB). What was typed stays in the field. -->
@@ -375,6 +401,8 @@
     <string name="guard_done">Done</string>
     <!-- Heading in Guard's panel, over the choice of Guard for every site in every Space. -->
     <string name="guard_everywhere">Everywhere</string>
+    <!-- Button in Guard's panel, behind 'More', beside 'Your Rules…': opens the page of the filter lists a person has added. The ellipsis says a page opens. -->
+    <string name="guard_lists_open">Filter Lists…</string>
     <!-- Accessibility hint of the shield in the address field: what pressing it does. -->
     <string name="guard_mark_hint">Opens Guard’s settings for this site.</string>
     <!-- Accessibility label of the struck-through shield in the address field, shown for a page of a site while Guard is off for it, whoever turned it off. -->
@@ -469,6 +497,34 @@
     <string name="link_open_link_new_tab">Open Link in New Tab</string>
     <!-- In a link's menu: open the link in a new tab, behind the one being read. -->
     <string name="link_open_new_tab">Open in New Tab</string>
+    <!-- Under the heading of the filter lists page: what a list is, and the one thing adding a list tells anybody. 'Host' is the server the list is fetched from. -->
+    <string name="lists_about">Lists of rules that other people keep. WebTiger fetches each one from its address once a day, and the list’s host sees this device ask for it.</string>
+    <!-- Button beside that field: adds the list at the address, and fetches it. -->
+    <string name="lists_add">Add</string>
+    <!-- Label and placeholder of the field on the filter lists page where a person types or pastes the web address of a list to add. -->
+    <string name="lists_address">A list’s address</string>
+    <!-- The same page as a command in the address field's list (the command bar): chosen, the page opens. No ellipsis: commands there have none. -->
+    <string name="lists_command">Filter Lists</string>
+    <!-- Button that closes the filter lists page. -->
+    <string name="lists_done">Done</string>
+    <!-- Under a list on the filter lists page: when its rules last arrived. %@ is a date, written the way the system writes dates, such as 29 Nov 2026. -->
+    <string name="lists_fetched">Fetched %s</string>
+    <!-- Under a list on the filter lists page while it is being fetched. -->
+    <string name="lists_fetching">Fetching…</string>
+    <!-- Under a list on the filter lists page whose rules have never arrived. -->
+    <string name="lists_never">Not fetched yet</string>
+    <!-- On the filter lists page, where a person has added none. -->
+    <string name="lists_none">No lists yet.</string>
+    <!-- Accessibility name of the switch beside a list on the filter lists page: on, the list's rules are in force. %@ is the list's name. -->
+    <string name="lists_on">Use %s</string>
+    <!-- Button under a list on the filter lists page: takes the list away, with its rules. -->
+    <string name="lists_remove">Remove</string>
+    <!-- Accessibility name of that button. %@ is the list's name. -->
+    <string name="lists_remove_named">Remove %s</string>
+    <!-- Heading of the page where a person adds filter lists: lists of rules for Guard that other people keep and publish, such as EasyList. -->
+    <string name="lists_title">Filter Lists</string>
+    <!-- Button on the filter lists page: fetches every list that is on again now, whenever it was last fetched. -->
+    <string name="lists_update">Update Now</string>
     <!-- Command in the Mac's File menu (Shift-Command-W): close the window, however many tabs it has. -->
     <string name="menu_close_window">Close Window</string>
     <!-- Name of a menu in the Mac's menu bar: going back and forward, and the list of pages visited. -->

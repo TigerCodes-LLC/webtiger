@@ -33,6 +33,8 @@ public final class BrowserModel {
     public internal(set) var asksForGuard = false
     /// The page of a person's rules for Guard was asked for (079).
     public internal(set) var asksForRules = false
+    /// The page of the lists a person added to Guard was asked for (081).
+    public internal(set) var asksForLists = false
     /// Why the core would not make a Group, or change one, by its code: said on that page.
     public internal(set) var groupRefusal: String?
     /// How many downloads of the window's Space are coming (013): the core's count.

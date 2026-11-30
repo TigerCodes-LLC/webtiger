@@ -99,20 +99,22 @@ final class CommandBarModelTests: XCTestCase {
     func testAQuestionCarriesTheCommandsThatCanBeDoneNow() async {
         let (model, core) = await model()
         // An empty tab, alone, in a window with no room for a sidebar and nothing of its own
-        // to offer: a tab can be opened, and this one closed; and the page of a person's
-        // rules for Guard, which needs no page of the web, is always to be had (079).
+        // to offer: a tab can be opened, and this one closed; and the pages of a person's
+        // rules for Guard and of their lists, which need no page of the web, are always to
+        // be had (079, 081).
+        let guards = ["guard.rules", "guard.lists"]
         core.emit(snapshot(page: false), subscription: 3)
         await settle { model.tabs.count == 1 }
         var asked = await type("n", in: model, core)
-        XCTAssertEqual(asked.commands.map(\.name), ["tab.new", "tab.close", "guard.rules"])
-        XCTAssertEqual(asked.commands.map(\.words), ["New Tab", "Close Tab", "Guard Rules"], "by the words their menus have")
+        XCTAssertEqual(asked.commands.map(\.name), ["tab.new", "tab.close"] + guards)
+        XCTAssertEqual(asked.commands.map(\.words), ["New Tab", "Close Tab", "Guard Rules", "Filter Lists"], "by their menus' words")
         XCTAssertTrue(asked.spaces, "and the window shows Spaces")
 
         // A page: it can be kept, made a Favourite and zoomed.
         core.emit(snapshot(), subscription: 3)
         await settle { model.hasPage }
         asked = await type("ne", in: model, core)
-        XCTAssertEqual(asked.commands.map(\.name), ["tab.new", "tab.close", "site.keep", "favourite.add", "page.zoom", "guard.rules"])
+        XCTAssertEqual(asked.commands.map(\.name), ["tab.new", "tab.close", "site.keep", "favourite.add", "page.zoom"] + guards)
 
         // What the window itself can do: find, the lists, a private window; and room for a
         // sidebar. Each is offered where its menu has it.
@@ -124,7 +126,7 @@ final class CommandBarModelTests: XCTestCase {
         asked = await type("new", in: model, core)
         XCTAssertEqual(asked.commands.map(\.name), [
             "tab.new", "window.private", "tab.close", "site.keep", "favourite.add", "layout.side", "page.find", "page.zoom",
-            "history.show", "guard.rules",
+            "history.show", "guard.rules", "guard.lists",
         ])
         XCTAssertEqual(asked.commands.first { $0.name == "layout.side" }?.words, "Tabs at the Side")
         XCTAssertEqual([found, listed, opened], [0, 0, 0], "nothing is done by being offered")
@@ -133,7 +135,7 @@ final class CommandBarModelTests: XCTestCase {
         core.emit(snapshot(page: false), subscription: 3)
         await settle { !model.hasPage }
         asked = await type("newe", in: model, core)
-        XCTAssertEqual(asked.commands.map(\.name), ["tab.new", "window.private", "tab.close", "layout.side", "history.show", "guard.rules"])
+        XCTAssertEqual(asked.commands.map(\.name), ["tab.new", "window.private", "tab.close", "layout.side", "history.show"] + guards)
         core.emit(snapshot(), subscription: 3)
         await settle { model.hasPage }
 
@@ -158,7 +160,7 @@ final class CommandBarModelTests: XCTestCase {
         asked = await type("newer", in: model, core)
         XCTAssertEqual(asked.commands.map(\.name), [
             "tab.new", "window.private", "tab.reopen", "tab.close", "site.let_go", "favourite.remove", "site.home", "layout.top",
-            "page.find", "page.zoom", "history.show", "guard.rules", "tab.move_forward", "tab.next", "tab.previous",
+            "page.find", "page.zoom", "history.show", "guard.rules", "guard.lists", "tab.move_forward", "tab.next", "tab.previous",
         ])
         XCTAssertEqual(
             asked.commands.filter { ["site.let_go", "favourite.remove", "site.home", "layout.top"].contains($0.name) }.map(\.words),
@@ -181,7 +183,7 @@ final class CommandBarModelTests: XCTestCase {
         // Nothing of a private window is kept, so neither a Site nor a Favourite is offered;
         // what a page can have done to it is. A person's rules hold there too, and are to
         // be had there (079).
-        XCTAssertEqual(asked.commands.map(\.name), ["tab.new", "tab.close", "site.keep", "page.zoom", "guard.rules"])
+        XCTAssertEqual(asked.commands.map(\.name), ["tab.new", "tab.close", "site.keep", "page.zoom", "guard.rules", "guard.lists"])
 
         // A model whose window has not opened has no commands.
         let core2 = ScriptedCore { _ in .ack(WTAck()) }

@@ -781,6 +781,42 @@
         }
       }
     },
+    "catalogue.state.lists_none": {
+      "comment": "Design catalogue: a state of the filter lists page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter lists, with none yet"
+          }
+        }
+      }
+    },
+    "catalogue.state.lists_refused": {
+      "comment": "Design catalogue: a state of the filter lists page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter lists, with an address that was not taken"
+          }
+        }
+      }
+    },
+    "catalogue.state.lists_some": {
+      "comment": "Design catalogue: a state of the filter lists page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter lists, with some"
+          }
+        }
+      }
+    },
     "catalogue.state.loading": {
       "comment": "Design catalogue: a state of the window.",
       "extractionState": "manual",
@@ -1585,6 +1621,126 @@
         }
       }
     },
+    "error.guard.list_address": {
+      "comment": "Said on the filter lists page when what was typed is no address of the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That isn’t a web address."
+          }
+        }
+      }
+    },
+    "error.guard.list_exists": {
+      "comment": "Said on the filter lists page when a list of that address was added before.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That list is already here."
+          }
+        }
+      }
+    },
+    "error.guard.list_failed": {
+      "comment": "Under a list on the filter lists page when fetching it failed and no more is known; and when adding one failed so.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list couldn’t be fetched."
+          }
+        }
+      }
+    },
+    "error.guard.list_not_added": {
+      "comment": "Said on the filter lists page when adding a list failed and no more is known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list couldn’t be added."
+          }
+        }
+      }
+    },
+    "error.guard.list_not_found": {
+      "comment": "Under a list on the filter lists page when its address answered, and had no such list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s no list at that address."
+          }
+        }
+      }
+    },
+    "error.guard.list_not_secure": {
+      "comment": "Said on the filter lists page when the address is not https, and under a list whose address led somewhere that is not.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A list must come from a secure address (https)."
+          }
+        }
+      }
+    },
+    "error.guard.list_not_text": {
+      "comment": "Under a list on the filter lists page when what is at its address is not text.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What’s at that address isn’t a list."
+          }
+        }
+      }
+    },
+    "error.guard.list_too_long": {
+      "comment": "Under a list on the filter lists page when what is at its address is more than a list may be (16 MB).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list is too long."
+          }
+        }
+      }
+    },
+    "error.guard.list_unreachable": {
+      "comment": "Under a list on the filter lists page when nobody answered at its address the last time it was fetched. The rules that arrived before are still in force.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list couldn’t be reached."
+          }
+        }
+      }
+    },
+    "error.guard.lists_full": {
+      "comment": "Said on the filter lists page when there are already as many lists as there may be (twenty).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s no room for another list."
+          }
+        }
+      }
+    },
     "error.guard.rules_failed": {
       "comment": "Said on the rules page when saving failed and no more is known.",
       "extractionState": "manual",
@@ -2245,6 +2401,18 @@
         }
       }
     },
+    "guard.lists.open": {
+      "comment": "Button in Guard's panel, behind 'More', beside 'Your Rules…': opens the page of the filter lists a person has added. The ellipsis says a page opens.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter Lists…"
+          }
+        }
+      }
+    },
     "guard.mark.hint": {
       "comment": "Accessibility hint of the shield in the address field: what pressing it does.",
       "extractionState": "manual",
@@ -2805,6 +2973,174 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open in New Tab"
+          }
+        }
+      }
+    },
+    "lists.about": {
+      "comment": "Under the heading of the filter lists page: what a list is, and the one thing adding a list tells anybody. 'Host' is the server the list is fetched from.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists of rules that other people keep. WebTiger fetches each one from its address once a day, and the list’s host sees this device ask for it."
+          }
+        }
+      }
+    },
+    "lists.add": {
+      "comment": "Button beside that field: adds the list at the address, and fetches it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "lists.address": {
+      "comment": "Label and placeholder of the field on the filter lists page where a person types or pastes the web address of a list to add.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A list’s address"
+          }
+        }
+      }
+    },
+    "lists.command": {
+      "comment": "The same page as a command in the address field's list (the command bar): chosen, the page opens. No ellipsis: commands there have none.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter Lists"
+          }
+        }
+      }
+    },
+    "lists.done": {
+      "comment": "Button that closes the filter lists page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "lists.fetched": {
+      "comment": "Under a list on the filter lists page: when its rules last arrived. %@ is a date, written the way the system writes dates, such as 29 Nov 2026.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetched %@"
+          }
+        }
+      }
+    },
+    "lists.fetching": {
+      "comment": "Under a list on the filter lists page while it is being fetched.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetching…"
+          }
+        }
+      }
+    },
+    "lists.never": {
+      "comment": "Under a list on the filter lists page whose rules have never arrived.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not fetched yet"
+          }
+        }
+      }
+    },
+    "lists.none": {
+      "comment": "On the filter lists page, where a person has added none.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No lists yet."
+          }
+        }
+      }
+    },
+    "lists.on": {
+      "comment": "Accessibility name of the switch beside a list on the filter lists page: on, the list's rules are in force. %@ is the list's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use %@"
+          }
+        }
+      }
+    },
+    "lists.remove": {
+      "comment": "Button under a list on the filter lists page: takes the list away, with its rules.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        }
+      }
+    },
+    "lists.remove.named": {
+      "comment": "Accessibility name of that button. %@ is the list's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@"
+          }
+        }
+      }
+    },
+    "lists.title": {
+      "comment": "Heading of the page where a person adds filter lists: lists of rules for Guard that other people keep and publish, such as EasyList.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter Lists"
+          }
+        }
+      }
+    },
+    "lists.update": {
+      "comment": "Button on the filter lists page: fetches every list that is on again now, whenever it was last fetched.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Now"
           }
         }
       }
