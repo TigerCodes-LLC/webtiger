@@ -113,6 +113,8 @@ class GuardWays(
     val space: (GuardSwitch) -> Unit = {},
     val everywhere: (Boolean) -> Unit = {},
     val rules: () -> Unit = {},
+    /** Opens the page of the lists a person added (081). */
+    val lists: () -> Unit = {},
 )
 
 /**
@@ -216,8 +218,10 @@ internal fun GuardPage(panel: GuardPanel, ways: GuardWays, onDone: () -> Unit, m
                 set = { ways.everywhere(it == GuardSwitch.GUARD_SWITCH_ON) },
             )
             Text(text = stringResource(R.string.guard_more_note), style = MaterialTheme.typography.bodyMedium)
-            // A person's own rules (079): a page of their own.
+            // A person's own rules (079), and the lists they added (081): a page each, one
+            // under the other.
             TextButton(onClick = ways.rules, modifier = Modifier.testTag("guard-rules")) { Text(stringResource(R.string.guard_rules_open)) }
+            TextButton(onClick = ways.lists, modifier = Modifier.testTag("guard-lists")) { Text(stringResource(R.string.guard_lists_open)) }
         }
         TextButton(onClick = onDone, modifier = Modifier.testTag("guard-done")) { Text(stringResource(R.string.guard_done)) }
     }

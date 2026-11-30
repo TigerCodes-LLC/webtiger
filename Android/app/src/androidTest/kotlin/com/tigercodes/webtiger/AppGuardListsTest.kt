@@ -1,12 +1,13 @@
 // A list a person adds to Guard (081) in the app, on a device, in fake mode: the real core,
-// the real WebView, and the device's own connections. A list added through the core is
-// fetched from the suite's site by the app's engine, arrives in the core, says what it is,
-// and is what a page is held against: the picture it names is not asked for, and what it
-// hides on this site by name is hidden; what it hides on every site is not, here (081 D6).
-// Taken away, it is in force no more.
+// the real WebView, and the device's own connections. A list added on the page of lists, by
+// its address, is fetched from the suite's site by the app's engine, arrives in the core,
+// says on the page what it is, and is what a page is held against: the picture it names is
+// not asked for, and what it hides on this site by name is hidden; what it hides on every
+// site is not, here (081 D6), and the page counts that line among those Guard cannot use.
+// Turned off it is in force no more, and taken away it is gone.
 //
-// There is no page of lists yet: the test asks the app's core, as the page will. What a list
-// is, is the core's suite's; how the engine fetches, the adapter's.
+// What a list is, is the core's suite's; how the engine fetches, the adapter's; what the page
+// does with what a core says, the page's own test's. This is the app as it is put together.
 package com.tigercodes.webtiger
 
 import android.content.Context
@@ -14,17 +15,27 @@ import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tigercodes.webtiger.core.CoreClient
-import com.tigercodes.webtiger.core.v1.AddGuardList
 import com.tigercodes.webtiger.core.v1.GuardList
 import com.tigercodes.webtiger.core.v1.QueryGuardLists
 import com.tigercodes.webtiger.core.v1.RemoveGuardList
@@ -116,41 +127,120 @@ internal class AppGuardListsTest {
 
     private fun lists(): List<GuardList> = runBlocking { theCore().request(Request(query_guard_lists = QueryGuardLists())) }.guard_lists?.lists.orEmpty()
 
+    private fun exists(tag: String): Boolean = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    private fun awaitTag(tag: String) {
+        try {
+            compose.waitUntil(15_000) { exists(tag) }
+        } catch (_: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("<$tag> never showed")
+        }
+    }
+
+    private fun awaitGone(tag: String) {
+        try {
+            compose.waitUntil(15_000) { !exists(tag) }
+        } catch (_: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("<$tag> never went")
+        }
+    }
+
+    /** Waits for what has `tag` to say `words`. */
+    private fun awaitWords(tag: String, words: String) {
+        fun said(): String =
+            compose
+                .onAllNodesWithTag(tag)
+                .fetchSemanticsNodes()
+                .firstOrNull()
+                ?.config
+                ?.getOrNull(SemanticsProperties.Text)
+                ?.joinToString("") { it.text }
+                .orEmpty()
+        try {
+            compose.waitUntil(15_000) { said() == words }
+        } catch (_: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("<$tag> says <${said()}>, not <$words>")
+        }
+    }
+
+    /** Presses what has `tag`: the mark where it stands in the row, and a thing of a page's once it is scrolled to. */
+    private fun press(tag: String) {
+        val inTheRow = tag == "guard-on" || tag == "guard-off"
+        if (!inTheRow) compose.onNodeWithTag(tag).performScrollTo()
+        compose.onNodeWithTag(tag).performClick()
+        compose.waitForIdle()
+    }
+
+    /** From a page: the mark, "More", "Filter Lists…". */
+    private fun openTheListsFromThePanel() {
+        awaitTag("guard-on")
+        press("guard-on")
+        awaitTag("guard-more")
+        press("guard-more")
+        awaitTag("guard-lists")
+        press("guard-lists")
+        awaitTag("lists-address")
+    }
+
+    /** Done on the page of lists, which comes back to the panel; and Done there. */
+    private fun putBothAway() {
+        press("lists-done")
+        awaitGone("lists-page")
+        awaitTag("guard-done")
+        press("guard-done")
+        awaitGone("guard-page")
+    }
+
     @Test
-    fun aListThatIsAddedIsFetchedAndIsWhatAPageIsHeldAgainstUntilItIsTakenAway() {
+    fun aListAddedOnThePageIsFetchedAndIsWhatAPageIsHeldAgainstUntilItIsTurnedOffOrTakenAway() {
+        compose.enableAccessibilityChecks()
         try {
             compose.waitUntil(15_000) { pageTitle() == "Home" }
         } catch (_: androidx.compose.ui.test.ComposeTimeoutException) {
             throw AssertionError("the start never showed; the window shows <${pageTitle()}>")
         }
-        var added = 0L
         try {
             // With no list, the page of kinds asks for its picture, and the page with a box
             // in it is as it was written.
             var pictures = asked("/kinds/picture")
+            load("/boxed") { it == "box block then block, kept block" }
             loadThePageOfKinds()
             assertEquals("with no list, the picture is asked for", pictures + 1, asked("/kinds/picture"))
-            load("/boxed") { it == "box block then block, kept block" }
 
-            // A list is added, as the page of lists will: the app's engine fetches it from
-            // the site, over the device's own connections, and the core has it.
+            // The page of lists, from Guard's panel: none, nothing to add, nothing to update.
+            openTheListsFromThePanel()
+            awaitTag("lists-none")
+            compose.onNodeWithTag("lists-add").assertIsNotEnabled()
+            compose.onNodeWithTag("lists-update").assertIsNotEnabled()
+            compose.onRoot().tryPerformAccessibilityChecks()
+
+            // The suite's list, by its address: the app's engine fetches it from the site,
+            // over the device's own connections, and the page says what the core says of it.
             val fetched = asked("/lists/suite")
-            added = checkNotNull(runBlocking { theCore().request(Request(add_guard_list = AddGuardList(address = site.url("/lists/suite")))) }.guard_list_added).id
-            try {
-                compose.waitUntil(15_000) { lists().any { it.id == added && !it.fetching } }
-            } catch (_: androidx.compose.ui.test.ComposeTimeoutException) {
-                throw AssertionError("the list never arrived: ${lists()}")
-            }
-            val list = lists().first { it.id == added }
-            assertEquals("", list.error)
-            assertEquals("The suite's list", list.name)
-            assertTrue(list.on && list.fetched_at > 0)
+            compose.onNodeWithTag("lists-address").performTextReplacement(site.url("/lists/suite"))
+            press("lists-add")
+            awaitWords("list-name", "The suite's list")
             // Where each page is asked what is hidden in it, the list's rule for every site
             // is a line Guard cannot use: the rule for requests and the rule for this site
             // are in force.
-            assertEquals(2 to 1, list.in_force to list.unused)
+            awaitWords("list-in-force", "Rules in force: 2")
+            awaitWords("list-unused", "Lines that are not rules Guard can use: 1")
+            compose.onNodeWithTag("list-address").assertTextEquals(site.url("/lists/suite"))
+            compose.onNodeWithTag("lists-address").assertTextEquals("")
+            compose.onNodeWithTag("list-on").assertIsOn()
+            assertTrue(exists("list-fetched"))
+            assertEquals(false, exists("list-error") || exists("lists-none") || exists("lists-refusal"))
             assertEquals("fetched once", fetched + 1, asked("/lists/suite"))
             assertEquals("as nobody", null, site.headers("/lists/suite").last()["cookie"])
+            compose.onRoot().tryPerformAccessibilityChecks()
+
+            // The same address again: the core says it is there already, in words.
+            compose.onNodeWithTag("lists-address").performTextReplacement(site.url("/lists/suite"))
+            press("lists-add")
+            awaitWords("lists-refusal", "That list is already here.")
+            compose.onNodeWithTag("lists-address").assertTextEquals(site.url("/lists/suite"))
+            assertEquals(1, lists().size)
+            putBothAway()
 
             // The page of kinds loaded again: the picture the list names is not asked for.
             pictures = asked("/kinds/picture")
@@ -160,9 +250,28 @@ internal class AppGuardListsTest {
             // what it hides on every site is not, on this engine.
             load("/boxed") { it == "box block then block, kept none" }
 
-            // Taken away: gone, with its rules.
-            runBlocking { theCore().request(Request(remove_guard_list = RemoveGuardList(id = added))) }
-            added = 0
+            // Turned off: nothing of it is said to be in force, and nothing of it is.
+            loadThePageOfKinds()
+            openTheListsFromThePanel()
+            awaitTag("list-on")
+            press("list-on")
+            awaitGone("list-in-force")
+            compose.onNodeWithTag("list-on").assertIsOff()
+            compose.onNodeWithTag("lists-update").assertIsNotEnabled()
+            putBothAway()
+            pictures = asked("/kinds/picture")
+            loadThePageOfKinds()
+            assertEquals("off, the picture is asked for", pictures + 1, asked("/kinds/picture"))
+
+            // On again, and taken away: gone from the page, and from the next load.
+            openTheListsFromThePanel()
+            awaitTag("list-on")
+            press("list-on")
+            awaitWords("list-in-force", "Rules in force: 2")
+            press("list-remove")
+            awaitTag("lists-none")
+            assertEquals(false, exists("list-name"))
+            putBothAway()
             pictures = asked("/kinds/picture")
             loadThePageOfKinds()
             assertEquals("taken away, the picture is asked for again", pictures + 1, asked("/kinds/picture"))
@@ -170,7 +279,9 @@ internal class AppGuardListsTest {
             assertTrue(lists().isEmpty())
         } finally {
             // The app's core is every test's: left with no list, whatever became of the test.
-            if (added != 0L) runCatching { runBlocking { theCore().request(Request(remove_guard_list = RemoveGuardList(id = added))) } }
+            for (list in runCatching { lists() }.getOrDefault(emptyList())) {
+                runCatching { runBlocking { theCore().request(Request(remove_guard_list = RemoveGuardList(id = list.id))) } }
+            }
         }
     }
 }

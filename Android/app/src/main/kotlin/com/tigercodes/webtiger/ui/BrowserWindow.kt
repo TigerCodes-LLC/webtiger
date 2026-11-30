@@ -314,7 +314,13 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
         model.guardPanel?.takeIf { model.showsGuard }?.let { panel ->
             GuardPage(
                 panel,
-                GuardWays(site = model::setGuardForSite, space = model::setGuardForSpace, everywhere = model::setGuardEverywhere, rules = model::openGuardRules),
+                GuardWays(
+                    site = model::setGuardForSite,
+                    space = model::setGuardForSpace,
+                    everywhere = model::setGuardEverywhere,
+                    rules = model::openGuardRules,
+                    lists = model::openGuardLists,
+                ),
                 onDone = model::closeGuard,
                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
             )
@@ -323,6 +329,10 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
         // that "Done" comes back to the panel; and by itself when the command bar asked for it.
         if (model.asksForRules) {
             GuardRulesPage(session, onDone = model::closeGuardRules, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
+        }
+        // And the page of the lists they added (081), likewise.
+        if (model.asksForLists) {
+            GuardListsPage(session, onDone = model::closeGuardLists, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
         }
         // Over the window, which stays as it is underneath: the page's web view is not taken
         // out of it. A visit chosen loads in the tab in front; the system's Back closes the

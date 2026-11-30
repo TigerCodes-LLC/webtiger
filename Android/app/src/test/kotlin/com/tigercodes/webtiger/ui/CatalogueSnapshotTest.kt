@@ -162,6 +162,15 @@ class CatalogueSnapshotTest {
         }
     }
 
+    private fun listsPages(theme: String) {
+        var state by mutableStateOf(CatalogueLists.NONE)
+        show { key(state) { CatalogueListsPage(state, Modifier.fillMaxSize()) } }
+        for (next in CatalogueLists.entries) {
+            state = next
+            verify("lists-${next.name.lowercase().replace('_', '-')}-$theme")
+        }
+    }
+
     private fun awakeLists(theme: String) {
         var state by mutableStateOf(CatalogueAwake.LIST)
         show { key(state) { CatalogueAwakeList(state, Modifier.fillMaxSize()) } }
@@ -287,6 +296,13 @@ class CatalogueSnapshotTest {
 
     @Test @Config(qualifiers = AWAKE_DARK)
     fun everyStateOfThePageOfYourRulesInTheDarkTheme() = rulesPages("dark")
+
+    // The page of lists (081): as tall as Guard's panel, for four lists.
+    @Test @Config(qualifiers = PANEL_LIGHT)
+    fun everyStateOfThePageOfListsInTheLightTheme() = listsPages("light")
+
+    @Test @Config(qualifiers = PANEL_DARK)
+    fun everyStateOfThePageOfListsInTheDarkTheme() = listsPages("dark")
 
     // What is awake (056): the last of the switch's names.
     @Test @Config(qualifiers = AWAKE_LIGHT)
