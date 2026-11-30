@@ -78,6 +78,14 @@ One list of everything is too much twice over: the contract carries four megabyt
 
 **So Guard's rules reach WebKit as several lists,** each within both limits, all on a web view together or none. WebKit lets a rule of one list undo only rules of the same list. So **each part carries every exception,** and the rule for a page's own document (076), after its share of the rules that refuse; and rules that hide go after those (080 §3.3).
 
+**How the list is cut** (designed):
+
+- **The rules that refuse are shared out,** so many to a part, in the order they have. Each part that has any of them has **every exception** after its share, then its share of the rules that hold whatever an exception says (076), then **the rule for a page's own document.** Rules that hide follow, shared out likewise, and may fill parts of their own: an exception to one of them is already said in the rule itself (080).
+- **A part ends where the next rule would take it past either limit:** a hundred thousand rules, which is well under WebKit's ceiling; or three megabytes as WebKit reads them, which is under what a message carries. The exceptions count against every part they are in.
+- **Where the exceptions leave no room** (they alone are a part's worth), the rules for requests cannot be said in parts without leaving an exception out, which would refuse what nobody wrote a rule against: none of them is said, all are counted as left out, and what hides is said still. No list people use is near it.
+- **Each part has a name made of what is in it,** as the one list has now: a shell that has compiled a part of that name has it, and compiles only the parts that changed.
+- **All or none.** The parts are handed over one after another; a shell puts them on its web views together when the last has compiled, in the old ones' place at a stroke. If one will not compile, none is in force: Guard is off there, as now when the one list will not compile.
+
 *As measured (§5.1):* several lists on a web view each refuse what they name, in whatever order they were put on; a rule that undoes reaches no rule of another list, and with the exception in each part it holds for each; a page's own document is let by only by a list that says so itself; and what one list hides, another's rules do not undo. WebKit's ceiling is 150,000 rules to a list, to the rule. A hundred thousand made-up rules for requests are 12.7 MB as WebKit reads them: four parts or more, by the size of a message alone.
 
 ## 4. The contract
@@ -200,7 +208,7 @@ To be written with each step.
 - [ ] The owner's word on §6.
 - [x] Measured first (step 0): §5.1; `WebKitListPartsTests`, 4, on the Mac and on the iPhone simulator.
 - [x] The core (step 1): schema 19, `Guard::of`, contract 1.68; `wt-store`, `wt-guard`, `wt-app`, `wt-ffi`.
-- [x] The shells' fetching (step 2): on the Mac, the iPhone simulator, the JVM and an Android emulator.
+- [x] The shells' fetching (step 2): on the Mac, the iPhone simulator, the JVM and an Android emulator. The gate over steps 0 to 2: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (999, and the strings tool's 24), `unit` (525 on the Mac), `build`, the Mac's UI suite (81), `ios` (506 on the iPhone simulator), the iPhone's UI suite (70), `android` (607 and 42 on the JVM) and `android-device` (261 on the emulator).
 - [ ] WebKit's list in parts.
 - [ ] The page of lists.
 - [ ] The gate.
