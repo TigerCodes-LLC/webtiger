@@ -73,6 +73,24 @@ Spaces are not removed (085 §2), so a rule's Space is always there. When Spaces
 - **"Done"** puts the page away; on Android the system's Back does too.
 - The page asks the core for the Spaces and for the rules when it opens, and for both again after each change. It decides nothing of a rule: what is typed is sent as it was typed.
 
+### 3.7 A file's rules (step 3, designed; not built)
+
+A portable file (002 §6) has rules: what to look for, "contains" or "equals", and where: a Space of the file, "the Space last used", or the small window. When a file's Spaces are made (085):
+
+| In the file | Becomes |
+|---|---|
+| A rule for a Space of the file that is made | A rule for the Space made of it: "contains" as "contains", "equals" as "is"; its text kept as a rule's is (one line) |
+| Their order | After the rules there are, in the file's order |
+| A rule for a Space that is not made, or one the file has not | Left out |
+| A rule for "the Space last used", or for the small window | Left out: the first is what happens with no rule, and there is no small window yet (D13) |
+| A rule with nothing to look for, or more than a rule may have | Left out |
+| A rule the same as one before it | Left out: one rule is never there twice |
+| Rules past the two hundred there may be, with those there are | Left out: the first that fit are kept |
+
+They are written with the Spaces, in the one writing: all of it or none.
+
+**What is said before anything is made** gains a count, how many rules would be kept; `import.link_rules`, which counted every rule of a file as left out, counts those that would not be kept, for whichever of the reasons above.
+
 ## 4. The contract
 
 **1.76, as built** (within v1 it only adds):
@@ -127,6 +145,8 @@ What a rule looks for is redacted in logs.
 | D10 | A rule is said as a sentence | "Addresses that contain “x” open in Work" needs no legend | Three columns: text, how, Space |
 | D11 | The Space is chosen from the list of Spaces, the one the window shows first | A rule is most often made for where one is | No Space chosen until the person chooses |
 | D12 | A private window has no page for rules | Nothing of a private window is kept, and no rule sends it anywhere | The page there too, as Guard's rules are: they hold in a private window, and these do not |
+| D13 | A file's rule for the small window, or for "the Space last used", is left out and counted | Neither names a Space; the first is not built, and the second is what happens with no rule | Kept, to mean something when there is a small window |
+| D14 | The page says one number for the rules not kept, whatever the reason | Five reasons, each rare, are five lines nobody reads | A code and a line for each |
 
 ## 7. Tests
 
@@ -168,4 +188,5 @@ What a rule looks for is redacted in logs.
 - [x] The shells (step 2): the page and the command on the Mac, the iPad, the iPhone and Android, with the tests of §7.
 - [ ] The import (step 3).
 - [ ] The gate, over the whole.
+- [x] The gate over the shells' page: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-01: `lint`, `core` (1082, and the strings tool's 24), `unit` (592 on the Mac), `build`, the Mac's UI suite (88), `ios` (569 on the iPhone simulator), the iPhone's UI suite (77), `android` (694 and 43 on the JVM) and `android-device` (271 on the emulator).
 - [x] The gate over the core: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-01: `lint`, `core` (1082, and the strings tool's 24), `unit` (583 on the Mac), `build`, the Mac's UI suite (87), `ios` (560 on the iPhone simulator), the iPhone's UI suite (76), `android` (677 and 43 on the JVM) and `android-device` (270 on the emulator).

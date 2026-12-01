@@ -1243,6 +1243,8 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 10. A rule is said as a sentence ("Addresses that contain “x” open in Work").
 11. The Space is chosen from the list of Spaces, the one the window shows first.
 12. A private window has no page for rules.
+13. A file's rule for the small window, or for "the Space last used", is left out and counted. *Designed, not built.*
+14. The import page says one number for the rules not kept, whatever the reason. *Designed, not built.*
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
