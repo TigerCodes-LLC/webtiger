@@ -744,6 +744,8 @@ The pack: download, verification, updates, removal, the minimum-safe-version rul
 
 Preview; the Quick window; link rules; picture-in-picture and media controls; print and PDF; share in and out; default-browser flows; Shortcuts and App Intents, jump lists, Android shortcuts; Spotlight for Sites; the importers for Chrome, Safari, Firefox and Edge.
 
+**Where W7 stands (2026-12-01).** Link rules are begun ahead of the rest ([087](087-link-rules.md), designed): a file written from Arc has them, and until there are rules here the import ([085](085-an-imported-file-becomes-spaces.md)) can only count them. A rule sends an address that comes from another app to a Space; an engine chosen by a rule waits for W6, and the Quick window is not built. Nothing else of W7 is begun.
+
 ### W8 — Plugins (large)
 
 The host and its limits; manifests and permissions; the API; content scripts on every engine; panels; Tweaks and their editor; userscripts; the inspector; `webtiger plugin new`, `dev` and `pack`; the index and block list; six example plugins; the credential-provider interface with TigerPassword. Stretch: web extensions on Apple.
@@ -1226,6 +1228,17 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 3. An entry keeps the time the file gives it (not the time of the import).
 4. The page says "Archived tabs: N", among the counts.
 5. The archive of a Space that is not made is not kept, and the page says how many that is (it is not moved to another Space).
+
+**Link rules** ([087](087-link-rules.md) §6, put on 2026-12-01; designed, not built):
+
+1. A rule names a Space, and nothing else yet (not an engine, not the Quick window).
+2. Rules are for an address that comes from another app (not for links in pages, typed addresses or Sites).
+3. The first rule that matches, in the order they were added.
+4. "Contains" and "is", neither minding capitals; "is" does not mind the scheme, `www.` or a last `/`.
+5. The window shows the rule's Space, with the new tab in front (the tab is not opened unseen).
+6. A private window is not moved by a rule.
+7. Two hundred rules at most.
+8. A rule is added and taken away; not changed in place, and not moved.
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
