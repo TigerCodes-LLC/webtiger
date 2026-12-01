@@ -47,6 +47,8 @@ public final class BrowserModel {
     public internal(set) var asksForRules = false
     /// The page of the lists a person added to Guard was asked for (081).
     public internal(set) var asksForLists = false
+    /// The page that takes in an imported file was asked for (085).
+    public internal(set) var asksForImport = false
     /// Why the core would not make a Group, or change one, by its code: said on that page.
     public internal(set) var groupRefusal: String?
     /// How many downloads of the window's Space are coming (013): the core's count.

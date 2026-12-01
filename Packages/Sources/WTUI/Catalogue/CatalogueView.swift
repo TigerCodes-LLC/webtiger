@@ -84,6 +84,16 @@ public struct CatalogueView: View {
                             .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile).strokeBorder(Tokens.Palette.hairline))
                     }
                 }
+                ForEach(CatalogueImport.allCases) { state in
+                    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+                        Text(state.title)
+                            .font(.headline)
+                        CatalogueImportPage(state: state)
+                            .frame(height: CatalogueWindow.height + 480)
+                            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tile))
+                            .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile).strokeBorder(Tokens.Palette.hairline))
+                    }
+                }
                 ForEach(CatalogueArchive.allCases) { state in
                     VStack(alignment: .leading, spacing: Tokens.Space.s) {
                         Text(state.title)

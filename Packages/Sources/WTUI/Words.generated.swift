@@ -318,6 +318,21 @@ enum Words {
     /// Design catalogue: the History list when the words typed find nothing.
     static let catalogueStateHistoryNoneFound = Word(key: "catalogue.state.history_none_found")
 
+    /// Import, with the Spaces added
+    ///
+    /// Design catalogue: a state of the import page.
+    static let catalogueStateImportAdded = Word(key: "catalogue.state.import_added")
+
+    /// Import, with what a file holds
+    ///
+    /// Design catalogue: a state of the import page.
+    static let catalogueStateImportFound = Word(key: "catalogue.state.import_found")
+
+    /// Import, with a file that was refused
+    ///
+    /// Design catalogue: a state of the import page.
+    static let catalogueStateImportRefused = Word(key: "catalogue.state.import_refused")
+
     /// A page that is not secure
     ///
     /// Design catalogue: a state of the window.
@@ -748,6 +763,26 @@ enum Words {
     /// Said on the rules page when the core refuses the text for its length (more than 256 KB). What was typed stays in the field.
     static let errorGuardRulesTooLong = Word(key: "error.guard.rules_too_long")
 
+    /// There is no room for more Spaces.
+    ///
+    /// Why a file could not be imported, on the import page: WebTiger has as many Spaces as it may have.
+    static let errorImportNoRoom = Word(key: "error.import.no_room")
+
+    /// The Spaces could not be added.
+    ///
+    /// Why a file could not be imported, on the import page: the file was read, and adding its Spaces failed with no more known.
+    static let errorImportNotMade = Word(key: "error.import.not_made")
+
+    /// The file could not be read.
+    ///
+    /// Why a file could not be imported, on the import page: no more is known.
+    static let errorImportNotRead = Word(key: "error.import.not_read")
+
+    /// The file is too large to import.
+    ///
+    /// Why a file could not be imported, on the import page.
+    static let errorImportTooLarge = Word(key: "error.import.too_large")
+
     /// The site couldn’t be reached.
     ///
     /// A load failed: connection refused or lost.
@@ -802,6 +837,21 @@ enum Words {
     ///
     /// The process drawing the page died.
     static let errorPageRendererGone = Word(key: "error.page.renderer_gone")
+
+    /// This is not a file that “webtiger import” wrote.
+    ///
+    /// Why a file could not be imported, on the import page: the file is not in WebTiger's import format. 'webtiger import' is a command; it is not translated.
+    static let errorPortableMalformed = Word(key: "error.portable.malformed")
+
+    /// This file was written by a newer WebTiger. Update WebTiger to import it.
+    ///
+    /// Why a file could not be imported, on the import page.
+    static let errorPortableNewer = Word(key: "error.portable.newer")
+
+    /// This is not a file that “webtiger import” wrote.
+    ///
+    /// Why a file could not be imported, on the import page: the file is some other program's.
+    static let errorPortableWrongFormat = Word(key: "error.portable.wrong_format")
 
     /// Try Again
     ///
@@ -1187,6 +1237,171 @@ enum Words {
     ///
     /// Title of the list of pages visited.
     static let historyTitle = Word(key: "history.title")
+
+    /// Choose the file that “webtiger import” wrote. You will see what is in it before anything is added.
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, before a file is chosen. 'webtiger import' is a command a person types in a terminal; it is not translated.
+    static let importAbout = Word(key: "import.about")
+
+    /// Spaces added: %d
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the Spaces are made. They are in the list of Spaces.
+    static let importAdded = Word(key: "import.added")
+
+    /// Import
+    ///
+    /// Button the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: adds the Spaces.
+    static let importApply = Word(key: "import.apply")
+
+    /// Cancel
+    ///
+    /// Button the page that takes in a file another browser's importer wrote and makes it into Spaces: closes it with nothing added.
+    static let importCancel = Word(key: "import.cancel")
+
+    /// Choose File…
+    ///
+    /// Button the page that takes in a file another browser's importer wrote and makes it into Spaces: opens the system's own picker for a file.
+    static let importChoose = Word(key: "import.choose")
+
+    /// Import…
+    ///
+    /// Command (in the Mac's File menu, and in the list under the address field as a command is typed): opens the page that takes in a file written by 'webtiger import' and makes it into Spaces.
+    static let importCommand = Word(key: "import.command")
+
+    /// Favourites: %d
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Favourites the Spaces would have between them.
+    static let importCountFavourites = Word(key: "import.count.favourites")
+
+    /// Groups: %d
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Groups the Spaces would have between them.
+    static let importCountGroups = Word(key: "import.count.groups")
+
+    /// Sites: %d
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Sites that are no Favourites the Spaces would have between them.
+    static let importCountSites = Word(key: "import.count.sites")
+
+    /// Spaces: %d
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Spaces the file would add.
+    static let importCountSpaces = Word(key: "import.count.spaces")
+
+    /// Tabs: %d
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many tabs that are no Sites the Spaces would have between them.
+    static let importCountTabs = Word(key: "import.count.tabs")
+
+    /// Done
+    ///
+    /// Button the page that takes in a file another browser's importer wrote and makes it into Spaces, once the Spaces are made: closes it.
+    static let importDone = Word(key: "import.done")
+
+    /// This file would add:
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: above the names of the Spaces it would add and the counts.
+    static let importFound = Word(key: "import.found")
+
+    /// Left out or changed
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces: heading over the lines that say what would be left out of the file, or changed.
+    static let importLeftOut = Word(key: "import.left_out")
+
+    /// Sites and tabs whose address is not a web address: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number. They are not added.
+    static let importLeftOutAddressesRefused = Word(key: "import.left_out.addresses_refused")
+
+    /// Archived tabs, which WebTiger does not read yet: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number.
+    static let importLeftOutArchived = Word(key: "import.left_out.archived")
+
+    /// Favourites kept as Sites, past the most a Space may have: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number. They are added as ordinary Sites.
+    static let importLeftOutFavouritesOver = Word(key: "import.left_out.favourites_over")
+
+    /// Groups that were inside a Group, kept as Groups of their own: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number. WebTiger's Groups do not hold Groups.
+    static let importLeftOutGroupsFlattened = Word(key: "import.left_out.groups_flattened")
+
+    /// Groups past the most a Space may have, whose Sites are kept without them: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number.
+    static let importLeftOutGroupsOver = Word(key: "import.left_out.groups_over")
+
+    /// Groups with no name, whose Sites are kept without them: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number.
+    static let importLeftOutGroupsUnnamed = Word(key: "import.left_out.groups_unnamed")
+
+    /// Spaces whose icon is not one WebTiger has: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number. The Space is added with no icon.
+    static let importLeftOutIconsNotKept = Word(key: "import.left_out.icons_not_kept")
+
+    /// Link rules, which WebTiger does not read yet: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number. A link rule sends links that match a pattern to a Space.
+    static let importLeftOutLinkRules = Word(key: "import.left_out.link_rules")
+
+    /// Left out when the file was written: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number: what the importer that wrote the file says it left out, all together.
+    static let importLeftOutOther = Word(key: "import.left_out.other")
+
+    /// Sites and tabs past the most a Space may have: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number. They are not added.
+    static let importLeftOutRowsOver = Word(key: "import.left_out.rows_over")
+
+    /// Spaces with the name of one you have (added all the same): %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number. Nothing is left out: the person is told the names will be there twice.
+    static let importLeftOutSpacesNamedAsOneThereIs = Word(key: "import.left_out.spaces_named_as_one_there_is")
+
+    /// Spaces there is no room for: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number. WebTiger has a most of Spaces; the file's Spaces past it are not added.
+    static let importLeftOutSpacesOver = Word(key: "import.left_out.spaces_over")
+
+    /// Page fixes, which WebTiger does not read yet: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number.
+    static let importLeftOutTweaks = Word(key: "import.left_out.tweaks")
+
+    /// Adding the Spaces…
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, while the Spaces are being made.
+    static let importMaking = Word(key: "import.making")
+
+    /// There is no Space in this file.
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, once a file is read that has no Space to add.
+    static let importNone = Word(key: "import.none")
+
+    /// Reading the file…
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, while the file is being read.
+    static let importReading = Word(key: "import.reading")
+
+    /// From Arc
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Arc is a browser's name, not translated.
+    static let importSourceArc = Word(key: "import.source.arc")
+
+    /// Import
+    ///
+    /// Heading of the import page.
+    static let importTitle = Word(key: "import.title")
+
+    /// A Space with no name
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, in the list of the Spaces a file would add: one that has no name in the file.
+    static let importUnnamed = Word(key: "import.unnamed")
 
     /// Go On to %@ (Not Secure)
     ///
@@ -2195,6 +2410,9 @@ extension Word {
         "catalogue.state.history_empty",
         "catalogue.state.history_list",
         "catalogue.state.history_none_found",
+        "catalogue.state.import_added",
+        "catalogue.state.import_found",
+        "catalogue.state.import_refused",
         "catalogue.state.insecure",
         "catalogue.state.link_menu",
         "catalogue.state.lists_none",
@@ -2281,6 +2499,10 @@ extension Word {
         "error.guard.lists_full",
         "error.guard.rules_failed",
         "error.guard.rules_too_long",
+        "error.import.no_room",
+        "error.import.not_made",
+        "error.import.not_read",
+        "error.import.too_large",
         "error.net.connect",
         "error.net.dns",
         "error.net.failed",
@@ -2292,6 +2514,9 @@ extension Word {
         "error.net.tls.name",
         "error.net.tls.untrusted",
         "error.page.renderer_gone",
+        "error.portable.malformed",
+        "error.portable.newer",
+        "error.portable.wrong_format",
         "error.retry",
         "error.space.colour_unknown",
         "error.space.failed",
@@ -2369,6 +2594,39 @@ extension Word {
         "history.open",
         "history.search",
         "history.title",
+        "import.about",
+        "import.added",
+        "import.apply",
+        "import.cancel",
+        "import.choose",
+        "import.command",
+        "import.count.favourites",
+        "import.count.groups",
+        "import.count.sites",
+        "import.count.spaces",
+        "import.count.tabs",
+        "import.done",
+        "import.found",
+        "import.left_out",
+        "import.left_out.addresses_refused",
+        "import.left_out.archived",
+        "import.left_out.favourites_over",
+        "import.left_out.groups_flattened",
+        "import.left_out.groups_over",
+        "import.left_out.groups_unnamed",
+        "import.left_out.icons_not_kept",
+        "import.left_out.link_rules",
+        "import.left_out.other",
+        "import.left_out.rows_over",
+        "import.left_out.spaces_named_as_one_there_is",
+        "import.left_out.spaces_over",
+        "import.left_out.tweaks",
+        "import.making",
+        "import.none",
+        "import.reading",
+        "import.source.arc",
+        "import.title",
+        "import.unnamed",
         "in_the_clear.proceed",
         "in_the_clear.warning",
         "layout.side",

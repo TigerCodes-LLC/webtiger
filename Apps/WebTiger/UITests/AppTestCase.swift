@@ -32,14 +32,20 @@ class AppTestCase: XCTestCase {
     /// standard session of the plan's budgets, its tab in front at `start` (060). With
     /// `open` and `openEvery`, the core opens those addresses by itself, so many seconds
     /// apart, each as a link from another app is opened (063). With `guardRules`, Guard has
-    /// those rules, a rule to a line, where fake mode has none (064, 076).
+    /// those rules, a rule to a line, where fake mode has none (064, 076). With `importFile`,
+    /// the import page has that text as the file a person chose (085): the system's picker
+    /// is a dialog of the system's, which no test puts on the screen.
     func launch(
         start: String?, firstRun: Bool = false, icons: Bool = false, clockStep: Int = 0, sleepAfter: Int = 0, liveTabs: Int = 0,
-        memoryShortEvery: Int = 0, standardSession: Bool = false, open: [String] = [], openEvery: Int = 0, guardRules: String = ""
+        memoryShortEvery: Int = 0, standardSession: Bool = false, open: [String] = [], openEvery: Int = 0, guardRules: String = "",
+        importFile: String = ""
     ) -> XCUIApplication {
         let app = inFakeMode(start: start, firstRun: firstRun)
         if !guardRules.isEmpty {
             app.launchEnvironment["WEBTIGER_FAKE_GUARD"] = guardRules
+        }
+        if !importFile.isEmpty {
+            app.launchEnvironment["WEBTIGER_FAKE_IMPORT"] = importFile
         }
         if standardSession {
             app.launchEnvironment["WEBTIGER_FAKE_STANDARD"] = "1"

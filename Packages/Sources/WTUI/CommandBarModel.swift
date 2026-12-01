@@ -116,6 +116,11 @@ extension BrowserModel {
         commands.append(BarCommand(name: "guard.rules", words: Words.rulesCommand) { [weak self] in self?.openGuardRules() })
         // And the page of the lists a person added (081).
         commands.append(BarCommand(name: "guard.lists", words: Words.listsCommand) { [weak self] in self?.openGuardLists() })
+        // The page that takes in a file an importer wrote (085). Not in a private window:
+        // nothing of one is kept, and Spaces are.
+        if canImport {
+            commands.append(BarCommand(name: "import.open", words: Words.importCommand) { [weak self] in self?.openImport() })
+        }
         return commands
     }
 

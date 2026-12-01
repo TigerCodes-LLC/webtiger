@@ -757,6 +757,42 @@
         }
       }
     },
+    "catalogue.state.import_added": {
+      "comment": "Design catalogue: a state of the import page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import, with the Spaces added"
+          }
+        }
+      }
+    },
+    "catalogue.state.import_found": {
+      "comment": "Design catalogue: a state of the import page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import, with what a file holds"
+          }
+        }
+      }
+    },
+    "catalogue.state.import_refused": {
+      "comment": "Design catalogue: a state of the import page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import, with a file that was refused"
+          }
+        }
+      }
+    },
     "catalogue.state.insecure": {
       "comment": "Design catalogue: a state of the window.",
       "extractionState": "manual",
@@ -1789,6 +1825,54 @@
         }
       }
     },
+    "error.import.no_room": {
+      "comment": "Why a file could not be imported, on the import page: WebTiger has as many Spaces as it may have.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no room for more Spaces."
+          }
+        }
+      }
+    },
+    "error.import.not_made": {
+      "comment": "Why a file could not be imported, on the import page: the file was read, and adding its Spaces failed with no more known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Spaces could not be added."
+          }
+        }
+      }
+    },
+    "error.import.not_read": {
+      "comment": "Why a file could not be imported, on the import page: no more is known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file could not be read."
+          }
+        }
+      }
+    },
+    "error.import.too_large": {
+      "comment": "Why a file could not be imported, on the import page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is too large to import."
+          }
+        }
+      }
+    },
     "error.net.connect": {
       "comment": "A load failed: connection refused or lost.",
       "extractionState": "manual",
@@ -1917,6 +2001,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "The page stopped unexpectedly."
+          }
+        }
+      }
+    },
+    "error.portable.malformed": {
+      "comment": "Why a file could not be imported, on the import page: the file is not in WebTiger's import format. 'webtiger import' is a command; it is not translated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not a file that “webtiger import” wrote."
+          }
+        }
+      }
+    },
+    "error.portable.newer": {
+      "comment": "Why a file could not be imported, on the import page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file was written by a newer WebTiger. Update WebTiger to import it."
+          }
+        }
+      }
+    },
+    "error.portable.wrong_format": {
+      "comment": "Why a file could not be imported, on the import page: the file is some other program's.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not a file that “webtiger import” wrote."
           }
         }
       }
@@ -2841,6 +2961,402 @@
           "stringUnit": {
             "state": "translated",
             "value": "History"
+          }
+        }
+      }
+    },
+    "import.about": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, before a file is chosen. 'webtiger import' is a command a person types in a terminal; it is not translated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the file that “webtiger import” wrote. You will see what is in it before anything is added."
+          }
+        }
+      }
+    },
+    "import.added": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the Spaces are made. They are in the list of Spaces.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spaces added: %d"
+          }
+        }
+      }
+    },
+    "import.apply": {
+      "comment": "Button the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: adds the Spaces.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        }
+      }
+    },
+    "import.cancel": {
+      "comment": "Button the page that takes in a file another browser's importer wrote and makes it into Spaces: closes it with nothing added.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "import.choose": {
+      "comment": "Button the page that takes in a file another browser's importer wrote and makes it into Spaces: opens the system's own picker for a file.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose File…"
+          }
+        }
+      }
+    },
+    "import.command": {
+      "comment": "Command (in the Mac's File menu, and in the list under the address field as a command is typed): opens the page that takes in a file written by 'webtiger import' and makes it into Spaces.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import…"
+          }
+        }
+      }
+    },
+    "import.count.favourites": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Favourites the Spaces would have between them.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favourites: %d"
+          }
+        }
+      }
+    },
+    "import.count.groups": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Groups the Spaces would have between them.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groups: %d"
+          }
+        }
+      }
+    },
+    "import.count.sites": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Sites that are no Favourites the Spaces would have between them.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sites: %d"
+          }
+        }
+      }
+    },
+    "import.count.spaces": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Spaces the file would add.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spaces: %d"
+          }
+        }
+      }
+    },
+    "import.count.tabs": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many tabs that are no Sites the Spaces would have between them.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabs: %d"
+          }
+        }
+      }
+    },
+    "import.done": {
+      "comment": "Button the page that takes in a file another browser's importer wrote and makes it into Spaces, once the Spaces are made: closes it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "import.found": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: above the names of the Spaces it would add and the counts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file would add:"
+          }
+        }
+      }
+    },
+    "import.left_out": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces: heading over the lines that say what would be left out of the file, or changed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left out or changed"
+          }
+        }
+      }
+    },
+    "import.left_out.addresses_refused": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number. They are not added.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sites and tabs whose address is not a web address: %d"
+          }
+        }
+      }
+    },
+    "import.left_out.archived": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archived tabs, which WebTiger does not read yet: %d"
+          }
+        }
+      }
+    },
+    "import.left_out.favourites_over": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number. They are added as ordinary Sites.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favourites kept as Sites, past the most a Space may have: %d"
+          }
+        }
+      }
+    },
+    "import.left_out.groups_flattened": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number. WebTiger's Groups do not hold Groups.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groups that were inside a Group, kept as Groups of their own: %d"
+          }
+        }
+      }
+    },
+    "import.left_out.groups_over": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groups past the most a Space may have, whose Sites are kept without them: %d"
+          }
+        }
+      }
+    },
+    "import.left_out.groups_unnamed": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groups with no name, whose Sites are kept without them: %d"
+          }
+        }
+      }
+    },
+    "import.left_out.icons_not_kept": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number. The Space is added with no icon.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spaces whose icon is not one WebTiger has: %d"
+          }
+        }
+      }
+    },
+    "import.left_out.link_rules": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number. A link rule sends links that match a pattern to a Space.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link rules, which WebTiger does not read yet: %d"
+          }
+        }
+      }
+    },
+    "import.left_out.other": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number: what the importer that wrote the file says it left out, all together.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left out when the file was written: %d"
+          }
+        }
+      }
+    },
+    "import.left_out.rows_over": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number. They are not added.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sites and tabs past the most a Space may have: %d"
+          }
+        }
+      }
+    },
+    "import.left_out.spaces_named_as_one_there_is": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number. Nothing is left out: the person is told the names will be there twice.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spaces with the name of one you have (added all the same): %d"
+          }
+        }
+      }
+    },
+    "import.left_out.spaces_over": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number. WebTiger has a most of Spaces; the file's Spaces past it are not added.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spaces there is no room for: %d"
+          }
+        }
+      }
+    },
+    "import.left_out.tweaks": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page fixes, which WebTiger does not read yet: %d"
+          }
+        }
+      }
+    },
+    "import.making": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, while the Spaces are being made.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adding the Spaces…"
+          }
+        }
+      }
+    },
+    "import.none": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, once a file is read that has no Space to add.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no Space in this file."
+          }
+        }
+      }
+    },
+    "import.reading": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, while the file is being read.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the file…"
+          }
+        }
+      }
+    },
+    "import.source.arc": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Arc is a browser's name, not translated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Arc"
+          }
+        }
+      }
+    },
+    "import.title": {
+      "comment": "Heading of the import page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        }
+      }
+    },
+    "import.unnamed": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, in the list of the Spaces a file would add: one that has no name in the file.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Space with no name"
           }
         }
       }

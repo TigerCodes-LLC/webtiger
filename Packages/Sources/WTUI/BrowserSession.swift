@@ -21,6 +21,9 @@ public final class BrowserSession {
     private var opening = 0
     private var unclaimed: [UInt64: WTWindowSnapshot] = [:]
     private var listening: Task<Void, Never>?
+    /// Where the import page has its file from (085): the system's picker in the app started
+    /// for real; in fake mode, and in a test, what a suite gave it, or nothing.
+    var importSource = ImportSource.given(nil)
     /// What the system says of its memory, passed on to the core (055). `nil` in a session
     /// that does not listen to the system: a test's, and fake mode's.
     private(set) var memory: MemoryWatch?
@@ -115,6 +118,7 @@ public final class BrowserSession {
             let core = try NativeCore.start(config: config, host: ShellHost(engine: engine, opener: opener, files: files))
             // In fake mode nothing of the person's is touched: not their clipboard either.
             let session = BrowserSession(core: core, engine: engine, clipboard: fake ? .ownOfTheApp : .system, preview: preview)
+            session.importSource = importSource(fake: fake, environment: environment)
             if hearsTheSystemsMemory(fake: fake) {
                 let memory = MemoryWatch(core: core)
                 memory.listen()
@@ -128,6 +132,13 @@ public final class BrowserSession {
         /// and it has a knob for the core to be told by.
         static func hearsTheSystemsMemory(fake: Bool) -> Bool {
             !fake
+        }
+
+        /// Where the import page has its file from (085). In fake mode, the text a suite gave
+        /// as `WEBTIGER_FAKE_IMPORT`, in the place of the system's picker, which no test may
+        /// put on the screen; with none given, no file. In the app itself, the picker.
+        static func importSource(fake: Bool, environment: [String: String]) -> ImportSource {
+            fake ? .given(environment["WEBTIGER_FAKE_IMPORT"].map { Data($0.utf8) }) : .picker
         }
 
         /// Fake mode's knobs, as a suite set them in what the app was started with.

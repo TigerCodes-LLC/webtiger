@@ -127,6 +127,12 @@
     <string name="catalogue_state_history_list">The History list</string>
     <!-- Design catalogue: the History list when the words typed find nothing. -->
     <string name="catalogue_state_history_none_found">The History list, nothing found</string>
+    <!-- Design catalogue: a state of the import page. -->
+    <string name="catalogue_state_import_added">Import, with the Spaces added</string>
+    <!-- Design catalogue: a state of the import page. -->
+    <string name="catalogue_state_import_found">Import, with what a file holds</string>
+    <!-- Design catalogue: a state of the import page. -->
+    <string name="catalogue_state_import_refused">Import, with a file that was refused</string>
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_insecure">A page that is not secure</string>
     <!-- Design catalogue: a state of the window. -->
@@ -299,6 +305,14 @@
     <string name="error_guard_rules_failed">The rules couldn’t be saved.</string>
     <!-- Said on the rules page when the core refuses the text for its length (more than 256 KB). What was typed stays in the field. -->
     <string name="error_guard_rules_too_long">These rules are too long to save.</string>
+    <!-- Why a file could not be imported, on the import page: WebTiger has as many Spaces as it may have. -->
+    <string name="error_import_no_room">There is no room for more Spaces.</string>
+    <!-- Why a file could not be imported, on the import page: the file was read, and adding its Spaces failed with no more known. -->
+    <string name="error_import_not_made">The Spaces could not be added.</string>
+    <!-- Why a file could not be imported, on the import page: no more is known. -->
+    <string name="error_import_not_read">The file could not be read.</string>
+    <!-- Why a file could not be imported, on the import page. -->
+    <string name="error_import_too_large">The file is too large to import.</string>
     <!-- A load failed: connection refused or lost. -->
     <string name="error_net_connect">The site couldn’t be reached.</string>
     <!-- A load failed: DNS. -->
@@ -321,6 +335,12 @@
     <string name="error_net_tls_untrusted">This device doesn’t trust this site’s certificate.</string>
     <!-- The process drawing the page died. -->
     <string name="error_page_renderer_gone">The page stopped unexpectedly.</string>
+    <!-- Why a file could not be imported, on the import page: the file is not in WebTiger's import format. 'webtiger import' is a command; it is not translated. -->
+    <string name="error_portable_malformed">This is not a file that “webtiger import” wrote.</string>
+    <!-- Why a file could not be imported, on the import page. -->
+    <string name="error_portable_newer">This file was written by a newer WebTiger. Update WebTiger to import it.</string>
+    <!-- Why a file could not be imported, on the import page: the file is some other program's. -->
+    <string name="error_portable_wrong_format">This is not a file that “webtiger import” wrote.</string>
     <!-- Button on the failed-page view: reload. -->
     <string name="error_retry">Try Again</string>
     <!-- Said where a Space is made or edited when the app does not know the colour that was chosen. -->
@@ -475,6 +495,72 @@
     <string name="history_search">Search history</string>
     <!-- Title of the list of pages visited. -->
     <string name="history_title">History</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, before a file is chosen. 'webtiger import' is a command a person types in a terminal; it is not translated. -->
+    <string name="import_about">Choose the file that “webtiger import” wrote. You will see what is in it before anything is added.</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the Spaces are made. They are in the list of Spaces. -->
+    <string name="import_added">Spaces added: %d</string>
+    <!-- Button the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: adds the Spaces. -->
+    <string name="import_apply">Import</string>
+    <!-- Button the page that takes in a file another browser's importer wrote and makes it into Spaces: closes it with nothing added. -->
+    <string name="import_cancel">Cancel</string>
+    <!-- Button the page that takes in a file another browser's importer wrote and makes it into Spaces: opens the system's own picker for a file. -->
+    <string name="import_choose">Choose File…</string>
+    <!-- Command (in the Mac's File menu, and in the list under the address field as a command is typed): opens the page that takes in a file written by 'webtiger import' and makes it into Spaces. -->
+    <string name="import_command">Import…</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Favourites the Spaces would have between them. -->
+    <string name="import_count_favourites">Favourites: %d</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Groups the Spaces would have between them. -->
+    <string name="import_count_groups">Groups: %d</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Sites that are no Favourites the Spaces would have between them. -->
+    <string name="import_count_sites">Sites: %d</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Spaces the file would add. -->
+    <string name="import_count_spaces">Spaces: %d</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many tabs that are no Sites the Spaces would have between them. -->
+    <string name="import_count_tabs">Tabs: %d</string>
+    <!-- Button the page that takes in a file another browser's importer wrote and makes it into Spaces, once the Spaces are made: closes it. -->
+    <string name="import_done">Done</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: above the names of the Spaces it would add and the counts. -->
+    <string name="import_found">This file would add:</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: heading over the lines that say what would be left out of the file, or changed. -->
+    <string name="import_left_out">Left out or changed</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. They are not added. -->
+    <string name="import_left_out_addresses_refused">Sites and tabs whose address is not a web address: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. -->
+    <string name="import_left_out_archived">Archived tabs, which WebTiger does not read yet: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. They are added as ordinary Sites. -->
+    <string name="import_left_out_favourites_over">Favourites kept as Sites, past the most a Space may have: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. WebTiger's Groups do not hold Groups. -->
+    <string name="import_left_out_groups_flattened">Groups that were inside a Group, kept as Groups of their own: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. -->
+    <string name="import_left_out_groups_over">Groups past the most a Space may have, whose Sites are kept without them: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. -->
+    <string name="import_left_out_groups_unnamed">Groups with no name, whose Sites are kept without them: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. The Space is added with no icon. -->
+    <string name="import_left_out_icons_not_kept">Spaces whose icon is not one WebTiger has: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. A link rule sends links that match a pattern to a Space. -->
+    <string name="import_left_out_link_rules">Link rules, which WebTiger does not read yet: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number: what the importer that wrote the file says it left out, all together. -->
+    <string name="import_left_out_other">Left out when the file was written: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. They are not added. -->
+    <string name="import_left_out_rows_over">Sites and tabs past the most a Space may have: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. Nothing is left out: the person is told the names will be there twice. -->
+    <string name="import_left_out_spaces_named_as_one_there_is">Spaces with the name of one you have (added all the same): %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. WebTiger has a most of Spaces; the file's Spaces past it are not added. -->
+    <string name="import_left_out_spaces_over">Spaces there is no room for: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. -->
+    <string name="import_left_out_tweaks">Page fixes, which WebTiger does not read yet: %d</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, while the Spaces are being made. -->
+    <string name="import_making">Adding the Spaces…</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once a file is read that has no Space to add. -->
+    <string name="import_none">There is no Space in this file.</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, while the file is being read. -->
+    <string name="import_reading">Reading the file…</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Arc is a browser's name, not translated. -->
+    <string name="import_source_arc">From Arc</string>
+    <!-- Heading of the import page. -->
+    <string name="import_title">Import</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, in the list of the Spaces a file would add: one that has no name in the file. -->
+    <string name="import_unnamed">A Space with no name</string>
     <!-- Button under that: loads the site without a secure connection. %@ is the site's host name. The words in brackets say what the button does and must stay. -->
     <string name="in_the_clear_proceed">Go On to %s (Not Secure)</string>
     <!-- Under the failure, where a site was asked for without https, its secure address was tried first and it has none: what going on without a secure connection means. %@ is the site's host name, such as old.example.com. -->

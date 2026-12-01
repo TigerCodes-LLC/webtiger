@@ -212,6 +212,14 @@ private struct Command: View {
                 Text(Words.groupsMove)
             }
             .disabled(window?.model.canGroupTheTabInFront != true)
+            Divider()
+            // The page that takes in a file an importer wrote (085).
+            Button {
+                window?.model.openImport()
+            } label: {
+                Text(Words.importCommand)
+            }
+            .disabled(window?.model.canImport != true)
         }
     }
 
