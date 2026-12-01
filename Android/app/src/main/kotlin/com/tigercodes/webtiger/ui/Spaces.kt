@@ -180,6 +180,8 @@ internal fun Spaces(
     icons: List<String> = emptyList(),
     /** The times a Space's tidying can have, in seconds, as the core lists them (049). */
     tidyTimes: List<Int> = emptyList(),
+    /** The Space the window shows is to be deleted (088): the person was asked, and said so. */
+    onDelete: () -> Unit = {},
     /** The way to the private window (037), on a phone: the list's last row. None: no row. */
     private: PrivateWindows? = null,
     making: Boolean = false,
@@ -232,6 +234,9 @@ internal fun Spaces(
                     refusal = refusal,
                     onSave = onEdit,
                     onBack = { page = SpacesPage.LIST },
+                    // Deleting it (088): asked for here, and not of the only Space there is.
+                    deleting = spaceDeletingOffer(shownId, all),
+                    onDelete = onDelete,
                 )
             SpacesPage.LIST ->
                 SpaceList(all, shownId, onShow = onShow, onNew = { page = SpacesPage.NEW }, onRename = { page = SpacesPage.RENAME }, onDone = onDone, private = private)
@@ -482,6 +487,9 @@ private fun SpaceRename(
     refusal: String?,
     onSave: (String?, String?, Int?, String?) -> Unit,
     onBack: () -> Unit,
+    /** Whether another Space has its logins, where the page offers to delete it (088); null where it does not. */
+    deleting: Boolean?,
+    onDelete: () -> Unit,
 ) {
     // The keyboard waits until the name is pressed: raised by itself it would cover the times
     // (049). (The page that makes a Space asks for the name first, and has it at once.)
@@ -521,6 +529,9 @@ private fun SpaceRename(
         TextButton(onClick = onBack, modifier = Modifier.testTag("space-back")) { Text(stringResource(R.string.space_new_back)) }
         // A Space that has a name is not given none. (The core says so too: this only spares the press.)
         Button(onClick = submit, enabled = mayBeSaved, modifier = Modifier.testTag("space-save")) { Text(stringResource(R.string.space_rename_save)) }
+    }
+    if (deleting != null) {
+        SpaceDeleting(spaceName(named), sharesLogins = deleting, onDelete = onDelete, modifier = Modifier.padding(horizontal = Tokens.Space.l))
     }
 }
 

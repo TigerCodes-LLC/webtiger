@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Built: the core, and both adapters' part.** The core deletes a Space with everything that is its own, shows each window that showed it another, closes its pages, and, where no other Space has its logins, deletes what the store keeps by them and asks the shell to delete the engine's store; a store an engine would not delete is asked for again at each start until it has gone (contract 1.78; the store's version 22). The WebKit adapter deletes a login set's store when asked. Android's removes what the login set's pages stored at once, and deletes its profile when the core asks again at the next start: the WebView lets no profile go in a run that has used it. Tested in the core with the scripted shell; in WebKit's adapter suite on the Mac and the iPhone simulator; and in Android's on the JVM and on the emulator. **Not built:** the shells' command and the page that asks (step 4), without which no person can delete a Space yet. |
+| **Status** | **Built, on every system that is built here.** A person deletes the Space a window shows from the page that edits it, after a question that says what goes. The core deletes the Space with everything that is its own, shows each window that showed it another, closes its pages, and, where no other Space has its logins, deletes what the store keeps by them and asks the shell to delete the engine's store; a store an engine would not delete is asked for again at each start until it has gone (contract 1.78; the store's version 22). The WebKit adapter deletes a login set's store when asked. Android's removes what the login set's pages stored at once, and deletes its profile when the core asks again at the next start: the WebView lets no profile go in a run that has used it. Tested in the core with the scripted shell; in both adapters' suites; in each shell against a scripted core and in pictures; in the Mac's and the iPhone simulator's apps with the real core and the real engine; on Android through the real core on the JVM, and by hand on the emulator (§7). |
 | **Phase** | W2 of [000](000-master-plan.md) §9; what [024](024-several-spaces.md) §2 put off ("Deleting a Space, with what becomes of its tabs and its logins"), and 000 §5.5's `LoginSets` host service, of which this builds the deleting |
 | **Contract** | **1.78** (§4): a Space deleted; and the shell asked to delete an engine's store for a login set. The store is at version 22: the login sets whose stores the engines have still to delete |
 | **Builds on** | [024](024-several-spaces.md): Spaces and their logins. [037](037-private-windows.md): a login set an engine forgets. [049](049-tidying-temporary-tabs.md), [087](087-link-rules.md), [044](044-undo-for-the-tree.md): what a Space has besides its row. [085](085-an-imported-file-becomes-spaces.md) §2: "nothing removes a Space yet" |
@@ -68,6 +68,14 @@ So the Space is gone when the request is answered, whatever becomes of step 3, w
 
 A Space's number is never another's, those that were deleted among them: a shell that still holds the number of a Space that went (a page left open, a request on its way) names nothing with it, and never a Space made since.
 
+### 3.7 The command and the question (step 4)
+
+**Where.** On the page that edits the Space the window shows (the list of Spaces, "Edit…"): "Delete Space…", under that page's own buttons. So a person deletes the Space they are looking at, and sees what goes before it does. It is not there for the only Space; and a private window has no such page.
+
+**The question,** asked the way the app asks before history is forgotten and an Archive is cleared: "Delete “Work”?", and under it what goes. Where the Space's logins are its own: "Its tabs, Sites, Groups and Archive will be deleted, with its history and everything you are signed in to in it. This can’t be undone." Where another Space has them: "Its tabs, Sites, Groups and Archive will be deleted. Its history and logins are another Space’s too, and stay. This can’t be undone." The choices are "Delete Space" and "Cancel".
+
+**After.** The list closes, and the window shows the Space the core says it shows now. Refused (the others went meanwhile, from another window), the page stays, with the core's reason in words.
+
 ## 4. The contract
 
 **1.78, as built:**
@@ -81,7 +89,7 @@ A Space's number is never another's, those that were deleted among them: a shell
 1. **The core:** the store's deleting; the list of stores to delete; the request; the host request, with the scripted engine; a start that asks again. *Built.*
 2. **WebKit:** the host request, on the adapter's own deleting of a login set (which was there, and tested); the adapter suite. *Built, with step 1: the Apple shell answers every host request there is, by name, and does not build without an answer to a new one.*
 3. **Android:** the same with the WebView's profiles; on a device. *Built.*
-4. **The shells:** "Delete Space…" on a Space's page, and the page that asks.
+4. **The shells:** "Delete Space…" on a Space's page, and the page that asks. *Built.*
 5. **The gate,** after each.
 
 ### 5.1 Steps 1 and 2, as built
@@ -108,6 +116,16 @@ A Space's number is never another's, those that were deleted among them: a shell
 
 So on Android the list of §3.4 is not for failures only: every login set that goes is on it until the next start.
 
+### 5.3 Step 4, as built
+
+**The words** (`Localization/strings.json`): the press ("Delete Space…"), the question ("Delete “Work”?"), its two sentences of what goes, its two choices; and, for what the core refuses, `error.space.only` ("The only Space can’t be deleted.") and `error.space.delete_failed`.
+
+**Apple's shell** (`WTUI`). `BrowserModel.deleteSpace()` asks the core to delete the Space the window shows: never before the core has said which that is, and never of a private window's row. `SpaceDeleting.swift` is the press and its question, asked as the app asks before history is forgotten (a `confirmationDialog`); and `offer(for:among:)`, which says from the Spaces the core listed whether the page offers it at all (not for the only Space, nor one the list has not) and whether another Space has the logins. The page that edits a Space (`Spaces.swift`) has the press under its own buttons; answered yes and done, the list closes, and the window shows what the core's snapshot says. On a phone the system draws the question with no "Cancel": it is put away by a press beside it.
+
+**Android's shell** (`ui/SpaceDeleting.kt`, `BrowserModel.deleteSpace`, `Spaces.kt`): the same, the question an `AlertDialog` with both choices.
+
+**A refusal** is said on the page, which stays: in the core's own words where the code is one the core says of a deleting (`space.only`, `space.unknown`), and otherwise as a Space that could not be deleted. (The page's words for a code it has none for are those of a Space that could not be changed, which is not what was asked.)
+
 ## 6. Decisions
 
 **All of these are recommendations.** The first column is the recommendation.
@@ -124,6 +142,9 @@ So on Android the list of §3.4 is not for failures only: every login set that g
 | D8 | A Space's number is never used again | A page left open, or a request on its way, that names a Space that went must name nothing: never a Space made since | Leave it to the table, which gives the last number again |
 | D9 | The answer does not wait for the engine's store to be deleted | WebKit has been seen to take many seconds to clear a store; the Space is gone already | Wait: a person looking at a page that does not close |
 | D10 | A store that would not go is asked for once at each start, not again in the same run | An engine that refused a moment ago refuses still | Try again every so often |
+| D11 | "Delete Space…" is on the page that edits the Space the window shows | A person deletes what they are looking at, by its name, where its other settings are | A press on every row of the list: a Space deleted without being looked at; or a command of the command bar |
+| D12 | The question is the app's usual one (a title, what goes, two choices), not a page of its own | It is how the app asks before history is forgotten; and one sentence says what goes | A page with the Space's tabs and Sites counted: more to read before the same two choices |
+| D13 | The question says whether the logins go or stay, and names no other Space | That is what a person must know; which Space shares them is on the list they came from | Name the Spaces that share them |
 
 ## 7. Tests
 
@@ -137,10 +158,18 @@ So on Android the list of §3.4 is not for failures only: every login set that g
 
 **Android's adapter** (`SystemWebViewEngineTest`, 2 more, on the JVM, against a device that is scripted): a login set's store is not deleted while a page uses it, and the device is not asked; with its last page gone the device is asked, for that login set, and its answer is the answer: gone, or kept. What names no login set (nothing, the WebView's own profile's name, a name in capitals), a login set the core says is a private window's, and one the adapter made as one, are refused with the device asked nothing. **On the emulator** (`SystemWebViewIsolationTest`, 1 more, the real WebView): signed in with a cookie and a stored value; not deleted while its web view is there, and still signed in; its web view gone, the core is told the store is kept, the jar empties, and a web view made in it afterwards finds no cookie, no stored value and no database; one no web view ever used is gone, and has no profile; a private window's and the WebView's own profile's name are refused, and that profile is there still.
 
+**Apple's shell** (`SpaceDeletingTests`, 5, against a scripted core, on the Mac and the iPhone simulator): the Space the window shows is the one deleted; a refusal is said however the core says no (an error answered, an error thrown, an answer that is neither), with the core's code where it is one of a deleting's and as a deleting that failed otherwise, and a deleting that is then done says nothing of before; nothing is asked before the core has said which Space, nor of a private window; the page offers it for a Space that is not the only one (of two, of three; not of one, of none, nor of a Space the list has not) and says whether its logins stay; the question's two sentences, its title and the refusals' words. **In the apps** (`SpaceTests`, 1 more, on the Mac and the iPhone simulator, with the real core and real WebKit): a Space is made and given a page; its edit page offers "Delete Space…", and Apple's accessibility audit passes over it; asked and answered no, nothing has gone; asked and answered yes, the list closes and the window shows the Space before it, with its page as it was; the list has the Space no more; and the only Space that is left is not offered to be deleted. **Android's shell** (`SpaceDeletingTest`, 6, on the JVM, against a scripted core): the same in the page as it is drawn, with the question's words read from the screen for logins that stay and logins that go, "Cancel" asking nothing of the core, and a refusal said in words with the page left open. **Android through the real core** (`ThroughTheCoreTest`, 1 more, on the JVM): a Space deleted from the window's model is gone from the core's list, the window shows the one before it, its page is closed, and the adapter is asked, once, to delete its login set; the only Space that is left is refused by the core's code; and the Space made next has a larger number. **The pictures** of the page that edits a Space were taken again on the three systems, and looked at: the press is under the page's buttons, and fits a phone's page. (The pictures there were had not failed: so small a thing is inside what two pictures may differ by. They were taken again all the same.)
+
+**By hand on the emulator** (2026-12-01; the app on its own empty data, kept on disk as a person's is, and the emulator cut off from every network). A Space, "Work", was made, and given a page of an address on the device itself, which made the WebView a profile for it: a second folder beside the WebView's own. On the page that edits Work, "Delete Space…" asked "Delete “Work”?" with the sentence for logins that go, and "Cancel" and "Delete Space". Answered yes: the window showed Home, and the list had Home alone; the profile's folder was there still, as the WebView requires in a run that has used it. The app was ended and started again: **the profile's folder was gone**, with no page made. So what §5.2 says of Android was seen whole on a device: cleared at once, said to be kept, asked for again at the start, and deleted then.
+
+**The shells, broken on purpose** (2026-12-01). **Apple's:** 25 changes, each of which fails a test: 19 against the package's tests (which Space is deleted and when nothing is asked; what each of the core's answers is taken for; which codes are said in their own words; what the page offers, and whose logins are said to stay; the question's two sentences) and 6 against the Mac app's test (the page not offering it, the question not asked, "yes" doing nothing, "no" deleting, the list staying, the press not passed on). Four of the 19 did not compile as first written, and were written again. **Android's:** 23 changes, each of which fails a test on the JVM, two of them only after the tests were added to: a refusal still held by the model after a later deleting was done, and the question left up after "yes" where the core then refuses.
+
 ## 8. What is not verified
 
-- **No person can delete a Space yet:** there is no command for it on any shell (step 4). Everything above is the core's and the adapter's.
-- **On Android, the profile going at the next start.** A device test cannot end the process and start it again; and nobody can delete a Space by hand until a shell has the command (step 4). What is tested: that the adapter asks the WebView to delete the profile, and says gone where it has (on the JVM); that a profile no run has used goes (the device suite, of a private window's, 037); and that the core asks before any web view is made (the core's suite). The three were not seen together on a device.
+- **The question itself** is in no picture: the system draws it. Its words are read from the screen on Android's JVM; on Apple's systems the app's test finds its "Delete Space" choice and presses it, and does not read its sentences.
+- **An iPad,** and a Mac window with its tabs down the side: the list of Spaces is the same sheet there, and was not tried.
+- **On Android, the profile going at the next start** is in no test that runs by itself: a device test cannot end the process and start it again, and may not make a Space (the suite's tests share one core, and one of them counts on the numbers its own Spaces have). It was seen by hand on the emulator (§7), once; and its parts are tested apart: that the adapter asks the WebView to delete the profile, and says gone where it has (on the JVM); that a profile no run has used goes (the device suite, of a private window's, 037); and that the core asks before any web view is made (the core's suite).
+- **A phone in the hand.** What ran on the iPhone simulator and on the Android emulator is not thereby tested on a phone.
 - **An old WebView,** which clears cookies and stored values while it runs and leaves caches and workers until the profile is deleted (003 §5.2): between the deleting of a Space and the next start, those are on the device still, in a profile no page is made in.
 - **A real WebKit that takes long to clear a store.** The adapter gives WebKit twenty seconds; the core's wait for a shell is its own. A clear that outlasts either leaves the login set on the list, and the next start asks again: tried with the scripted engine, not with a slow WebKit.
 - **What the model lets go of that nothing asks for again:** what the session has of the Space, its Groups, what an import left for it, its count of closed tabs and its time; and, of logins that went, the certificates gone on past, the hosts gone on to in the clear, the icons' numbers, the count of downloads, and which tab each web view was. No test can tell whether these were let go of, since nothing names a Space or a login set that went, and no number of either is used again. They are memory, and not what is kept.
@@ -152,6 +181,6 @@ So on Android the list of §3.4 is not for failures only: every login set that g
 - [x] The core (step 1): contract 1.78, the store's version 22.
 - [x] WebKit (step 2).
 - [x] Android (step 3).
-- [ ] The shells (step 4).
+- [x] The shells (step 4).
 - [x] The gate over the core and the adapters (steps 1 to 3): every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-01: `lint`, `core` (1106, and the strings tool's 24), `unit` (594 on the Mac), `build`, the Mac's UI suite (88), `ios` (571 on the iPhone simulator), the iPhone's UI suite (77), `android` (697 and 43 on the JVM) and `android-device` (272 on the emulator). (It took three runs, and each stop is accounted for. The first, on these three steps, stopped at the Mac's UI suite on a test of Guard's panel: the panel moved by itself under a press, which is mended, [078](078-the-guard-mark-and-its-panel.md) §7, and that test has passed since. The second, with that mended, passed `lint`, `core`, `unit` and `build` and stopped at the Mac's UI suite again, on another test: as it typed an address, a menu of another application's opened on the screen over the app's window and took the keyboard, [007](007-outside-links.md) §8. Nothing was changed; the gate was taken up from the Mac's UI suite on the same commit, and every stage from there passed. The counts are those two runs', each stage once.)
 - [ ] The gate, over the whole.

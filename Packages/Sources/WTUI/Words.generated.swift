@@ -903,6 +903,11 @@ enum Words {
     /// Said where a Space is made or edited when the app does not know the colour that was chosen.
     static let errorSpaceColourUnknown = Word(key: "error.space.colour_unknown")
 
+    /// The Space couldn’t be deleted.
+    ///
+    /// Said on the page that edits a Space when it could not be deleted and no more is known.
+    static let errorSpaceDeleteFailed = Word(key: "error.space.delete_failed")
+
     /// The Space couldn’t be made.
     ///
     /// Said on the page that makes a Space when it could not be made and no more is known.
@@ -917,6 +922,11 @@ enum Words {
     ///
     /// Said on the page that makes a Space when the name is empty.
     static let errorSpaceNameEmpty = Word(key: "error.space.name_empty")
+
+    /// The only Space can’t be deleted.
+    ///
+    /// Said on the page that edits a Space when the app will not delete it because it is the only one there is.
+    static let errorSpaceOnly = Word(key: "error.space.only")
 
     /// The Space couldn’t be changed.
     ///
@@ -2083,6 +2093,36 @@ enum Words {
     /// Name of a colour a Space can have: read by a screen reader for its swatch, and shown beside the heading when it is chosen.
     static let spaceColourYellow = Word(key: "space.colour.yellow")
 
+    /// Delete Space…
+    ///
+    /// Button on the page that edits a Space: asks whether to delete the Space the window shows. Not there for the only Space.
+    static let spaceDelete = Word(key: "space.delete")
+
+    /// Cancel
+    ///
+    /// Choice: leave the Space as it is.
+    static let spaceDeleteCancel = Word(key: "space.delete.cancel")
+
+    /// Delete Space
+    ///
+    /// Choice: delete the Space.
+    static let spaceDeleteConfirm = Word(key: "space.delete.confirm")
+
+    /// Its tabs, Sites, Groups and Archive will be deleted, with its history and everything you are signed in to in it. This can’t be undone.
+    ///
+    /// Under the question of whether to delete a Space, when no other Space shares its logins.
+    static let spaceDeleteDetail = Word(key: "space.delete.detail")
+
+    /// Its tabs, Sites, Groups and Archive will be deleted. Its history and logins are another Space’s too, and stay. This can’t be undone.
+    ///
+    /// Under the question of whether to delete a Space, when another Space shares its logins.
+    static let spaceDeleteDetailShared = Word(key: "space.delete.detail.shared")
+
+    /// Delete “%@”?
+    ///
+    /// Question asked by the Delete Space button. %@ is the Space's name.
+    static let spaceDeleteTitle = Word(key: "space.delete.title")
+
     /// Home
     ///
     /// Name shown for the Space the app made itself, until the person gives it a name. A Space is a set of tabs kept apart from the others, such as home and work.
@@ -2657,9 +2697,11 @@ extension Word {
         "error.portable.wrong_format",
         "error.retry",
         "error.space.colour_unknown",
+        "error.space.delete_failed",
         "error.space.failed",
         "error.space.icon_unknown",
         "error.space.name_empty",
+        "error.space.only",
         "error.space.rename_failed",
         "error.space.too_many",
         "error.space.unknown",
@@ -2893,6 +2935,12 @@ extension Word {
         "space.colour.red",
         "space.colour.teal",
         "space.colour.yellow",
+        "space.delete",
+        "space.delete.cancel",
+        "space.delete.confirm",
+        "space.delete.detail",
+        "space.delete.detail.shared",
+        "space.delete.title",
         "space.home",
         "space.icon",
         "space.new.back",

@@ -15,6 +15,7 @@ import com.tigercodes.webtiger.core.v1.CleanLink
 import com.tigercodes.webtiger.core.v1.CloseTab
 import com.tigercodes.webtiger.core.v1.ColourSpace
 import com.tigercodes.webtiger.core.v1.CreateSpace
+import com.tigercodes.webtiger.core.v1.DeleteSpace
 import com.tigercodes.webtiger.core.v1.DialogKind
 import com.tigercodes.webtiger.core.v1.EndSplit
 import com.tigercodes.webtiger.core.v1.FindInPage
@@ -1051,6 +1052,33 @@ class BrowserModel(
     /** Why the core would not make a Space, by its code: said on the page that asked. */
     var spaceRefusal by mutableStateOf<String?>(null)
         private set
+
+    /**
+     * Deletes the Space the window shows (088), which the person was asked about and said yes
+     * to, and closes the list. What the core will not delete leaves the list open, with the
+     * core's code in [spaceRefusal]; the window shows another Space when the core's snapshot
+     * says so. A private window's row is no Space.
+     */
+    fun deleteSpace() {
+        val shown = spaceId.takeIf { it != 0L && !isPrivate } ?: return
+        spaceRefusal = null
+        session.scope.launch {
+            try {
+                session.core.request(Request(delete_space = DeleteSpace(space_id = shown)))
+            } catch (refused: CoreError.Refused) {
+                // The core's own code, where it is one the core says of a deleting; and that
+                // the Space could not be deleted, where no more is known. (For a code it has
+                // no words for, the page that edits a Space says the Space could not be
+                // changed: which is not what was asked.)
+                spaceRefusal = refused.code.takeIf { it == "space.only" || it == "space.unknown" } ?: "space.delete_failed"
+                return@launch
+            } catch (_: CoreError) {
+                spaceRefusal = "space.delete_failed"
+                return@launch
+            }
+            showingSpaces = false
+        }
+    }
 
     /**
      * Gives the Space the window shows another name, another colour, another time after which

@@ -112,6 +112,39 @@ public extension BrowserModel {
         return false
     }
 
+    /// Deletes the Space the window shows (088), which the person was asked about and said
+    /// yes to. False when the core would not: `spaceRefusal` then has its code, and nothing
+    /// has changed. The window shows another Space when the core's snapshot says so.
+    func deleteSpace() async -> Bool {
+        guard spaceID != 0, !isPrivate else { return false }
+        var ask = WTDeleteSpace()
+        ask.spaceID = spaceID
+        spaceRefusal = nil
+        do {
+            switch try await session.core.send(.deleteSpace(ask)).value {
+            case .ack:
+                return true
+            case let .error(refused):
+                spaceRefusal = Self.deleteRefusal(refused.code)
+            default:
+                spaceRefusal = "space.delete_failed"
+            }
+        } catch let CoreError.refused(code, _) {
+            spaceRefusal = Self.deleteRefusal(code)
+        } catch {
+            spaceRefusal = "space.delete_failed"
+        }
+        return false
+    }
+
+    /// The code a deleting was refused with, as the page is to say it: the core's own, where
+    /// it is one the core says of a deleting; and that the Space could not be deleted, where
+    /// no more is known. (For a code it has no words for, the page that edits a Space says
+    /// the Space could not be changed: which is not what was asked.)
+    nonisolated static func deleteRefusal(_ code: String) -> String {
+        ["space.only", "space.unknown"].contains(code) ? code : "space.delete_failed"
+    }
+
     /// What the page that edits a Space asked for (024 §6.3, 025, 049, 050): a name, a colour,
     /// an icon, a time, or any of them. The name first; what the core will not take leaves
     /// what follows it as it was.

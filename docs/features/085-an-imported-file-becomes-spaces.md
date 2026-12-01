@@ -27,7 +27,7 @@ I ran `webtiger import arc` before Arc went away, and have a file. In WebTiger I
 - **Link rules:** there was no model for them (W7); there is since [087](087-link-rules.md), and a file's rules that name one of its Spaces are kept with them. Until then they were counted, and left out.
 - **Tweaks:** W8. Counted, and left out.
 - **The file's archive:** the Archive is a Space's ([049](049-tidying-temporary-tabs.md)); a later step of this, which is [086](086-an-imported-files-archive.md), built since: each archived tab is in the Archive of the Space it came from.
-- **An undo.** Undoing an import is removing Spaces, and nothing removes a Space yet: that is a change of its own (what becomes of its logins, its history, its downloads). Until then the preview is the safeguard: nothing is made before a person has seen the counts.
+- **An undo.** Undoing an import is removing Spaces, and nothing removed a Space when this was built (a person can delete one since, [088](088-deleting-a-space.md); an import is still not undone as a whole): that is a change of its own (what becomes of its logins, its history, its downloads). Until then the preview is the safeguard: nothing is made before a person has seen the counts.
 - **The tree shown before it is made:** the preview is counts, and the Spaces' names.
 - **Merging into a Space there is,** and noticing that a file was imported before: a second import of the same file makes its Spaces a second time. The preview says how many of its Spaces have the name of a Space there is.
 - **Icons of Sites** (002's third follow-up): a Site gets its icon when it is first opened.

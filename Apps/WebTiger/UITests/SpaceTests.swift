@@ -150,6 +150,63 @@ final class SpaceTests: AppTestCase {
     }
 
     /// The words of a text: its label, or on a Mac sometimes its value.
+    /// A Space is deleted (088): from the page that edits it, after a question that says what
+    /// goes. Answered no, nothing goes. Answered yes, the list closes and the window shows the
+    /// Space before it, as that one was left; the list has the Space no more; and the only
+    /// Space that is left is not offered to be deleted. Apple's accessibility audit passes
+    /// over the page that offers it.
+    func testASpaceIsDeletedAfterAQuestionAndTheWindowShowsTheOneBeforeIt() {
+        let app = launch(start: site.url("/"))
+        XCTAssertTrue(pageShows("Home", in: app))
+        makeSpace("Work", sharing: false, in: app)
+        XCTAssertTrue(chipSays("Work", in: app))
+        go(to: "/landed", in: app)
+        XCTAssertTrue(pageShows("Landed", in: app))
+
+        press(app.buttons["space-chip"])
+        XCTAssertTrue(app.buttons["spaces-rename"].waitForExistence(timeout: 30))
+        press(app.buttons["spaces-rename"])
+        let delete = app.buttons["space-delete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 30), "the page that edits a Space offers to delete it")
+        audit(app, "editing a Space that can be deleted")
+
+        // Asked, and answered no: the page is as it was, and so is the Space.
+        press(delete)
+        let yes = app.buttons["space-delete-confirm"].firstMatch
+        XCTAssertTrue(yes.waitForExistence(timeout: 30), "it asks first")
+        let no = app.buttons["space-delete-cancel"].firstMatch
+        if no.exists {
+            press(no)
+        } else {
+            // A phone's question has no "Cancel": it is put away by a press beside it.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        }
+        XCTAssertTrue(waitUntilGone(yes), "the question is put away")
+        XCTAssertTrue(delete.waitForExistence(timeout: 30))
+        XCTAssertTrue(chipSays("Work", in: app), "answered no, nothing has gone")
+
+        // Asked again, and answered yes: the window shows the Space before it, as it was left.
+        press(delete)
+        XCTAssertTrue(yes.waitForExistence(timeout: 30))
+        press(yes)
+        XCTAssertTrue(chipSays("Home", in: app), "the window shows the Space before the one that went")
+        XCTAssertTrue(pageShows("Home", in: app))
+
+        // The list has it no more; and the only Space there is, is not offered to be deleted.
+        press(app.buttons["space-chip"])
+        XCTAssertTrue(app.buttons["space-1"].waitForExistence(timeout: 30), "the list of Spaces")
+        XCTAssertFalse(app.buttons["space-2"].exists, "the Space that went is in no list")
+        press(app.buttons["spaces-rename"])
+        XCTAssertTrue(app.textFields["space-name"].waitForExistence(timeout: 30), "the page that edits the only Space")
+        XCTAssertFalse(app.buttons["space-delete"].exists, "the only Space is not to be deleted")
+    }
+
+    /// Waits for something to be on the screen no more.
+    private func waitUntilGone(_ element: XCUIElement) -> Bool {
+        let gone = NSPredicate(format: "exists == false")
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: element)], timeout: 30) == .completed
+    }
+
     private func said(by text: XCUIElement) -> String {
         text.label.isEmpty ? value(of: text) : text.label
     }

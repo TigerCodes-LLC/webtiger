@@ -794,6 +794,59 @@ class ThroughTheCoreTest {
         }
 
     /**
+     * A Space deleted on its page (088), through the real core: the window shows the Space
+     * before it, as that one was left; the list has the Space no more; its page is closed; and
+     * the device is asked to delete its login set, which no other Space had, once its page
+     * has gone. A Space made next has another number, and logins of its own.
+     */
+    @Test
+    fun aSpaceDeletedOnItsPageIsGoneWithItsPageAndTheDeviceIsAskedToDeleteItsLogins() =
+        runBlocking {
+            val running = session()
+            val model = BrowserModel(running)
+            onMain { model.open() }
+            await("the window's first snapshot") { model.tab.tab_id != 0L }
+            val home = onMain { model.spaceId }
+            onMain { model.makeSpace("Work", sharing = null) }
+            await("the Space made, and shown") { model.spaceName == "Work" }
+            val work = onMain { model.spaceId }
+            // A page in Work, with Work's logins.
+            val made = pages.made.size
+            onMain {
+                model.isEditingAddress = true
+                model.addressText = "work.example.com"
+                model.submit()
+            }
+            await("the page asked for") { pages.made.size == made + 1 && pages.made.last().loaded.isNotEmpty() }
+            val page = pages.made.last()
+            assertFalse(page.closed)
+
+            // The person said yes.
+            onMain { model.deleteSpace() }
+            await("the window shows the Space before it") { model.spaceId == home }
+            onMain {
+                assertEquals("", model.spaceName)
+                assertNull(model.spaceRefusal)
+            }
+            val listed = running.core.request(Request(query_spaces = QuerySpaces())).spaces_page!!
+            assertEquals(listOf(home), listed.spaces.map { it.space_id })
+            // Its page is closed; and then the device is asked to delete its login set.
+            await("the device asked to delete its logins") { pages.did.contains("delete ${page.loginSet}") }
+            assertTrue("its page was closed", page.closed)
+            assertEquals("asked once", 1, pages.did.count { it == "delete ${page.loginSet}" })
+
+            // The only Space there is now is not deleted: the core says why.
+            onMain { model.deleteSpace() }
+            await("the core's refusal") { model.spaceRefusal != null }
+            onMain { assertEquals("space.only", model.spaceRefusal) }
+
+            // A Space made next has a number no Space has had.
+            onMain { model.makeSpace("Next", sharing = null) }
+            await("the next Space made, and shown") { model.spaceName == "Next" }
+            assertTrue("a Space's number is never another's", onMain { model.spaceId } > work)
+        }
+
+    /**
      * An imported file (085), through the real core: the page's model hands a portable file
      * over, the core says what it holds and what it would leave out, and makes its Spaces when
      * told. Shown, an imported Space opens on an empty tab, with its Favourite and its tab

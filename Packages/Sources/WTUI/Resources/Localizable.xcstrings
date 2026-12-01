@@ -2161,6 +2161,18 @@
         }
       }
     },
+    "error.space.delete_failed": {
+      "comment": "Said on the page that edits a Space when it could not be deleted and no more is known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Space couldn’t be deleted."
+          }
+        }
+      }
+    },
     "error.space.failed": {
       "comment": "Said on the page that makes a Space when it could not be made and no more is known.",
       "extractionState": "manual",
@@ -2193,6 +2205,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "A Space needs a name."
+          }
+        }
+      }
+    },
+    "error.space.only": {
+      "comment": "Said on the page that edits a Space when the app will not delete it because it is the only one there is.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The only Space can’t be deleted."
           }
         }
       }
@@ -4989,6 +5013,78 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yellow"
+          }
+        }
+      }
+    },
+    "space.delete": {
+      "comment": "Button on the page that edits a Space: asks whether to delete the Space the window shows. Not there for the only Space.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Space…"
+          }
+        }
+      }
+    },
+    "space.delete.cancel": {
+      "comment": "Choice: leave the Space as it is.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "space.delete.confirm": {
+      "comment": "Choice: delete the Space.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Space"
+          }
+        }
+      }
+    },
+    "space.delete.detail": {
+      "comment": "Under the question of whether to delete a Space, when no other Space shares its logins.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its tabs, Sites, Groups and Archive will be deleted, with its history and everything you are signed in to in it. This can’t be undone."
+          }
+        }
+      }
+    },
+    "space.delete.detail.shared": {
+      "comment": "Under the question of whether to delete a Space, when another Space shares its logins.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its tabs, Sites, Groups and Archive will be deleted. Its history and logins are another Space’s too, and stay. This can’t be undone."
+          }
+        }
+      }
+    },
+    "space.delete.title": {
+      "comment": "Question asked by the Delete Space button. %@ is the Space's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@”?"
           }
         }
       }
