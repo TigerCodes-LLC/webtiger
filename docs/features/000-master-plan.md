@@ -712,7 +712,7 @@ Spaces with their login sets, colours and icons; shared logins; the tree with dr
 
 **Exit:** the isolation tests pass; switching layout changes nothing in the model; 5,000 rows scroll within budget.
 
-**Where W2 stands (2026-11-23).** Built: Spaces with their login sets, colours and icons, and shared logins (024, 025, [050](050-a-spaces-icon.md)); several windows and private windows (037); undo for a closed tab (033); the keys of each system (034 to 036); Sites (039), Groups (041) and Favourites (042); both layouts, on the Mac and on a touch screen's wide windows (043); a tab moved a place by a command, and on the Mac by dragging (045); the command bar: Spaces and commands in the address field's list ([048](048-the-command-bar.md)); a site's icon, on every system (046: where WebKit hands none over the app fetches the one a page names, as nobody); the phone's switcher (047); undo for what is done to the tree (044); the tidying of temporary tabs into a Space's Archive, for a Space that is given a time ([049](049-tidying-temporary-tabs.md): never, until a person says). Not built: dragging in the tree on a touch screen (on the Mac a tab and a Group are dragged, along the top and down the side, [045](045-moving-in-the-row.md) §5b; elsewhere a tab is moved a place by a command); the phone's switcher as cards (it has the sidebar's tree, [047](047-the-phones-switcher.md); cards wait for pictures of pages). Of the exit: the isolation tests pass; that switching the layout changes nothing in the model is tested in the core (043 §8); **the 5,000 rows are measured in part** ([043](043-the-sidebar.md) §8a): the standard session is well inside the contract's budget; at 5,000 rows a change costs the core about 4 ms and tells the window the whole row again, which telling only what changed (W3) is to mend; the sidebars make their rows as they come into view; no frame was counted.
+**Where W2 stands (2026-11-23).** Built: Spaces with their login sets, colours and icons, and shared logins (024, 025, [050](050-a-spaces-icon.md)); several windows and private windows (037); undo for a closed tab (033); the keys of each system (034 to 036); Sites (039), Groups (041) and Favourites (042); both layouts, on the Mac and on a touch screen's wide windows (043); a tab moved a place by a command, and on the Mac by dragging (045); the command bar: Spaces and commands in the address field's list ([048](048-the-command-bar.md)); a site's icon, on every system (046: where WebKit hands none over the app fetches the one a page names, as nobody); the phone's switcher (047); undo for what is done to the tree (044); the tidying of temporary tabs into a Space's Archive, for a Space that is given a time ([049](049-tidying-temporary-tabs.md): never, until a person says). Not built: reading an imported file into Spaces, which is designed ([085](085-an-imported-file-becomes-spaces.md)) and is next, ahead of Arc's last day; dragging in the tree on a touch screen (on the Mac a tab and a Group are dragged, along the top and down the side, [045](045-moving-in-the-row.md) §5b; elsewhere a tab is moved a place by a command); the phone's switcher as cards (it has the sidebar's tree, [047](047-the-phones-switcher.md); cards wait for pictures of pages). Of the exit: the isolation tests pass; that switching the layout changes nothing in the model is tested in the core (043 §8); **the 5,000 rows are measured in part** ([043](043-the-sidebar.md) §8a): the standard session is well inside the contract's budget; at 5,000 rows a change costs the core about 4 ms and tells the window the whole row again, which telling only what changed (W3) is to mend; the sidebars make their rows as they come into view; no frame was counted.
 
 ### W3 — Sleeping tabs and the budgets (medium)
 
@@ -1201,6 +1201,18 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 11. A tab of a split has a small mark in the row; the tabs are not drawn joined.
 12. There is room for a split when each page would be at least 320 points wide.
 13. On a Mac the keyboard follows the page in use, when a page has it (and does not stay where it was until a page is pressed in).
+
+**An imported file becomes Spaces** ([085](085-an-imported-file-becomes-spaces.md) §6, put on 2026-11-30; designed, and the core is to be built on them):
+
+1. The app reads the portable file, and nothing else (it does not read Arc's folder itself).
+2. A read says counts and names; a second request makes the Spaces (and there is no undo yet: nothing removes a Space).
+3. An imported Space opens on an empty tab (not on its first Favourite, loaded).
+4. A Space's colour is the nearest of WebTiger's nine by hue (not given in order, as to any new Space).
+5. Imported Groups are shut.
+6. A Group inside a Group becomes a Group after it, with its own name.
+7. At most five thousand rows a Space.
+8. Imported Spaces never share logins with a Space there was.
+9. The file's Spaces are made together or not at all.
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 

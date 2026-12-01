@@ -158,7 +158,7 @@ A copy of a real Arc folder closes this (000 §13.1). The first run against one 
 1. **Run against a real Arc folder**, macOS and Windows, and fix what it finds.
 2. **Boosts 2.0**: read Arc's database cache for Boost documents (their CSS, script and hidden elements) and write them as Tweaks.
 3. **Favicons**: Arc caches one per sidebar row; carry them across so Sites have icons before they are first opened.
-4. **The import screen** (W2): read the portable file into Spaces, Groups, Sites, Favourites and link rules, with a preview and an undo.
+4. **The import screen** (W2): read the portable file into Spaces, Groups, Sites, Favourites and link rules, with a preview and an undo. Designed in [085](085-an-imported-file-becomes-spaces.md), without the link rules and the undo, each of which waits for something that is not there yet.
 
 ## 10. Done checklist
 
