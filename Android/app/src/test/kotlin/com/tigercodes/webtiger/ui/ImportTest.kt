@@ -72,6 +72,7 @@ class ImportTest {
             sites = 212,
             favourites = 9,
             tabs = 40,
+            archived = 120,
             left_out =
                 listOf(
                     ImportNote(code = "import.addresses_refused", count = 3),
@@ -179,6 +180,7 @@ class ImportTest {
         compose.onNodeWithTag("import-count-sites").assertTextEquals("Sites: 212")
         compose.onNodeWithTag("import-count-favourites").assertTextEquals("Favourites: 9")
         compose.onNodeWithTag("import-count-tabs").assertTextEquals("Tabs: 40")
+        compose.onNodeWithTag("import-count-archived").assertTextEquals("Archived tabs: 120")
         assertEquals(
             listOf(
                 "Sites and tabs whose address is not a web address: 3",

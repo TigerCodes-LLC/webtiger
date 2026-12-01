@@ -37,10 +37,11 @@ enum CatalogueImport: String, CaseIterable, Identifiable {
         said.sites = 212
         said.favourites = 9
         said.tabs = 40
+        said.archived = 120
         said.leftOut = [
             ("import.spaces_over", 1), ("import.spaces_named_as_one_there_is", 1), ("import.addresses_refused", 3),
             ("import.favourites_over", 2), ("import.groups_flattened", 4), ("import.icons_not_kept", 2), ("import.link_rules", 6),
-            ("file.arc.boosts", 5),
+            ("import.archived_over", 3), ("file.arc.boosts", 5),
         ].map { code, count in
             var note = WTImportNote()
             note.code = code

@@ -19,6 +19,7 @@ final class ImportModelTests: XCTestCase {
         read.sites = 212
         read.favourites = 9
         read.tabs = 40
+        read.archived = 120
         read.leftOut = leftOut.map { code, count in
             var note = WTImportNote()
             note.code = code
@@ -393,7 +394,7 @@ final class ImportModelTests: XCTestCase {
         // Every code the core has is one the shell has words for.
         for code in [
             "spaces_over", "spaces_named_as_one_there_is", "addresses_refused", "rows_over", "favourites_over", "groups_flattened",
-            "groups_unnamed", "groups_over", "icons_not_kept", "link_rules", "tweaks", "archived",
+            "groups_unnamed", "groups_over", "icons_not_kept", "link_rules", "tweaks", "archived_over", "archived_without_space",
         ] {
             let line = ImportModel.leftOut(said(leftOut: [("import." + code, 2)]))
             XCTAssertEqual(line.count, 1, code)
@@ -402,7 +403,10 @@ final class ImportModelTests: XCTestCase {
         // What the Spaces have between them, each as a name and a number, in order.
         XCTAssertEqual(
             ImportModel.counts(said()).map { "\($0.name): " + $0.words.filled($0.count, locale: english) },
-            ["spaces: Spaces: 2", "groups: Groups: 31", "sites: Sites: 212", "favourites: Favourites: 9", "tabs: Tabs: 40"]
+            [
+                "spaces: Spaces: 2", "groups: Groups: 31", "sites: Sites: 212", "favourites: Favourites: 9", "tabs: Tabs: 40",
+                "archived: Archived tabs: 120",
+            ]
         )
         // Where a file came from, when the shell has words for that app.
         XCTAssertEqual(ImportModel.source(said())?.string(english), "From Arc")

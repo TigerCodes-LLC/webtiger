@@ -2136,10 +2136,16 @@ pub struct ImportRead {
     /// "import.addresses_refused", "import.rows_over",
     /// "import.favourites_over", "import.groups_flattened",
     /// "import.groups_unnamed", "import.groups_over", "import.icons_not_kept",
-    /// "import.link_rules", "import.tweaks", "import.archived"; a file's own
-    /// begin "file.".
+    /// "import.link_rules", "import.tweaks"; since 1.75
+    /// "import.archived_over" and "import.archived_without_space", and no
+    /// longer "import.archived"; a file's own begin "file.".
     #[prost(message, repeated, tag = "7")]
     pub left_out: ::prost::alloc::vec::Vec<ImportNote>,
+    /// Since 1.75. How many of the tabs the file says were put away the
+    /// Spaces that would be made would have in their Archives, between them
+    /// (086).
+    #[prost(uint32, tag = "8")]
+    pub archived: u32,
 }
 /// A thing left out of an import, or changed by it: which, and how many.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

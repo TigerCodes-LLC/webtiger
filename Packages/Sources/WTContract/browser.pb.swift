@@ -3585,9 +3585,15 @@ public nonisolated struct WTImportRead: Sendable {
   /// "import.addresses_refused", "import.rows_over",
   /// "import.favourites_over", "import.groups_flattened",
   /// "import.groups_unnamed", "import.groups_over", "import.icons_not_kept",
-  /// "import.link_rules", "import.tweaks", "import.archived"; a file's own
-  /// begin "file.".
+  /// "import.link_rules", "import.tweaks"; since 1.75
+  /// "import.archived_over" and "import.archived_without_space", and no
+  /// longer "import.archived"; a file's own begin "file.".
   public var leftOut: [WTImportNote] = []
+
+  /// Since 1.75. How many of the tabs the file says were put away the
+  /// Spaces that would be made would have in their Archives, between them
+  /// (086).
+  public var archived: UInt32 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -8659,7 +8665,7 @@ nonisolated extension WTReadImport: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 nonisolated extension WTImportRead: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ImportRead"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}source\0\u{3}space_names\0\u{1}groups\0\u{1}sites\0\u{1}favourites\0\u{1}tabs\0\u{3}left_out\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}source\0\u{3}space_names\0\u{1}groups\0\u{1}sites\0\u{1}favourites\0\u{1}tabs\0\u{3}left_out\0\u{1}archived\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8674,6 +8680,7 @@ nonisolated extension WTImportRead: SwiftProtobuf.Message, SwiftProtobuf._Messag
       case 5: try { try decoder.decodeSingularUInt32Field(value: &self.favourites) }()
       case 6: try { try decoder.decodeSingularUInt32Field(value: &self.tabs) }()
       case 7: try { try decoder.decodeRepeatedMessageField(value: &self.leftOut) }()
+      case 8: try { try decoder.decodeSingularUInt32Field(value: &self.archived) }()
       default: break
       }
     }
@@ -8701,6 +8708,9 @@ nonisolated extension WTImportRead: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if !self.leftOut.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.leftOut, fieldNumber: 7)
     }
+    if self.archived != 0 {
+      try visitor.visitSingularUInt32Field(value: self.archived, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -8712,6 +8722,7 @@ nonisolated extension WTImportRead: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if lhs.favourites != rhs.favourites {return false}
     if lhs.tabs != rhs.tabs {return false}
     if lhs.leftOut != rhs.leftOut {return false}
+    if lhs.archived != rhs.archived {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

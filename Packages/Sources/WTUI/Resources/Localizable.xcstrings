@@ -3037,6 +3037,18 @@
         }
       }
     },
+    "import.count.archived": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many of the tabs the other browser had put away would be kept, each in the Archive of the Space it came from. A line of a name and a number, so that no plural is needed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archived tabs: %d"
+          }
+        }
+      }
+    },
     "import.count.favourites": {
       "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Favourites the Spaces would have between them.",
       "extractionState": "manual",
@@ -3145,14 +3157,26 @@
         }
       }
     },
-    "import.left_out.archived": {
-      "comment": "On the import page, under 'Left out or changed': a line with a number.",
+    "import.left_out.archived_over": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number. A Space's Archive keeps its newest thousand; the older ones of a file with more are not added.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Archived tabs, which WebTiger does not read yet: %d"
+            "value": "Archived tabs past the most a Space's Archive keeps: %d"
+          }
+        }
+      }
+    },
+    "import.left_out.archived_without_space": {
+      "comment": "On the import page, under 'Left out or changed': a line with a number. They came from a Space of the file that there is no room for, so there is no Archive to keep them in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archived tabs of a Space that is not added: %d"
           }
         }
       }

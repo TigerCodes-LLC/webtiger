@@ -201,7 +201,8 @@ final class ImportModel {
 
     /// What the Spaces a file would add have between them, as lines of a name and a number,
     /// in the order they are said: the Spaces themselves, their Groups, their Sites that are
-    /// no Favourites, their Favourites, and their tabs.
+    /// no Favourites, their Favourites, their tabs, and the tabs that were put away, which
+    /// their Archives would list (086).
     static func counts(_ said: WTImportRead) -> [ImportCount] {
         [
             ImportCount(name: "spaces", words: Words.importCountSpaces, count: said.spaceNames.count),
@@ -209,6 +210,7 @@ final class ImportModel {
             ImportCount(name: "sites", words: Words.importCountSites, count: Int(said.sites)),
             ImportCount(name: "favourites", words: Words.importCountFavourites, count: Int(said.favourites)),
             ImportCount(name: "tabs", words: Words.importCountTabs, count: Int(said.tabs)),
+            ImportCount(name: "archived", words: Words.importCountArchived, count: Int(said.archived)),
         ]
     }
 

@@ -54,12 +54,13 @@ internal class AppImportTest {
     private val site get() = AppWindowTest.site
 
     /** The pages of the site the file names: none of them is asked for by reading it. */
-    private val named = listOf("/landed", "/find", "/links")
+    private val named = listOf("/landed", "/find", "/links", "/sized")
 
     /**
      * A portable file as an importer writes one (002 §6): a Space with a Favourite, a Group of
-     * one Site, a Site whose address is a script, and a tab; a Space with nothing in it; and a
-     * link rule. Its addresses are the test site's, and its Spaces' names no other test's.
+     * one Site, a Site whose address is a script, and a tab; a Space with nothing in it; a
+     * link rule; and a tab that was put away from the first Space (086). Its addresses are the
+     * test site's, and its Spaces' names no other test's.
      */
     private val file: String
         get() {
@@ -74,7 +75,8 @@ internal class AppImportTest {
                             {"kind":"site","title":"Script","address":"javascript:alert(1)"}],
                    "tabs":[{"title":"Linking",${page("/links")}}]},
                   {"name":"Brought Two","login_set":"a"}],
-                 "link_rules":[{"match":"contains","pattern":"meet","target":"quick_window"}]}
+                 "link_rules":[{"match":"contains","pattern":"meet","target":"quick_window"}],
+                 "archive":[{"title":"Old page",${page("/sized")},"archived_at":1722643200000,"space":0}]}
                 """.trimIndent()
         }
 
@@ -204,6 +206,7 @@ internal class AppImportTest {
         assertEquals(listOf("Sites: 1"), texts("import-count-sites"))
         assertEquals(listOf("Favourites: 1"), texts("import-count-favourites"))
         assertEquals(listOf("Tabs: 1"), texts("import-count-tabs"))
+        assertEquals(listOf("Archived tabs: 1"), texts("import-count-archived"))
         assertEquals(
             listOf("Sites and tabs whose address is not a web address: 1", "Link rules, which WebTiger does not read yet: 1"),
             texts("import-left-out"),

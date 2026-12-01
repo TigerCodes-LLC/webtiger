@@ -6,6 +6,8 @@
 //! Favourites, its Groups and their Sites and its tabs, asleep, and opens on
 //! an empty tab; what is not of the web, or past what a row or the app may
 //! have, is left out and counted; and nothing that was there is changed.
+//! The tabs a file says were put away are in the Archives of the Spaces they
+//! came from (086).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -15,7 +17,7 @@
 
 use std::path::Path;
 
-use wt_app::{ImportFile, ImportIcon, ImportNode, ImportSpace, ImportTab};
+use wt_app::{ImportArchived, ImportFile, ImportIcon, ImportNode, ImportSpace, ImportTab};
 use wt_core::{MOST_SPACES, SPACE_COLOURS, next_space_colour};
 use wt_proto::v1::{
     ApplyImport, CreateSpace, ForgetImport, ImportRead, QuerySpaces, ReadImport, SpaceSummary,
@@ -52,6 +54,17 @@ fn tab(title: &str, address: &str) -> ImportTab {
     }
 }
 
+/// A tab a file says was put away: when, where it says, and from which of
+/// its Spaces, where it says.
+fn put_away(title: &str, address: &str, at: Option<i64>, space: Option<usize>) -> ImportArchived {
+    ImportArchived {
+        title: title.to_owned(),
+        address: address.to_owned(),
+        archived_at: at,
+        space,
+    }
+}
+
 /// A Space of a file, with logins of its own unless another says the same.
 fn space(name: &str, logins: &str) -> ImportSpace {
     ImportSpace {
@@ -64,8 +77,9 @@ fn space(name: &str, logins: &str) -> ImportSpace {
 /// A file as Arc's importer writes one, of two Spaces: Work, blue, with a
 /// briefcase, a Favourite, a Site in no Group, a Group of two Sites with a
 /// Group of one inside it, and a tab; and Play, with no colour, an icon of
-/// Arc's own, and nothing in it. With rules, a Tweak and an archive, none
-/// of which is read; and what the file says it left out.
+/// Arc's own, and nothing in it. With rules and a Tweak, neither of which is
+/// read; three tabs that were put away, one from each Space and one that
+/// says no Space; and what the file says it left out.
 fn arc() -> ImportFile {
     ImportFile {
         source: "arc".to_owned(),
@@ -95,7 +109,11 @@ fn arc() -> ImportFile {
         ],
         link_rules: 2,
         tweaks: 1,
-        archived: 3,
+        archive: vec![
+            put_away("Old", "https://old.example.com/", Some(1_000), Some(0)),
+            put_away("Lost", "https://lost.example.com/", None, None),
+            put_away("Fun", "https://fun.example.com/", Some(2_000), Some(1)),
+        ],
         notes: vec![
             ("arc.boosts".to_owned(), 4),
             ("Not A Code".to_owned(), 9),
@@ -192,6 +210,17 @@ fn left_out(said: &ImportRead) -> Vec<String> {
         .collect()
 }
 
+/// The names the Archive of the Space a window shows lists, the newest first.
+async fn archive(shell: &mut FakeShell, window: u64) -> Vec<String> {
+    shell
+        .archive(window, 0, 0)
+        .await
+        .0
+        .into_iter()
+        .map(|entry| entry.title)
+        .collect()
+}
+
 /// The tabs a window is told to draw, in order: `*` a Favourite, `+` a Site,
 /// its name, `z` asleep, and in brackets the Group it is in.
 fn row(shell: &FakeShell, subscription: u64) -> Vec<String> {
@@ -277,6 +306,8 @@ fn a_file_is_read_in_parts_and_says_what_it_holds_and_nothing_is_made() {
             (said.groups, said.sites, said.favourites, said.tabs),
             (2, 4, 1, 1)
         );
+        // And the tabs that were put away, which their Archives would list.
+        assert_eq!(said.archived, 3);
         // What would be left out or changed, in the core's order; and then what
         // the file says of itself, where that is a plain code and a count.
         assert_eq!(
@@ -286,13 +317,14 @@ fn a_file_is_read_in_parts_and_says_what_it_holds_and_nothing_is_made() {
                 "import.icons_not_kept=1",
                 "import.link_rules=2",
                 "import.tweaks=1",
-                "import.archived=3",
                 "file.arc.boosts=4",
             ]
         );
-        // Nothing was made, and nothing asked of the shell.
+        // Nothing was made, and nothing asked of the shell: no Space, and
+        // nothing in the Archive of the Space there is.
         assert_eq!(spaces(&mut shell).await, before);
         assert_eq!(loads(&shell), Vec::<String>::new());
+        assert_eq!(shell.archive(_window, 0, 0).await.0, []);
     });
 }
 
@@ -551,7 +583,6 @@ fn what_is_past_what_a_row_may_have_is_left_out_or_kept_another_way_and_counted(
                 "import.groups_over=8",
                 "import.link_rules=2",
                 "import.tweaks=1",
-                "import.archived=3",
                 "file.arc.boosts=4",
             ]
         );
@@ -602,8 +633,16 @@ fn spaces_past_the_room_there_is_are_left_out_and_with_no_room_nothing_is_made()
     run(async {
         let mut file = arc();
         file.spaces = vec![space("One", "a"), space("Work", "b"), space("Three", "c")];
+        // Its archive: one of the first Space, one that says none, one of the
+        // second, and now one of the third.
+        file.archive.push(put_away(
+            "Thirds",
+            "https://third.example.com/",
+            Some(3_000),
+            Some(2),
+        ));
         let mut shell = fake(file);
-        shell.open_window().await;
+        let (window, _tab, _subscription) = shell.open_window().await;
         // The app's own Space, and Spaces made until there is room for two more:
         // one of them called what a Space of the file is called.
         for number in 0..MOST_SPACES - 3 {
@@ -637,6 +676,10 @@ fn spaces_past_the_room_there_is_are_left_out_and_with_no_room_nothing_is_made()
                 "import.spaces_named_as_one_there_is=1"
             ]
         );
+        // What was put away from a Space that is not made is not kept, and is
+        // counted (086 D5): no other Space is given it.
+        assert_eq!(said.archived, 3);
+        assert!(left_out(&said).contains(&"import.archived_without_space=1".to_owned()));
         // A Space is made meanwhile: told to, the core makes what there is
         // room for now, which is one.
         let answer = shell
@@ -653,12 +696,21 @@ fn spaces_past_the_room_there_is_are_left_out_and_with_no_room_nothing_is_made()
         let now = spaces(&mut shell).await;
         assert_eq!(now.len(), MOST_SPACES);
         assert_eq!(now.last().unwrap().name, "One");
+        // The one Space made has what was put away from it, and what said no
+        // Space; what was put away from the second, which was not made after
+        // all, is in nobody's Archive.
+        show(&mut shell, window, ids[0]).await;
+        assert_eq!(archive(&mut shell, window).await, ["Lost", "Old"]);
 
         // With as many Spaces as there may be: read, every Space of the file is
         // over; told to make them, the core refuses, and the file is dropped.
         let said = read(&mut shell).await;
         assert_eq!(said.space_names, Vec::<String>::new());
         assert_eq!(left_out(&said)[0], "import.spaces_over=3");
+        // With no Space made, nothing that was put away is kept: all of it
+        // is counted, what said no Space with the rest.
+        assert_eq!(said.archived, 0);
+        assert!(left_out(&said).contains(&"import.archived_without_space=4".to_owned()));
         assert_eq!(error_code(apply(&mut shell).await), "import.no_room");
         assert_eq!(error_code(apply(&mut shell).await), "import.nothing_read");
         assert_eq!(spaces(&mut shell).await.len(), MOST_SPACES);
@@ -673,6 +725,8 @@ fn spaces_past_the_room_there_is_are_left_out_and_with_no_room_nothing_is_made()
                 .iter()
                 .any(|note| note.starts_with("import.spaces"))
         );
+        assert_eq!(said.archived, 0);
+        assert!(left_out(&said).contains(&"import.archived_without_space=4".to_owned()));
         assert_eq!(made(&mut shell).await, Vec::<u64>::new());
     });
 }
@@ -696,7 +750,7 @@ fn spaces_that_share_a_login_set_in_the_file_share_one_here_and_none_with_a_spac
         ];
         file.link_rules = 0;
         file.tweaks = 0;
-        file.archived = 0;
+        file.archive.clear();
         file.notes.clear();
         let mut shell = fake(file);
         shell.open_window().await;
@@ -836,7 +890,7 @@ fn what_a_file_says_of_itself_is_passed_on_only_as_plain_words() {
         let said = read(&mut shell).await;
         assert_eq!(said.source, "arc-2.0_beta");
         assert_eq!(
-            left_out(&said)[5..],
+            left_out(&said)[4..],
             [
                 "file.a-b_c.d2=1".to_owned(),
                 format!("file.{}=6", "a".repeat(64))
@@ -859,6 +913,179 @@ fn what_a_file_says_of_itself_is_passed_on_only_as_plain_words() {
 
 /// The app, started over the store in a folder: dropping it and starting
 /// another there is a quit, and a start.
+#[test]
+fn what_a_file_says_was_put_away_is_in_the_archive_of_the_space_it_came_from() {
+    run(async {
+        let mut file = arc();
+        file.archive = vec![
+            // Of the first Space, with times: the oldest, and a newer one.
+            put_away("Old", "https://old.example.com/", Some(1_000), Some(0)),
+            put_away("Newer", "https://newer.example.com/", Some(3_000), Some(0)),
+            // With no time, and with one that is to come: the time of the
+            // import, which is the newest there is.
+            put_away("Timeless", "https://timeless.example.com/", None, Some(0)),
+            put_away(
+                "To come",
+                "https://tocome.example.com/",
+                Some(i64::MAX),
+                Some(0),
+            ),
+            put_away(
+                "Before all",
+                "https://before.example.com/",
+                Some(0),
+                Some(0),
+            ),
+            // That says no Space, and one that says a Space the file has not:
+            // the first Space's, each in its place by its time.
+            put_away("Nowhere", "https://nowhere.example.com/", Some(2_000), None),
+            put_away("Past", "https://past.example.com/", Some(2_500), Some(7)),
+            // Of the second Space.
+            put_away("Fun", "https://fun.example.com/", Some(500), Some(1)),
+            // What is not of the web is left out, as a tab's is.
+            put_away("Script", "javascript:alert(1)", Some(1_500), Some(0)),
+            put_away("File", "file:///etc/passwd", Some(1_500), Some(1)),
+            // A title is tidied as a tab's is; one with none has none.
+            put_away(
+                " A   long\ttitle\n",
+                "https://long.example.com/",
+                Some(1_200),
+                Some(0),
+            ),
+            put_away("", "https://untitled.example.com/", Some(1_100), Some(0)),
+            // Two of one time are in the file's order: the later is the newer.
+            put_away(
+                "Twin one",
+                "https://twin.example.com/1",
+                Some(2_200),
+                Some(0),
+            ),
+            put_away(
+                "Twin two",
+                "https://twin.example.com/2",
+                Some(2_200),
+                Some(0),
+            ),
+        ];
+        let mut shell = fake(file);
+        let (window, _tab, _subscription) = shell.open_window().await;
+        shell.settle().await;
+        let loaded = loads(&shell);
+
+        // Read: how many would be kept, and the two that would not, counted
+        // with the Sites and tabs whose address is not of the web.
+        let said = read(&mut shell).await;
+        assert_eq!(said.archived, 12);
+        assert!(left_out(&said).contains(&"import.addresses_refused=2".to_owned()));
+        assert!(!left_out(&said).iter().any(|note| note.contains("archived")));
+        assert_eq!(archive(&mut shell, window).await, Vec::<String>::new());
+
+        // Made: nothing of an Archive is loaded, and the Space there was has
+        // none of it.
+        let ids = made(&mut shell).await;
+        assert_eq!(loads(&shell), loaded);
+        assert_eq!(archive(&mut shell, window).await, Vec::<String>::new());
+
+        // The first Space's Archive, the newest first: those with the time of
+        // the import, then each by the time the file gave it.
+        show(&mut shell, window, ids[0]).await;
+        let (listed, more) = shell.archive(window, 0, 0).await;
+        assert!(!more);
+        assert_eq!(
+            listed
+                .iter()
+                .map(|entry| entry.title.as_str())
+                .collect::<Vec<_>>(),
+            [
+                "Before all",
+                "To come",
+                "Timeless",
+                "Newer",
+                "Past",
+                "Twin two",
+                "Twin one",
+                "Nowhere",
+                "A long title",
+                "",
+                "Old",
+            ]
+        );
+        let times: Vec<i64> = listed.iter().map(|entry| entry.tidied_at).collect();
+        assert_eq!(
+            times[3..],
+            [3_000, 2_500, 2_200, 2_200, 2_000, 1_200, 1_100, 1_000]
+        );
+        // The time of the import: one time for the three, later than any the
+        // file gave, and no time to come.
+        assert!(times[0] > 3_000 && times[0] < i64::MAX);
+        assert_eq!(times[..3], [times[0]; 3]);
+        assert_eq!(listed[9].url, "https://untitled.example.com/");
+        // The second Space's.
+        show(&mut shell, window, ids[1]).await;
+        assert_eq!(archive(&mut shell, window).await, ["Fun"]);
+
+        // One is brought back as a tidied tab is: a tab of that Space, loading
+        // its address, and listed no longer.
+        show(&mut shell, window, ids[0]).await;
+        let old = listed.last().unwrap().id;
+        let answer = shell.restore_archived(window, old).await;
+        assert!(matches!(answer, response::Kind::TabOpened(_)), "{answer:?}");
+        shell.settle().await;
+        assert_eq!(
+            loads(&shell).last().map(String::as_str),
+            Some("https://old.example.com/")
+        );
+        assert_eq!(archive(&mut shell, window).await.len(), 10);
+    });
+}
+
+#[test]
+fn of_more_than_an_archive_keeps_the_newest_are_kept_and_the_rest_counted() {
+    run(async {
+        let mut file = arc();
+        // A thousand and three of the first Space, in no order of time; and
+        // one of the second, which has room for it.
+        file.archive = (1..=1_003_i64)
+            .map(|number| {
+                let at = (number * 7) % 1_003 + 1;
+                put_away(
+                    &format!("At {at}"),
+                    &format!("https://example.com/{at}"),
+                    Some(at),
+                    Some(0),
+                )
+            })
+            .collect();
+        file.archive.push(put_away(
+            "Fun",
+            "https://fun.example.com/",
+            Some(5),
+            Some(1),
+        ));
+        let mut shell = fake(file);
+        let (window, _tab, _subscription) = shell.open_window().await;
+        let said = read(&mut shell).await;
+        assert_eq!(said.archived, 1_001);
+        assert!(left_out(&said).contains(&"import.archived_over=3".to_owned()));
+        let ids = made(&mut shell).await;
+        show(&mut shell, window, ids[0]).await;
+        // Page by page, the newest first: the thousand newest, by their times.
+        let mut kept = Vec::new();
+        let mut before = 0;
+        loop {
+            let (page, more) = shell.archive(window, before, 0).await;
+            before = page.last().map_or(0, |entry| entry.id);
+            kept.extend(page.into_iter().map(|entry| entry.tidied_at));
+            if !more {
+                break;
+            }
+        }
+        assert_eq!(kept, (4..=1_003).rev().collect::<Vec<i64>>());
+        show(&mut shell, window, ids[1]).await;
+        assert_eq!(archive(&mut shell, window).await, ["Fun"]);
+    });
+}
+
 fn live(folder: &Path, file: ImportFile) -> FakeShell {
     reading(FakeShell::live(folder), file)
 }
@@ -939,6 +1166,20 @@ fn the_spaces_of_a_file_are_there_after_a_quit_shown_or_not() {
                 .collect::<Vec<_>>(),
             [("Clients", true), ("Old", true)]
         );
+        // And each Space's Archive has what the file says was put away from
+        // it (086): the first Space's with what said no Space.
+        let titles = |space: &wt_store::Space| -> Vec<String> {
+            store
+                .archived(space.id, 0, 10)
+                .unwrap()
+                .0
+                .into_iter()
+                .map(|entry| entry.title)
+                .collect()
+        };
+        assert_eq!(titles(&kept[0]), Vec::<String>::new());
+        assert_eq!(titles(&kept[1]), ["Lost", "Old"]);
+        assert_eq!(titles(&kept[2]), ["Fun"]);
         // The Space that was never shown has its row too: the empty tab.
         assert_eq!(store.saved_tabs(kept[2].id).unwrap().len(), 1);
     }

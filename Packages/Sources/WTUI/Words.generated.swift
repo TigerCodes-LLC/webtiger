@@ -1268,6 +1268,11 @@ enum Words {
     /// Command (in the Mac's File menu, and in the list under the address field as a command is typed): opens the page that takes in a file written by 'webtiger import' and makes it into Spaces.
     static let importCommand = Word(key: "import.command")
 
+    /// Archived tabs: %d
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many of the tabs the other browser had put away would be kept, each in the Archive of the Space it came from. A line of a name and a number, so that no plural is needed.
+    static let importCountArchived = Word(key: "import.count.archived")
+
     /// Favourites: %d
     ///
     /// On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Favourites the Spaces would have between them.
@@ -1313,10 +1318,15 @@ enum Words {
     /// On the import page, under 'Left out or changed': a line with a number. They are not added.
     static let importLeftOutAddressesRefused = Word(key: "import.left_out.addresses_refused")
 
-    /// Archived tabs, which WebTiger does not read yet: %d
+    /// Archived tabs past the most a Space's Archive keeps: %d
     ///
-    /// On the import page, under 'Left out or changed': a line with a number.
-    static let importLeftOutArchived = Word(key: "import.left_out.archived")
+    /// On the import page, under 'Left out or changed': a line with a number. A Space's Archive keeps its newest thousand; the older ones of a file with more are not added.
+    static let importLeftOutArchivedOver = Word(key: "import.left_out.archived_over")
+
+    /// Archived tabs of a Space that is not added: %d
+    ///
+    /// On the import page, under 'Left out or changed': a line with a number. They came from a Space of the file that there is no room for, so there is no Archive to keep them in.
+    static let importLeftOutArchivedWithoutSpace = Word(key: "import.left_out.archived_without_space")
 
     /// Favourites kept as Sites, past the most a Space may have: %d
     ///
@@ -2600,6 +2610,7 @@ extension Word {
         "import.cancel",
         "import.choose",
         "import.command",
+        "import.count.archived",
         "import.count.favourites",
         "import.count.groups",
         "import.count.sites",
@@ -2609,7 +2620,8 @@ extension Word {
         "import.found",
         "import.left_out",
         "import.left_out.addresses_refused",
-        "import.left_out.archived",
+        "import.left_out.archived_over",
+        "import.left_out.archived_without_space",
         "import.left_out.favourites_over",
         "import.left_out.groups_flattened",
         "import.left_out.groups_over",

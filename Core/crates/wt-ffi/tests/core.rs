@@ -3268,7 +3268,9 @@ fn live_mode_writes_its_store_in_the_data_folder() {
 /// Favourite, a Group of one Site, a Site whose address is a script, and a
 /// tab; a link rule; and a note of the importer's own.
 fn portable_file() -> String {
-    use wt_import::{Icon, LinkRule, LoginSet, Match, Node, Note, Portable, Space, Tab, Target};
+    use wt_import::{
+        Archived, Icon, LinkRule, LoginSet, Match, Node, Note, Portable, Space, Tab, Target,
+    };
     let site = |title: &str, address: &str| Node::Site {
         title: title.to_owned(),
         address: address.to_owned(),
@@ -3308,6 +3310,20 @@ fn portable_file() -> String {
         code: "arc.boosts".to_owned(),
         count: 2,
     });
+    // Two tabs that were put away (086): one from the Space, with its time;
+    // and one that says neither.
+    file.archive.push(Archived {
+        title: "Old page".to_owned(),
+        address: "https://old.example.com/".to_owned(),
+        archived_at: Some(1_722_643_200_000),
+        space: Some(0),
+    });
+    file.archive.push(Archived {
+        title: "Stray".to_owned(),
+        address: "https://stray.example.com/".to_owned(),
+        archived_at: None,
+        space: None,
+    });
     file.to_json()
 }
 
@@ -3345,6 +3361,8 @@ fn a_portable_file_is_read_through_the_core_and_made_into_spaces() {
         (said.groups, said.sites, said.favourites, said.tabs),
         (1, 1, 1, 1)
     );
+    // What was put away is handed over by the reader too (086).
+    assert_eq!(said.archived, 2);
     assert_eq!(
         said.left_out
             .iter()
@@ -3375,6 +3393,40 @@ fn a_portable_file_is_read_through_the_core_and_made_into_spaces() {
         (made.name.as_str(), made.colour.as_str(), made.icon.as_str()),
         ("Work", "blue", "\u{1F4BC}")
     );
+    // Its Archive has what the file says was put away, the newest first:
+    // the one with no time, which has the time of the import, and the one
+    // with the time the file gave it.
+    let response::Kind::WindowOpened(window) =
+        shell.request(request::Kind::OpenWindow(OpenWindow::default()))
+    else {
+        panic!("OpenWindow answers WindowOpened");
+    };
+    assert!(matches!(
+        shell.request(request::Kind::SwitchSpace(wt_proto::v1::SwitchSpace {
+            window_id: window.window_id,
+            space_id: made.space_id,
+        })),
+        response::Kind::Ack(_)
+    ));
+    let response::Kind::ArchivePage(archive) =
+        shell.request(request::Kind::QueryArchive(wt_proto::v1::QueryArchive {
+            window_id: window.window_id,
+            before: 0,
+            limit: 0,
+        }))
+    else {
+        panic!("QueryArchive answers ArchivePage");
+    };
+    assert_eq!(
+        archive
+            .entries
+            .iter()
+            .map(|entry| entry.title.as_str())
+            .collect::<Vec<_>>(),
+        ["Stray", "Old page"]
+    );
+    assert_eq!(archive.entries[1].url, "https://old.example.com/");
+    assert_eq!(archive.entries[1].tidied_at, 1_722_643_200_000);
 
     // What is no portable file is refused by the reader's own codes: bytes
     // that are no text, text that is no such file, and a file written by a

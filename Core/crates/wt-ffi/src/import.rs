@@ -2,7 +2,7 @@
 //! as what the app makes Spaces of. The file's JSON is read here and nowhere
 //! else in the core's library; what a Space of it becomes is the app's rule.
 
-use wt_app::{ImportFile, ImportIcon, ImportNode, ImportSpace, ImportTab};
+use wt_app::{ImportArchived, ImportFile, ImportIcon, ImportNode, ImportSpace, ImportTab};
 use wt_import::{Icon, Node, Portable, PortableError};
 
 /// What a portable file says, or the code it is refused with: no text, not
@@ -15,7 +15,16 @@ pub(crate) fn read(bytes: &[u8]) -> Result<ImportFile, &'static str> {
         spaces: file.spaces.into_iter().map(space).collect(),
         link_rules: file.link_rules.len(),
         tweaks: file.tweaks.len(),
-        archived: file.archive.len(),
+        archive: file
+            .archive
+            .into_iter()
+            .map(|one| ImportArchived {
+                title: one.title,
+                address: one.address,
+                archived_at: one.archived_at,
+                space: one.space,
+            })
+            .collect(),
         notes: file
             .notes
             .into_iter()
@@ -57,5 +66,80 @@ fn node(node: Node) -> ImportNode {
             children: children.into_iter().map(self::node).collect(),
         },
         Node::Site { title, address, .. } => ImportNode::Site { title, address },
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "a test fails the way its assertions do")]
+mod tests {
+    use wt_import::{Archived, Portable, Space};
+
+    use super::*;
+
+    #[test]
+    fn what_a_file_says_was_put_away_is_handed_over_as_the_file_says_it() {
+        // Two Spaces, and three tabs that were put away (086): one that says
+        // its Space and its time, one that says the first Space and no time,
+        // and one that says neither.
+        let mut file = Portable::new("arc");
+        for name in ["Work", "Play"] {
+            file.spaces.push(Space {
+                name: name.to_owned(),
+                icon: None,
+                colour: None,
+                login_set: "a".to_owned(),
+                favourites: Vec::new(),
+                sites: Vec::new(),
+                tabs: Vec::new(),
+            });
+        }
+        let put_away =
+            |title: &str, address: &str, at: Option<i64>, space: Option<usize>| Archived {
+                title: title.to_owned(),
+                address: address.to_owned(),
+                archived_at: at,
+                space,
+            };
+        file.archive = vec![
+            put_away(
+                "Fun",
+                "https://fun.example.com/",
+                Some(1_722_643_200_000),
+                Some(1),
+            ),
+            put_away("Old", "https://old.example.com/", None, Some(0)),
+            put_away("Stray", "https://stray.example.com/", None, None),
+        ];
+        let read = read(file.to_json().as_bytes()).unwrap();
+        assert_eq!(
+            read.archive,
+            [
+                ImportArchived {
+                    title: "Fun".to_owned(),
+                    address: "https://fun.example.com/".to_owned(),
+                    archived_at: Some(1_722_643_200_000),
+                    space: Some(1),
+                },
+                ImportArchived {
+                    title: "Old".to_owned(),
+                    address: "https://old.example.com/".to_owned(),
+                    archived_at: None,
+                    space: Some(0),
+                },
+                ImportArchived {
+                    title: "Stray".to_owned(),
+                    address: "https://stray.example.com/".to_owned(),
+                    archived_at: None,
+                    space: None,
+                },
+            ]
+        );
+        // A file with none hands none over.
+        assert_eq!(
+            super::read(Portable::new("arc").to_json().as_bytes())
+                .unwrap()
+                .archive,
+            []
+        );
     }
 }

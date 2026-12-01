@@ -720,7 +720,8 @@ class ThroughTheCoreTest {
      * An imported file (085), through the real core: the page's model hands a portable file
      * over, the core says what it holds and what it would leave out, and makes its Spaces when
      * told. Shown, an imported Space opens on an empty tab, with its Favourite and its tab
-     * asleep: no page is made for either. A file that is none is refused by the core's code.
+     * asleep: no page is made for either; and its Archive lists the tab the file says was put
+     * away from it (086). A file that is none is refused by the core's code.
      * (On a device the suite shares one core, in which a Space once made is there for every
      * test after: there the file is read and nothing is made, AppImportTest.)
      */
@@ -742,7 +743,8 @@ class ThroughTheCoreTest {
                             {"kind":"site","title":"Script","address":"javascript:alert(1)"}],
                    "tabs":[{"title":"Linking","address":"https://example.com/links"}]},
                   {"name":"Play","login_set":"a"}],
-                 "link_rules":[{"match":"contains","pattern":"meet","target":"quick_window"}]}
+                 "link_rules":[{"match":"contains","pattern":"meet","target":"quick_window"}],
+                 "archive":[{"title":"Old page","address":"https://example.com/old","archived_at":1722643200000,"space":0}]}
                 """.trimIndent()
             val page = ImportModel(running)
             onMain { page.read(file.toByteArray()) }
@@ -752,6 +754,7 @@ class ThroughTheCoreTest {
                 assertEquals("arc", said.source)
                 assertEquals(listOf("Work", "Play"), said.space_names)
                 assertEquals(listOf(1, 1, 1, 1), listOf(said.groups, said.sites, said.favourites, said.tabs))
+                assertEquals("the tab that was put away would be kept", 1, said.archived)
                 assertEquals(listOf("import.addresses_refused" to 1L, "import.link_rules" to 1L), said.left_out.map { it.code to it.count })
                 assertTrue(page.canImport)
             }
@@ -775,6 +778,16 @@ class ThroughTheCoreTest {
                 assertEquals(listOf(true, true, false), model.tabs.map { it.asleep })
                 assertTrue(model.tabs[0].favourite)
                 assertEquals("the tab in front is an empty one", 0L, model.tab.web_view_id)
+                assertEquals(made, pages.made.size)
+            }
+            // Its Archive lists what the file says was put away from it, with the file's time.
+            val archive = ArchiveModel(running, onMain { model.windowId!! })
+            onMain { archive.reload() }
+            await("the imported Space's Archive listed") { archive.loaded }
+            onMain {
+                assertEquals(listOf("Old page"), archive.entries.map { it.title })
+                assertEquals(listOf("https://example.com/old"), archive.entries.map { it.url })
+                assertEquals(listOf(1_722_643_200_000L), archive.entries.map { it.tidied_at })
                 assertEquals(made, pages.made.size)
             }
 

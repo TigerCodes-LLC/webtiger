@@ -36,7 +36,7 @@ pub use download::{COMING, Download, DownloadPage, FINISHED, INTERRUPTED};
 pub use guard_list::{Arrived, KeptList};
 pub use history::{MAX_VISITS_PER_PAGE, Visit, VisitPage};
 pub use icon::{MAX_ICON_BYTES, MAX_ICONS};
-pub use import::{ImportedLogins, ImportedSpace};
+pub use import::{ImportedArchived, ImportedLogins, ImportedSpace};
 pub use journal::{CLOSED_TABS_KEPT, ClosedTab};
 pub use permission::Allowed;
 pub use private::PRIVATE_DOWNLOADS_FROM;

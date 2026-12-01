@@ -83,6 +83,7 @@ class ImportModelTest {
             sites = 212,
             favourites = 9,
             tabs = 40,
+            archived = 120,
             left_out = leftOut.map { (code, count) -> ImportNote(code = code, count = count) },
         )
 
@@ -450,12 +451,13 @@ class ImportModelTest {
                 "icons_not_kept" to R.string.import_left_out_icons_not_kept,
                 "link_rules" to R.string.import_left_out_link_rules,
                 "tweaks" to R.string.import_left_out_tweaks,
-                "archived" to R.string.import_left_out_archived,
+                "archived_over" to R.string.import_left_out_archived_over,
+                "archived_without_space" to R.string.import_left_out_archived_without_space,
             )
         for ((code, own) in words) {
             assertEquals(code, listOf(ImportLeftOut(own, 2)), importLeftOut(said(leftOut = listOf("import.$code" to 2L))))
         }
-        assertEquals(12, words.values.toSet().size)
+        assertEquals(13, words.values.toSet().size)
     }
 
     @Test
@@ -467,6 +469,7 @@ class ImportModelTest {
                 ImportCount("sites", R.string.import_count_sites, 212),
                 ImportCount("favourites", R.string.import_count_favourites, 9),
                 ImportCount("tabs", R.string.import_count_tabs, 40),
+                ImportCount("archived", R.string.import_count_archived, 120),
             ),
             importCounts(said()),
         )

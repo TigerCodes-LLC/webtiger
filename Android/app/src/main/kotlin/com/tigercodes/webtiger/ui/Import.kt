@@ -248,7 +248,8 @@ private fun leftOutWords(code: String): Int? =
         "import.icons_not_kept" -> R.string.import_left_out_icons_not_kept
         "import.link_rules" -> R.string.import_left_out_link_rules
         "import.tweaks" -> R.string.import_left_out_tweaks
-        "import.archived" -> R.string.import_left_out_archived
+        "import.archived_over" -> R.string.import_left_out_archived_over
+        "import.archived_without_space" -> R.string.import_left_out_archived_without_space
         else -> null
     }
 
@@ -277,6 +278,8 @@ internal fun importCounts(said: ImportRead): List<ImportCount> =
         ImportCount("sites", R.string.import_count_sites, said.sites),
         ImportCount("favourites", R.string.import_count_favourites, said.favourites),
         ImportCount("tabs", R.string.import_count_tabs, said.tabs),
+        // The tabs that were put away, which the Spaces' Archives would list (086).
+        ImportCount("archived", R.string.import_count_archived, said.archived),
     )
 
 /** The words that say where a file came from, when the shell has them for that app. */

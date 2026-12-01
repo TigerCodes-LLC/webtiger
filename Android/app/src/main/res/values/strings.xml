@@ -507,6 +507,8 @@
     <string name="import_choose">Choose File…</string>
     <!-- Command (in the Mac's File menu, and in the list under the address field as a command is typed): opens the page that takes in a file written by 'webtiger import' and makes it into Spaces. -->
     <string name="import_command">Import…</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many of the tabs the other browser had put away would be kept, each in the Archive of the Space it came from. A line of a name and a number, so that no plural is needed. -->
+    <string name="import_count_archived">Archived tabs: %d</string>
     <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Favourites the Spaces would have between them. -->
     <string name="import_count_favourites">Favourites: %d</string>
     <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Groups the Spaces would have between them. -->
@@ -525,8 +527,10 @@
     <string name="import_left_out">Left out or changed</string>
     <!-- On the import page, under 'Left out or changed': a line with a number. They are not added. -->
     <string name="import_left_out_addresses_refused">Sites and tabs whose address is not a web address: %d</string>
-    <!-- On the import page, under 'Left out or changed': a line with a number. -->
-    <string name="import_left_out_archived">Archived tabs, which WebTiger does not read yet: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. A Space's Archive keeps its newest thousand; the older ones of a file with more are not added. -->
+    <string name="import_left_out_archived_over">Archived tabs past the most a Space\'s Archive keeps: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. They came from a Space of the file that there is no room for, so there is no Archive to keep them in. -->
+    <string name="import_left_out_archived_without_space">Archived tabs of a Space that is not added: %d</string>
     <!-- On the import page, under 'Left out or changed': a line with a number. They are added as ordinary Sites. -->
     <string name="import_left_out_favourites_over">Favourites kept as Sites, past the most a Space may have: %d</string>
     <!-- On the import page, under 'Left out or changed': a line with a number. WebTiger's Groups do not hold Groups. -->

@@ -31,6 +31,7 @@ private val READ =
         sites = 212,
         favourites = 9,
         tabs = 40,
+        archived = 120,
         left_out =
             listOf(
                 "import.spaces_over" to 1L,
@@ -40,6 +41,7 @@ private val READ =
                 "import.groups_flattened" to 4L,
                 "import.icons_not_kept" to 2L,
                 "import.link_rules" to 6L,
+                "import.archived_over" to 3L,
                 "file.arc.boosts" to 5L,
             ).map { (code, count) -> ImportNote(code = code, count = count) },
     )

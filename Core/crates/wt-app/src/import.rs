@@ -2,7 +2,8 @@
 //! over by a shell in parts, is read; what it holds and what would be left
 //! out of it are said as counts; and, when the shell says so, its Spaces
 //! are made, each with its Favourites, its Groups and their Sites, and its
-//! tabs, all asleep.
+//! tabs, all asleep; and with the tabs the file says were put away, in its
+//! Archive (086).
 //!
 //! A file is another program's writing: nothing in it is trusted. An address
 //! is kept only when it is one of the web's; a name is tidied as a typed one
@@ -21,7 +22,9 @@ use wt_core::{
     space_name,
 };
 use wt_proto::v1::{Ack, ImportApplied, ImportNote, ImportRead, ReadImport, response};
-use wt_store::{ImportedLogins, ImportedSpace, SavedGroup, SavedTab, Space};
+use wt_store::{
+    ImportedArchived, ImportedLogins, ImportedSpace, MAX_ARCHIVED, SavedGroup, SavedTab, Space,
+};
 
 use crate::app::App;
 use crate::error::AppError;
@@ -45,11 +48,11 @@ pub struct ImportFile {
     /// The app the file says it came from.
     pub source: String,
     pub spaces: Vec<ImportSpace>,
-    /// How many link rules, Tweaks and archived tabs it has: none of which
-    /// is read yet.
+    /// How many link rules and Tweaks it has: neither of which is read yet.
     pub link_rules: usize,
     pub tweaks: usize,
-    pub archived: usize,
+    /// The tabs it says were put away (086).
+    pub archive: Vec<ImportArchived>,
     /// What the file says was left out when it was written: codes and how
     /// many.
     pub notes: Vec<(String, u64)>,
@@ -103,6 +106,19 @@ pub struct ImportTab {
     pub last_active_at: Option<i64>,
 }
 
+/// A tab a file says was put away (086).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ImportArchived {
+    pub title: String,
+    pub address: String,
+    /// When it was put away, in milliseconds since 1970, where the file
+    /// says.
+    pub archived_at: Option<i64>,
+    /// The Space of the file it came from, by that Space's place among the
+    /// file's, from nought; where the file says.
+    pub space: Option<usize>,
+}
+
 /// Who reads a file: its bytes in, what it says out, or the code it is
 /// refused with ("portable.malformed", "portable.wrong_format",
 /// "portable.newer").
@@ -135,7 +151,7 @@ impl LeftOut {
 
 /// The codes of what the core leaves out or changes, in the order they are
 /// said.
-const CODES: [&str; 12] = [
+const CODES: [&str; 13] = [
     "import.spaces_over",
     "import.spaces_named_as_one_there_is",
     "import.addresses_refused",
@@ -147,7 +163,8 @@ const CODES: [&str; 12] = [
     "import.icons_not_kept",
     "import.link_rules",
     "import.tweaks",
-    "import.archived",
+    "import.archived_over",
+    "import.archived_without_space",
 ];
 
 /// A Space of a file as it would be made.
@@ -167,6 +184,8 @@ struct Planned {
     favourites: usize,
     sites: usize,
     tabs: usize,
+    /// What its Archive would list (086), the oldest first.
+    archive: Vec<ImportedArchived>,
 }
 
 /// What a file would be made into, against the Spaces there are.
@@ -392,6 +411,49 @@ fn planned(space: &ImportSpace, now: Timestamp, left_out: &mut LeftOut) -> Plann
         favourites,
         sites,
         tabs,
+        archive: Vec::new(),
+    }
+}
+
+/// Puts the tabs a file says were put away (086 §3) in the Archives of the
+/// Spaces that would be made: each in the Archive of the Space it came
+/// from; one for which the file names no Space of its own, in the first's
+/// (D1). An Archive has them oldest first, and of more than it keeps, the
+/// newest (D2).
+fn put_away(file: &ImportFile, spaces: &mut [Planned], now: Timestamp, left_out: &mut LeftOut) {
+    for entry in &file.archive {
+        let place = entry
+            .space
+            .filter(|place| *place < file.spaces.len())
+            .unwrap_or(0);
+        // A Space that is not made has no Archive, and no other Space is
+        // given what was never in it (D5).
+        let Some(space) = spaces.get_mut(place) else {
+            left_out.count("import.archived_without_space", 1);
+            continue;
+        };
+        let Some(url) = web(&entry.address) else {
+            left_out.count("import.addresses_refused", 1);
+            continue;
+        };
+        space.archive.push(ImportedArchived {
+            url,
+            title: title(&entry.title),
+            // When the file says, where that is no time to come; now,
+            // otherwise (D3).
+            tidied_at: entry
+                .archived_at
+                .filter(|at| (1..=now.0).contains(at))
+                .unwrap_or(now.0),
+        });
+    }
+    for space in spaces {
+        // The oldest first, and those of one time in the file's order: the
+        // newest is the last an Archive is given, and the first it shows.
+        space.archive.sort_by_key(|entry| entry.tidied_at);
+        let over = space.archive.len().saturating_sub(MAX_ARCHIVED);
+        left_out.count("import.archived_over", over);
+        space.archive.drain(..over);
     }
 }
 
@@ -401,7 +463,7 @@ fn plan(file: &ImportFile, there: &[Space], now: Timestamp) -> Plan {
     let mut left_out = LeftOut::default();
     let room = MOST_SPACES.saturating_sub(there.len());
     left_out.count("import.spaces_over", file.spaces.len().saturating_sub(room));
-    let spaces: Vec<Planned> = file
+    let mut spaces: Vec<Planned> = file
         .spaces
         .iter()
         .take(room)
@@ -418,7 +480,7 @@ fn plan(file: &ImportFile, there: &[Space], now: Timestamp) -> Plan {
     );
     left_out.count("import.link_rules", file.link_rules);
     left_out.count("import.tweaks", file.tweaks);
-    left_out.count("import.archived", file.archived);
+    put_away(file, &mut spaces, now, &mut left_out);
     Plan { spaces, left_out }
 }
 
@@ -495,6 +557,7 @@ impl App {
             sites: count(plan.spaces.iter().map(|space| space.sites).sum()),
             favourites: count(plan.spaces.iter().map(|space| space.favourites).sum()),
             tabs: count(plan.spaces.iter().map(|space| space.tabs).sum()),
+            archived: count(plan.spaces.iter().map(|space| space.archive.len()).sum()),
             left_out: said,
         };
         importing.read = Some(file);
@@ -553,6 +616,7 @@ impl App {
                 logins,
                 groups: space.groups.clone(),
                 tabs: space.row.clone(),
+                archive: space.archive.clone(),
             });
             rows.push((space.row.clone(), space.groups.clone()));
         }

@@ -1,5 +1,6 @@
 //! What an imported file's Spaces are written as (085 §3): each Space with
-//! its login set, its Groups and its row, all of them together or none.
+//! its login set, its Groups, its row, and what its Archive is to list
+//! (086), all of them together or none.
 //!
 //! What a Space of a file becomes (its name, which rows it has, in what
 //! order) is the core's rule: the store keeps what it is given.
@@ -7,6 +8,7 @@
 use rusqlite::params;
 use wt_core::{LoginSetId, SpaceId, Timestamp, Uuid};
 
+use crate::archive::MAX_ARCHIVED;
 use crate::{SavedGroup, SavedTab, Space, Store, StoreError};
 
 /// Whose logins a Space of an imported file has.
@@ -19,8 +21,18 @@ pub enum ImportedLogins {
     SameAs(usize),
 }
 
-/// A Space to be made of an imported file: what a Space is made with, and
-/// its Groups and its row as a session keeps them.
+/// A tab an imported file says was put away (086), as a Space's Archive
+/// lists one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImportedArchived {
+    pub url: String,
+    pub title: String,
+    /// When it was put away, in milliseconds.
+    pub tidied_at: i64,
+}
+
+/// A Space to be made of an imported file: what a Space is made with, its
+/// Groups and its row as a session keeps them, and what its Archive lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ImportedSpace {
     pub name: String,
@@ -31,6 +43,10 @@ pub struct ImportedSpace {
     pub logins: ImportedLogins,
     pub groups: Vec<SavedGroup>,
     pub tabs: Vec<SavedTab>,
+    /// What its Archive lists, the oldest first: the last is the newest,
+    /// and the first the Archive shows. Of more than an Archive keeps, the
+    /// last [`MAX_ARCHIVED`] are kept.
+    pub archive: Vec<ImportedArchived>,
 }
 
 impl Store {
@@ -119,6 +135,19 @@ impl Store {
                     ])
                     .map_err(|_| StoreError::Query)?;
                 }
+                // What its Archive lists (086): the newest an Archive keeps,
+                // the oldest of them first.
+                let mut archived = transaction
+                    .prepare_cached(
+                        "INSERT INTO archive (space_id, url, title, tidied_at) VALUES (?1, ?2, ?3, ?4)",
+                    )
+                    .map_err(|_| StoreError::Query)?;
+                let over = imported.archive.len().saturating_sub(MAX_ARCHIVED);
+                for one in imported.archive.iter().skip(over) {
+                    archived
+                        .execute(params![id, one.url, one.title, one.tidied_at])
+                        .map_err(|_| StoreError::Query)?;
+                }
             }
             made.push(Space {
                 id: SpaceId(u64::try_from(id).map_err(|_| StoreError::Corrupt)?),
@@ -169,7 +198,118 @@ mod tests {
                 shut: true,
             }],
             tabs,
+            archive: Vec::new(),
         }
+    }
+
+    fn put_away(address: &str, title: &str, at: i64) -> ImportedArchived {
+        ImportedArchived {
+            url: address.to_owned(),
+            title: title.to_owned(),
+            tidied_at: at,
+        }
+    }
+
+    #[test]
+    fn a_files_archived_tabs_are_in_their_own_spaces_archives_the_last_given_first() {
+        let mut store = Store::open_in_memory().unwrap();
+        let before = store.spaces().unwrap();
+        let mut work = imported(
+            "Work",
+            ImportedLogins::Own(Uuid::from_bytes([1; 16])),
+            Vec::new(),
+        );
+        work.archive = vec![
+            put_away("https://old.example.com/", "Old", 100),
+            put_away("https://mid.example.com/", "", 200),
+            put_away("https://new.example.com/", "New", 300),
+        ];
+        let mut play = imported(
+            "Play",
+            ImportedLogins::Own(Uuid::from_bytes([2; 16])),
+            Vec::new(),
+        );
+        play.archive = vec![put_away("https://game.example.com/", "Game", 50)];
+        let made = store
+            .import_spaces(&[work, play], Timestamp(1_000))
+            .unwrap();
+        // Each Space's own, the last given at the top, with its time.
+        let (listed, more) = store.archived(made[0].id, 0, 10).unwrap();
+        assert!(!more);
+        assert_eq!(
+            listed
+                .iter()
+                .map(|one| (one.url.as_str(), one.title.as_str(), one.tidied_at))
+                .collect::<Vec<_>>(),
+            [
+                ("https://new.example.com/", "New", 300),
+                ("https://mid.example.com/", "", 200),
+                ("https://old.example.com/", "Old", 100),
+            ]
+        );
+        let (listed, _) = store.archived(made[1].id, 0, 10).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].url, "https://game.example.com/");
+        // What was there has nothing of it.
+        for space in &before {
+            assert_eq!(store.archived(space.id, 0, 10).unwrap().0, []);
+        }
+        // One of them is brought back, and a tab tidied there afterwards is
+        // above them: an Archive that was imported is an Archive.
+        let taken = store.take_archived(made[0].id, listed_id(&store, made[0].id, 1));
+        assert_eq!(taken.unwrap().unwrap().url, "https://mid.example.com/");
+        store
+            .archive(made[0].id, "https://later.example.com/", "Later", 400)
+            .unwrap();
+        let (listed, _) = store.archived(made[0].id, 0, 10).unwrap();
+        assert_eq!(
+            listed
+                .iter()
+                .map(|one| one.title.as_str())
+                .collect::<Vec<_>>(),
+            ["Later", "New", "Old"]
+        );
+    }
+
+    /// The number of the entry at a place of a Space's Archive, from the top.
+    fn listed_id(store: &Store, space: SpaceId, place: usize) -> i64 {
+        store.archived(space, 0, 10).unwrap().0[place].id
+    }
+
+    #[test]
+    fn of_more_than_an_archive_keeps_the_last_given_are_kept() {
+        let mut store = Store::open_in_memory().unwrap();
+        let mut work = imported(
+            "Work",
+            ImportedLogins::Own(Uuid::from_bytes([1; 16])),
+            Vec::new(),
+        );
+        work.archive = (0..MAX_ARCHIVED + 2)
+            .map(|at| {
+                put_away(
+                    &format!("https://example.com/{at}"),
+                    "",
+                    i64::try_from(at).unwrap(),
+                )
+            })
+            .collect();
+        let made = store.import_spaces(&[work], Timestamp(1_000)).unwrap();
+        let mut kept = Vec::new();
+        let mut before = 0;
+        loop {
+            let (page, more) = store.archived(made[0].id, before, 400).unwrap();
+            before = page.last().map_or(0, |one| one.id);
+            kept.extend(page);
+            if !more {
+                break;
+            }
+        }
+        assert_eq!(kept.len(), MAX_ARCHIVED);
+        assert_eq!(
+            kept.first().unwrap().url,
+            format!("https://example.com/{}", MAX_ARCHIVED + 1)
+        );
+        assert_eq!(kept.last().unwrap().url, "https://example.com/2");
     }
 
     #[test]
@@ -253,20 +393,38 @@ mod tests {
         let mut store = Store::open_in_memory().unwrap();
         let before = store.spaces().unwrap();
         // The second Space is to share the logins of one that is not before
-        // it: nothing of the file is made, the first Space included.
+        // it: nothing of the file is made, the first Space included, and
+        // nothing of its Archive.
+        let mut first = imported(
+            "Work",
+            ImportedLogins::Own(Uuid::from_bytes([1; 16])),
+            vec![site("https://mail.example.com/", "Mail", 0, true)],
+        );
+        first.archive = vec![put_away("https://old.example.com/", "Old", 100)];
         let refused = store.import_spaces(
             &[
-                imported(
-                    "Work",
-                    ImportedLogins::Own(Uuid::from_bytes([1; 16])),
-                    vec![site("https://mail.example.com/", "Mail", 0, true)],
-                ),
+                first,
                 imported("Side", ImportedLogins::SameAs(1), Vec::new()),
             ],
             Timestamp(1_000),
         );
         assert_eq!(refused, Err(StoreError::Query));
         assert_eq!(store.spaces().unwrap(), before);
+        // (The next Space made has the number the first of them would have
+        // had: nothing was left under it.)
+        let next = store
+            .create_space(
+                "Next",
+                Logins::Own(Uuid::from_bytes([9; 16])),
+                "",
+                "",
+                Timestamp(1_500),
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(store.archived(next.id, 0, 10).unwrap().0, []);
+        assert_eq!(store.saved_tabs(next.id).unwrap(), []);
+        let before = store.spaces().unwrap();
         // Two Spaces that would have the same new login set: the second is
         // refused by the database, and the first is not kept.
         let same = Uuid::from_bytes([4; 16]);
