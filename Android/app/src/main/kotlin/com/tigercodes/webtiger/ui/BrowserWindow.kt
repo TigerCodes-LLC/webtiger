@@ -322,6 +322,10 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
         if (model.asksForLists) {
             GuardListsPage(session, onDone = model::closeGuardLists, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
         }
+        // The page of link rules (087): over the window. A new rule names the Space the window shows.
+        if (model.asksForLinkRules) {
+            LinkRulesPage(session, model.spaceId, onDone = model::closeLinkRules, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
+        }
         // The page that takes in an imported file (085): over the window.
         if (model.asksForImport) {
             ImportPage(session, importSource, onDone = model::closeImport, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing))

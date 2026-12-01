@@ -955,6 +955,22 @@ class BrowserModel(
         asksForImport = false
     }
 
+    /** The page of link rules was asked for (087): from the command bar. */
+    var asksForLinkRules by mutableStateOf(false)
+        private set
+
+    /** The window can have the page of link rules: it is open, and no private one. A rule is kept, and sends a private window nowhere. */
+    val canMakeLinkRules: Boolean get() = windowId != null && !isPrivate
+
+    fun openLinkRules() {
+        if (!canMakeLinkRules) return
+        asksForLinkRules = true
+    }
+
+    fun closeLinkRules() {
+        asksForLinkRules = false
+    }
+
     /** Sets the switch of the site of the page in front: on, off, or nothing said. Whether the tab loads its page again is the core's to say. */
     fun setGuardForSite(says: GuardSwitch) {
         val front = frontTabId ?: return

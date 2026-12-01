@@ -46,6 +46,10 @@ private const val AWAKE_DARK = "w411dp-h760dp-night-xhdpi"
 /** Tall enough for Guard's panel with every switch shown, the way to a person's rules and its "Done" under them (078, 079). */
 private const val PANEL_LIGHT = "w411dp-h900dp-notnight-xhdpi"
 private const val PANEL_DARK = "w411dp-h900dp-night-xhdpi"
+
+/** Taller than Guard's panel: the page of link rules, with three rules under what adds one (087). */
+private const val LINKS_LIGHT = "w411dp-h1100dp-notnight-xhdpi"
+private const val LINKS_DARK = "w411dp-h1100dp-night-xhdpi"
 // Tall enough for every token: the colours a Space can have are nine of them (025).
 private const val TALL_LIGHT = "w411dp-h1300dp-notnight-xhdpi"
 private const val TALL_DARK = "w411dp-h1300dp-night-xhdpi"
@@ -168,6 +172,15 @@ class CatalogueSnapshotTest {
         for (next in CatalogueLists.entries) {
             state = next
             verify("lists-${next.name.lowercase().replace('_', '-')}-$theme")
+        }
+    }
+
+    private fun linksPages(theme: String) {
+        var state by mutableStateOf(CatalogueLinks.NONE)
+        show { key(state) { CatalogueLinksPage(state, Modifier.fillMaxSize()) } }
+        for (next in CatalogueLinks.entries) {
+            state = next
+            verify("links-${next.name.lowercase().replace('_', '-')}-$theme")
         }
     }
 
@@ -328,6 +341,13 @@ class CatalogueSnapshotTest {
 
     @Test @Config(qualifiers = PANEL_DARK)
     fun everyStateOfThePageOfListsInTheDarkTheme() = listsPages("dark")
+
+    // The page of link rules (087): as tall, for a rule to add and three rules.
+    @Test @Config(qualifiers = LINKS_LIGHT)
+    fun everyStateOfThePageOfLinkRulesInTheLightTheme() = linksPages("light")
+
+    @Test @Config(qualifiers = LINKS_DARK)
+    fun everyStateOfThePageOfLinkRulesInTheDarkTheme() = linksPages("dark")
 
     // The import page (085): as tall, for what a file holds and everything left out of it.
     @Test @Config(qualifiers = PANEL_LIGHT)

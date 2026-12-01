@@ -28,6 +28,7 @@ import com.tigercodes.webtiger.ui.BrowserSession
 import com.tigercodes.webtiger.ui.Device
 import com.tigercodes.webtiger.ui.ImportModel
 import com.tigercodes.webtiger.ui.LaunchOptions
+import com.tigercodes.webtiger.ui.LinkRulesModel
 import com.tigercodes.webtiger.webview.DownloadPlace
 import com.tigercodes.webtiger.webview.FakePage
 import com.tigercodes.webtiger.webview.FakePages
@@ -44,6 +45,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -713,6 +715,81 @@ class ThroughTheCoreTest {
                 assertEquals(1, awake.tabs.size)
                 assertEquals("two hundred Sites and forty tabs, but for the one in front", 239, awake.asleep)
                 assertEquals(1, pages.made.size)
+            }
+        }
+
+    /**
+     * Link rules (087), through the real core: a rule made by the page's model, for a Space the
+     * window does not show, sends an address that comes from another app there. The window is
+     * told it shows that Space, and the page is made with that Space's logins. The page says
+     * the rule as the core keeps it; the same rule again is refused by the core's code; and
+     * with the rule taken away the next address opens where the window is.
+     */
+    @Test
+    fun aRuleMadeOnThePageSendsAnAddressFromAnotherAppToItsSpace() =
+        runBlocking {
+            val running = session()
+            val model = BrowserModel(running)
+            onMain { model.open() }
+            await("the window's first snapshot") { model.tab.tab_id != 0L }
+            val home = onMain { model.spaceId }
+            // A Space, which the window shows as it is made; and the first Space again.
+            onMain { model.makeSpace("Work", sharing = null) }
+            await("the Space made, and shown") { model.spaceName == "Work" }
+            val work = onMain { model.spaceId }
+            onMain { model.showSpace(home) }
+            await("the first Space again") { model.spaceId == home }
+
+            // The page, opened in a window that shows the first Space: the rule is made for
+            // Work, which is chosen.
+            val page = LinkRulesModel(running, shown = home)
+            onMain { page.reload() }
+            await("the Spaces and the rules") { page.loaded }
+            onMain {
+                assertTrue(page.saysNone)
+                assertEquals("a new rule names the Space the window shows", home, page.space)
+                page.pattern = "  tracker.example.com "
+                page.space = work
+                page.add()
+            }
+            await("the rule added, and said") { page.rows.size == 1 }
+            onMain {
+                assertEquals("as the core keeps it: one line, with no space round it", "tracker.example.com", page.rows[0].pattern)
+                assertEquals("Work", page.rows[0].space)
+                assertNull(page.refusal)
+                assertEquals("", page.pattern)
+                // The same again is refused by the core's own code.
+                page.pattern = "tracker.example.com"
+                page.add()
+            }
+            await("the refusal") { page.refusal != null }
+            onMain { assertEquals("link_rule.exists", page.refusal) }
+
+            // A link to the tracker comes from another app: the window shows Work, and the
+            // page is made there, with Work's logins.
+            val made = pages.made.size
+            onMain { model.openFromOutside("https://tracker.example.com/board/7") }
+            await("the window shows the rule's Space") { model.spaceId == work }
+            await("the link's page asked for") { pages.made.size == made + 1 && pages.made.last().loaded.isNotEmpty() }
+            onMain {
+                assertEquals("Work", model.spaceName)
+                assertEquals(listOf("https://tracker.example.com/board/7"), pages.made.last().loaded)
+                assertEquals("the empty tab Work had, and the link's", 2, model.tabs.size)
+            }
+            // One no rule means opens where the window is; and so does the tracker's, once
+            // its rule is taken away.
+            onMain { model.showSpace(home) }
+            await("the first Space again") { model.spaceId == home }
+            onMain { model.openFromOutside("https://example.org/story") }
+            await("the other link's page asked for") { pages.made.size == made + 2 && pages.made.last().loaded.isNotEmpty() }
+            onMain { assertEquals(home, model.spaceId) }
+            onMain { page.remove(page.rows[0].id) }
+            await("the rule gone, as the core says") { page.saysNone }
+            onMain { model.openFromOutside("https://tracker.example.com/board/8") }
+            await("the tracker's page asked for") { pages.made.size == made + 3 && pages.made.last().loaded.isNotEmpty() }
+            onMain {
+                assertEquals(home, model.spaceId)
+                assertNotEquals("the two Spaces have logins of their own", pages.made[made].loginSet, pages.made.last().loginSet)
             }
         }
 

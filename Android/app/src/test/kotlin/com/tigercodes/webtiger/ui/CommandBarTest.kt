@@ -123,9 +123,12 @@ class CommandBarTest {
         // which needs no page of the web, is always to be had (079).
         show(said(page = false))
         var asked = type("n")
-        assertEquals(listOf("tab.new", "tab.close", "history.show", "guard.rules", "guard.lists", "import.open"), asked.commands.map { it.name })
         assertEquals(
-            listOf("New Tab", "Close Tab", "History and Downloads", "Guard Rules", "Filter Lists", "Import…"),
+            listOf("tab.new", "tab.close", "history.show", "guard.rules", "guard.lists", "import.open", "links.rules"),
+            asked.commands.map { it.name },
+        )
+        assertEquals(
+            listOf("New Tab", "Close Tab", "History and Downloads", "Guard Rules", "Filter Lists", "Import…", "Link Rules"),
             asked.commands.map { it.words },
         )
         assertTrue("the window shows Spaces", asked.spaces)
@@ -136,7 +139,7 @@ class CommandBarTest {
         assertEquals(
             listOf(
                 "tab.new", "tab.close", "site.keep", "favourite.add", "page.find", "page.zoom", "history.show", "guard.rules", "guard.lists",
-                "import.open",
+                "import.open", "links.rules",
             ),
             asked.commands.map { it.name },
         )
@@ -156,7 +159,7 @@ class CommandBarTest {
         assertEquals(
             listOf(
                 "tab.new", "tab.reopen", "tab.close", "site.let_go", "favourite.remove", "site.home", "page.find", "page.zoom", "history.show",
-                "guard.rules", "guard.lists", "import.open", "tab.move_forward", "tab.next", "tab.previous",
+                "guard.rules", "guard.lists", "import.open", "links.rules", "tab.move_forward", "tab.next", "tab.previous",
             ),
             asked.commands.map { it.name },
         )
@@ -224,8 +227,9 @@ class CommandBarTest {
             assertFalse("a private window has no Space", asked.spaces)
             assertEquals(emptyList<String>(), asked.commands.map { it.name })
             // What it could do, were it drawn: nothing of a private window is kept, so no
-            // Favourite is offered, and no file is taken in (085). A person's rules hold
-            // there too, and are to be had (079).
+            // Favourite is offered, no file is taken in (085), and it has no link rules,
+            // which send it nowhere (087). A person's rules for Guard hold there too, and
+            // are to be had (079).
             assertEquals(listOf("tab.new", "tab.close", "site.keep", "page.find", "page.zoom", "guard.rules", "guard.lists"), model.barCommands().map { it.name })
         }
 
