@@ -26,7 +26,7 @@ I ran `webtiger import arc` before Arc went away, and have a file. In WebTiger I
 
 - **Link rules:** there is no model for them yet (W7). They are counted, and left out.
 - **Tweaks:** W8. Counted, and left out.
-- **The file's archive:** the Archive is a Space's ([049](049-tidying-temporary-tabs.md)); a later step of this. Counted, and left out.
+- **The file's archive:** the Archive is a Space's ([049](049-tidying-temporary-tabs.md)); a later step of this, which is [086](086-an-imported-files-archive.md). Until that is built: counted, and left out.
 - **An undo.** Undoing an import is removing Spaces, and nothing removes a Space yet: that is a change of its own (what becomes of its logins, its history, its downloads). Until then the preview is the safeguard: nothing is made before a person has seen the counts.
 - **The tree shown before it is made:** the preview is counts, and the Spaces' names.
 - **Merging into a Space there is,** and noticing that a file was imported before: a second import of the same file makes its Spaces a second time. The preview says how many of its Spaces have the name of a Space there is.
