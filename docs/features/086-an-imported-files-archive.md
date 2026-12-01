@@ -105,4 +105,4 @@ Nothing else: the Archive is asked for as it is (`QueryArchive`), and an importe
 - [ ] The owner's word on §6.
 - [x] The core (step 1): contract 1.75.
 - [x] The shells (step 2): the line, the words, the pictures.
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-01: `lint`, `core` (1067, and the strings tool's 24), `unit` (583 on the Mac), `build`, the Mac's UI suite (87), `ios` (560 on the iPhone simulator), the iPhone's UI suite (76), `android` (677 and 43 on the JVM) and `android-device` (270 on the emulator). The `ios` stage was run twice: the first time one test of the WebKit adapter's, which nothing here touches, failed (a name that never resolves was said to be a device with no network, a few minutes after the simulator had been erased and started for the first time; the Mac's run of the same test had passed). Alone it passed three times, and the stages from `ios` on were run again on the same commit and passed.
