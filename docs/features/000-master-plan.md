@@ -1262,6 +1262,15 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 12. The question is the app's usual one, with one sentence of what goes.
 13. The question says whether the logins go or stay, and names no other Space.
 
+**Clearing a Space's data** ([089](089-clearing-a-spaces-data.md) §6, put on 2026-12-01; designed, and nothing of it built):
+
+1. It clears what sites kept (cookies, what they stored, caches), and nothing else: not history, the downloads' list, or what the person chose for a site.
+2. Spaces that share the logins are cleared with it, and the question says so.
+3. The pages that are open in those logins are loaded again.
+4. It is on the page that edits the Space, above "Delete Space…".
+5. A shell that could not clear has the request refused, and nothing is loaded again.
+6. No list to try again from, as deleting has.
+
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
 1. The count is of requests refused for the page a tab shows, since its own document was asked for; in the panel; asked, and not pushed.
