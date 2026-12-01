@@ -369,6 +369,14 @@ impl Dispatcher {
         self.app.on_guard_rules_counted(counter);
     }
 
+    /// Has `reader` read the files that are handed over to be made into
+    /// Spaces (085): a file's bytes in, what it says out, or the code it is
+    /// refused with. With no reader, no file is read: "import.unavailable".
+    /// For whoever has the reader of the file's format.
+    pub fn on_import_read(&self, reader: crate::import::ImportReader) {
+        self.app.on_import_read(reader);
+    }
+
     /// Has `sink` told Guard's switches, and which web view is whose (067):
     /// now, and each time either changes. A switch that is set is told
     /// before its request is answered; a web view that is to be made, before

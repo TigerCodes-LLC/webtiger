@@ -19,6 +19,7 @@
 pub mod android;
 mod core;
 mod fastpath;
+mod import;
 mod refused;
 mod registry;
 

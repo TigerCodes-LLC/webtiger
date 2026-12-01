@@ -3263,3 +3263,145 @@ fn live_mode_writes_its_store_in_the_data_folder() {
             .is_file()
     );
 }
+
+/// A portable file as an importer writes one (002 §6): one Space with a
+/// Favourite, a Group of one Site, a Site whose address is a script, and a
+/// tab; a link rule; and a note of the importer's own.
+fn portable_file() -> String {
+    use wt_import::{Icon, LinkRule, LoginSet, Match, Node, Note, Portable, Space, Tab, Target};
+    let site = |title: &str, address: &str| Node::Site {
+        title: title.to_owned(),
+        address: address.to_owned(),
+        added_at: Some(5),
+    };
+    let mut file = Portable::new("arc");
+    file.login_sets.push(LoginSet {
+        key: "a".to_owned(),
+        name: "Personal".to_owned(),
+    });
+    file.spaces.push(Space {
+        name: "Work".to_owned(),
+        icon: Some(Icon::Emoji("\u{1F4BC}".to_owned())),
+        colour: Some("#0A84FF".to_owned()),
+        login_set: "a".to_owned(),
+        favourites: vec![site("Mail", "https://mail.example.com/")],
+        sites: vec![
+            Node::Group {
+                name: "Clients".to_owned(),
+                children: vec![site("Acme", "https://acme.example.com/")],
+            },
+            site("Script", "javascript:alert(1)"),
+        ],
+        tabs: vec![Tab {
+            title: "News".to_owned(),
+            address: "https://news.example.com/".to_owned(),
+            last_active_at: Some(7),
+        }],
+    });
+    file.link_rules.push(LinkRule {
+        matching: Match::Contains,
+        pattern: "meet".to_owned(),
+        target: Target::QuickWindow,
+        space: None,
+    });
+    file.notes.push(Note {
+        code: "arc.boosts".to_owned(),
+        count: 2,
+    });
+    file.to_json()
+}
+
+fn read_import(shell: &mut TestShell, part: &[u8], last: bool) -> response::Kind {
+    shell.request(request::Kind::ReadImport(wt_proto::v1::ReadImport {
+        part: part.to_vec(),
+        last,
+    }))
+}
+
+fn error_code_of(answer: response::Kind) -> String {
+    match answer {
+        response::Kind::Error(error) => error.code,
+        other => panic!("expected an error, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_portable_file_is_read_through_the_core_and_made_into_spaces() {
+    // The core a shell starts has the portable file's own reader (085): a
+    // file as an importer writes it, handed over in two parts.
+    let mut shell = TestShell::fake();
+    let file = portable_file();
+    let (first, second) = file.as_bytes().split_at(file.len() / 2);
+    assert!(matches!(
+        read_import(&mut shell, first, false),
+        response::Kind::Ack(_)
+    ));
+    let response::Kind::ImportRead(said) = read_import(&mut shell, second, true) else {
+        panic!("the last part is answered with what the file holds");
+    };
+    assert_eq!(said.source, "arc");
+    assert_eq!(said.space_names, ["Work"]);
+    assert_eq!(
+        (said.groups, said.sites, said.favourites, said.tabs),
+        (1, 1, 1, 1)
+    );
+    assert_eq!(
+        said.left_out
+            .iter()
+            .map(|note| format!("{}={}", note.code, note.count))
+            .collect::<Vec<_>>(),
+        [
+            "import.addresses_refused=1",
+            "import.link_rules=1",
+            "file.arc.boosts=2"
+        ]
+    );
+    // Told to, it makes the Space: after the app's own, with the colour
+    // nearest its own and its icon.
+    let response::Kind::ImportApplied(applied) =
+        shell.request(request::Kind::ApplyImport(wt_proto::v1::ApplyImport {}))
+    else {
+        panic!("ApplyImport answers ImportApplied");
+    };
+    let response::Kind::SpacesPage(page) =
+        shell.request(request::Kind::QuerySpaces(wt_proto::v1::QuerySpaces {}))
+    else {
+        panic!("QuerySpaces answers SpacesPage");
+    };
+    assert_eq!(page.spaces.len(), 2);
+    let made = &page.spaces[1];
+    assert_eq!(applied.space_ids, [made.space_id]);
+    assert_eq!(
+        (made.name.as_str(), made.colour.as_str(), made.icon.as_str()),
+        ("Work", "blue", "\u{1F4BC}")
+    );
+
+    // What is no portable file is refused by the reader's own codes: bytes
+    // that are no text, text that is no such file, and a file written by a
+    // later WebTiger.
+    assert_eq!(
+        error_code_of(read_import(&mut shell, &[0xFF, 0xFE], true)),
+        "portable.malformed"
+    );
+    assert_eq!(
+        error_code_of(read_import(&mut shell, b"not json", true)),
+        "portable.malformed"
+    );
+    assert_eq!(
+        error_code_of(read_import(&mut shell, b"{\"format\":\"another\"}", true)),
+        "portable.wrong_format"
+    );
+    let later = file.replacen("\"version\": 1", "\"version\": 99", 1);
+    assert_ne!(later, file, "the file says its version");
+    assert_eq!(
+        error_code_of(read_import(&mut shell, later.as_bytes(), true)),
+        "portable.newer"
+    );
+    // None of them made anything.
+    let response::Kind::SpacesPage(page) =
+        shell.request(request::Kind::QuerySpaces(wt_proto::v1::QuerySpaces {}))
+    else {
+        panic!("QuerySpaces answers SpacesPage");
+    };
+    assert_eq!(page.spaces.len(), 2);
+}

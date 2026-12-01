@@ -1178,6 +1178,7 @@ dependencies = [
  "wt-app",
  "wt-core",
  "wt-guard",
+ "wt-import",
  "wt-proto",
  "wt-store",
  "wt-testkit",

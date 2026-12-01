@@ -129,6 +129,11 @@ pub struct App {
     /// that are going.
     pub(crate) lists: Rc<RefCell<crate::lists::Lists>>,
     pub(crate) lists_of_this_device_only: bool,
+    /// A file that is being handed over to be made into Spaces, or has been
+    /// read (085).
+    pub(crate) importing: Rc<RefCell<crate::import::Importing>>,
+    /// Who reads such a file; none until somebody says.
+    pub(crate) import_reader: Rc<RefCell<Option<crate::import::ImportReader>>>,
     /// Who is told Guard's switches and which web view is whose (067), and
     /// what it was last told.
     pub(crate) guard_switches_sink: Rc<RefCell<Option<crate::guard::SwitchesSink>>>,
@@ -228,6 +233,8 @@ impl App {
             refused_reader: Rc::new(RefCell::new(None)),
             lists: Rc::new(RefCell::new(lists)),
             lists_of_this_device_only: options.lists_of_this_device_only,
+            importing: Rc::new(RefCell::new(crate::import::Importing::default())),
+            import_reader: Rc::new(RefCell::new(None)),
             guard_switches_sink: Rc::new(RefCell::new(None)),
             guard_switches_told: Rc::new(RefCell::new(None)),
             fake_start: options.fake_start.map(Into::into),
@@ -276,6 +283,9 @@ impl App {
             request::Kind::ActivateTab(activate) => self.activate_tab(&activate),
             request::Kind::SplitTab(split) => self.split_tab(&split),
             request::Kind::EndSplit(end) => answer(self.end_split(&end)),
+            request::Kind::ReadImport(read) => answer(self.read_import(&read)),
+            request::Kind::ApplyImport(_) => answer(self.apply_import()),
+            request::Kind::ForgetImport(_) => answer(Ok(self.forget_import())),
             request::Kind::SubmitAddress(submit) => self.submit_address(&submit),
             request::Kind::TabCommand(command) => self.tab_command(&command),
             request::Kind::FindInPage(find) => self.find_in_page(&find),

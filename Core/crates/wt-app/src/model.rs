@@ -1288,13 +1288,17 @@ struct Group {
 }
 
 /// The most Groups a row has.
-const MOST_GROUPS: usize = 64;
+pub(crate) const MOST_GROUPS: usize = 64;
 
 /// The tabs there are, each by its number. Each is kept in a place of its
 /// own, and the map holds where: a tab is some nine hundred bytes, and a map
 /// that held the tabs themselves would keep room for more of them than it
 /// has, a third as much again for every tab that sleeps (060).
 type Tabs = BTreeMap<TabId, Box<Tab>>;
+
+/// The row and the Groups a Space made of an imported file has when it is
+/// first shown (085), as a session keeps them.
+pub(crate) type ImportedRow = (Vec<SavedTab>, Vec<SavedGroup>);
 
 /// A part of a row (041, 042), in the order a row has its parts: the
 /// Favourites; the Sites that are in no Group; each Group's Sites, Group by
@@ -1353,7 +1357,7 @@ pub(crate) enum MoveTo {
 }
 
 /// The most Favourites a row has (042).
-const MOST_FAVOURITES: usize = 12;
+pub(crate) const MOST_FAVOURITES: usize = 12;
 
 /// Whether a tab is out of the way (041): a Site of a Group that is shut,
 /// unless it is the tab in front, which is always shown, or is shown beside
@@ -1466,6 +1470,10 @@ pub(crate) struct State {
     /// The Groups of each Space (041), as the store kept them and as last
     /// worked out: what the session's window is given with its tabs.
     pub(crate) saved_groups: BTreeMap<SpaceId, Vec<SavedGroup>>,
+    /// Where no session is kept: the row and the Groups of each Space that
+    /// was made of an imported file (085) and has not been shown yet. The
+    /// first window that shows it has them.
+    unshown: BTreeMap<SpaceId, ImportedRow>,
     /// The layout a new window has (043): the one that was last chosen.
     pub(crate) layout: Layout,
     /// The window whose tabs are the session: the first opened, and the
@@ -1535,6 +1543,7 @@ impl State {
         State {
             saved,
             saved_groups: BTreeMap::new(),
+            unshown: BTreeMap::new(),
             layout: Layout::Strip,
             session_window: None,
             guard: wt_core::GuardSwitches::default(),
@@ -1621,18 +1630,22 @@ impl State {
     /// session (009); otherwise, and with none kept, one empty tab. The
     /// row, and whether its tabs came back.
     fn make_row(&mut self, window: WindowId, space: SpaceId, login_set: LoginSetId) -> (Row, bool) {
-        let kept = match &self.saved {
-            Some(saved) if self.session_window == Some(window) => {
-                saved.get(&space).cloned().unwrap_or_default()
-            }
-            _ => Vec::new(),
+        // Where no session is kept, a Space made of an imported file (085)
+        // has its row the first time a window shows it, and not again.
+        let imported = match self.saved {
+            None => self.unshown.remove(&space),
+            Some(_) => None,
         };
-        // The Groups the Space had (041), under ids of this run's own.
-        let kept_groups = if self.session_window == Some(window) {
-            self.saved_groups.get(&space).cloned().unwrap_or_default()
-        } else {
-            Vec::new()
+        let (kept, kept_groups) = match (&self.saved, imported) {
+            (_, Some(imported)) => imported,
+            // The Groups the Space had (041) are kept with its tabs.
+            (Some(saved), None) if self.session_window == Some(window) => (
+                saved.get(&space).cloned().unwrap_or_default(),
+                self.saved_groups.get(&space).cloned().unwrap_or_default(),
+            ),
+            _ => (Vec::new(), Vec::new()),
         };
+        // The Groups under ids of this run's own.
         let groups: Vec<Group> = kept_groups
             .into_iter()
             .map(|group| Group {
@@ -1774,6 +1787,26 @@ impl State {
     /// A Space was made: it is after the others.
     pub(crate) fn space_made(&mut self, space: Space) {
         self.spaces.push(space);
+    }
+
+    /// Spaces were made of an imported file (085): each is after the
+    /// others, with the row and the Groups it has when it is first shown.
+    /// Where a session is kept they are what the session has of the Space,
+    /// as the store does; where none is, they wait for the first window
+    /// that shows it.
+    pub(crate) fn spaces_imported(&mut self, made: Vec<(Space, ImportedRow)>) {
+        for (space, (row, groups)) in made {
+            match &mut self.saved {
+                Some(saved) => {
+                    saved.insert(space.id, row);
+                    self.saved_groups.insert(space.id, groups);
+                }
+                None => {
+                    self.unshown.insert(space.id, (row, groups));
+                }
+            }
+            self.spaces.push(space);
+        }
     }
 
     /// A Space has a name now: the windows that show it say so. Whether

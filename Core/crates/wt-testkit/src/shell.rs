@@ -311,6 +311,18 @@ impl FakeShell {
         })
     }
 
+    /// Has `reader` read the files that are handed to the core to be made
+    /// into Spaces (085): it stands where the reader of the file's own
+    /// format stands, so that what the core does with what a file says can
+    /// be seen without that format. Until this is called the core has no
+    /// reader, as a core nobody gave one.
+    pub fn reads_files(
+        &mut self,
+        reader: impl Fn(&[u8]) -> Result<wt_app::ImportFile, &'static str> + 'static,
+    ) {
+        self.dispatcher.on_import_read(Rc::new(reader));
+    }
+
     /// Sends a request without waiting for its answer. Its id.
     pub fn send(&mut self, kind: request::Kind) -> u64 {
         let id = self.next_request;

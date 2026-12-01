@@ -2091,6 +2091,80 @@ pub struct EndSplit {
     #[prost(uint64, tag = "1")]
     pub tab_id: u64,
 }
+/// Since 1.74. Some of an imported file (085): a portable file, as
+/// `webtiger import` writes one, handed over in order, in parts no longer
+/// than a message may be; and that this part is its end. Answered with Ack
+/// until the last, and then with ImportRead: what the file holds, and what
+/// would be left out of it. Nothing is made by reading. The first part after
+/// a last one begins another file; one file is kept at a time. Refused, and
+/// what was gathered dropped: "import.too_large" (more than 32 MiB),
+/// "portable.malformed", "portable.wrong_format", "portable.newer".
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReadImport {
+    #[prost(bytes = "vec", tag = "1")]
+    pub part: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bool, tag = "2")]
+    pub last: bool,
+}
+/// Since 1.74. What an imported file holds, as it would be made into Spaces
+/// now: counts, and the names its Spaces would have. No address, and no
+/// title.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ImportRead {
+    /// The app the file says it came from, when that is a plain word
+    /// ("arc"); empty otherwise.
+    #[prost(string, tag = "1")]
+    pub source: ::prost::alloc::string::String,
+    /// The name each Space that would be made would have, in order. Empty for
+    /// one that would have none.
+    #[prost(string, repeated, tag = "2")]
+    pub space_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// How many Groups, Sites that are no Favourites, Favourites, and tabs
+    /// that are no Sites, the Spaces that would be made would have between
+    /// them.
+    #[prost(uint32, tag = "3")]
+    pub groups: u32,
+    #[prost(uint32, tag = "4")]
+    pub sites: u32,
+    #[prost(uint32, tag = "5")]
+    pub favourites: u32,
+    #[prost(uint32, tag = "6")]
+    pub tabs: u32,
+    /// What would be left out or changed, and what the file says was left out
+    /// when it was written: each a code and how many. The core's own are
+    /// "import.spaces_over", "import.spaces_named_as_one_there_is",
+    /// "import.addresses_refused", "import.rows_over",
+    /// "import.favourites_over", "import.groups_flattened",
+    /// "import.groups_unnamed", "import.groups_over", "import.icons_not_kept",
+    /// "import.link_rules", "import.tweaks", "import.archived"; a file's own
+    /// begin "file.".
+    #[prost(message, repeated, tag = "7")]
+    pub left_out: ::prost::alloc::vec::Vec<ImportNote>,
+}
+/// A thing left out of an import, or changed by it: which, and how many.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ImportNote {
+    #[prost(string, tag = "1")]
+    pub code: ::prost::alloc::string::String,
+    #[prost(uint64, tag = "2")]
+    pub count: u64,
+}
+/// Since 1.74. Makes the Spaces of the file that was read (085), after the
+/// ones there are, all of them or none, and forgets the file. Answered with
+/// ImportApplied; "import.nothing_read" (no file was read to its end), or
+/// "import.no_room" (there are as many Spaces as there may be).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ApplyImport {}
+/// Since 1.74. The Spaces that were made, in order.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ImportApplied {
+    #[prost(uint64, repeated, tag = "1")]
+    pub space_ids: ::prost::alloc::vec::Vec<u64>,
+}
+/// Since 1.74. Drops the file that was read, or is being gathered (085).
+/// Answered with Ack, also when there is none.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ForgetImport {}
 /// The layout of a window (043). Since 1.33.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -3674,7 +3748,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -3867,6 +3941,13 @@ pub mod request {
         SplitTab(super::SplitTab),
         #[prost(message, tag = "73")]
         EndSplit(super::EndSplit),
+        /// Since 1.74
+        #[prost(message, tag = "74")]
+        ReadImport(super::ReadImport),
+        #[prost(message, tag = "75")]
+        ApplyImport(super::ApplyImport),
+        #[prost(message, tag = "76")]
+        ForgetImport(super::ForgetImport),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.
@@ -3874,7 +3955,7 @@ pub mod request {
 pub struct Response {
     #[prost(
         oneof = "response::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26"
     )]
     pub kind: ::core::option::Option<response::Kind>,
 }
@@ -3947,6 +4028,11 @@ pub mod response {
         /// Since 1.73
         #[prost(message, tag = "24")]
         SplitMade(super::SplitMade),
+        /// Since 1.74
+        #[prost(message, tag = "25")]
+        ImportRead(super::ImportRead),
+        #[prost(message, tag = "26")]
+        ImportApplied(super::ImportApplied),
     }
 }
 /// Core → shell, unasked.

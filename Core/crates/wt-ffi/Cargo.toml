@@ -25,6 +25,9 @@ wt-app.workspace = true
 wt-core.workspace = true
 # The fast path's second question: Guard's decision for a request (064).
 wt-guard.workspace = true
+# The portable file an importer writes (002), read for the app to make into
+# Spaces (085).
+wt-import.workspace = true
 wt-proto.workspace = true
 # The Android glue (the `jni` feature): Kotlin's NativeCore over the C ABI.
 jni = { workspace = true, optional = true }

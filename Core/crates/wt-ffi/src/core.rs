@@ -195,6 +195,9 @@ fn run(
         };
         (count.in_force, count.unused)
     }));
+    // And the reader of a file that is to be made into Spaces (085): the
+    // portable file's own, whose JSON nothing else here reads.
+    dispatcher.on_import_read(Rc::new(crate::import::read));
     // And Guard's switches, with which web view is whose (067): the same
     // way. The switches the core starts with are in place before a shell is
     // told it has started; a web view is known here before the shell is

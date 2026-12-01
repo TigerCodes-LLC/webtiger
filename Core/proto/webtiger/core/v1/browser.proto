@@ -1604,3 +1604,65 @@ message SplitMade {
 message EndSplit {
   uint64 tab_id = 1;
 }
+
+// Since 1.74. Some of an imported file (085): a portable file, as
+// `webtiger import` writes one, handed over in order, in parts no longer
+// than a message may be; and that this part is its end. Answered with Ack
+// until the last, and then with ImportRead: what the file holds, and what
+// would be left out of it. Nothing is made by reading. The first part after
+// a last one begins another file; one file is kept at a time. Refused, and
+// what was gathered dropped: "import.too_large" (more than 32 MiB),
+// "portable.malformed", "portable.wrong_format", "portable.newer".
+message ReadImport {
+  bytes part = 1 [(wt.redact) = true];
+  bool last = 2;
+}
+
+// Since 1.74. What an imported file holds, as it would be made into Spaces
+// now: counts, and the names its Spaces would have. No address, and no
+// title.
+message ImportRead {
+  // The app the file says it came from, when that is a plain word
+  // ("arc"); empty otherwise.
+  string source = 1;
+  // The name each Space that would be made would have, in order. Empty for
+  // one that would have none.
+  repeated string space_names = 2 [(wt.redact) = true];
+  // How many Groups, Sites that are no Favourites, Favourites, and tabs
+  // that are no Sites, the Spaces that would be made would have between
+  // them.
+  uint32 groups = 3;
+  uint32 sites = 4;
+  uint32 favourites = 5;
+  uint32 tabs = 6;
+  // What would be left out or changed, and what the file says was left out
+  // when it was written: each a code and how many. The core's own are
+  // "import.spaces_over", "import.spaces_named_as_one_there_is",
+  // "import.addresses_refused", "import.rows_over",
+  // "import.favourites_over", "import.groups_flattened",
+  // "import.groups_unnamed", "import.groups_over", "import.icons_not_kept",
+  // "import.link_rules", "import.tweaks", "import.archived"; a file's own
+  // begin "file.".
+  repeated ImportNote left_out = 7;
+}
+
+// A thing left out of an import, or changed by it: which, and how many.
+message ImportNote {
+  string code = 1;
+  uint64 count = 2;
+}
+
+// Since 1.74. Makes the Spaces of the file that was read (085), after the
+// ones there are, all of them or none, and forgets the file. Answered with
+// ImportApplied; "import.nothing_read" (no file was read to its end), or
+// "import.no_room" (there are as many Spaces as there may be).
+message ApplyImport {}
+
+// Since 1.74. The Spaces that were made, in order.
+message ImportApplied {
+  repeated uint64 space_ids = 1;
+}
+
+// Since 1.74. Drops the file that was read, or is being gathered (085).
+// Answered with Ack, also when there is none.
+message ForgetImport {}

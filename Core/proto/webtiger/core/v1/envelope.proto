@@ -1,6 +1,6 @@
 // WebTiger Core ↔ shell contract (docs/features/000-master-plan.md §5.5,
 // docs/features/001-foundations.md §4).
-// Contract version: 1.73 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
+// Contract version: 1.74 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
 //   1.1  Tabs: OpenTab, CloseTab, ActivateTab, TabOpened; WindowSnapshot.tabs.
 //   1.2  A page that asks for a new window: NewWindowRequested, CloseRequested;
 //        web view ids with their top bit set are the shell's.
@@ -189,6 +189,10 @@ message Request {
     // Since 1.73
     SplitTab split_tab = 72;
     EndSplit end_split = 73;
+    // Since 1.74
+    ReadImport read_import = 74;
+    ApplyImport apply_import = 75;
+    ForgetImport forget_import = 76;
   }
 }
 
@@ -236,6 +240,9 @@ message Response {
     GuardRefused guard_refused = 23;
     // Since 1.73
     SplitMade split_made = 24;
+    // Since 1.74
+    ImportRead import_read = 25;
+    ImportApplied import_applied = 26;
   }
 }
 

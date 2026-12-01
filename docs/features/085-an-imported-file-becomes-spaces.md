@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; nothing built.** The reader of Arc's folder and the file it writes are built ([002](002-arc-import.md)); nothing reads that file into a browser yet. This is the fourth of 002's follow-ups, and the one with a date on it: Arc stops working on 22 December 2026, and what a person kept of it is of use only when something turns it into Spaces. The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **The core's part is built; no shell asks for it yet.** The core reads a portable file handed over in parts, says what it holds and what it would leave out, and makes its Spaces when told, each with its Favourites, Groups, Sites and tabs, asleep: through the contract (1.74), tested with the scripted shell and, with a real portable file, through the C functions. No shell has a command or a page for it. This is the fourth of [002](002-arc-import.md)'s follow-ups, and the one with a date on it: Arc stops working on 22 December 2026, and what a person kept of it is of use only when something turns it into Spaces. The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W2 of [000](000-master-plan.md) §9, by 002 §9: "The import screen: read the portable file into Spaces, Groups, Sites, Favourites and link rules, with a preview and an undo" |
-| **Contract** | To be 1.74 (§4): a file handed over in parts, what it holds said as counts, and made into Spaces when told |
+| **Contract** | **1.74** (§4): a file handed over in parts, what it holds said as counts, and made into Spaces when told |
 | **Builds on** | [002](002-arc-import.md): the portable file. [024](024-several-spaces.md), [025](025-space-colours.md), [050](050-a-spaces-icon.md): Spaces, their logins, colours and icons. [039](039-sites.md), [041](041-groups.md), [042](042-favourites.md): Sites, Groups, Favourites. [009](009-session-restore.md): a Space's row as the store keeps it |
 | **Last updated** | 2026-11-30 |
 
@@ -49,8 +49,10 @@ I ran `webtiger import arc` before Arc went away, and have a file. In WebTiger I
 | A Group in a Group | A Group of its own, after the one it was in, with its own name (D6): WebTiger's Groups do not nest |
 | A Group past the sixty-fourth of a Space | None: its Sites are in no Group |
 | A Site | A Site, asleep: its home the address, its name the title (the address's host where it has none) |
+| A title | One line, with nothing in it that is not shown, and no more than three hundred characters |
+| The order of a Space's rows | A row's own (041, 042): the Favourites; the Sites in no Group; each Group's Sites, Group by Group; the tabs. So a Site that stood between two Groups in the file stands before them here, among the Sites in no Group, in the file's order. The Favourites past twelve are the first of those |
 | A tab | A tab that is no Site, asleep, last shown when the file says it was last active (now, where it does not say, or says a time to come) |
-| An address that is not of the web (`http`, `https`) | Left out: a Site or a tab of a file can be sent nowhere a typed address could not go, and not to a file, a script or another app |
+| An address that is not of the web (`http`, `https`), or is longer than 8,192 bytes | Left out: a Site or a tab of a file can be sent nowhere a typed address could not go, and not to a file, a script or another app |
 | Rows past the five-thousandth of a Space | Left out (D7) |
 | Spaces past the thirty-two there may be in all | Left out: the first of the file that fit are made |
 
@@ -81,16 +83,17 @@ And what the file itself says was left out when it was written (its own notes), 
 
 - **`import.too_large`:** more than 32 MiB handed over. What was gathered is dropped.
 - **`portable.malformed`, `portable.wrong_format`, `portable.newer`:** it is no portable file, or one from a later WebTiger (002 §6). Dropped.
-- **`import.nothing_read`:** told to make Spaces, with no file read.
+- **`import.unavailable`:** the core was given no reader of the file's format. (The core's library gives itself one: §5.1.)
+- **`import.nothing_read`:** told to make Spaces, with no file read to its end.
 - **`import.no_room`:** told to make Spaces, and there are thirty-two already. (Read, such a file says so: every Space of it is over.)
 
 A file that is read is kept until its Spaces are made, until another is read, or until the shell says it is done with. One is kept at a time.
 
-## 4. The contract (designed)
+## 4. The contract
 
-**1.74** (within v1 it only adds):
+**1.74, as built** (within v1 it only adds):
 
-- **`ReadImport { part, last }`:** some of a file, in order; and that this is the end of it. Answered `Ack` until the last, and then **`ImportRead`**: the source the file names (`arc`), the names the Spaces would have, the counts (Spaces, Groups, Sites, Favourites, tabs), and what would be left out (code and count). The first part after a last one begins another file.
+- **`ReadImport { part, last }`:** some of a file, in order; and that this is the end of it. Answered `Ack` until the last, and then **`ImportRead`**: the app the file says it came from, when that is a plain word (`arc`); the names the Spaces would have; how many Groups, Sites that are no Favourites, Favourites and tabs they would have between them; and what would be left out, each a code and a count. What the file itself says was left out when it was written is passed on with `file.` before its code, when the code is a plain word. The first part after a last one begins another file.
 - **`ApplyImport {}`** → **`ImportApplied { space_ids }`:** the Spaces are made, and are in the list every window has. The file is forgotten.
 - **`ForgetImport {}`** → `Ack`: the file that was read, or is being gathered, is dropped.
 - A part is redacted in logs, and so are the Spaces' names: they are a person's.
@@ -101,6 +104,18 @@ A file that is read is kept until its Spaces are made, until another is read, or
 2. **The Mac, the iPad and the iPhone:** the command ("Import…"), the picker, the page.
 3. **Android:** the same.
 4. **The gate.**
+
+### 5.1 Step 1, as built
+
+**The rule** (`wt-app`, `import.rs`). What a file says is handed to the app as plain rows (`ImportFile`), with nothing of it tidied or checked: every rule of §3 is the app's, applied to each Space in turn, and what would be left out is counted as it goes. The plan is made when the file is read, to say what it holds; and again when the Spaces are made, against the Spaces there are by then.
+
+**The reader is given to the app** (`wt-ffi`, `import.rs`), as the blocker's readings are given to Guard: the portable file's JSON is read in the crate that makes the core's library, and nowhere else in it. The app crate knows nothing of the file's format, and a test stands in for the reader.
+
+**The store** (`wt-store`, `import.rs`) makes a file's Spaces in one writing: each Space with its login set (its own, new; or that of an earlier Space of the file), its Groups and its row, as a session keeps them. One that cannot be written leaves none.
+
+**The model** (`wt-app`, `model.rs`). A Space made of a file is after the others, and its row is what the session has of it, as the store does: it is made into tabs when a window first shows it, as a Space's row is at a start. Where no session is kept (fake mode), the row waits for the first window that shows the Space.
+
+**A colour** (`wt-core`, `space.rs`): the nearest of the nine by hue; one with next to no hue, or all but black or white, is grey.
 
 ## 6. Decisions
 
@@ -122,15 +137,24 @@ A file that is read is kept until its Spaces are made, until another is read, or
 
 With each step.
 
+**The core** (`wt-app`, `tests/import.rs`, 9, with the scripted shell standing where the reader stands). A file is read in parts and says where it came from, the names its Spaces would have and the counts, with what would be left out in the core's order and then the file's own notes; nothing is made by it, and nothing asked of the shell. Told to, the core makes the Spaces after the one there was, which is as it was: each with its name, the colour nearest its own (and with none, the first no Space has), its icon where that is one a Space can have, and logins of its own; nothing is loaded, and the window shows what it showed. Shown, a Space opens on an empty tab with its Favourite, its Site and its tab asleep and its Groups shut, the Sites of shut Groups counted; a Group opened shows its Sites in the file's order, and the Group that was inside it is after it with its own; a Site chosen loads at the address the file gave. What is not of the web is left out (a script, a file, another app's address, none, words, one a byte too long, `about:` and `data:`) and one as long as may be is kept; names are tidied; a Site with no title is named by its host. Past what a row may have: twelve Favourites and the rest kept as Sites; sixty-four Groups, the Sites of those past them kept in none (one that was inside the sixty-fourth among them, and not in the Group it was inside); a nameless Group's Site in the Group it was in; five thousand rows, the tabs being the last. Spaces past the room there is are left out, a Space made meanwhile leaves room for fewer, with no room the core refuses and drops the file, and a file with no Space is made into nothing without a refusal. Spaces that share a login set in the file share one here, none with a Space there was; colours are given in order to those with none, the Spaces there were among them; an emoji that is none of a Space's is not kept, and a nameless Space is not "named as one there is". What a file says of itself is passed on only as plain words of no more than a length. A file that is none is refused by the reader's code and dropped; so is one that grows past 32 MiB, as it goes over; a file that was read goes when another is begun or the shell says it is done with; a core with no reader reads none. Over a store on disk: the Spaces are there after a quit, the one that was shown as it was and the one that never was with its row, each tab with when it was last used.
+
+**The store** (`wt-store`, 2): a file's Spaces are made after the ones there are, each with its Groups and its row, sharing logins as told; one that cannot be written whole leaves nothing. **A colour** (`wt-core`, 1): each part of the wheel, its edges, grey, every colour it gives being one a Space can have, and what is no colour. **Through the C functions** (`wt-ffi`, 1): a portable file as an importer writes it, handed over in two parts, read by the core's own reader and made into a Space; and bytes that are no text, text that is no such file, and a file from a later WebTiger, each refused by its code.
+
+**Broken on purpose** (2026-11-30): 105 changes to the core's part, each of which fails a test. An address, a title and a name (10); the tree: what is refused, a Group inside a Group, one with no name, one too many, Groups shut, Favourites in a Group (11); a Space's row: its Favourites and those past twelve, its order, a tab's time, its length, what is counted of it, the empty tab in front, its icon, name and colour (23); the plan: the room there is, a name there is, what is not read yet (7); a file's own words (7); reading: a second file, the most that is gathered, parts, a refused file's bytes, what is said (10); making: the file forgotten, no room, the colours and the logins given (6); the model where no session is kept and where one is (5); the store's writing (4); the colour by its hue, each part of the wheel and grey (13); the reader of the portable file, and that the core has it (9). Two were missed at first and each has a test now: a Site with no title was not named by its host (the tests looked at what is drawn, which falls back to the host by itself), and a second window that showed an imported Space was handed its row again. One line was taken out before the run for changing nothing a test could see: telling the session's writer that the store had the rows already, which saved one writing of a row the first time its Space is shown.
+
 ## 8. What is not verified
 
-- **A file from a real Arc folder:** 002 has never been run against one (002 §8), so neither has this.
-- **Everything:** nothing is built.
+- **A file from a real Arc folder:** 002 has never been run against one (002 §8), so neither has this. The file read through the C functions is one this repository's importer types wrote.
+- **Any shell:** none asks for an import. Nothing has put a file in front of the core but a test.
+- **A large file:** five thousand rows in one Space are made in a test; how long thirty-two Spaces of five thousand take to read and to write is not measured.
+- **The store refusing part way:** the writing is one transaction, and is tested with a file that is refused by its own contents; a disk that fills is not.
+- **Two imports of one file:** the second makes its Spaces again, and says how many have a name there is. Nothing notices that it is the same file.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The core (step 1).
+- [x] The core (step 1): contract 1.74.
 - [ ] The Mac, the iPad and the iPhone (step 2).
 - [ ] Android (step 3).
 - [ ] The gate.

@@ -66,7 +66,11 @@ regex = "1.13"
 # wt-ffi's Android glue: the JNI exports Kotlin's NativeCore calls (the `jni`
 # feature).
 jni = "0.22.4"
-# wt-import: Arc's JSON files in, the portable format out. wt-cli prints it.
+# wt-import: Arc's JSON files in, the portable format out. wt-cli prints it,
+# and wt-ffi reads it for the app to make into Spaces (085), which puts the
+# two in the core's library: the file is JSON, and nothing else there reads
+# JSON. (wt-app itself has neither: with serde_json anywhere beneath a
+# crate, `assert_eq!(numbers, [])` no longer says what it compares.)
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0.154"
 # wt-cli: the `webtiger` command line's arguments.
