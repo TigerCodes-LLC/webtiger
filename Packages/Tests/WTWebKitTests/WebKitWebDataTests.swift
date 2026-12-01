@@ -117,6 +117,52 @@ final class WebKitWebDataTests: AdapterTestCase {
         }
     }
 
+    /// Has an engine delete a login set's store as the core asks it to (088): what it answers.
+    private func delete(_ loginSet: String, in other: WebKitEngine, ephemeral: Bool = false) async -> String {
+        var delete = WTLoginSetDelete()
+        delete.loginSet.id = loginSet
+        delete.loginSet.ephemeral = ephemeral
+        switch await other.answer(.loginSetDelete(delete)) {
+        case .ack: return "ack"
+        case let .error(error): return error.code
+        default: return "another answer"
+        }
+    }
+
+    func testTheCoreHasALoginSetsStoreDeletedOnceNoWebViewUsesIt() async {
+        // Kept in memory, as in fake mode; and kept on disk, as the app keeps it.
+        for (first, other) in [(UInt64(41), inMemory()), (UInt64(43), engine)] {
+            let loginSet = newLoginSet()
+            let name = loginSet.uuidString.lowercased()
+            await create(first, loginSet, in: other)
+            await open(first, "/set?v=ada", titled: "Set", in: other)
+            // Not while a web view uses it: the core is told it is kept, and it is.
+            let whileUsed = await delete(name, in: other)
+            XCTAssertEqual(whileUsed, "login_set.kept")
+            let still = await who(first, in: other)
+            XCTAssertEqual(still, "who=ada", "and nothing was deleted")
+            await destroy(first, in: other)
+            let deleted = await delete(name, in: other)
+            XCTAssertEqual(deleted, "ack")
+            // A web view made in it now finds nothing: nobody is signed in.
+            await create(first + 1, loginSet, in: other)
+            let after = await who(first + 1, in: other)
+            XCTAssertEqual(after, "who=none", "what its pages kept is gone")
+            await destroy(first + 1, in: other)
+            // Deleted again, with nothing there: gone is the answer.
+            let again = await delete(name, in: other)
+            XCTAssertEqual(again, "ack")
+        }
+        // One that never had a store has nothing to delete, and that is the answer.
+        let never = await delete(UUID().uuidString.lowercased(), in: engine)
+        XCTAssertEqual(never, "ack")
+        // What names no login set is nobody's; and a private window's is not deleted so.
+        let nameless = await delete("not a login set", in: engine)
+        XCTAssertEqual(nameless, "login_set.unknown")
+        let privately = await delete(UUID().uuidString.lowercased(), in: engine, ephemeral: true)
+        XCTAssertEqual(privately, "login_set.unknown")
+    }
+
     func testDeletingALoginSetKeptInMemoryLeavesNothing() async {
         let memory = inMemory()
         let loginSet = newLoginSet()

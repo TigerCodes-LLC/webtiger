@@ -170,6 +170,9 @@ pub struct App {
     /// The prompt each window's snapshot last showed, and since when (014):
     /// only what was shown, and for a moment, can be answered.
     pub(crate) prompts_shown: Rc<RefCell<BTreeMap<WindowId, (u64, Instant)>>>,
+    /// The shell has been asked, in this run, to delete the engines' stores
+    /// of the login sets that went in an earlier one (088).
+    pub(crate) stores_left_asked: Rc<Cell<bool>>,
 }
 
 impl App {
@@ -250,6 +253,7 @@ impl App {
             downloaded: Rc::new(RefCell::new(BTreeMap::new())),
             waiting: Rc::new(RefCell::new(BTreeMap::new())),
             prompts_shown: Rc::new(RefCell::new(BTreeMap::new())),
+            stores_left_asked: Rc::new(Cell::new(false)),
         };
         // Each Space's time (049), as the store has it.
         app.learn_tidy_times();
@@ -310,6 +314,7 @@ impl App {
             request::Kind::SwitchSpace(switch) => self.switch_space(&switch),
             request::Kind::ColourSpace(colour) => answer(self.colour_space(&colour)),
             request::Kind::IconSpace(icon) => answer(self.icon_space(&icon)),
+            request::Kind::DeleteSpace(delete) => self.delete_space(&delete),
             request::Kind::ProceedPastCertificate(proceed) => {
                 self.proceed_past_certificate(&proceed)
             }
@@ -1096,6 +1101,9 @@ impl App {
         } else {
             None
         };
+        // The engines' stores of login sets that went in an earlier run are
+        // asked for before any page of this one is made (088).
+        self.delete_stores_left();
         let (window, tab, restored) = self.state.borrow_mut().open_window(private);
         // The tabs that came back past their Space's time are tidied before
         // the window is told of its row (049): none shows and then goes.

@@ -1086,6 +1086,26 @@ message IconSpace {
   string icon = 2 [(wt.redact) = true];
 }
 
+// Since 1.78. Deletes a Space, with everything that is its own (088): its
+// tabs, whose pages are closed, its Sites, Groups and Favourites, its
+// Archive, its line of things to undo, its link rules, and what it was set
+// to. Where no other Space shares its logins they go with it: its history,
+// its list of downloads (the files stay where they are), what is kept by
+// site, and each engine's store of what its pages kept, which the shell is
+// asked to delete (LoginSetDelete, host.proto). A window that shows the
+// Space shows the one before it in the list from now on; the one after,
+// where it was the first. It cannot be undone: a shell asks the person
+// first.
+//
+// Answered with Ack once the Space is gone: whatever becomes of the
+// engines' stores, which the core asks for again at a later start until
+// the shell says they are gone, and in which no page is made meanwhile.
+// Refused with "space.unknown", or with "space.only" for the only Space
+// there is: nothing has changed.
+message DeleteSpace {
+  uint64 space_id = 1;
+}
+
 // Since 1.20. The person goes on past a certificate that is not trusted
 // (026), in a tab whose view says it may be (`certificate_passable`). The
 // core has the shell let that certificate through, for that host and port,

@@ -2575,6 +2575,34 @@ public nonisolated struct WTIconSpace: Sendable {
   public init() {}
 }
 
+/// Since 1.78. Deletes a Space, with everything that is its own (088): its
+/// tabs, whose pages are closed, its Sites, Groups and Favourites, its
+/// Archive, its line of things to undo, its link rules, and what it was set
+/// to. Where no other Space shares its logins they go with it: its history,
+/// its list of downloads (the files stay where they are), what is kept by
+/// site, and each engine's store of what its pages kept, which the shell is
+/// asked to delete (LoginSetDelete, host.proto). A window that shows the
+/// Space shows the one before it in the list from now on; the one after,
+/// where it was the first. It cannot be undone: a shell asks the person
+/// first.
+///
+/// Answered with Ack once the Space is gone: whatever becomes of the
+/// engines' stores, which the core asks for again at a later start until
+/// the shell says they are gone, and in which no page is made meanwhile.
+/// Refused with "space.unknown", or with "space.only" for the only Space
+/// there is: nothing has changed.
+public nonisolated struct WTDeleteSpace: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var spaceID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// Since 1.20. The person goes on past a certificate that is not trusted
 /// (026), in a tab whose view says it may be (`certificate_passable`). The
 /// core has the shell let that certificate through, for that host and port,
@@ -7151,6 +7179,36 @@ nonisolated extension WTIconSpace: SwiftProtobuf.Message, SwiftProtobuf._Message
   public static func ==(lhs: WTIconSpace, rhs: WTIconSpace) -> Bool {
     if lhs.spaceID != rhs.spaceID {return false}
     if lhs.icon != rhs.icon {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTDeleteSpace: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DeleteSpace"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}space_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.spaceID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.spaceID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.spaceID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTDeleteSpace, rhs: WTDeleteSpace) -> Bool {
+    if lhs.spaceID != rhs.spaceID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -62,7 +62,7 @@ pub(crate) type RefusedReader = Rc<dyn Fn(wt_core::WebViewId) -> u32>;
 const EVERYWHERE: &str = "guard.everywhere";
 
 /// The setting a Space's switch is kept in: "on", "off", or nothing said.
-fn space_setting(space: SpaceId) -> String {
+pub(crate) fn space_setting(space: SpaceId) -> String {
     format!("guard.space.{}", space.get())
 }
 

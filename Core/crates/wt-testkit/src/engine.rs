@@ -188,6 +188,13 @@ pub struct FakeEngine {
     pub fetches: Vec<Fetch>,
     /// This shell cannot fetch: `Fetch` is answered with "fetch.unavailable".
     pub cannot_fetch: bool,
+    /// Every login set whose store this shell was asked to delete (088), in
+    /// order, with whether it did: it does not while a web view of the
+    /// login set is left, as an engine does not.
+    pub login_set_deletes: Vec<(String, bool)>,
+    /// This shell's engine deletes no store: `LoginSetDelete` is answered
+    /// with "login_set.kept".
+    pub keeps_login_sets: bool,
 }
 
 impl FakeEngine {
@@ -230,6 +237,8 @@ impl FakeEngine {
             takes_no_rule_list: false,
             fetches: Vec::new(),
             cannot_fetch: false,
+            login_set_deletes: Vec::new(),
+            keeps_login_sets: false,
         }
     }
 
@@ -656,6 +665,26 @@ impl FakeEngine {
                     return (error("fetch.unavailable"), Vec::new());
                 }
                 (ack, Vec::new())
+            }
+            // An engine's store goes once no web view uses it; one that
+            // was never made is gone already.
+            Kind::LoginSetDelete(delete) => {
+                let named = delete.login_set.unwrap_or_default();
+                let login_set = named.id;
+                let in_use = self
+                    .web_views
+                    .values()
+                    .any(|view| view.login_set == login_set);
+                // A private window's is in memory, and is not deleted so.
+                let deleted = !in_use && !self.keeps_login_sets && !named.ephemeral;
+                self.login_set_deletes.push((login_set, deleted));
+                if deleted {
+                    (ack, Vec::new())
+                } else if named.ephemeral {
+                    (error("login_set.unknown"), Vec::new())
+                } else {
+                    (error("login_set.kept"), Vec::new())
+                }
             }
             Kind::OpenFile(open) => {
                 if self.missing_files.contains(&open.file_name) {

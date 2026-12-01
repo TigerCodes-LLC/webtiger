@@ -239,7 +239,20 @@ public final class WebKitEngine: HostServices {
         case let .webViewSnapshot(asked): return await picture(asked)
         case let .guardRuleList(handed): return await takeGuardRules(handed)
         case let .fetch(asked): return lists.fetch(asked)
+        case let .loginSetDelete(asked): return await deleteLoginSet(asked)
         }
+    }
+
+    /// Deletes a login set's store because the core asked (088): the last Space that had it
+    /// went. Kept, and said to be, while a web view still uses it or WebKit will not let it
+    /// go: the core asks again when the app next starts. A private window's is never asked
+    /// for (it is in memory, and goes with its last web view), and what names no login set
+    /// is nobody's to delete.
+    private func deleteLoginSet(_ asked: WTLoginSetDelete) async -> WTHostResponse.OneOf_Kind {
+        guard !asked.loginSet.ephemeral, let loginSet = UUID(uuidString: asked.loginSet.id) else {
+            return failure("login_set.unknown")
+        }
+        return await deleteLoginSet(loginSet) ? .ack(WTAck()) : failure("login_set.kept")
     }
 
     /// A picture of a web view as it is (059), for where its page will be when its tab
@@ -299,9 +312,8 @@ public final class WebKitEngine: HostServices {
     }
 
     /// Deletes a login set: everything its pages stored, and the store itself. False, and
-    /// nothing is deleted, while a web view still uses it. (Deleting a login set is the
-    /// LoginSets host service's, which the contract does not have yet: until then this is for
-    /// the tests that delete one.)
+    /// nothing is deleted, while a web view still uses it. (The core asks for it with
+    /// `LoginSetDelete`, 088; the suites delete the login sets they made with it.)
     public func deleteLoginSet(_ loginSet: UUID) async -> Bool {
         guard !pages.values.contains(where: { !$0.isPrivate && $0.loginSet == loginSet }) else { return false }
         if webData == .inMemory {

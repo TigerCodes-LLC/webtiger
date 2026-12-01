@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use crate::StoreError;
 
 /// The version this build's store is at.
-pub const SCHEMA_VERSION: u32 = 21;
+pub const SCHEMA_VERSION: u32 = 22;
 
 /// The migrations, in order: `MIGRATIONS[n]` takes version `n` to `n + 1`.
 const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
@@ -249,6 +249,13 @@ const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
          space_id INTEGER NOT NULL REFERENCES space (id),
          UNIQUE (pattern, how, space_id)
      ) STRICT;",
+    // 22 (W2, 088): deleting a Space. The login sets that went with their
+    // Spaces, and whose stores the engines have still to delete: each is
+    // here until a shell says its engines have. It is no row of `login_set`
+    // any more, and no Space has it.
+    "CREATE TABLE login_set_gone (
+         id BLOB PRIMARY KEY NOT NULL CHECK (length(id) = 16)
+     ) STRICT, WITHOUT ROWID;",
 ];
 
 pub(crate) fn version(connection: &Connection) -> Result<u32, StoreError> {

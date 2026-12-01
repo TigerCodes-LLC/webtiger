@@ -17,8 +17,8 @@ use std::rc::Rc;
 
 use wt_core::{Clock, ManualClock, Timestamp};
 use wt_proto::v1::{
-    ActivateTab, AddLinkRule, CreateSpace, LinkRuleHow, OpenAddress, QueryAwake, SleepOthers,
-    SwitchSpace, Undo, WindowSnapshot, host_request, request, response,
+    ActivateTab, AddLinkRule, CreateSpace, DeleteSpace, LinkRuleHow, OpenAddress, QueryAwake,
+    SleepOthers, SwitchSpace, Undo, WindowSnapshot, host_request, request, response,
 };
 use wt_testkit::{FakeShell, run};
 
@@ -619,6 +619,61 @@ fn a_space_that_is_away_is_tidied_as_a_link_rule_shows_it() {
                     "music".to_owned(),
                     "shop".to_owned()
                 ],
+                vec!["maps".to_owned(), "notes".to_owned()]
+            ),
+            "no tab showed and then went"
+        );
+    });
+}
+
+#[test]
+fn a_space_that_is_away_is_tidied_as_the_deleting_of_another_shows_it() {
+    run(async {
+        // As when a person shows it again (above): but it is the Space the
+        // window shows being deleted (088) that shows it, the one after.
+        let folder = tempfile::tempdir().unwrap();
+        let clock = Rc::new(ManualClock::new(Timestamp(1_700_000_000_000)));
+        let mut shell = FakeShell::start_at(
+            &FakeShell::live_config(folder.path()),
+            Rc::clone(&clock) as Rc<dyn Clock>,
+        )
+        .unwrap();
+        web(&mut shell);
+        let (window, first, subscription) = shell.open_window().await;
+        let home = shell.window(subscription).space_id;
+        shell.submit(first, &page("home")).await;
+        let space = work(&mut shell, window, subscription).await;
+        acked_kind(shell.set_tidying(space, 43_200).await);
+        shell.a_minute_passes().await;
+        sleep_others(&mut shell, window).await;
+        show(&mut shell, window, home).await;
+        sleep_others(&mut shell, window).await;
+        clock.advance_millis(86_400_000);
+        for _ in 0..3 {
+            shell.a_minute_passes().await;
+        }
+
+        // The window's Space goes. The window shows the one that was away,
+        // with its tabs that are past its time tidied already.
+        let answer = shell
+            .request(request::Kind::DeleteSpace(DeleteSpace { space_id: home }))
+            .await;
+        assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
+        shell.settle().await;
+        assert_eq!(shell.window(subscription).space_id, space);
+        let names: Vec<String> = shell
+            .window(subscription)
+            .tabs
+            .iter()
+            .map(|tab| tab.title.clone())
+            .collect();
+        let (entries, _) = shell.archive(window, 0, 0).await;
+        let mut archived: Vec<String> = entries.iter().map(|entry| entry.title.clone()).collect();
+        archived.sort();
+        assert_eq!(
+            (names, archived),
+            (
+                vec!["mail".to_owned(), "forum".to_owned(), "music".to_owned()],
                 vec!["maps".to_owned(), "notes".to_owned()]
             ),
             "no tab showed and then went"

@@ -10,6 +10,7 @@ use rusqlite::params;
 use wt_core::{LoginSetId, SpaceId, Timestamp, Uuid};
 
 use crate::archive::MAX_ARCHIVED;
+use crate::space_gone::next_space_id;
 use crate::{SavedGroup, SavedTab, Space, Store, StoreError};
 
 /// Whose logins a Space of an imported file has.
@@ -101,11 +102,14 @@ impl Store {
                     made.get(place).ok_or(StoreError::Query)?.login_set
                 }
             };
+            // Its number is one no Space has had (088).
+            let id = next_space_id(&transaction).map_err(|_| StoreError::Query)?;
             transaction
                 .execute(
-                    "INSERT INTO space (name, position, login_set_id, created_at, colour, icon) \
-                     VALUES (?1, (SELECT COALESCE(MAX(position), -1) + 1 FROM space), ?2, ?3, ?4, ?5)",
+                    "INSERT INTO space (id, name, position, login_set_id, created_at, colour, icon) \
+                     VALUES (?1, ?2, (SELECT COALESCE(MAX(position), -1) + 1 FROM space), ?3, ?4, ?5, ?6)",
                     params![
+                        id,
                         imported.name,
                         login_set.0.as_bytes().as_slice(),
                         now.unix_millis(),
@@ -114,7 +118,6 @@ impl Store {
                     ],
                 )
                 .map_err(|_| StoreError::Query)?;
-            let id = transaction.last_insert_rowid();
             {
                 let mut group = transaction
                     .prepare_cached(

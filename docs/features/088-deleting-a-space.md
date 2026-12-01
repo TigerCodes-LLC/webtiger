@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | **Designed, not built.** |
+| **Status** | **Built: the core, and the WebKit adapter's part.** The core deletes a Space with everything that is its own, shows each window that showed it another, closes its pages, and, where no other Space has its logins, deletes what the store keeps by them and asks the shell to delete the engine's store; a store an engine would not delete is asked for again at each start until it has gone (contract 1.78; the store's version 22). The WebKit adapter deletes a login set's store when asked. Tested in the core with the scripted shell, and in the adapter's suite on the Mac and the iPhone simulator. **Not built:** Android's adapter (step 3), which says it cannot, so that a login set deleted there waits on the list; and the shells' command and the page that asks (step 4), without which no person can delete a Space yet. |
 | **Phase** | W2 of [000](000-master-plan.md) §9; what [024](024-several-spaces.md) §2 put off ("Deleting a Space, with what becomes of its tabs and its logins"), and 000 §5.5's `LoginSets` host service, of which this builds the deleting |
-| **Contract** | To come (§4): a Space deleted; and the shell asked to delete an engine's store for a login set |
+| **Contract** | **1.78** (§4): a Space deleted; and the shell asked to delete an engine's store for a login set. The store is at version 22: the login sets whose stores the engines have still to delete |
 | **Builds on** | [024](024-several-spaces.md): Spaces and their logins. [037](037-private-windows.md): a login set an engine forgets. [049](049-tidying-temporary-tabs.md), [087](087-link-rules.md), [044](044-undo-for-the-tree.md): what a Space has besides its row. [085](085-an-imported-file-becomes-spaces.md) §2: "nothing removes a Space yet" |
 | **Last updated** | 2026-12-01 |
 
@@ -56,29 +56,49 @@ Each window that shows the Space is shown the one before it in the list; the one
 1. The windows are shown another Space; the Space's pages are closed.
 2. The store deletes the Space and everything that is its own, in one writing. Where its login set is its own, the login set's rows are deleted in the same writing, and the login set is **put on a list of stores to delete**.
 3. The shell is asked to delete each engine's store for that login set. When it says it has, the login set is taken off the list.
-4. **A store that would not go** (an engine that refuses, a shell that does not answer, a quit in between) stays on the list: at the next start, before any page is made, the core asks again. A login set on the list is never given to a new Space, and no page is ever made in it.
+4. **A store that would not go** (an engine that refuses, a shell that does not answer, a quit in between) stays on the list: at the next start, before any page is made, the core asks again, once in that run. A login set on the list is never given to a new Space, and no page is ever made in it.
 
-So the Space is gone when the request is answered, whatever becomes of step 3; and what an engine kept is deleted then, or at a later start, and is reachable by nothing in between.
+So the Space is gone when the request is answered, whatever becomes of step 3, which the answer does not wait for; and what an engine kept is deleted then, or at a later start, and is reachable by nothing in between.
 
 ### 3.5 What is refused
 
-`space.unknown`; `space.last` (it is the only one).
+`space.unknown`; `space.only` (it is the only one). Nothing has changed.
+
+### 3.6 A Space's number
+
+A Space's number is never another's, those that were deleted among them: a shell that still holds the number of a Space that went (a page left open, a request on its way) names nothing with it, and never a Space made since.
 
 ## 4. The contract
 
-To come, within v1:
+**1.78, as built:**
 
-- **`DeleteSpace { space_id }`** → `Ack`, or a code of §3.5. The list of Spaces every window has is then without it.
-- **Host request `LoginSetDelete { login_set }`** → `Ack` when the engine's store is gone, an error when it is not. The first of the `LoginSets` host service (000 §5.5).
+- **`DeleteSpace { space_id }`** → `Ack`, or a code of §3.5. `QuerySpaces` then lists it no longer, and the snapshot of each window that showed it says the Space it shows now.
+- **Host request `LoginSetDelete { login_set }`** → `Ack` when nothing of the engine's store is left, or there never was one; `login_set.kept` when it could not be deleted (a web view still uses it, or the engine would not); `login_set.unknown` for what names no login set, or a private window's, which is never asked for. The first of the `LoginSets` host service (000 §5.5).
 - `SpacesPage` already says which Spaces share logins (`SpaceSummary.logins`): a shell knows from it what to say on the page that asks.
 
 ## 5. In what order
 
-1. **The core:** the store's deleting; the list of stores to delete; the request; the host request, with the scripted engine; a start that asks again.
-2. **WebKit:** the host request, on the adapter's own deleting of a login set (which is there, and tested); the adapter suite.
+1. **The core:** the store's deleting; the list of stores to delete; the request; the host request, with the scripted engine; a start that asks again. *Built.*
+2. **WebKit:** the host request, on the adapter's own deleting of a login set (which was there, and tested); the adapter suite. *Built, with step 1: the Apple shell answers every host request there is, by name, and does not build without an answer to a new one.*
 3. **Android:** the same with the WebView's profiles; on a device.
 4. **The shells:** "Delete Space…" on a Space's page, and the page that asks.
 5. **The gate,** after each.
+
+### 5.1 Steps 1 and 2, as built
+
+**The store** (`wt-store`, `space_gone.rs`; version 22). `delete_space` deletes, in one writing: the states the Space's saved tabs sleep on (and their pictures), its saved tabs, Groups, line of things to undo, Archive and link rules, the settings the core names (what it keeps of a Space by a setting: Guard's switch for it), and the Space. Where no other Space has its login set: everything kept by that login set (visits, with what the index of them had; the list of downloads; zoom, permissions and Guard's switches by site; icons), the login set, and a row in `login_set_gone`, the list of §3.4. It says what became of it: no such Space, the only Space, or gone, and with which login set. After it the store's files are made to hold no trace, as after a visit is forgotten. `login_sets_gone` reads the list; `login_set_deleted` takes one off it.
+
+**A Space's number** (§3.6). The largest number any Space has had is kept in a setting when a Space is deleted, and a new Space, made by a person or of an imported file, has one more than the larger of that and the largest there is. (The table's own numbering would give the number of the last Space again once that one was deleted.)
+
+**The model** (`wt-app`, `model.rs`). `deletable` says whether a Space may go, and whether its logins are its own. `delete_space` shows each window that shows it the Space before it (the one after, for the first), by the same path as a switch; takes its row out of every window and its tabs out of the model, saying which web views they had and which kept states are wanted no longer; and lets go of what is kept by Space (what the session has of it, its Groups, its count of closed tabs, its time, Guard's switch) and, where the logins are its own, by login set (Guard's switches by site, the certificates gone on past, the hosts gone on to in the clear, icons, the count of downloads). A window opened later opens with a Space there is.
+
+**The request** (`wt-app`, `space_gone.rs`), in this order: the model says whether it may; a download still coming in logins that go is stopped, which asks the shell to cancel it; the store deletes, all or nothing, and what it refuses is refused with nothing changed; the model lets go; the states its tabs were kept by, which hold the pages each had gone back through, are forgotten for good, from the store's files too (the store deleted those the session named; a tab of another window's is named by none); the shell is asked to destroy each web view, and then, where the logins went, to delete the store (the shell has them in that order, and an engine deletes no store a web view still uses); the Space the windows now show is tidied and its tab in front woken, as after a switch; a download that waited, in a tab of the Space, for the person to say whether its site may download has nobody to ask, and is dropped. The answer waits for the web views and the waking, as closing a window and switching do, and **not** for the engine's store: when the shell says that is gone, the login set is taken off the list, by itself.
+
+**A start** asks for what is still on the list as the first window is opened, before that window's page is made, and once in a run.
+
+**The scripted engine** (`wt-testkit`) deletes a login set's store unless a web view of it is left, or a test says it keeps them; and says which it was asked for, in order.
+
+**WebKit** (`WTWebKit`, `WebKitEngine.swift`). `LoginSetDelete` is answered by the adapter's own deleting of a login set: refused while a web view uses it; the store cleared while it is still held (WebKit gives what a released store had in memory to one made anew for the same login set, for a moment); and then removed. In memory, as fake mode keeps it, clearing is all there is. A private window's login set, and what names none, are refused.
 
 ## 6. Decisions
 
@@ -93,20 +113,33 @@ To come, within v1:
 | D5 | A window that shows the Space is shown the one before it | The nearest in the list | The first Space, always |
 | D6 | An engine's store that would not go is asked for again at the next start, and is reachable by nothing meanwhile | The Space must not come back because an engine was slow; and its data must not be left for ever | Refuse to delete the Space until the engine has: a person waiting on WebKit |
 | D7 | A download still coming in logins that go is stopped | Its store is going from under it | Wait for it |
+| D8 | A Space's number is never used again | A page left open, or a request on its way, that names a Space that went must name nothing: never a Space made since | Leave it to the table, which gives the last number again |
+| D9 | The answer does not wait for the engine's store to be deleted | WebKit has been seen to take many seconds to clear a store; the Space is gone already | Wait: a person looking at a page that does not close |
+| D10 | A store that would not go is asked for once at each start, not again in the same run | An engine that refused a moment ago refuses still | Try again every so often |
 
 ## 7. Tests
 
-With each step.
+**The store** (`wt-store`, 8): a Space goes with one of everything that is kept by Space and by login set, and another Space keeps its own, to the row; logins another Space has stay, with everything kept by them, until the last Space that has them goes; the only Space and one that is not there are not deleted, and the app's own Space can be while there is another; a login set that went is on the list until it is taken off, and taking off one that is not on it does nothing; a deleted Space's number is never another's, whether the last or one in the middle went, and a store told to show a Space that went shows none; the Spaces made of an imported file have numbers no Space has had; a Space made later is listed after the others still; and, with a store on disk, nothing of a Space that went is left in the store's files: a host that its tab, its Archive, its rule and its logins' visit, sites, icon and download all named is in none of them (which fails where the files are not gone over after the deleting).
+
+**The core, through the contract** (`wt-app`, `tests/space_gone.rs`, 11, and 1 in `tests/put_away.rs`, against the scripted engine): a Space goes with its pages and its logins, and the window shows the one before it, as that one was left: its web views are destroyed, then the store deleted, in that order, and no other page is touched; the first of the list gone, the window shows the one after. The only Space, and one that is not there, are refused with nothing changed and nothing asked of the shell: a download that is coming in the only Space's logins comes still. Logins that another Space has stay, with their history and that Space's page, until the last Space that has them goes. Every window lets go of it: the one that showed it, and one that had only been shown it. A window opened after the Space the last window showed has gone opens with another. What is kept of a Space goes with it: its link rule is no rule, and an address it meant opens where the window is; whoever answers for Guard is told of neither its switch nor its logins' sites; and the Space made next has a number no Space has had. A download still coming in logins that go is stopped, before the store is deleted; one in logins that stay is not, and is on their list still; and one that waited for the person's answer in a tab of the Space is dropped with the tab. After a quit a deleted Space is gone with everything of its, nothing of it is loaded, and the setting the store kept Guard's switch for it by is gone. While the app still runs, the store's files name no page of the Space's: not its history, not its tabs, and not the pages a tab of a second window had gone back through (which is what first failed, and why its kept states are forgotten at once). The Space a window comes to show has its tab in front woken where it slept; and, where it was away with tabs past its time, shows with those tidied already (`put_away.rs`). A store an engine would not delete leaves the Space gone all the same, is asked for again at the next start before any page is made, once in that run, and after the start at which the engine deletes it, no more.
+
+**The WebKit adapter** (`WebKitWebDataTests`, 1 more; on the Mac and the iPhone simulator): asked by the host request, with what pages keep in memory and on disk: not while a web view uses the login set, when the core is told it is kept and who was signed in still is; once the web view has gone, deleted, and a web view made in it afterwards finds nobody signed in; deleted again, and one that never had a store, are gone; what names no login set and a private window's are refused.
+
+**Broken on purpose** (2026-12-01): 66 changes to the core's part, each of which fails a test. The store, 36: which Space may go (3); what goes with a Space, a table at a time, and what must not (10); its logins, a table at a time, when they go and when they stay, the list they are put on, and the files gone over (13); the list read and taken from (4); a Space's number, kept and used, for a Space a person makes and one made of a file (6). The model, 14: which Space may go and whose its logins are, which Space a window comes to show, every window letting go, the web views said, the kept states dropped, what Guard is told. The request and a start, 16: downloads stopped and left, the setting, the store asked, the kept states forgotten at once, the engine's store asked for and in its order, the Space shown now tidied and woken, and the list asked for once at a start and taken from only when the shell says so. (What no test can tell is in §8, and was not changed.)
 
 ## 8. What is not verified
 
-Written as it is built.
+- **No person can delete a Space yet:** there is no command for it on any shell (step 4). Everything above is the core's and the adapter's.
+- **Android** answers that it cannot (`host.unsupported`), as it does any host request it does not know: a login set deleted there stays on the list, and the WebView's profile for it on the device, until step 3. No Space can be deleted there by a person either.
+- **A real WebKit that takes long to clear a store.** The adapter gives WebKit twenty seconds; the core's wait for a shell is its own. A clear that outlasts either leaves the login set on the list, and the next start asks again: tried with the scripted engine, not with a slow WebKit.
+- **What the model lets go of that nothing asks for again:** what the session has of the Space, its Groups, what an import left for it, its count of closed tabs and its time; and, of logins that went, the certificates gone on past, the hosts gone on to in the clear, the icons' numbers, the count of downloads, and which tab each web view was. No test can tell whether these were let go of, since nothing names a Space or a login set that went, and no number of either is used again. They are memory, and not what is kept.
+- **Traces in the engine's files.** The store's own files are looked at (§7). What WebKit leaves on disk after it has removed a store was not: the adapter's suite asks a page of the site who is signed in, and does not read WebKit's folders.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The core (step 1).
-- [ ] WebKit (step 2).
+- [x] The core (step 1): contract 1.78, the store's version 22.
+- [x] WebKit (step 2).
 - [ ] Android (step 3).
 - [ ] The shells (step 4).
 - [ ] The gate.

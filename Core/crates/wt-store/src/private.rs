@@ -81,14 +81,7 @@ impl Store {
         if spaces > 0 {
             return Ok(false);
         }
-        for table in [
-            "visit",
-            "site_setting",
-            "site_guard",
-            "site_permission",
-            "icon",
-            "download",
-        ] {
+        for table in crate::space_gone::OF_A_LOGIN_SET {
             transaction
                 .execute(
                     &format!("DELETE FROM {table} WHERE login_set_id = ?1"),

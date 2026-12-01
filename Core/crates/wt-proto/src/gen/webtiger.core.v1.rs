@@ -1453,6 +1453,27 @@ pub struct IconSpace {
     #[prost(string, tag = "2")]
     pub icon: ::prost::alloc::string::String,
 }
+/// Since 1.78. Deletes a Space, with everything that is its own (088): its
+/// tabs, whose pages are closed, its Sites, Groups and Favourites, its
+/// Archive, its line of things to undo, its link rules, and what it was set
+/// to. Where no other Space shares its logins they go with it: its history,
+/// its list of downloads (the files stay where they are), what is kept by
+/// site, and each engine's store of what its pages kept, which the shell is
+/// asked to delete (LoginSetDelete, host.proto). A window that shows the
+/// Space shows the one before it in the list from now on; the one after,
+/// where it was the first. It cannot be undone: a shell asks the person
+/// first.
+///
+/// Answered with Ack once the Space is gone: whatever becomes of the
+/// engines' stores, which the core asks for again at a later start until
+/// the shell says they are gone, and in which no page is made meanwhile.
+/// Refused with "space.unknown", or with "space.only" for the only Space
+/// there is: nothing has changed.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeleteSpace {
+    #[prost(uint64, tag = "1")]
+    pub space_id: u64,
+}
 /// Since 1.20. The person goes on past a certificate that is not trusted
 /// (026), in a tab whose view says it may be (`certificate_passable`). The
 /// core has the shell let that certificate through, for that host and port,
@@ -3349,7 +3370,7 @@ pub struct SecureFirstRequested {
 pub struct HostRequest {
     #[prost(
         oneof = "host_request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22"
     )]
     pub kind: ::core::option::Option<host_request::Kind>,
 }
@@ -3413,6 +3434,9 @@ pub mod host_request {
         /// Since 1.68
         #[prost(message, tag = "21")]
         Fetch(super::Fetch),
+        /// Since 1.78
+        #[prost(message, tag = "22")]
+        LoginSetDelete(super::LoginSetDelete),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3810,6 +3834,23 @@ pub struct Fetch {
     #[prost(uint64, tag = "5")]
     pub most_bytes: u64,
 }
+/// LoginSets, since 1.78 (088): deletes the engine's store for a login set,
+/// with everything its pages kept there: cookies, storage, caches, service
+/// workers, and what the engine itself remembers of the sites. The login
+/// set went with the last Space that had it: the core asks once it has
+/// asked for every web view of the login set to be destroyed, and makes no
+/// web view in it again.
+///
+/// Answered with Ack when nothing of the store is left, or there never was
+/// one; with "login_set.kept" when it could not be deleted (a web view
+/// still uses it, or the engine would not), and the core asks again at a
+/// later start. Never asked of a private window's login set, which the
+/// engine keeps in memory and forgets with its last web view.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LoginSetDelete {
+    #[prost(message, optional, tag = "1")]
+    pub login_set: ::core::option::Option<LoginSet>,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Envelope {
     /// A request's id, chosen by the shell, correlates its response; a request
@@ -3843,7 +3884,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4050,6 +4091,9 @@ pub mod request {
         AddLinkRule(super::AddLinkRule),
         #[prost(message, tag = "79")]
         RemoveLinkRule(super::RemoveLinkRule),
+        /// Since 1.78
+        #[prost(message, tag = "80")]
+        DeleteSpace(super::DeleteSpace),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.

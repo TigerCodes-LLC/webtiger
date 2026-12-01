@@ -125,7 +125,8 @@ impl Expected {
             | host_request::Kind::WebViewFetchIcon(_)
             | host_request::Kind::WebViewRestore(_)
             | host_request::Kind::GuardRuleList(_)
-            | host_request::Kind::Fetch(_) => Expected::Ack,
+            | host_request::Kind::Fetch(_)
+            | host_request::Kind::LoginSetDelete(_) => Expected::Ack,
             host_request::Kind::WebViewSaveState(_) => Expected::State,
             host_request::Kind::WebViewSnapshot(_) => Expected::Picture,
         }

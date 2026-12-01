@@ -24,6 +24,7 @@ mod session;
 mod setting;
 mod site;
 mod space;
+mod space_gone;
 mod state;
 mod suggest;
 
@@ -45,6 +46,7 @@ pub use private::PRIVATE_DOWNLOADS_FROM;
 pub use schema::SCHEMA_VERSION;
 pub use session::{SavedGroup, SavedTab};
 pub use space::Logins;
+pub use space_gone::Deleted;
 pub use state::KeptPicture;
 pub use suggest::{MAX_SUGGESTIONS, Suggested};
 

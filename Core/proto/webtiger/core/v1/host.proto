@@ -56,6 +56,8 @@ message HostRequest {
     GuardRuleList guard_rule_list = 20;
     // Since 1.68
     Fetch fetch = 21;
+    // Since 1.78
+    LoginSetDelete login_set_delete = 22;
   }
 }
 
@@ -383,4 +385,20 @@ message Fetch {
   string etag = 3;
   string last_modified = 4;
   uint64 most_bytes = 5;
+}
+
+// LoginSets, since 1.78 (088): deletes the engine's store for a login set,
+// with everything its pages kept there: cookies, storage, caches, service
+// workers, and what the engine itself remembers of the sites. The login
+// set went with the last Space that had it: the core asks once it has
+// asked for every web view of the login set to be destroyed, and makes no
+// web view in it again.
+//
+// Answered with Ack when nothing of the store is left, or there never was
+// one; with "login_set.kept" when it could not be deleted (a web view
+// still uses it, or the engine would not), and the core asks again at a
+// later start. Never asked of a private window's login set, which the
+// engine keeps in memory and forgets with its last web view.
+message LoginSetDelete {
+  LoginSet login_set = 1;
 }

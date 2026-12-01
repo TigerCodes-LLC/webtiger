@@ -33,6 +33,7 @@ mod permissions;
 mod pictures;
 mod search;
 mod signin;
+mod space_gone;
 mod spaces;
 mod standard;
 mod states;

@@ -247,8 +247,10 @@ mod tests {
         // A store from before there were rules: opened, it has the table,
         // and none.
         let old = Connection::open(&path).unwrap();
-        old.execute_batch("DROP TABLE link_rule; PRAGMA user_version = 20;")
-            .unwrap();
+        old.execute_batch(
+            "DROP TABLE login_set_gone; DROP TABLE link_rule; PRAGMA user_version = 20;",
+        )
+        .unwrap();
         drop(old);
         let mut store = Store::open(&path).unwrap();
         assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);

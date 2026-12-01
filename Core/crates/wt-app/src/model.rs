@@ -1444,6 +1444,15 @@ pub(crate) struct Tidied {
     pub(crate) title: String,
 }
 
+/// What deleting a Space took out of the model (088).
+#[derive(Debug)]
+pub(crate) struct SpaceGone {
+    /// The web views its tabs had: each is to be destroyed.
+    pub(crate) web_views: Vec<WebViewId>,
+    /// Its login set, where no other Space has it: gone with it.
+    pub(crate) login_set: Option<LoginSetId>,
+}
+
 /// Everything the app knows.
 #[derive(Debug)]
 pub(crate) struct State {
@@ -1954,6 +1963,92 @@ impl State {
         for id in row.tabs {
             self.tabs.remove(&id);
         }
+    }
+
+    /// Whether a Space may be deleted (088 §3.1): its login set, and whether
+    /// that is its own, which no other Space has. Refused with the code for
+    /// a Space that is not there, or for the only one there is.
+    pub(crate) fn deletable(&self, space: SpaceId) -> Result<(LoginSetId, bool), &'static str> {
+        let login_set = self
+            .spaces
+            .iter()
+            .find(|one| one.id == space)
+            .ok_or("space.unknown")?
+            .login_set;
+        if self.spaces.len() < 2 {
+            return Err("space.only");
+        }
+        let have_it = self
+            .spaces
+            .iter()
+            .filter(|one| one.login_set == login_set)
+            .count();
+        Ok((login_set, have_it == 1))
+    }
+
+    /// Deletes a Space (088 §3). Each window that shows it shows the one
+    /// before it in the list from now on, or the one after where it was
+    /// the first; its row goes from every window that has one, and its tabs
+    /// from the model, with the states they were kept by; and nothing that
+    /// is kept by Space is kept of it. Where its login set is its own, what
+    /// is kept here by login set goes too. `None`, with nothing changed,
+    /// for a Space that may not be deleted ([`State::deletable`]).
+    pub(crate) fn delete_space(&mut self, space: SpaceId) -> Option<SpaceGone> {
+        let (login_set, own) = self.deletable(space).ok()?;
+        let at = self.spaces.iter().position(|one| one.id == space)?;
+        let beside = self.spaces.get(if at == 0 { 1 } else { at - 1 })?;
+        let (beside, beside_logins) = (beside.id, beside.login_set);
+        // The windows that show it are shown another before anything of it
+        // goes: no window shows a row that is going.
+        let showing: Vec<WindowId> = self
+            .windows
+            .iter()
+            .filter(|(_, window)| window.space == space)
+            .map(|(id, _)| *id)
+            .collect();
+        for window in showing {
+            let _ = self.switch_space(window, beside);
+        }
+        // A window opened when there is none opens with a Space there is.
+        if self.start.0 == space {
+            self.start = (beside, beside_logins);
+        }
+        let mut web_views = Vec::new();
+        let rows: Vec<Row> = self
+            .windows
+            .values_mut()
+            .filter_map(|window| window.rows.remove(&space))
+            .collect();
+        for tab in rows.into_iter().flat_map(|row| row.tabs) {
+            let Some(tab) = self.tabs.remove(&tab) else {
+                continue;
+            };
+            self.states_to_drop.extend(tab.kept);
+            if let Some(web_view) = tab.web_view {
+                self.web_views.remove(&web_view);
+                web_views.push(web_view);
+            }
+        }
+        self.spaces.remove(at);
+        if let Some(saved) = &mut self.saved {
+            saved.remove(&space);
+        }
+        self.saved_groups.remove(&space);
+        self.unshown.remove(&space);
+        self.closed_tabs.remove(&space);
+        self.tidy_after.remove(&space);
+        self.guard.spaces.remove(&space);
+        if own {
+            self.guard.sites.remove(&login_set);
+            self.exceptions.retain(|(of, _)| *of != login_set);
+            self.in_the_clear.retain(|(of, _)| *of != login_set);
+            self.icons.forget(login_set);
+            self.downloads_active.remove(&login_set);
+        }
+        Some(SpaceGone {
+            web_views,
+            login_set: own.then_some(login_set),
+        })
     }
 
     /// The tabs in sight that are asleep, and where each was (009): each is

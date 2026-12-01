@@ -357,6 +357,21 @@ impl App {
         self.drop_download(shell_id);
     }
 
+    /// Stops every download that is coming in a login set: its list is
+    /// being forgotten (013), or the login set is going (088).
+    pub(crate) fn stop_downloads_of(&self, login_set: LoginSetId) {
+        let coming: Vec<u64> = self
+            .downloads
+            .borrow()
+            .iter()
+            .filter(|(_, one)| one.login_set == login_set)
+            .map(|(shell_id, _)| *shell_id)
+            .collect();
+        for shell_id in coming {
+            self.stop(shell_id);
+        }
+    }
+
     /// A page of a window's downloads: its Space's login set's, newest
     /// first, those that are coming with how far they have got.
     pub(crate) fn query_downloads(
@@ -473,16 +488,7 @@ impl App {
                 Err(_) => Ok(()),
             },
             Some(forget_downloads::What::Everything(true)) => {
-                let mine: Vec<u64> = self
-                    .downloads
-                    .borrow()
-                    .iter()
-                    .filter(|(_, one)| one.login_set == login_set)
-                    .map(|(shell_id, _)| *shell_id)
-                    .collect();
-                for shell_id in mine {
-                    self.stop(shell_id);
-                }
+                self.stop_downloads_of(login_set);
                 self.store_of(login_set)
                     .borrow_mut()
                     .forget_all_downloads(login_set)
