@@ -73,6 +73,7 @@ class ImportTest {
             favourites = 9,
             tabs = 40,
             archived = 120,
+            link_rules = 2,
             left_out =
                 listOf(
                     ImportNote(code = "import.addresses_refused", count = 3),
@@ -181,10 +182,11 @@ class ImportTest {
         compose.onNodeWithTag("import-count-favourites").assertTextEquals("Favourites: 9")
         compose.onNodeWithTag("import-count-tabs").assertTextEquals("Tabs: 40")
         compose.onNodeWithTag("import-count-archived").assertTextEquals("Archived tabs: 120")
+        compose.onNodeWithTag("import-count-link-rules").assertTextEquals("Link rules: 2")
         assertEquals(
             listOf(
                 "Sites and tabs whose address is not a web address: 3",
-                "Link rules, which WebTiger does not read yet: 6",
+                "Link rules that could not be kept: 6",
                 "Left out when the file was written: 5",
             ),
             texts("import-left-out"),

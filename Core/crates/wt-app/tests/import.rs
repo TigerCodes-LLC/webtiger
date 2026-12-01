@@ -17,11 +17,14 @@
 
 use std::path::Path;
 
-use wt_app::{ImportArchived, ImportFile, ImportIcon, ImportNode, ImportSpace, ImportTab};
+use wt_app::{
+    ImportArchived, ImportFile, ImportIcon, ImportNode, ImportRule, ImportSpace, ImportTab,
+};
 use wt_core::{MOST_SPACES, SPACE_COLOURS, next_space_colour};
 use wt_proto::v1::{
-    ApplyImport, CreateSpace, ForgetImport, ImportRead, QuerySpaces, ReadImport, SpaceSummary,
-    SwitchSpace, host_request, request, response,
+    AddLinkRule, ApplyImport, CreateSpace, ForgetImport, ImportRead, LinkRuleHow, OpenAddress,
+    QueryLinkRules, QuerySpaces, ReadImport, SpaceSummary, SwitchSpace, host_request, request,
+    response,
 };
 use wt_store::Store;
 use wt_testkit::{FakeShell, run};
@@ -65,6 +68,16 @@ fn put_away(title: &str, address: &str, at: Option<i64>, space: Option<usize>) -
     }
 }
 
+/// A link rule of a file: what it looks for, whether the address is to be
+/// it, and the Space of the file it names, where it names one.
+fn link_rule(pattern: &str, is: bool, space: Option<usize>) -> ImportRule {
+    ImportRule {
+        pattern: pattern.to_owned(),
+        is,
+        space,
+    }
+}
+
 /// A Space of a file, with logins of its own unless another says the same.
 fn space(name: &str, logins: &str) -> ImportSpace {
     ImportSpace {
@@ -77,9 +90,10 @@ fn space(name: &str, logins: &str) -> ImportSpace {
 /// A file as Arc's importer writes one, of two Spaces: Work, blue, with a
 /// briefcase, a Favourite, a Site in no Group, a Group of two Sites with a
 /// Group of one inside it, and a tab; and Play, with no colour, an icon of
-/// Arc's own, and nothing in it. With rules and a Tweak, neither of which is
-/// read; three tabs that were put away, one from each Space and one that
-/// says no Space; and what the file says it left out.
+/// Arc's own, and nothing in it. With a rule for the first Space, and one
+/// for another app's small window; a Tweak, which is not read; three tabs
+/// that were put away, one from each Space and one that says no Space; and
+/// what the file says it left out.
 fn arc() -> ImportFile {
     ImportFile {
         source: "arc".to_owned(),
@@ -107,7 +121,10 @@ fn arc() -> ImportFile {
                 ..space("Play", "b")
             },
         ],
-        link_rules: 2,
+        link_rules: vec![
+            link_rule("jira.example.com", false, Some(0)),
+            link_rule("meet", false, None),
+        ],
         tweaks: 1,
         archive: vec![
             put_away("Old", "https://old.example.com/", Some(1_000), Some(0)),
@@ -210,6 +227,43 @@ fn left_out(said: &ImportRead) -> Vec<String> {
         .collect()
 }
 
+/// The link rules as the core says them, in its order: `how text -> space`.
+async fn rules(shell: &mut FakeShell) -> Vec<String> {
+    match shell
+        .request(request::Kind::QueryLinkRules(QueryLinkRules {}))
+        .await
+    {
+        response::Kind::LinkRules(said) => said
+            .rules
+            .into_iter()
+            .map(|rule| {
+                let how = if rule.how == i32::from(LinkRuleHow::Is) {
+                    "is"
+                } else {
+                    "contains"
+                };
+                format!("{how} {} -> {}", rule.pattern, rule.space_id)
+            })
+            .collect(),
+        other => panic!("QueryLinkRules answers LinkRules, not {other:?}"),
+    }
+}
+
+/// Adds a link rule that looks in an address, for a Space there is.
+async fn add_rule(shell: &mut FakeShell, pattern: &str, space: u64) {
+    let answer = shell
+        .request(request::Kind::AddLinkRule(AddLinkRule {
+            pattern: pattern.to_owned(),
+            how: LinkRuleHow::Contains.into(),
+            space_id: space,
+        }))
+        .await;
+    assert!(
+        matches!(answer, response::Kind::LinkRuleAdded(_)),
+        "{answer:?}"
+    );
+}
+
 /// The names the Archive of the Space a window shows lists, the newest first.
 async fn archive(shell: &mut FakeShell, window: u64) -> Vec<String> {
     shell
@@ -306,8 +360,10 @@ fn a_file_is_read_in_parts_and_says_what_it_holds_and_nothing_is_made() {
             (said.groups, said.sites, said.favourites, said.tabs),
             (2, 4, 1, 1)
         );
-        // And the tabs that were put away, which their Archives would list.
+        // And the tabs that were put away, which their Archives would list;
+        // and the rule that names one of its Spaces.
         assert_eq!(said.archived, 3);
+        assert_eq!(said.link_rules, 1);
         // What would be left out or changed, in the core's order; and then what
         // the file says of itself, where that is a plain code and a count.
         assert_eq!(
@@ -315,13 +371,14 @@ fn a_file_is_read_in_parts_and_says_what_it_holds_and_nothing_is_made() {
             [
                 "import.groups_flattened=1",
                 "import.icons_not_kept=1",
-                "import.link_rules=2",
+                "import.link_rules=1",
                 "import.tweaks=1",
                 "file.arc.boosts=4",
             ]
         );
-        // Nothing was made, and nothing asked of the shell: no Space, and
-        // nothing in the Archive of the Space there is.
+        // Nothing was made, and nothing asked of the shell: no Space, no
+        // rule, and nothing in the Archive of the Space there is.
+        assert_eq!(rules(&mut shell).await, Vec::<String>::new());
         assert_eq!(spaces(&mut shell).await, before);
         assert_eq!(loads(&shell), Vec::<String>::new());
         assert_eq!(shell.archive(_window, 0, 0).await.0, []);
@@ -581,7 +638,7 @@ fn what_is_past_what_a_row_may_have_is_left_out_or_kept_another_way_and_counted(
                 "import.groups_flattened=2",
                 "import.groups_unnamed=2",
                 "import.groups_over=8",
-                "import.link_rules=2",
+                "import.link_rules=1",
                 "import.tweaks=1",
                 "file.arc.boosts=4",
             ]
@@ -679,6 +736,9 @@ fn spaces_past_the_room_there_is_are_left_out_and_with_no_room_nothing_is_made()
         // What was put away from a Space that is not made is not kept, and is
         // counted (086 D5): no other Space is given it.
         assert_eq!(said.archived, 3);
+        // The rule for the first Space would be kept; the one for no Space not.
+        assert_eq!(said.link_rules, 1);
+        assert!(left_out(&said).contains(&"import.link_rules=1".to_owned()));
         assert!(left_out(&said).contains(&"import.archived_without_space=1".to_owned()));
         // A Space is made meanwhile: told to, the core makes what there is
         // room for now, which is one.
@@ -708,8 +768,11 @@ fn spaces_past_the_room_there_is_are_left_out_and_with_no_room_nothing_is_made()
         assert_eq!(said.space_names, Vec::<String>::new());
         assert_eq!(left_out(&said)[0], "import.spaces_over=3");
         // With no Space made, nothing that was put away is kept: all of it
-        // is counted, what said no Space with the rest.
+        // is counted, what said no Space with the rest. Nor is any rule: the
+        // Space the first names is not made.
         assert_eq!(said.archived, 0);
+        assert_eq!(said.link_rules, 0);
+        assert!(left_out(&said).contains(&"import.link_rules=2".to_owned()));
         assert!(left_out(&said).contains(&"import.archived_without_space=4".to_owned()));
         assert_eq!(error_code(apply(&mut shell).await), "import.no_room");
         assert_eq!(error_code(apply(&mut shell).await), "import.nothing_read");
@@ -748,7 +811,7 @@ fn spaces_that_share_a_login_set_in_the_file_share_one_here_and_none_with_a_spac
                 ..space("", "")
             },
         ];
-        file.link_rules = 0;
+        file.link_rules.clear();
         file.tweaks = 0;
         file.archive.clear();
         file.notes.clear();
@@ -1040,6 +1103,109 @@ fn what_a_file_says_was_put_away_is_in_the_archive_of_the_space_it_came_from() {
 }
 
 #[test]
+fn a_files_link_rules_that_name_one_of_its_spaces_are_kept_with_them_in_its_order() {
+    run(async {
+        let mut file = arc();
+        file.link_rules = vec![
+            // For each Space of the file: looked for in an address, and an
+            // address that is it.
+            link_rule("jira.example.com", false, Some(0)),
+            link_rule("example.org/board", true, Some(1)),
+            // For no Space: the Space last used, or another app's small window.
+            link_rule("meet", false, None),
+            // Nothing to look for, and more than a rule may have.
+            link_rule(" \n ", false, Some(0)),
+            link_rule(&"x".repeat(2_049), false, Some(0)),
+            // The same rule again; and one that differs by its capitals,
+            // which is another rule.
+            link_rule("jira.example.com", false, Some(0)),
+            link_rule("JIRA.example.com", false, Some(0)),
+            // For a Space the file has not.
+            link_rule("docs", false, Some(7)),
+            // A rule's text is kept as one line, with no space round it.
+            link_rule(" tidy\n me ", true, Some(0)),
+        ];
+        let mut shell = fake(file);
+        shell
+            .engine
+            .page("https://jira.example.com/browse/1", "A Ticket");
+        let (window, _tab, subscription) = shell.open_window().await;
+        let home = shell.window(subscription).space_id;
+        // A rule there is already: a file's are after it.
+        add_rule(&mut shell, "mine", home).await;
+
+        // Read: how many would be kept, and how many would not, whatever
+        // the reason. Nothing is made.
+        let said = read(&mut shell).await;
+        assert_eq!(said.link_rules, 4);
+        assert!(left_out(&said).contains(&"import.link_rules=5".to_owned()));
+        assert_eq!(
+            rules(&mut shell).await,
+            [format!("contains mine -> {home}")]
+        );
+
+        // Made: each for the Space made of the one it named, in the file's
+        // order, after the rule there was.
+        let ids = made(&mut shell).await;
+        assert_eq!(
+            rules(&mut shell).await,
+            [
+                format!("contains mine -> {home}"),
+                format!("contains jira.example.com -> {}", ids[0]),
+                format!("is example.org/board -> {}", ids[1]),
+                format!("contains JIRA.example.com -> {}", ids[0]),
+                format!("is tidy me -> {}", ids[0]),
+            ]
+        );
+        // And an address that comes from another app is sent by one of them:
+        // the window shows the Space the file's rule named.
+        let answer = shell
+            .request(request::Kind::OpenAddress(OpenAddress {
+                window_id: window,
+                url: "https://jira.example.com/browse/1".to_owned(),
+            }))
+            .await;
+        assert!(matches!(answer, response::Kind::TabOpened(_)), "{answer:?}");
+        assert_eq!(shell.window(subscription).space_id, ids[0]);
+    });
+}
+
+#[test]
+fn a_files_link_rules_are_kept_as_far_as_there_is_room_with_the_rules_there_are() {
+    run(async {
+        let mut file = arc();
+        file.link_rules = (0..5)
+            .map(|number| link_rule(&format!("file{number}.example"), false, Some(0)))
+            .collect();
+        let mut shell = fake(file);
+        let (_window, _tab, subscription) = shell.open_window().await;
+        let home = shell.window(subscription).space_id;
+        // Two short of as many rules as there may be.
+        for number in 0..198 {
+            add_rule(&mut shell, &format!("mine{number}.example"), home).await;
+        }
+        // Read: the first two of the file's would be kept, and three not.
+        let said = read(&mut shell).await;
+        assert_eq!(said.link_rules, 2);
+        assert!(left_out(&said).contains(&"import.link_rules=3".to_owned()));
+        // A rule is made meanwhile: told to, the core keeps what there is
+        // room for now, which is one.
+        add_rule(&mut shell, "late.example", home).await;
+        let ids = made(&mut shell).await;
+        let now = rules(&mut shell).await;
+        assert_eq!(now.len(), 200);
+        assert_eq!(now[199], format!("contains file0.example -> {}", ids[0]));
+        // With as many as there may be, a file's Spaces are made all the
+        // same, and none of its rules is kept.
+        let said = read(&mut shell).await;
+        assert_eq!(said.link_rules, 0);
+        assert!(left_out(&said).contains(&"import.link_rules=5".to_owned()));
+        assert_eq!(made(&mut shell).await.len(), 2);
+        assert_eq!(rules(&mut shell).await.len(), 200);
+    });
+}
+
+#[test]
 fn of_more_than_an_archive_keeps_the_newest_are_kept_and_the_rest_counted() {
     run(async {
         let mut file = arc();
@@ -1180,6 +1346,14 @@ fn the_spaces_of_a_file_are_there_after_a_quit_shown_or_not() {
         assert_eq!(titles(&kept[0]), Vec::<String>::new());
         assert_eq!(titles(&kept[1]), ["Lost", "Old"]);
         assert_eq!(titles(&kept[2]), ["Fun"]);
+        // And the file's rule for its first Space is a rule for the Space
+        // made of it (087).
+        let rules = store.link_rules().unwrap();
+        assert_eq!(rules.len(), 1);
+        assert_eq!(
+            (rules[0].pattern.as_str(), rules[0].is, rules[0].space),
+            ("jira.example.com", false, kept[1].id)
+        );
         // The Space that was never shown has its row too: the empty tab.
         assert_eq!(store.saved_tabs(kept[2].id).unwrap().len(), 1);
     }

@@ -3169,6 +3169,18 @@
         }
       }
     },
+    "import.count.link_rules": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many of the file's link rules would be kept. A link rule says in which Space a link pressed in another app opens. A line of a name and a number, so that no plural is needed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link rules: %d"
+          }
+        }
+      }
+    },
     "import.count.sites": {
       "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Sites that are no Favourites the Spaces would have between them.",
       "extractionState": "manual",
@@ -3338,13 +3350,13 @@
       }
     },
     "import.left_out.link_rules": {
-      "comment": "On the import page, under 'Left out or changed': a line with a number. A link rule sends links that match a pattern to a Space.",
+      "comment": "On the import page, under 'Left out or changed': a line with a number. A link rule says in which Space a link pressed in another app opens. These are the file's rules that name no Space of the file that is added, or that say nothing to look for, or for which there is no room.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Link rules, which WebTiger does not read yet: %d"
+            "value": "Link rules that could not be kept: %d"
           }
         }
       }

@@ -2148,6 +2148,12 @@ pub struct ImportRead {
     /// (086).
     #[prost(uint32, tag = "8")]
     pub archived: u32,
+    /// Since 1.77. How many of the file's link rules would be kept (087): those
+    /// for a Space of the file that would be made. From 1.77
+    /// "import.link_rules" counts the rules that would not be kept; until then
+    /// it counted every rule of the file, none of which was.
+    #[prost(uint32, tag = "9")]
+    pub link_rules: u32,
 }
 /// A thing left out of an import, or changed by it: which, and how many.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

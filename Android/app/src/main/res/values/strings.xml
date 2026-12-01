@@ -529,6 +529,8 @@
     <string name="import_count_favourites">Favourites: %d</string>
     <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Groups the Spaces would have between them. -->
     <string name="import_count_groups">Groups: %d</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many of the file's link rules would be kept. A link rule says in which Space a link pressed in another app opens. A line of a name and a number, so that no plural is needed. -->
+    <string name="import_count_link_rules">Link rules: %d</string>
     <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Sites that are no Favourites the Spaces would have between them. -->
     <string name="import_count_sites">Sites: %d</string>
     <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Spaces the file would add. -->
@@ -557,8 +559,8 @@
     <string name="import_left_out_groups_unnamed">Groups with no name, whose Sites are kept without them: %d</string>
     <!-- On the import page, under 'Left out or changed': a line with a number. The Space is added with no icon. -->
     <string name="import_left_out_icons_not_kept">Spaces whose icon is not one WebTiger has: %d</string>
-    <!-- On the import page, under 'Left out or changed': a line with a number. A link rule sends links that match a pattern to a Space. -->
-    <string name="import_left_out_link_rules">Link rules, which WebTiger does not read yet: %d</string>
+    <!-- On the import page, under 'Left out or changed': a line with a number. A link rule says in which Space a link pressed in another app opens. These are the file's rules that name no Space of the file that is added, or that say nothing to look for, or for which there is no room. -->
+    <string name="import_left_out_link_rules">Link rules that could not be kept: %d</string>
     <!-- On the import page, under 'Left out or changed': a line with a number: what the importer that wrote the file says it left out, all together. -->
     <string name="import_left_out_other">Left out when the file was written: %d</string>
     <!-- On the import page, under 'Left out or changed': a line with a number. They are not added. -->

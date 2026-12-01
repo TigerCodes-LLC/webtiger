@@ -2,8 +2,10 @@
 //! as what the app makes Spaces of. The file's JSON is read here and nowhere
 //! else in the core's library; what a Space of it becomes is the app's rule.
 
-use wt_app::{ImportArchived, ImportFile, ImportIcon, ImportNode, ImportSpace, ImportTab};
-use wt_import::{Icon, Node, Portable, PortableError};
+use wt_app::{
+    ImportArchived, ImportFile, ImportIcon, ImportNode, ImportRule, ImportSpace, ImportTab,
+};
+use wt_import::{Icon, Match, Node, Portable, PortableError, Target};
 
 /// What a portable file says, or the code it is refused with: no text, not
 /// this format, or one written by a later WebTiger.
@@ -13,7 +15,17 @@ pub(crate) fn read(bytes: &[u8]) -> Result<ImportFile, &'static str> {
     Ok(ImportFile {
         source: file.source.app,
         spaces: file.spaces.into_iter().map(space).collect(),
-        link_rules: file.link_rules.len(),
+        link_rules: file
+            .link_rules
+            .into_iter()
+            .map(|rule| ImportRule {
+                pattern: rule.pattern,
+                is: rule.matching == Match::Equals,
+                // Only a rule for a Space names one: one for the Space last
+                // used, or for another app's small window, names none.
+                space: rule.space.filter(|_| rule.target == Target::Space),
+            })
+            .collect(),
         tweaks: file.tweaks.len(),
         archive: file
             .archive
@@ -72,7 +84,7 @@ fn node(node: Node) -> ImportNode {
 #[cfg(test)]
 #[allow(clippy::unwrap_used, reason = "a test fails the way its assertions do")]
 mod tests {
-    use wt_import::{Archived, Portable, Space};
+    use wt_import::{Archived, LinkRule, Portable, Space};
 
     use super::*;
 
@@ -140,6 +152,44 @@ mod tests {
                 .unwrap()
                 .archive,
             []
+        );
+    }
+
+    #[test]
+    fn a_files_link_rules_are_handed_over_each_with_the_space_it_names_or_none() {
+        let mut file = Portable::new("arc");
+        let rule =
+            |matching: Match, pattern: &str, target: Target, space: Option<usize>| LinkRule {
+                matching,
+                pattern: pattern.to_owned(),
+                target,
+                space,
+            };
+        file.link_rules = vec![
+            rule(Match::Contains, "jira.example.com", Target::Space, Some(1)),
+            rule(Match::Equals, "example.org/board", Target::Space, Some(0)),
+            // For the Space last used, and for another app's small window:
+            // neither names a Space, whatever number is written beside it.
+            rule(Match::Contains, "meet", Target::MostRecentSpace, None),
+            rule(Match::Equals, "chat", Target::QuickWindow, Some(1)),
+            // For a Space, and none is said.
+            rule(Match::Contains, "docs", Target::Space, None),
+        ];
+        let read = read(file.to_json().as_bytes()).unwrap();
+        let said: Vec<(&str, bool, Option<usize>)> = read
+            .link_rules
+            .iter()
+            .map(|rule| (rule.pattern.as_str(), rule.is, rule.space))
+            .collect();
+        assert_eq!(
+            said,
+            [
+                ("jira.example.com", false, Some(1)),
+                ("example.org/board", true, Some(0)),
+                ("meet", false, None),
+                ("chat", true, None),
+                ("docs", false, None),
+            ]
         );
     }
 }

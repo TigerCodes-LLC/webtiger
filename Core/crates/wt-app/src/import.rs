@@ -3,7 +3,8 @@
 //! out of it are said as counts; and, when the shell says so, its Spaces
 //! are made, each with its Favourites, its Groups and their Sites, and its
 //! tabs, all asleep; and with the tabs the file says were put away, in its
-//! Archive (086).
+//! Archive (086). The file's link rules that name one of its Spaces are
+//! kept with them (087 §3.7).
 //!
 //! A file is another program's writing: nothing in it is trusted. An address
 //! is kept only when it is one of the web's; a name is tidied as a typed one
@@ -18,12 +19,13 @@
 use std::collections::BTreeMap;
 
 use wt_core::{
-    Address, MOST_SPACES, Timestamp, nearest_space_colour, next_space_colour, space_icon,
-    space_name,
+    Address, MOST_LINK_RULES, MOST_SPACES, Timestamp, link_rule_pattern, nearest_space_colour,
+    next_space_colour, space_icon, space_name,
 };
 use wt_proto::v1::{Ack, ImportApplied, ImportNote, ImportRead, ReadImport, response};
 use wt_store::{
-    ImportedArchived, ImportedLogins, ImportedSpace, MAX_ARCHIVED, SavedGroup, SavedTab, Space,
+    ImportedArchived, ImportedLogins, ImportedRule, ImportedSpace, MAX_ARCHIVED, SavedGroup,
+    SavedTab, Space,
 };
 
 use crate::app::App;
@@ -48,8 +50,9 @@ pub struct ImportFile {
     /// The app the file says it came from.
     pub source: String,
     pub spaces: Vec<ImportSpace>,
-    /// How many link rules and Tweaks it has: neither of which is read yet.
-    pub link_rules: usize,
+    /// Its link rules (087 §3.7), in its order.
+    pub link_rules: Vec<ImportRule>,
+    /// How many Tweaks it has: which are not read yet.
     pub tweaks: usize,
     /// The tabs it says were put away (086).
     pub archive: Vec<ImportArchived>,
@@ -104,6 +107,20 @@ pub struct ImportTab {
     /// When it was last used, in milliseconds since 1970, where the file
     /// says.
     pub last_active_at: Option<i64>,
+}
+
+/// A link rule of a file (087 §3.7).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ImportRule {
+    /// What it looks for.
+    pub pattern: String,
+    /// How: true when the address is to be the text ("equals"), false when
+    /// it is to have it in it ("contains").
+    pub is: bool,
+    /// The Space of the file it sends an address to, by that Space's place
+    /// among the file's, from nought. `None` for a rule that names no Space:
+    /// one for the Space last used, or for another app's small window.
+    pub space: Option<usize>,
 }
 
 /// A tab a file says was put away (086).
@@ -188,9 +205,12 @@ struct Planned {
     archive: Vec<ImportedArchived>,
 }
 
-/// What a file would be made into, against the Spaces there are.
+/// What a file would be made into, against the Spaces and the rules there
+/// are.
 struct Plan {
     spaces: Vec<Planned>,
+    /// The file's link rules that would be kept (087 §3.7), in its order.
+    rules: Vec<ImportedRule>,
     left_out: LeftOut,
 }
 
@@ -457,9 +477,40 @@ fn put_away(file: &ImportFile, spaces: &mut [Planned], now: Timestamp, left_out:
     }
 }
 
-/// What a file would be made into, with the Spaces there are: the first of
-/// its Spaces that there is room for, in its order.
-fn plan(file: &ImportFile, there: &[Space], now: Timestamp) -> Plan {
+/// The link rules of a file that would be kept (087 §3.7), in its order:
+/// those for a Space of the file that would be made, with something to look
+/// for that a rule may have, each once, as many as there is room for beside
+/// the `kept` rules there are. The rest are counted.
+fn rules(file: &ImportFile, made: usize, kept: usize, left_out: &mut LeftOut) -> Vec<ImportedRule> {
+    let mut rules: Vec<ImportedRule> = Vec::new();
+    for rule in &file.link_rules {
+        let planned = rule
+            .space
+            // A Space of the file, and one that would be made.
+            .filter(|place| *place < file.spaces.len() && *place < made)
+            .and_then(|space| {
+                let pattern = link_rule_pattern(&rule.pattern).ok()?;
+                Some(ImportedRule {
+                    pattern,
+                    is: rule.is,
+                    space,
+                })
+            })
+            // One rule is never there twice; and no more than there may be.
+            .filter(|planned| !rules.contains(planned))
+            .filter(|_| kept + rules.len() < MOST_LINK_RULES);
+        match planned {
+            Some(planned) => rules.push(planned),
+            None => left_out.count("import.link_rules", 1),
+        }
+    }
+    rules
+}
+
+/// What a file would be made into, with the Spaces there are, and `kept`
+/// link rules: the first of its Spaces that there is room for, in its
+/// order.
+fn plan(file: &ImportFile, there: &[Space], kept: usize, now: Timestamp) -> Plan {
     let mut left_out = LeftOut::default();
     let room = MOST_SPACES.saturating_sub(there.len());
     left_out.count("import.spaces_over", file.spaces.len().saturating_sub(room));
@@ -478,10 +529,14 @@ fn plan(file: &ImportFile, there: &[Space], now: Timestamp) -> Plan {
             })
             .count(),
     );
-    left_out.count("import.link_rules", file.link_rules);
+    let rules = rules(file, spaces.len(), kept, &mut left_out);
     left_out.count("import.tweaks", file.tweaks);
     put_away(file, &mut spaces, now, &mut left_out);
-    Plan { spaces, left_out }
+    Plan {
+        spaces,
+        rules,
+        left_out,
+    }
 }
 
 /// A word a file says of itself (the app it came from, a note's code), when
@@ -526,7 +581,8 @@ impl App {
         }
         let bytes = std::mem::take(&mut importing.gathered);
         let file = reader(&bytes).map_err(AppError::new)?;
-        let plan = plan(&file, self.state.borrow().spaces(), self.clock.now());
+        let kept = self.store.borrow().link_rules()?.len();
+        let plan = plan(&file, self.state.borrow().spaces(), kept, self.clock.now());
         let count = |many: usize| u32::try_from(many).unwrap_or(u32::MAX);
         let mut said: Vec<ImportNote> = CODES
             .iter()
@@ -558,6 +614,7 @@ impl App {
             favourites: count(plan.spaces.iter().map(|space| space.favourites).sum()),
             tabs: count(plan.spaces.iter().map(|space| space.tabs).sum()),
             archived: count(plan.spaces.iter().map(|space| space.archive.len()).sum()),
+            link_rules: count(plan.rules.len()),
             left_out: said,
         };
         importing.read = Some(file);
@@ -574,8 +631,9 @@ impl App {
             .take()
             .ok_or_else(|| AppError::new("import.nothing_read"))?;
         let now = self.clock.now();
-        // Against the Spaces there are now, which may be more than when the
-        // file was read.
+        // Against the Spaces and the rules there are now, which may be more
+        // than when the file was read.
+        let kept = self.store.borrow().link_rules()?.len();
         let (plan, mut colours) = {
             let state = self.state.borrow();
             let there = state.spaces();
@@ -586,7 +644,7 @@ impl App {
                 .iter()
                 .filter_map(|space| wt_core::space_colour(&space.colour))
                 .collect();
-            (plan(&file, there, now), colours)
+            (plan(&file, there, kept, now), colours)
         };
         // Spaces that name one login set share it (§3.1): the first of them
         // has a new one, which nobody has had.
@@ -620,7 +678,10 @@ impl App {
             });
             rows.push((space.row.clone(), space.groups.clone()));
         }
-        let made = self.store.borrow_mut().import_spaces(&spaces, now)?;
+        let made = self
+            .store
+            .borrow_mut()
+            .import_spaces(&spaces, &plan.rules, now)?;
         let space_ids = made.iter().map(|space| space.id.get()).collect();
         self.state
             .borrow_mut()

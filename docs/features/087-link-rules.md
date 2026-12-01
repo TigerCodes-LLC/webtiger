@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | **The core's part and the shells' page are built; the import does not read a file's rules yet.** The core keeps the rules, says them, adds one and takes one away (contract 1.76; the store's version 21), and an address another app hands over opens in the Space of the first rule that means it, which the window then shows. The Mac, the iPad, the iPhone and Android have the command and the page: the rules as sentences, one added (what to look for, how, which Space), one taken away. Tested in the core with the scripted shell; in each shell against a scripted core and in pictures; in the Mac's and the iPhone simulator's apps with the real core, where a rule made on the page sends an address that comes as one from another app does to its Space; and on Android through the real core on the JVM, on the emulator for the page, and once by hand for a link handed over as another app hands one. A real link from another app has been tried on no Apple system (§8). |
+| **Status** | **Built: the core, the page on every shell that is built here, and the import of a file's rules.** The core keeps the rules, says them, adds one and takes one away (contract 1.76; the store's version 21), and an address another app hands over opens in the Space of the first rule that means it, which the window then shows. The Mac, the iPad, the iPhone and Android have the command and the page: the rules as sentences, one added (what to look for, how, which Space), one taken away. A portable file's rules that name one of its Spaces are kept when its Spaces are made, and the import page says how many (contract 1.77). Tested in the core with the scripted shell; in each shell against a scripted core and in pictures; in the Mac's and the iPhone simulator's apps with the real core, where a rule made on the page sends an address that comes as one from another app does to its Space, and a file's rule is on the page of rules after the import; and on Android through the real core on the JVM, on the emulator for the page, and once by hand for a link handed over as another app hands one. A real link from another app has been tried on no Apple system (§8). |
 | **Phase** | W7 of [000](000-master-plan.md) §9 ("link rules"), begun ahead of the rest of W7 for the same reason [085](085-an-imported-file-becomes-spaces.md) was: a file written from Arc has them, and until there are rules here the import can only count them |
-| **Contract** | **1.76** (§4): the rules asked for, one added, one taken away. The store is at version 21: a table of rules |
+| **Contract** | **1.76** (§4): the rules asked for, one added, one taken away. The store is at version 21: a table of rules. **1.77:** how many of a file's rules would be kept |
 | **Builds on** | [031](031-links-from-other-apps.md): an address another app hands over. [024](024-several-spaces.md): Spaces, and a window that shows one. [085](085-an-imported-file-becomes-spaces.md): the file whose rules these are to become. 000 §4.5, §6.2: a rule is to choose an engine too, and the Quick window comes before a rule; neither is in this |
 | **Last updated** | 2026-12-01 |
 
@@ -73,7 +73,7 @@ Spaces are not removed (085 §2), so a rule's Space is always there. When Spaces
 - **"Done"** puts the page away; on Android the system's Back does too.
 - The page asks the core for the Spaces and for the rules when it opens, and for both again after each change. It decides nothing of a rule: what is typed is sent as it was typed.
 
-### 3.7 A file's rules (step 3, designed; not built)
+### 3.7 A file's rules (step 3)
 
 A portable file (002 §6) has rules: what to look for, "contains" or "equals", and where: a Space of the file, "the Space last used", or the small window. When a file's Spaces are made (085):
 
@@ -102,6 +102,8 @@ They are written with the Spaces, in the one writing: all of it or none.
 
 What a rule looks for is redacted in logs.
 
+**1.77, as built:** `ImportRead.link_rules` (085 §4), how many of a file's rules would be kept. `import.link_rules`, among what is left out, counts from 1.77 the rules that would not be.
+
 ## 5. In what order
 
 1. **The core:** the store keeps the rules (its version goes up by one); the matching; the three requests; an address from outside sent to its Space. Tested with the scripted shell.
@@ -126,6 +128,16 @@ What a rule looks for is redacted in logs.
 **The page** (Apple: `LinkRules.swift`; Android: the same file as its model). Drawn from the model. A rule's sentence and a Space's shown name are the model's and the app's own helper's, not the view's.
 
 **The command** is in the command bar's commands (`links.rules`), not in a private window's, and opens the page over the window; the page is told which Space the window shows.
+
+### 5.3 Step 3, as built
+
+**The reader** (`wt-ffi`, `import.rs`) hands a file's rules over as the file says them: what each looks for, whether "equals", and the Space it names, where it is a rule for a Space; a rule for the Space last used, or for another app's small window, names none, whatever number the file has beside it.
+
+**The rule** (`wt-app`, `import.rs`). When the plan of a file is made, to say what it holds and again to make it, the file's rules are gone through in its order: one is kept when it names a Space of the file that would be made, has text a rule may have (by `wt-core`'s own tidying), is not one already kept of this file, and there is still room beside the rules there are, counted then. The rest are counted under one code.
+
+**The store** (`wt-store`, `import.rs`) writes the rules kept after the Spaces, in the one writing, each for the Space made of the one it names. A rule for a Space that is not among those made, or the same rule twice, is refused, and nothing of the file is then made.
+
+**The shells** gain a line among the counts ("Link rules: 4"); the line for what is left out says "Link rules that could not be kept". Nothing else of a shell changes.
 
 ## 6. Decisions
 
@@ -168,6 +180,10 @@ What a rule looks for is redacted in logs.
 
 **Android, on the emulator** (`AppLinkRulesTest`, 1; Android 16, in fake mode, the real core and the real WebView). The command, found by its words, opens the page; a rule is added for the Space the window shows, and said as a sentence; the same again is refused in words; it is taken away, and the core has none. Android's accessibility checks pass over the page in each state. The test leaves the core, which every test of the suite shares, with no rule. **By hand, on the emulator, once** (2026-12-01): a Space made, a rule made for it on the page, the first Space shown again, and a link handed to the app as another app hands one (`am start -a android.intent.action.VIEW`, to an address on this device that nothing serves): the window showed the rule's Space, with the address in a new tab in front; a link no rule means opened where the window was.
 
+**A file's rules** (step 3). **The core, through the contract** (`wt-app`, `tests/import.rs`, 2 more; others carry rules now): a file's rules that name one of its Spaces are kept with them, in the file's order, after a rule there was: "equals" as "is", the text as one line; those for no Space, with nothing to look for, with more than a rule may have, the same as one before, or for a Space the file has not, are counted and not kept, and one that differs only by its capitals is another rule; reading makes none; and an address that then comes from another app is sent by a rule of the file to the Space made of the one it named. They are kept as far as there is room beside the rules there are, as it is when the Spaces are made and not when the file was read; with no room a file's Spaces are made all the same. With no room for a rule's Space the rule is not kept; after a quit the rule is in the store. **The store** (`wt-store`, 1 more): a file's rules are written with its Spaces after the rules there are, in their order, each for the Space made; and a file that cannot be written whole, a rule for a Space not among those made, and the same rule twice, each leave no Space and no rule. **The reader** (`wt-ffi`, 1 more): each rule with the Space it names, or none. **Through the C functions** (the test of 085): a portable file's rule for its Space is a rule for the Space made of it, and the one for a small window is counted. **The shells:** the models' tests hold the new line, and the 6 pictures of what a file holds were taken again and looked at. **The apps** (`ImportTests`, on the Mac and the iPhone simulator): the page says "Link rules: 1" and "Link rules that could not be kept: 1"; after "Import", the page of link rules says the file's rule, for the Space made of the one it named. **Android:** the same through the real core on the JVM (`ThroughTheCoreTest`), and the count on the emulator (`AppImportTest`).
+
+**A file's rules, broken on purpose** (2026-12-01): 27 changes to the core's part, each of which fails a test: which rules are kept (12), what is said and what is made (4), the store's writing (5), the reader (6).
+
 **The shells, broken on purpose** (2026-12-01). **Apple's:** 51 changes, each of which fails a test: 46 to the model and the command, against the model's tests (what can be done and what is said, 11; asking, 6; adding, 14; taking away, 6; words and the way to the page, 9); and 5 that only the app can see (the page not asking when it opens, the page told another Space is shown, each choice pressed and not chosen, "Remove" doing nothing), against the Mac's UI test. **Android's:** 64 changes, each of which fails a test on the JVM (what can be done and what is said, 9; asking, 6; adding, 14; taking away, 7; the page as drawn, 19; the window's model, the command and the window, 9). Four were missed at first. One showed a condition that could never matter, on both shells: nothing can be added before the core has said what the Spaces are, for there is then no Space to name, and asking as well whether it had answered changed nothing; it was taken out. Three have tests now: on Apple's side nothing checked that nothing can be added before the Spaces are known; on Android's the test of an answer out of date did not make one that was (the scripted core answered after the rule had gone), and nothing checked that the page tells its model it has gone. That last is tested on Android only: on Apple's shells the page's telling its model so is not held by any test.
 
 **Broken on purpose** (2026-12-01): 48 changes to the core's part, each of which fails a test. What a rule looks for (6); whether a rule means an address: capitals, the scheme, `www.`, the last `/`, a typed scheme, "is" that is not "contains" (13); the store: the order, how, the same rule twice, taking away, what the table refuses, a number not used again (10); the requests: each refusal, two hundred, what is said (13); an address sent by a rule: the first that means it, how each rule is tried, the tab's place, and a Space that was away tidied (6). One was missed at first and has a test now: a rule's number was used again once the last rule had been taken away. Two lines were taken out before the run for changing nothing a test could see: a second asking whether the window is private, which the model answers by itself; and a rule's text that is no address kept as text to compare, where it could be compared with no address that comes.
@@ -186,7 +202,7 @@ What a rule looks for is redacted in logs.
 - [ ] The owner's word on §6.
 - [x] The core (step 1): contract 1.76, the store's version 21.
 - [x] The shells (step 2): the page and the command on the Mac, the iPad, the iPhone and Android, with the tests of §7.
-- [ ] The import (step 3).
+- [x] The import (step 3): contract 1.77.
 - [ ] The gate, over the whole.
 - [x] The gate over the shells' page: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-01: `lint`, `core` (1082, and the strings tool's 24), `unit` (592 on the Mac), `build`, the Mac's UI suite (88), `ios` (569 on the iPhone simulator), the iPhone's UI suite (77), `android` (694 and 43 on the JVM) and `android-device` (271 on the emulator).
 - [x] The gate over the core: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-01: `lint`, `core` (1082, and the strings tool's 24), `unit` (583 on the Mac), `build`, the Mac's UI suite (87), `ios` (560 on the iPhone simulator), the iPhone's UI suite (76), `android` (677 and 43 on the JVM) and `android-device` (270 on the emulator).

@@ -75,7 +75,8 @@ internal class AppImportTest {
                             {"kind":"site","title":"Script","address":"javascript:alert(1)"}],
                    "tabs":[{"title":"Linking",${page("/links")}}]},
                   {"name":"Brought Two","login_set":"a"}],
-                 "link_rules":[{"match":"contains","pattern":"meet","target":"quick_window"}],
+                 "link_rules":[{"match":"contains","pattern":"meet","target":"quick_window"},
+                               {"match":"equals","pattern":"example.com/board","target":"space","space":0}],
                  "archive":[{"title":"Old page",${page("/sized")},"archived_at":1722643200000,"space":0}]}
                 """.trimIndent()
         }
@@ -207,8 +208,9 @@ internal class AppImportTest {
         assertEquals(listOf("Favourites: 1"), texts("import-count-favourites"))
         assertEquals(listOf("Tabs: 1"), texts("import-count-tabs"))
         assertEquals(listOf("Archived tabs: 1"), texts("import-count-archived"))
+        assertEquals(listOf("Link rules: 1"), texts("import-count-link-rules"))
         assertEquals(
-            listOf("Sites and tabs whose address is not a web address: 1", "Link rules, which WebTiger does not read yet: 1"),
+            listOf("Sites and tabs whose address is not a web address: 1", "Link rules that could not be kept: 1"),
             texts("import-left-out"),
         )
         assertTrue("its Spaces can be added", exists("import-apply"))

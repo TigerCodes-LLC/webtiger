@@ -820,7 +820,8 @@ class ThroughTheCoreTest {
                             {"kind":"site","title":"Script","address":"javascript:alert(1)"}],
                    "tabs":[{"title":"Linking","address":"https://example.com/links"}]},
                   {"name":"Play","login_set":"a"}],
-                 "link_rules":[{"match":"contains","pattern":"meet","target":"quick_window"}],
+                 "link_rules":[{"match":"contains","pattern":"meet","target":"quick_window"},
+                               {"match":"equals","pattern":"example.com/board","target":"space","space":0}],
                  "archive":[{"title":"Old page","address":"https://example.com/old","archived_at":1722643200000,"space":0}]}
                 """.trimIndent()
             val page = ImportModel(running)
@@ -832,6 +833,7 @@ class ThroughTheCoreTest {
                 assertEquals(listOf("Work", "Play"), said.space_names)
                 assertEquals(listOf(1, 1, 1, 1), listOf(said.groups, said.sites, said.favourites, said.tabs))
                 assertEquals("the tab that was put away would be kept", 1, said.archived)
+                assertEquals("and the rule for the first Space", 1, said.link_rules)
                 assertEquals(listOf("import.addresses_refused" to 1L, "import.link_rules" to 1L), said.left_out.map { it.code to it.count })
                 assertTrue(page.canImport)
             }
@@ -866,6 +868,15 @@ class ThroughTheCoreTest {
                 assertEquals(listOf("https://example.com/old"), archive.entries.map { it.url })
                 assertEquals(listOf(1_722_643_200_000L), archive.entries.map { it.tidied_at })
                 assertEquals(made, pages.made.size)
+            }
+            // And the file's rule for it is a link rule for the Space made of it (087).
+            val rules = LinkRulesModel(running, shown = spaces[1].space_id)
+            onMain { rules.reload() }
+            await("the rules, and the Spaces they name") { rules.loaded }
+            onMain {
+                assertEquals(1, rules.rows.size)
+                assertEquals("example.com/board", rules.rows[0].pattern)
+                assertEquals("Work", rules.rows[0].space)
             }
 
             // A file that is none is refused by the core's own code, and the page is where

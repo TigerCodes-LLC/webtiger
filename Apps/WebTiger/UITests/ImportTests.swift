@@ -2,16 +2,17 @@
 // real engine. The file is one a suite gives in the place of the system's picker, which no
 // test may put on the screen: the page says what it holds before anything is made, "Import"
 // adds its Spaces, and each is in the list of Spaces with its row asleep until something of
-// it is chosen; and the tab the file says was put away is in its Space's Archive (086). A file
-// that is none is refused in words.
+// it is chosen; the tab the file says was put away is in its Space's Archive (086), and the
+// file's rule for that Space is among the link rules (087). A file that is none is refused in
+// words.
 import XCTest
 
 @MainActor
 final class ImportTests: AppTestCase {
     /// A portable file as an importer writes one (002 §6): a Space with a Favourite, a Group
     /// of one Site, a Site whose address is a script, and a tab; a Space with nothing in it;
-    /// a link rule; and a tab that was put away from the first Space. Its addresses are the
-    /// test site's.
+    /// a link rule for another app's small window, and one for the first Space; and a tab
+    /// that was put away from the first Space. Its addresses are the test site's.
     private var file: String {
         let page = { (path: String) in "\"address\":\"\(self.site.url(path))\"" }
         return """
@@ -24,7 +25,8 @@ final class ImportTests: AppTestCase {
                     {"kind":"site","title":"Script","address":"javascript:alert(1)"}],
            "tabs":[{"title":"Linking",\(page("/links"))}]},
           {"name":"Play","login_set":"a"}],
-         "link_rules":[{"match":"contains","pattern":"meet","target":"quick_window"}],
+         "link_rules":[{"match":"contains","pattern":"meet","target":"quick_window"},
+                       {"match":"equals","pattern":"example.com/board","target":"space","space":0}],
          "archive":[{"title":"Old page",\(page("/sized")),"archived_at":1722643200000,"space":0}]}
         """
     }
@@ -73,6 +75,22 @@ final class ImportTests: AppTestCase {
         XCTAssertTrue(app.buttons["archive-done"].waitForNonExistence(timeout: 30), "the Archive is put away", line: line)
     }
 
+    /// The page of link rules, opened by its command, says one rule, as this sentence; and
+    /// is put away.
+    private func expectTheLinkRule(_ sentence: String, in app: XCUIApplication, line: UInt = #line) {
+        let field = app.textFields["address-field"]
+        openLocation(field, in: app)
+        field.typeText("link rules")
+        let found = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Link Rules", "Command")
+        let row = app.buttons.matching(identifier: "suggestion").matching(found).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "\"link rules\" offers the command", line: line)
+        press(row)
+        XCTAssertEqual(text("link-rule", in: app, line: line), sentence, line: line)
+        expect(app.staticTexts.matching(identifier: "link-rule"), toCount: 1, "the one rule", line: line)
+        press(app.buttons["links-done"])
+        XCTAssertTrue(app.buttons["links-done"].waitForNonExistence(timeout: 30), "the page of rules is put away", line: line)
+    }
+
     func testAFileIsShownBeforeAnythingIsMadeAndItsSpacesAreAddedAsleep() {
         let app = launch(start: site.url("/"), importFile: file)
         XCTAssertTrue(pageShows("Home", in: app), "the page loaded")
@@ -92,9 +110,10 @@ final class ImportTests: AppTestCase {
         XCTAssertEqual(text("import-count-favourites", in: app), "Favourites: 1")
         XCTAssertEqual(text("import-count-tabs", in: app), "Tabs: 1")
         XCTAssertEqual(text("import-count-archived", in: app), "Archived tabs: 1")
+        XCTAssertEqual(text("import-count-link-rules", in: app), "Link rules: 1")
         XCTAssertEqual(
             texts("import-left-out", in: app),
-            ["Sites and tabs whose address is not a web address: 1", "Link rules, which WebTiger does not read yet: 1"]
+            ["Sites and tabs whose address is not a web address: 1", "Link rules that could not be kept: 1"]
         )
         audit(app, "what a file holds")
 
@@ -123,7 +142,9 @@ final class ImportTests: AppTestCase {
         XCTAssertEqual(site.requests.count, asked, "showing the Space loaded nothing")
         // Its Archive has the tab the file says was put away from it; and lists it, no more.
         expectTheArchive(toList: "Old page", in: app)
-        XCTAssertEqual(site.requests.count, asked, "an Archive loads nothing")
+        // And the file's rule for it is the one link rule there is.
+        expectTheLinkRule("The address “example.com/board” opens in Work", in: app)
+        XCTAssertEqual(site.requests.count, asked, "neither loads anything")
 
         // The Favourite, chosen, loads at the address the file gave it.
         press(tabs.element(boundBy: 0))

@@ -3641,6 +3641,12 @@ public nonisolated struct WTImportRead: Sendable {
   /// (086).
   public var archived: UInt32 = 0
 
+  /// Since 1.77. How many of the file's link rules would be kept (087): those
+  /// for a Space of the file that would be made. From 1.77
+  /// "import.link_rules" counts the rules that would not be kept; until then
+  /// it counted every rule of the file, none of which was.
+  public var linkRules: UInt32 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -8806,7 +8812,7 @@ nonisolated extension WTReadImport: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 nonisolated extension WTImportRead: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ImportRead"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}source\0\u{3}space_names\0\u{1}groups\0\u{1}sites\0\u{1}favourites\0\u{1}tabs\0\u{3}left_out\0\u{1}archived\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}source\0\u{3}space_names\0\u{1}groups\0\u{1}sites\0\u{1}favourites\0\u{1}tabs\0\u{3}left_out\0\u{1}archived\0\u{3}link_rules\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8822,6 +8828,7 @@ nonisolated extension WTImportRead: SwiftProtobuf.Message, SwiftProtobuf._Messag
       case 6: try { try decoder.decodeSingularUInt32Field(value: &self.tabs) }()
       case 7: try { try decoder.decodeRepeatedMessageField(value: &self.leftOut) }()
       case 8: try { try decoder.decodeSingularUInt32Field(value: &self.archived) }()
+      case 9: try { try decoder.decodeSingularUInt32Field(value: &self.linkRules) }()
       default: break
       }
     }
@@ -8852,6 +8859,9 @@ nonisolated extension WTImportRead: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if self.archived != 0 {
       try visitor.visitSingularUInt32Field(value: self.archived, fieldNumber: 8)
     }
+    if self.linkRules != 0 {
+      try visitor.visitSingularUInt32Field(value: self.linkRules, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -8864,6 +8874,7 @@ nonisolated extension WTImportRead: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if lhs.tabs != rhs.tabs {return false}
     if lhs.leftOut != rhs.leftOut {return false}
     if lhs.archived != rhs.archived {return false}
+    if lhs.linkRules != rhs.linkRules {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

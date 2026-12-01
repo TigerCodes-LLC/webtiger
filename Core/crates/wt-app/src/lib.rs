@@ -46,7 +46,8 @@ pub use error::{AppError, HostError, is_code};
 pub use host::{HOST_TIMEOUT, Host, HostBridge, HostFuture};
 pub use https_first::HTTPS_FIRST_FAKE_HOST;
 pub use import::{
-    ImportArchived, ImportFile, ImportIcon, ImportNode, ImportReader, ImportSpace, ImportTab,
+    ImportArchived, ImportFile, ImportIcon, ImportNode, ImportReader, ImportRule, ImportSpace,
+    ImportTab,
 };
 pub use lists::{LISTS_FIRST_LOOK, LISTS_LOOK_EVERY};
 pub use permissions::PROMPT_DELAY;

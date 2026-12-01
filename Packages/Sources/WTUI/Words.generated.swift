@@ -1323,6 +1323,11 @@ enum Words {
     /// On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Groups the Spaces would have between them.
     static let importCountGroups = Word(key: "import.count.groups")
 
+    /// Link rules: %d
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many of the file's link rules would be kept. A link rule says in which Space a link pressed in another app opens. A line of a name and a number, so that no plural is needed.
+    static let importCountLinkRules = Word(key: "import.count.link_rules")
+
     /// Sites: %d
     ///
     /// On the page that takes in a file another browser's importer wrote and makes it into Spaces: how many Sites that are no Favourites the Spaces would have between them.
@@ -1393,9 +1398,9 @@ enum Words {
     /// On the import page, under 'Left out or changed': a line with a number. The Space is added with no icon.
     static let importLeftOutIconsNotKept = Word(key: "import.left_out.icons_not_kept")
 
-    /// Link rules, which WebTiger does not read yet: %d
+    /// Link rules that could not be kept: %d
     ///
-    /// On the import page, under 'Left out or changed': a line with a number. A link rule sends links that match a pattern to a Space.
+    /// On the import page, under 'Left out or changed': a line with a number. A link rule says in which Space a link pressed in another app opens. These are the file's rules that name no Space of the file that is added, or that say nothing to look for, or for which there is no room.
     static let importLeftOutLinkRules = Word(key: "import.left_out.link_rules")
 
     /// Left out when the file was written: %d
@@ -2736,6 +2741,7 @@ extension Word {
         "import.count.archived",
         "import.count.favourites",
         "import.count.groups",
+        "import.count.link_rules",
         "import.count.sites",
         "import.count.spaces",
         "import.count.tabs",

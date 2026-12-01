@@ -1,6 +1,7 @@
 //! What an imported file's Spaces are written as (085 §3): each Space with
 //! its login set, its Groups, its row, and what its Archive is to list
-//! (086), all of them together or none.
+//! (086); and the link rules that name them (087 §3.7): all of it together
+//! or none.
 //!
 //! What a Space of a file becomes (its name, which rows it has, in what
 //! order) is the core's rule: the store keeps what it is given.
@@ -31,6 +32,20 @@ pub struct ImportedArchived {
     pub tidied_at: i64,
 }
 
+/// A link rule of an imported file (087 §3.7), for one of the Spaces that
+/// are made with it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImportedRule {
+    /// What it looks for.
+    pub pattern: String,
+    /// How: true when the address is to be the text, false when it is to
+    /// have it in it.
+    pub is: bool,
+    /// The Space it names, by its place among the Spaces that are made,
+    /// from nought.
+    pub space: usize,
+}
+
 /// A Space to be made of an imported file: what a Space is made with, its
 /// Groups and its row as a session keeps them, and what its Archive lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,16 +66,19 @@ pub struct ImportedSpace {
 
 impl Store {
     /// Makes the Spaces of an imported file, after the ones there are, in
-    /// their order, each with its Groups and its row: all of them, or none.
-    /// The Spaces as they were made.
+    /// their order, each with its Groups and its row; and the file's link
+    /// rules for them, after the rules there are, in their order: all of
+    /// it, or none. The Spaces as they were made.
     ///
     /// # Errors
-    /// `Query` when the database refuses, and when a Space is to share the
-    /// logins of one that is not before it in `spaces`; `Corrupt` when a row
-    /// is not what the schema says. Nothing is then made.
+    /// `Query` when the database refuses; when a Space is to share the
+    /// logins of one that is not before it in `spaces`; and when a rule
+    /// names a Space that is not among them, or is there already. `Corrupt`
+    /// when a row is not what the schema says. Nothing is then made.
     pub fn import_spaces(
         &mut self,
         spaces: &[ImportedSpace],
+        rules: &[ImportedRule],
         now: Timestamp,
     ) -> Result<Vec<Space>, StoreError> {
         let transaction = self
@@ -157,6 +175,20 @@ impl Store {
                 icon: imported.icon.clone(),
             });
         }
+        // The file's rules, each for the Space made of the one it names.
+        {
+            let mut rule = transaction
+                .prepare_cached(
+                    "INSERT INTO link_rule (pattern, how, space_id) VALUES (?1, ?2, ?3)",
+                )
+                .map_err(|_| StoreError::Query)?;
+            for one in rules {
+                let space = made.get(one.space).ok_or(StoreError::Query)?.id;
+                let space = i64::try_from(space.get()).map_err(|_| StoreError::Query)?;
+                rule.execute(params![one.pattern, if one.is { 2 } else { 1 }, space])
+                    .map_err(|_| StoreError::Query)?;
+            }
+        }
         transaction.commit().map_err(|_| StoreError::Query)?;
         Ok(made)
     }
@@ -231,7 +263,7 @@ mod tests {
         );
         play.archive = vec![put_away("https://game.example.com/", "Game", 50)];
         let made = store
-            .import_spaces(&[work, play], Timestamp(1_000))
+            .import_spaces(&[work, play], &[], Timestamp(1_000))
             .unwrap();
         // Each Space's own, the last given at the top, with its time.
         let (listed, more) = store.archived(made[0].id, 0, 10).unwrap();
@@ -271,6 +303,66 @@ mod tests {
         );
     }
 
+    fn rule(pattern: &str, is: bool, space: usize) -> ImportedRule {
+        ImportedRule {
+            pattern: pattern.to_owned(),
+            is,
+            space,
+        }
+    }
+
+    #[test]
+    fn a_files_rules_are_written_with_its_spaces_after_the_rules_there_are_in_their_order() {
+        let mut store = Store::open_in_memory().unwrap();
+        let home = store.spaces().unwrap();
+        assert_eq!(home, []);
+        let mine = store
+            .default_space(Uuid::from_bytes([7; 16]), Timestamp(1))
+            .unwrap();
+        let there = store
+            .add_link_rule("meet", false, mine.id)
+            .unwrap()
+            .unwrap();
+        let made = store
+            .import_spaces(
+                &[
+                    imported(
+                        "Work",
+                        ImportedLogins::Own(Uuid::from_bytes([1; 16])),
+                        Vec::new(),
+                    ),
+                    imported(
+                        "Play",
+                        ImportedLogins::Own(Uuid::from_bytes([2; 16])),
+                        Vec::new(),
+                    ),
+                ],
+                // In the file's order, whichever Space each is for.
+                &[
+                    rule("games.example.com", false, 1),
+                    rule("example.com/board", true, 0),
+                    rule("meet", false, 0),
+                ],
+                Timestamp(1_000),
+            )
+            .unwrap();
+        let rules = store.link_rules().unwrap();
+        assert_eq!(
+            rules
+                .iter()
+                .map(|rule| (rule.pattern.as_str(), rule.is, rule.space))
+                .collect::<Vec<_>>(),
+            [
+                ("meet", false, mine.id),
+                ("games.example.com", false, made[1].id),
+                ("example.com/board", true, made[0].id),
+                ("meet", false, made[0].id),
+            ]
+        );
+        assert_eq!(rules[0].id, there);
+        assert!(rules.windows(2).all(|pair| pair[0].id < pair[1].id));
+    }
+
     /// The number of the entry at a place of a Space's Archive, from the top.
     fn listed_id(store: &Store, space: SpaceId, place: usize) -> i64 {
         store.archived(space, 0, 10).unwrap().0[place].id
@@ -293,7 +385,7 @@ mod tests {
                 )
             })
             .collect();
-        let made = store.import_spaces(&[work], Timestamp(1_000)).unwrap();
+        let made = store.import_spaces(&[work], &[], Timestamp(1_000)).unwrap();
         let mut kept = Vec::new();
         let mut before = 0;
         loop {
@@ -331,6 +423,7 @@ mod tests {
                     imported("Play", ImportedLogins::Own(two), Vec::new()),
                     imported("Side", ImportedLogins::SameAs(0), Vec::new()),
                 ],
+                &[],
                 Timestamp(1_000),
             )
             .unwrap();
@@ -406,10 +499,12 @@ mod tests {
                 first,
                 imported("Side", ImportedLogins::SameAs(1), Vec::new()),
             ],
+            &[rule("tracker.example.com", false, 0)],
             Timestamp(1_000),
         );
         assert_eq!(refused, Err(StoreError::Query));
         assert_eq!(store.spaces().unwrap(), before);
+        assert_eq!(store.link_rules().unwrap(), []);
         // (The next Space made has the number the first of them would have
         // had: nothing was left under it.)
         let next = store
@@ -433,12 +528,35 @@ mod tests {
                 imported("One", ImportedLogins::Own(same), Vec::new()),
                 imported("Two", ImportedLogins::Own(same), Vec::new()),
             ],
+            &[],
             Timestamp(1_000),
         );
         assert_eq!(refused, Err(StoreError::Query));
         assert_eq!(store.spaces().unwrap(), before);
+        // A rule for a Space that is not among those made, and the same rule
+        // twice: each is refused, and neither the Spaces nor any rule is kept.
+        for rules in [
+            vec![rule("meet", false, 0), rule("tracker", true, 1)],
+            vec![rule("meet", false, 0), rule("meet", false, 0)],
+        ] {
+            let refused = store.import_spaces(
+                &[imported(
+                    "Lone",
+                    ImportedLogins::Own(Uuid::from_bytes([5; 16])),
+                    Vec::new(),
+                )],
+                &rules,
+                Timestamp(1_000),
+            );
+            assert_eq!(refused, Err(StoreError::Query));
+            assert_eq!(store.spaces().unwrap(), before);
+            assert_eq!(store.link_rules().unwrap(), []);
+        }
         // No Space at all is nothing made, and no failure.
-        assert_eq!(store.import_spaces(&[], Timestamp(1_000)), Ok(Vec::new()));
+        assert_eq!(
+            store.import_spaces(&[], &[], Timestamp(1_000)),
+            Ok(Vec::new())
+        );
         assert_eq!(store.spaces().unwrap(), before);
     }
 }

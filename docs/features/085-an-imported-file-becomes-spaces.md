@@ -24,7 +24,7 @@ I ran `webtiger import arc` before Arc went away, and have a file. In WebTiger I
 
 **Not in, each with where it goes:**
 
-- **Link rules:** there is no model for them yet (W7). They are counted, and left out.
+- **Link rules:** there was no model for them (W7); there is since [087](087-link-rules.md), and a file's rules that name one of its Spaces are kept with them. Until then they were counted, and left out.
 - **Tweaks:** W8. Counted, and left out.
 - **The file's archive:** the Archive is a Space's ([049](049-tidying-temporary-tabs.md)); a later step of this, which is [086](086-an-imported-files-archive.md), built since: each archived tab is in the Archive of the Space it came from.
 - **An undo.** Undoing an import is removing Spaces, and nothing removes a Space yet: that is a change of its own (what becomes of its logins, its history, its downloads). Until then the preview is the safeguard: nothing is made before a person has seen the counts.
@@ -75,7 +75,8 @@ Left out or changed, each as a code and a count:
 | `import.groups_unnamed` | Groups with no name, whose Sites are kept without them |
 | `import.groups_over` | Groups past a Space's sixty-four |
 | `import.icons_not_kept` | Spaces whose icon is none a Space can have |
-| `import.link_rules`, `import.tweaks` | What the file has of each, neither of which is read yet |
+| `import.tweaks` | The file's Tweaks, which are not read yet |
+| `import.link_rules` | The file's link rules that are not kept ([087](087-link-rules.md) §3.7). (Until 1.77 it counted every rule of a file, none of which was) |
 | `import.archived_over`, `import.archived_without_space` | Since [086](086-an-imported-files-archive.md): archived tabs past the thousand a Space's Archive keeps, and those of a Space that is not made. (Until then `import.archived` counted the whole archive, which was left out) |
 
 And what the file itself says was left out when it was written (its own notes), passed on as they are: codes and counts.

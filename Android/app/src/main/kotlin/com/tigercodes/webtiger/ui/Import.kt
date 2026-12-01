@@ -280,6 +280,8 @@ internal fun importCounts(said: ImportRead): List<ImportCount> =
         ImportCount("tabs", R.string.import_count_tabs, said.tabs),
         // The tabs that were put away, which the Spaces' Archives would list (086).
         ImportCount("archived", R.string.import_count_archived, said.archived),
+        // And the link rules that would be kept (087).
+        ImportCount("link-rules", R.string.import_count_link_rules, said.link_rules),
     )
 
 /** The words that say where a file came from, when the shell has them for that app. */

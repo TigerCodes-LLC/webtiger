@@ -20,6 +20,7 @@ final class ImportModelTests: XCTestCase {
         read.favourites = 9
         read.tabs = 40
         read.archived = 120
+        read.linkRules = 6
         read.leftOut = leftOut.map { code, count in
             var note = WTImportNote()
             note.code = code
@@ -386,7 +387,7 @@ final class ImportModelTests: XCTestCase {
             [
                 "Spaces there is no room for: 1",
                 "Sites and tabs whose address is not a web address: 3",
-                "Link rules, which WebTiger does not read yet: 6",
+                "Link rules that could not be kept: 6",
                 "Left out when the file was written: 18",
             ]
         )
@@ -405,7 +406,7 @@ final class ImportModelTests: XCTestCase {
             ImportModel.counts(said()).map { "\($0.name): " + $0.words.filled($0.count, locale: english) },
             [
                 "spaces: Spaces: 2", "groups: Groups: 31", "sites: Sites: 212", "favourites: Favourites: 9", "tabs: Tabs: 40",
-                "archived: Archived tabs: 120",
+                "archived: Archived tabs: 120", "link-rules: Link rules: 6",
             ]
         )
         // Where a file came from, when the shell has words for that app.

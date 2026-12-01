@@ -38,6 +38,7 @@ enum CatalogueImport: String, CaseIterable, Identifiable {
         said.favourites = 9
         said.tabs = 40
         said.archived = 120
+        said.linkRules = 4
         said.leftOut = [
             ("import.spaces_over", 1), ("import.spaces_named_as_one_there_is", 1), ("import.addresses_refused", 3),
             ("import.favourites_over", 2), ("import.groups_flattened", 4), ("import.icons_not_kept", 2), ("import.link_rules", 6),

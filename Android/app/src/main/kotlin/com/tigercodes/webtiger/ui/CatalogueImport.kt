@@ -32,6 +32,7 @@ private val READ =
         favourites = 9,
         tabs = 40,
         archived = 120,
+        link_rules = 4,
         left_out =
             listOf(
                 "import.spaces_over" to 1L,

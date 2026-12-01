@@ -84,6 +84,7 @@ class ImportModelTest {
             favourites = 9,
             tabs = 40,
             archived = 120,
+            link_rules = 6,
             left_out = leftOut.map { (code, count) -> ImportNote(code = code, count = count) },
         )
 
@@ -470,6 +471,7 @@ class ImportModelTest {
                 ImportCount("favourites", R.string.import_count_favourites, 9),
                 ImportCount("tabs", R.string.import_count_tabs, 40),
                 ImportCount("archived", R.string.import_count_archived, 120),
+                ImportCount("link-rules", R.string.import_count_link_rules, 6),
             ),
             importCounts(said()),
         )

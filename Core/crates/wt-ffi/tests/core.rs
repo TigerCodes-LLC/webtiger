@@ -3306,6 +3306,13 @@ fn portable_file() -> String {
         target: Target::QuickWindow,
         space: None,
     });
+    // And a rule for the Space (087): an address that is this one.
+    file.link_rules.push(LinkRule {
+        matching: Match::Equals,
+        pattern: "example.org/board".to_owned(),
+        target: Target::Space,
+        space: Some(0),
+    });
     file.notes.push(Note {
         code: "arc.boosts".to_owned(),
         count: 2,
@@ -3361,8 +3368,11 @@ fn a_portable_file_is_read_through_the_core_and_made_into_spaces() {
         (said.groups, said.sites, said.favourites, said.tabs),
         (1, 1, 1, 1)
     );
-    // What was put away is handed over by the reader too (086).
+    // What was put away is handed over by the reader too (086); and the
+    // file's rules (087): the one for the Space would be kept, and the one
+    // for another app's small window not.
     assert_eq!(said.archived, 2);
+    assert_eq!(said.link_rules, 1);
     assert_eq!(
         said.left_out
             .iter()
@@ -3427,6 +3437,24 @@ fn a_portable_file_is_read_through_the_core_and_made_into_spaces() {
     );
     assert_eq!(archive.entries[1].url, "https://old.example.com/");
     assert_eq!(archive.entries[1].tidied_at, 1_722_643_200_000);
+    // And the file's rule for the Space is a rule for the Space made of it.
+    let response::Kind::LinkRules(rules) = shell.request(request::Kind::QueryLinkRules(
+        wt_proto::v1::QueryLinkRules {},
+    )) else {
+        panic!("QueryLinkRules answers LinkRules");
+    };
+    assert_eq!(
+        rules
+            .rules
+            .iter()
+            .map(|rule| (rule.pattern.as_str(), rule.how, rule.space_id))
+            .collect::<Vec<_>>(),
+        [(
+            "example.org/board",
+            i32::from(wt_proto::v1::LinkRuleHow::Is),
+            made.space_id
+        )]
+    );
 
     // What is no portable file is refused by the reader's own codes: bytes
     // that are no text, text that is no such file, and a file written by a
