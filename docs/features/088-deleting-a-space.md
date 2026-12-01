@@ -153,4 +153,5 @@ So on Android the list of §3.4 is not for failures only: every login set that g
 - [x] WebKit (step 2).
 - [x] Android (step 3).
 - [ ] The shells (step 4).
-- [ ] The gate.
+- [x] The gate over the core and the adapters (steps 1 to 3): every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-01: `lint`, `core` (1106, and the strings tool's 24), `unit` (594 on the Mac), `build`, the Mac's UI suite (88), `ios` (571 on the iPhone simulator), the iPhone's UI suite (77), `android` (697 and 43 on the JVM) and `android-device` (272 on the emulator). (It took three runs, and each stop is accounted for. The first, on these three steps, stopped at the Mac's UI suite on a test of Guard's panel: the panel moved by itself under a press, which is mended, [078](078-the-guard-mark-and-its-panel.md) §7, and that test has passed since. The second, with that mended, passed `lint`, `core`, `unit` and `build` and stopped at the Mac's UI suite again, on another test: as it typed an address, a menu of another application's opened on the screen over the app's window and took the keyboard, [007](007-outside-links.md) §8. Nothing was changed; the gate was taken up from the Mac's UI suite on the same commit, and every stage from there passed. The counts are those two runs', each stage once.)
+- [ ] The gate, over the whole.
