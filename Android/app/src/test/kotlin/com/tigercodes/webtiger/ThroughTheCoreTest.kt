@@ -26,6 +26,7 @@ import com.tigercodes.webtiger.ui.AwakeModel
 import com.tigercodes.webtiger.ui.BrowserModel
 import com.tigercodes.webtiger.ui.BrowserSession
 import com.tigercodes.webtiger.ui.Device
+import com.tigercodes.webtiger.ui.ImportModel
 import com.tigercodes.webtiger.ui.LaunchOptions
 import com.tigercodes.webtiger.webview.DownloadPlace
 import com.tigercodes.webtiger.webview.FakePage
@@ -712,6 +713,79 @@ class ThroughTheCoreTest {
                 assertEquals(1, awake.tabs.size)
                 assertEquals("two hundred Sites and forty tabs, but for the one in front", 239, awake.asleep)
                 assertEquals(1, pages.made.size)
+            }
+        }
+
+    /**
+     * An imported file (085), through the real core: the page's model hands a portable file
+     * over, the core says what it holds and what it would leave out, and makes its Spaces when
+     * told. Shown, an imported Space opens on an empty tab, with its Favourite and its tab
+     * asleep: no page is made for either. A file that is none is refused by the core's code.
+     * (On a device the suite shares one core, in which a Space once made is there for every
+     * test after: there the file is read and nothing is made, AppImportTest.)
+     */
+    @Test
+    fun aPortableFileIsReadByTheRealCoreAndItsSpacesAreMadeAsleep() =
+        runBlocking {
+            val running = session()
+            val model = BrowserModel(running)
+            onMain { model.open() }
+            await("the window's first snapshot") { model.tab.tab_id != 0L }
+            val file =
+                """
+                {"format":"webtiger.portable","version":1,"source":{"app":"arc"},
+                 "login_sets":[{"key":"a","name":"Personal"}],
+                 "spaces":[
+                  {"name":"Work","colour":"#0A84FF","login_set":"a",
+                   "favourites":[{"kind":"site","title":"Landing","address":"https://example.com/landed"}],
+                   "sites":[{"kind":"group","name":"Clients","children":[{"kind":"site","title":"Finding","address":"https://example.com/find"}]},
+                            {"kind":"site","title":"Script","address":"javascript:alert(1)"}],
+                   "tabs":[{"title":"Linking","address":"https://example.com/links"}]},
+                  {"name":"Play","login_set":"a"}],
+                 "link_rules":[{"match":"contains","pattern":"meet","target":"quick_window"}]}
+                """.trimIndent()
+            val page = ImportModel(running)
+            onMain { page.read(file.toByteArray()) }
+            await("what the file holds") { page.read != null }
+            onMain {
+                val said = page.read!!
+                assertEquals("arc", said.source)
+                assertEquals(listOf("Work", "Play"), said.space_names)
+                assertEquals(listOf(1, 1, 1, 1), listOf(said.groups, said.sites, said.favourites, said.tabs))
+                assertEquals(listOf("import.addresses_refused" to 1L, "import.link_rules" to 1L), said.left_out.map { it.code to it.count })
+                assertTrue(page.canImport)
+            }
+            val before = running.core.request(Request(query_spaces = QuerySpaces())).spaces_page!!.spaces
+            assertEquals("nothing is made by reading", 1, before.size)
+
+            onMain { page.apply() }
+            await("the Spaces made") { page.step is ImportModel.Step.Made }
+            onMain { assertEquals(ImportModel.Step.Made(2), page.step) }
+            val spaces = running.core.request(Request(query_spaces = QuerySpaces())).spaces_page!!.spaces
+            assertEquals(listOf("Work", "Play"), spaces.drop(1).map { it.name })
+            assertEquals("the file's Spaces share their logins with each other, and not with the one there was", 2, spaces.map { it.logins }.toSet().size)
+            assertEquals(spaces[1].logins, spaces[2].logins)
+
+            // Shown, the first opens on an empty tab: its Favourite and its tab are asleep,
+            // and no page is made for anything of it.
+            val made = pages.made.size
+            onMain { model.showSpace(spaces[1].space_id) }
+            await("the imported Space shown") { model.spaceName == "Work" }
+            onMain {
+                assertEquals(listOf(true, true, false), model.tabs.map { it.asleep })
+                assertTrue(model.tabs[0].favourite)
+                assertEquals("the tab in front is an empty one", 0L, model.tab.web_view_id)
+                assertEquals(made, pages.made.size)
+            }
+
+            // A file that is none is refused by the core's own code, and the page is where
+            // another can be chosen.
+            val other = ImportModel(running)
+            onMain { other.read("a list of links, and no file that an importer wrote".toByteArray()) }
+            await("the refusal") { other.refusal != null }
+            onMain {
+                assertEquals("portable.malformed", other.refusal)
+                assertEquals(ImportModel.Step.Choosing, other.step)
             }
         }
 

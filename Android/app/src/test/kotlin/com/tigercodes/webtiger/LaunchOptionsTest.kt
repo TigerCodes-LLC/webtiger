@@ -98,6 +98,22 @@ class LaunchOptionsTest {
             LaunchOptions(),
             MainActivity.launchOptions(Intent(Intent.ACTION_MAIN).putExtra(MainActivity.EXTRA_FAKE_GUARD, "||ads.example.net^"), debuggable = true),
         )
+        // And a file for the import page, in the place of the system's picker (085): its text
+        // as it was given, an empty one too; and none where none was given.
+        assertEquals(
+            LaunchOptions(fake = true, importFile = "{\"format\":\"webtiger.portable\"}"),
+            MainActivity.launchOptions(fake().putExtra(MainActivity.EXTRA_FAKE_IMPORT, "{\"format\":\"webtiger.portable\"}"), debuggable = true),
+        )
+        assertEquals(
+            LaunchOptions(fake = true, importFile = ""),
+            MainActivity.launchOptions(fake().putExtra(MainActivity.EXTRA_FAKE_IMPORT, ""), debuggable = true),
+        )
+        assertEquals(null, MainActivity.launchOptions(fake(), debuggable = true).importFile)
+        assertEquals(
+            "without fake mode there is no file of a launch's",
+            LaunchOptions(),
+            MainActivity.launchOptions(Intent(Intent.ACTION_MAIN).putExtra(MainActivity.EXTRA_FAKE_IMPORT, "{}"), debuggable = true),
+        )
         // And the device's own limit of live tabs, for a run of the app as it is (063).
         assertEquals(
             LaunchOptions(fake = true, deviceLimits = true),

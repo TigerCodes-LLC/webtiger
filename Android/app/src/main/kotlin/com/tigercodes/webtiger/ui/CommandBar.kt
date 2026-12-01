@@ -64,6 +64,8 @@ internal fun BrowserModel.barCommands(): List<BarCommand> {
     commands += BarCommand("guard.rules", R.string.rules_command, ::openGuardRules)
     // And the page of the lists a person added (081).
     commands += BarCommand("guard.lists", R.string.lists_command, ::openGuardLists)
+    // The page that takes in a file an importer wrote (085). Not in a private window.
+    if (canImport) commands += BarCommand("import.open", R.string.import_command, ::openImport)
     // The tab in front among the others: a place along the row, the next and the one before.
     if (front != null) {
         // A Favourite's tile is in a row wherever the tabs are.

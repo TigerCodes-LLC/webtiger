@@ -939,6 +939,22 @@ class BrowserModel(
         asksForLists = false
     }
 
+    /** The page that takes in an imported file was asked for (085): from the command bar. */
+    var asksForImport by mutableStateOf(false)
+        private set
+
+    /** The window can take in a file: it is open, and no private one, which keeps nothing, where Spaces are kept. */
+    val canImport: Boolean get() = windowId != null && !isPrivate
+
+    fun openImport() {
+        if (!canImport) return
+        asksForImport = true
+    }
+
+    fun closeImport() {
+        asksForImport = false
+    }
+
     /** Sets the switch of the site of the page in front: on, off, or nothing said. Whether the tab loads its page again is the core's to say. */
     fun setGuardForSite(says: GuardSwitch) {
         val front = frontTabId ?: return

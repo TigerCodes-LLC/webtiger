@@ -85,6 +85,11 @@ data class LaunchOptions(
      * Guard has no rules.
      */
     val guardRules: String = "",
+    /**
+     * Fake mode: the text of the file the import page is given when "Choose File…" is pressed,
+     * in the place of the system's picker (085). Null: fake mode has no file to choose.
+     */
+    val importFile: String? = null,
 )
 
 /**

@@ -25,6 +25,7 @@ import com.tigercodes.webtiger.ui.BrowserSession
 import com.tigercodes.webtiger.ui.BrowserWindow
 import com.tigercodes.webtiger.ui.CatalogueScreen
 import com.tigercodes.webtiger.ui.FillableWindow
+import com.tigercodes.webtiger.ui.ImportSource
 import com.tigercodes.webtiger.ui.LaunchOptions
 import com.tigercodes.webtiger.ui.LocalWindowKeys
 import com.tigercodes.webtiger.ui.MemoryWatch
@@ -121,6 +122,7 @@ class MainActivity : ComponentActivity() {
                                         BrowserWindow(
                                             running,
                                             shown,
+                                            importSource = importSource(launch),
                                             private =
                                                 PrivateWindows(
                                                     isOpen = window.hasPrivate,
@@ -245,6 +247,22 @@ class MainActivity : ComponentActivity() {
          */
         const val EXTRA_FAKE_GUARD = "webtiger.fake.guard"
 
+        /**
+         * `--es webtiger.fake.import "<a portable file's text>"`: the file the import page is
+         * given when "Choose File…" is pressed, in fake mode, in the place of the system's
+         * picker, which is the system's own screen and no test's to put up (085). Without it
+         * fake mode has no file to choose, and shows no picker either. It is this window's
+         * alone: the core is told nothing of it.
+         */
+        const val EXTRA_FAKE_IMPORT = "webtiger.fake.import"
+
+        /**
+         * Where a window's import page has its file from: the system's picker in the app
+         * started for real; in fake mode what the launch gave, or nothing.
+         */
+        fun importSource(launch: LaunchOptions): ImportSource =
+            if (launch.fake) ImportSource.Given(launch.importFile?.toByteArray(Charsets.UTF_8)) else ImportSource.Picker
+
         /** The words of [ACTION_SEARCH_WORDS]. */
         const val EXTRA_WORDS = "webtiger.search.words"
 
@@ -331,6 +349,7 @@ class MainActivity : ComponentActivity() {
                 openEvery = intent.getIntExtra(EXTRA_FAKE_OPEN_EVERY, 0).coerceAtLeast(0),
                 deviceLimits = intent.getBooleanExtra(EXTRA_FAKE_DEVICE_LIMITS, false),
                 guardRules = intent.getStringExtra(EXTRA_FAKE_GUARD).orEmpty(),
+                importFile = intent.getStringExtra(EXTRA_FAKE_IMPORT),
             )
         }
     }

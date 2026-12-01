@@ -117,18 +117,24 @@ import kotlinx.coroutines.delay
 
 /** One window over `model`. The system's Back goes back in the page while it can. */
 @Composable
-fun BrowserWindow(session: BrowserSession, model: BrowserModel, private: PrivateWindows? = null) {
+fun BrowserWindow(
+    session: BrowserSession,
+    model: BrowserModel,
+    private: PrivateWindows? = null,
+    /** Where the import page has its file from (085): the system's picker only where the app says so. */
+    importSource: ImportSource = ImportSource.Given(null),
+) {
     // A private window asks the keyboard not to learn from anything typed in it (037 §5.5).
     // A window is private from the start or never: what is drawn does not change places.
     if (model.isPrivate) {
-        KeyboardAskedNotToLearn { Window(session, model, private) }
+        KeyboardAskedNotToLearn { Window(session, model, private, importSource) }
     } else {
-        Window(session, model, private)
+        Window(session, model, private, importSource)
     }
 }
 
 @Composable
-private fun Window(session: BrowserSession, model: BrowserModel, private: PrivateWindows?) {
+private fun Window(session: BrowserSession, model: BrowserModel, private: PrivateWindows?, importSource: ImportSource) {
     // The page behind a private window's chip (037) is open over the window.
     var showingPrivate by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(model) { model.open() }
@@ -315,6 +321,10 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
         // And the page of the lists they added (081), likewise.
         if (model.asksForLists) {
             GuardListsPage(session, onDone = model::closeGuardLists, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
+        }
+        // The page that takes in an imported file (085): over the window.
+        if (model.asksForImport) {
+            ImportPage(session, importSource, onDone = model::closeImport, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
         }
         // Over the window, which stays as it is underneath: the page's web view is not taken
         // out of it. A visit chosen loads in the tab in front; the system's Back closes the

@@ -171,6 +171,15 @@ class CatalogueSnapshotTest {
         }
     }
 
+    private fun importPages(theme: String) {
+        var state by mutableStateOf(CatalogueImport.REFUSED)
+        show { key(state) { CatalogueImportPage(state, Modifier.fillMaxSize()) } }
+        for (next in CatalogueImport.entries) {
+            state = next
+            verify("import-${next.name.lowercase().replace('_', '-')}-$theme")
+        }
+    }
+
     private fun awakeLists(theme: String) {
         var state by mutableStateOf(CatalogueAwake.LIST)
         show { key(state) { CatalogueAwakeList(state, Modifier.fillMaxSize()) } }
@@ -319,6 +328,13 @@ class CatalogueSnapshotTest {
 
     @Test @Config(qualifiers = PANEL_DARK)
     fun everyStateOfThePageOfListsInTheDarkTheme() = listsPages("dark")
+
+    // The import page (085): as tall, for what a file holds and everything left out of it.
+    @Test @Config(qualifiers = PANEL_LIGHT)
+    fun everyStateOfTheImportPageInTheLightTheme() = importPages("light")
+
+    @Test @Config(qualifiers = PANEL_DARK)
+    fun everyStateOfTheImportPageInTheDarkTheme() = importPages("dark")
 
     // What is awake (056): the last of the switch's names.
     @Test @Config(qualifiers = AWAKE_LIGHT)
