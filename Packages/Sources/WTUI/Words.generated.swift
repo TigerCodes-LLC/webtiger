@@ -343,6 +343,21 @@ enum Words {
     /// Design catalogue: a state of the window.
     static let catalogueStateLinkMenu = Word(key: "catalogue.state.link_menu")
 
+    /// Link rules, with none yet
+    ///
+    /// Design catalogue: a state of the page of link rules.
+    static let catalogueStateLinksNone = Word(key: "catalogue.state.links_none")
+
+    /// Link rules, with a rule that was refused
+    ///
+    /// Design catalogue: a state of the page of link rules.
+    static let catalogueStateLinksRefused = Word(key: "catalogue.state.links_refused")
+
+    /// Link rules, with some
+    ///
+    /// Design catalogue: a state of the page of link rules.
+    static let catalogueStateLinksSome = Word(key: "catalogue.state.links_some")
+
     /// Filter lists, with none yet
     ///
     /// Design catalogue: a state of the filter lists page.
@@ -782,6 +797,31 @@ enum Words {
     ///
     /// Why a file could not be imported, on the import page.
     static let errorImportTooLarge = Word(key: "error.import.too_large")
+
+    /// There is such a rule already.
+    ///
+    /// Said on the page of link rules when the same rule is added a second time.
+    static let errorLinkRuleExists = Word(key: "error.link_rule.exists")
+
+    /// The rule couldn’t be added.
+    ///
+    /// Said on the page of link rules when adding a rule failed and no more is known.
+    static let errorLinkRuleNotAdded = Word(key: "error.link_rule.not_added")
+
+    /// Type the text to look for.
+    ///
+    /// Said on the page of link rules when a rule was to be added with nothing typed.
+    static let errorLinkRulePatternEmpty = Word(key: "error.link_rule.pattern_empty")
+
+    /// That is too long for a rule.
+    ///
+    /// Said on the page of link rules when the typed text is longer than a rule's may be.
+    static let errorLinkRulePatternLong = Word(key: "error.link_rule.pattern_long")
+
+    /// There are as many rules as there may be. Remove one to add another.
+    ///
+    /// Said on the page of link rules when there are two hundred rules and another was to be added.
+    static let errorLinkRuleTooMany = Word(key: "error.link_rule.too_many")
 
     /// The site couldn’t be reached.
     ///
@@ -1482,6 +1522,81 @@ enum Words {
     ///
     /// In a link's menu: open the link in a new tab, behind the one being read.
     static let linkOpenNewTab = Word(key: "link.open_new_tab")
+
+    /// A link you press in another app opens in the Space its rule names. Rules are tried in order, and the first that fits is the one.
+    ///
+    /// On the page of link rules: rules that say in which Space a link pressed in another app opens. Under the heading: what a rule is for.
+    static let linksAbout = Word(key: "links.about")
+
+    /// Add Rule
+    ///
+    /// On the page of link rules: rules that say in which Space a link pressed in another app opens. Button: adds the rule that the field and the two choices describe.
+    static let linksAdd = Word(key: "links.add")
+
+    /// Link Rules
+    ///
+    /// A command in the address field's list (the command bar): chosen, the page of link rules opens. A link rule says in which Space a link pressed in another app opens. No ellipsis: commands there have none.
+    static let linksCommand = Word(key: "links.command")
+
+    /// Done
+    ///
+    /// Button that closes the page of link rules.
+    static let linksDone = Word(key: "links.done")
+
+    /// How to look
+    ///
+    /// On the page of link rules: rules that say in which Space a link pressed in another app opens. Heading over the two ways a new rule can look at an address, of which one is chosen.
+    static let linksHow = Word(key: "links.how")
+
+    /// The address contains the text
+    ///
+    /// On the page of link rules: rules that say in which Space a link pressed in another app opens. One of two choices for a new rule, under 'How to look': the address has the typed text somewhere in it.
+    static let linksHowContains = Word(key: "links.how.contains")
+
+    /// The address is exactly the text
+    ///
+    /// On the page of link rules: rules that say in which Space a link pressed in another app opens. The other of two choices for a new rule, under 'How to look': the address is the typed text, and nothing more.
+    static let linksHowIs = Word(key: "links.how.is")
+
+    /// No rules yet.
+    ///
+    /// On the page of link rules: rules that say in which Space a link pressed in another app opens. Said where a person has made none.
+    static let linksNone = Word(key: "links.none")
+
+    /// Text to look for
+    ///
+    /// On the page of link rules: rules that say in which Space a link pressed in another app opens. Label and placeholder of the field where a person types what a new rule looks for in an address: part of an address, or a whole one.
+    static let linksPattern = Word(key: "links.pattern")
+
+    /// Remove
+    ///
+    /// On the page of link rules: rules that say in which Space a link pressed in another app opens. Button beside a rule: takes the rule away.
+    static let linksRemove = Word(key: "links.remove")
+
+    /// Remove the rule for “%@”
+    ///
+    /// Accessibility name of that button. %@ is the text the rule looks for.
+    static let linksRemoveNamed = Word(key: "links.remove.named")
+
+    /// Addresses that contain “%1$@” open in %2$@
+    ///
+    /// On the page of link rules: rules that say in which Space a link pressed in another app opens. One rule, as a sentence. %1$@ is the text the person typed for the rule to look for in an address; %2$@ is the name of a Space.
+    static let linksRuleContains = Word(key: "links.rule.contains")
+
+    /// The address “%1$@” opens in %2$@
+    ///
+    /// On the page of link rules: rules that say in which Space a link pressed in another app opens. One rule, as a sentence, for a rule that means one address exactly. %1$@ is the address the person typed; %2$@ is the name of a Space.
+    static let linksRuleIs = Word(key: "links.rule.is")
+
+    /// Opens in
+    ///
+    /// On the page of link rules: rules that say in which Space a link pressed in another app opens. Heading over the names of the person's Spaces, of which one is chosen: the Space a new rule's links open in.
+    static let linksSpace = Word(key: "links.space")
+
+    /// Link Rules
+    ///
+    /// Heading of the page of link rules: rules that say in which Space a link pressed in another app opens.
+    static let linksTitle = Word(key: "links.title")
 
     /// Lists of rules that other people keep. WebTiger fetches each one from its address once a day, and the list’s host sees this device ask for it.
     ///
@@ -2425,6 +2540,9 @@ extension Word {
         "catalogue.state.import_refused",
         "catalogue.state.insecure",
         "catalogue.state.link_menu",
+        "catalogue.state.links_none",
+        "catalogue.state.links_refused",
+        "catalogue.state.links_some",
         "catalogue.state.lists_none",
         "catalogue.state.lists_refused",
         "catalogue.state.lists_some",
@@ -2513,6 +2631,11 @@ extension Word {
         "error.import.not_made",
         "error.import.not_read",
         "error.import.too_large",
+        "error.link_rule.exists",
+        "error.link_rule.not_added",
+        "error.link_rule.pattern_empty",
+        "error.link_rule.pattern_long",
+        "error.link_rule.too_many",
         "error.net.connect",
         "error.net.dns",
         "error.net.failed",
@@ -2653,6 +2776,21 @@ extension Word {
         "link.open_image_new_tab",
         "link.open_link_new_tab",
         "link.open_new_tab",
+        "links.about",
+        "links.add",
+        "links.command",
+        "links.done",
+        "links.how",
+        "links.how.contains",
+        "links.how.is",
+        "links.none",
+        "links.pattern",
+        "links.remove",
+        "links.remove.named",
+        "links.rule.contains",
+        "links.rule.is",
+        "links.space",
+        "links.title",
         "lists.about",
         "lists.add",
         "lists.address",

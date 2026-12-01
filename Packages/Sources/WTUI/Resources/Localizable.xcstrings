@@ -817,6 +817,42 @@
         }
       }
     },
+    "catalogue.state.links_none": {
+      "comment": "Design catalogue: a state of the page of link rules.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link rules, with none yet"
+          }
+        }
+      }
+    },
+    "catalogue.state.links_refused": {
+      "comment": "Design catalogue: a state of the page of link rules.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link rules, with a rule that was refused"
+          }
+        }
+      }
+    },
+    "catalogue.state.links_some": {
+      "comment": "Design catalogue: a state of the page of link rules.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link rules, with some"
+          }
+        }
+      }
+    },
     "catalogue.state.lists_none": {
       "comment": "Design catalogue: a state of the filter lists page.",
       "extractionState": "manual",
@@ -1869,6 +1905,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "The file is too large to import."
+          }
+        }
+      }
+    },
+    "error.link_rule.exists": {
+      "comment": "Said on the page of link rules when the same rule is added a second time.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is such a rule already."
+          }
+        }
+      }
+    },
+    "error.link_rule.not_added": {
+      "comment": "Said on the page of link rules when adding a rule failed and no more is known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rule couldn’t be added."
+          }
+        }
+      }
+    },
+    "error.link_rule.pattern_empty": {
+      "comment": "Said on the page of link rules when a rule was to be added with nothing typed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type the text to look for."
+          }
+        }
+      }
+    },
+    "error.link_rule.pattern_long": {
+      "comment": "Said on the page of link rules when the typed text is longer than a rule's may be.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is too long for a rule."
+          }
+        }
+      }
+    },
+    "error.link_rule.too_many": {
+      "comment": "Said on the page of link rules when there are two hundred rules and another was to be added.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are as many rules as there may be. Remove one to add another."
           }
         }
       }
@@ -3549,6 +3645,186 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open in New Tab"
+          }
+        }
+      }
+    },
+    "links.about": {
+      "comment": "On the page of link rules: rules that say in which Space a link pressed in another app opens. Under the heading: what a rule is for.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A link you press in another app opens in the Space its rule names. Rules are tried in order, and the first that fits is the one."
+          }
+        }
+      }
+    },
+    "links.add": {
+      "comment": "On the page of link rules: rules that say in which Space a link pressed in another app opens. Button: adds the rule that the field and the two choices describe.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Rule"
+          }
+        }
+      }
+    },
+    "links.command": {
+      "comment": "A command in the address field's list (the command bar): chosen, the page of link rules opens. A link rule says in which Space a link pressed in another app opens. No ellipsis: commands there have none.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link Rules"
+          }
+        }
+      }
+    },
+    "links.done": {
+      "comment": "Button that closes the page of link rules.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "links.how": {
+      "comment": "On the page of link rules: rules that say in which Space a link pressed in another app opens. Heading over the two ways a new rule can look at an address, of which one is chosen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to look"
+          }
+        }
+      }
+    },
+    "links.how.contains": {
+      "comment": "On the page of link rules: rules that say in which Space a link pressed in another app opens. One of two choices for a new rule, under 'How to look': the address has the typed text somewhere in it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address contains the text"
+          }
+        }
+      }
+    },
+    "links.how.is": {
+      "comment": "On the page of link rules: rules that say in which Space a link pressed in another app opens. The other of two choices for a new rule, under 'How to look': the address is the typed text, and nothing more.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address is exactly the text"
+          }
+        }
+      }
+    },
+    "links.none": {
+      "comment": "On the page of link rules: rules that say in which Space a link pressed in another app opens. Said where a person has made none.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No rules yet."
+          }
+        }
+      }
+    },
+    "links.pattern": {
+      "comment": "On the page of link rules: rules that say in which Space a link pressed in another app opens. Label and placeholder of the field where a person types what a new rule looks for in an address: part of an address, or a whole one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text to look for"
+          }
+        }
+      }
+    },
+    "links.remove": {
+      "comment": "On the page of link rules: rules that say in which Space a link pressed in another app opens. Button beside a rule: takes the rule away.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        }
+      }
+    },
+    "links.remove.named": {
+      "comment": "Accessibility name of that button. %@ is the text the rule looks for.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the rule for “%@”"
+          }
+        }
+      }
+    },
+    "links.rule.contains": {
+      "comment": "On the page of link rules: rules that say in which Space a link pressed in another app opens. One rule, as a sentence. %1$@ is the text the person typed for the rule to look for in an address; %2$@ is the name of a Space.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Addresses that contain “%1$@” open in %2$@"
+          }
+        }
+      }
+    },
+    "links.rule.is": {
+      "comment": "On the page of link rules: rules that say in which Space a link pressed in another app opens. One rule, as a sentence, for a rule that means one address exactly. %1$@ is the address the person typed; %2$@ is the name of a Space.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address “%1$@” opens in %2$@"
+          }
+        }
+      }
+    },
+    "links.space": {
+      "comment": "On the page of link rules: rules that say in which Space a link pressed in another app opens. Heading over the names of the person's Spaces, of which one is chosen: the Space a new rule's links open in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens in"
+          }
+        }
+      }
+    },
+    "links.title": {
+      "comment": "Heading of the page of link rules: rules that say in which Space a link pressed in another app opens.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link Rules"
           }
         }
       }

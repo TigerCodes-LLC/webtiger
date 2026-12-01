@@ -137,6 +137,12 @@
     <string name="catalogue_state_insecure">A page that is not secure</string>
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_link_menu">A link was pressed and held</string>
+    <!-- Design catalogue: a state of the page of link rules. -->
+    <string name="catalogue_state_links_none">Link rules, with none yet</string>
+    <!-- Design catalogue: a state of the page of link rules. -->
+    <string name="catalogue_state_links_refused">Link rules, with a rule that was refused</string>
+    <!-- Design catalogue: a state of the page of link rules. -->
+    <string name="catalogue_state_links_some">Link rules, with some</string>
     <!-- Design catalogue: a state of the filter lists page. -->
     <string name="catalogue_state_lists_none">Filter lists, with none yet</string>
     <!-- Design catalogue: a state of the filter lists page. -->
@@ -313,6 +319,16 @@
     <string name="error_import_not_read">The file could not be read.</string>
     <!-- Why a file could not be imported, on the import page. -->
     <string name="error_import_too_large">The file is too large to import.</string>
+    <!-- Said on the page of link rules when the same rule is added a second time. -->
+    <string name="error_link_rule_exists">There is such a rule already.</string>
+    <!-- Said on the page of link rules when adding a rule failed and no more is known. -->
+    <string name="error_link_rule_not_added">The rule couldn’t be added.</string>
+    <!-- Said on the page of link rules when a rule was to be added with nothing typed. -->
+    <string name="error_link_rule_pattern_empty">Type the text to look for.</string>
+    <!-- Said on the page of link rules when the typed text is longer than a rule's may be. -->
+    <string name="error_link_rule_pattern_long">That is too long for a rule.</string>
+    <!-- Said on the page of link rules when there are two hundred rules and another was to be added. -->
+    <string name="error_link_rule_too_many">There are as many rules as there may be. Remove one to add another.</string>
     <!-- A load failed: connection refused or lost. -->
     <string name="error_net_connect">The site couldn’t be reached.</string>
     <!-- A load failed: DNS. -->
@@ -593,6 +609,36 @@
     <string name="link_open_link_new_tab">Open Link in New Tab</string>
     <!-- In a link's menu: open the link in a new tab, behind the one being read. -->
     <string name="link_open_new_tab">Open in New Tab</string>
+    <!-- On the page of link rules: rules that say in which Space a link pressed in another app opens. Under the heading: what a rule is for. -->
+    <string name="links_about">A link you press in another app opens in the Space its rule names. Rules are tried in order, and the first that fits is the one.</string>
+    <!-- On the page of link rules: rules that say in which Space a link pressed in another app opens. Button: adds the rule that the field and the two choices describe. -->
+    <string name="links_add">Add Rule</string>
+    <!-- A command in the address field's list (the command bar): chosen, the page of link rules opens. A link rule says in which Space a link pressed in another app opens. No ellipsis: commands there have none. -->
+    <string name="links_command">Link Rules</string>
+    <!-- Button that closes the page of link rules. -->
+    <string name="links_done">Done</string>
+    <!-- On the page of link rules: rules that say in which Space a link pressed in another app opens. Heading over the two ways a new rule can look at an address, of which one is chosen. -->
+    <string name="links_how">How to look</string>
+    <!-- On the page of link rules: rules that say in which Space a link pressed in another app opens. One of two choices for a new rule, under 'How to look': the address has the typed text somewhere in it. -->
+    <string name="links_how_contains">The address contains the text</string>
+    <!-- On the page of link rules: rules that say in which Space a link pressed in another app opens. The other of two choices for a new rule, under 'How to look': the address is the typed text, and nothing more. -->
+    <string name="links_how_is">The address is exactly the text</string>
+    <!-- On the page of link rules: rules that say in which Space a link pressed in another app opens. Said where a person has made none. -->
+    <string name="links_none">No rules yet.</string>
+    <!-- On the page of link rules: rules that say in which Space a link pressed in another app opens. Label and placeholder of the field where a person types what a new rule looks for in an address: part of an address, or a whole one. -->
+    <string name="links_pattern">Text to look for</string>
+    <!-- On the page of link rules: rules that say in which Space a link pressed in another app opens. Button beside a rule: takes the rule away. -->
+    <string name="links_remove">Remove</string>
+    <!-- Accessibility name of that button. %@ is the text the rule looks for. -->
+    <string name="links_remove_named">Remove the rule for “%s”</string>
+    <!-- On the page of link rules: rules that say in which Space a link pressed in another app opens. One rule, as a sentence. %1$@ is the text the person typed for the rule to look for in an address; %2$@ is the name of a Space. -->
+    <string name="links_rule_contains">Addresses that contain “%1$s” open in %2$s</string>
+    <!-- On the page of link rules: rules that say in which Space a link pressed in another app opens. One rule, as a sentence, for a rule that means one address exactly. %1$@ is the address the person typed; %2$@ is the name of a Space. -->
+    <string name="links_rule_is">The address “%1$s” opens in %2$s</string>
+    <!-- On the page of link rules: rules that say in which Space a link pressed in another app opens. Heading over the names of the person's Spaces, of which one is chosen: the Space a new rule's links open in. -->
+    <string name="links_space">Opens in</string>
+    <!-- Heading of the page of link rules: rules that say in which Space a link pressed in another app opens. -->
+    <string name="links_title">Link Rules</string>
     <!-- Under the heading of the filter lists page: what a list is, and the one thing adding a list tells anybody. 'Host' is the server the list is fetched from. -->
     <string name="lists_about">Lists of rules that other people keep. WebTiger fetches each one from its address once a day, and the list’s host sees this device ask for it.</string>
     <!-- Button beside that field: adds the list at the address, and fetches it. -->

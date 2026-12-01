@@ -101,13 +101,14 @@ final class CommandBarModelTests: XCTestCase {
         // An empty tab, alone, in a window with no room for a sidebar and nothing of its own
         // to offer: a tab can be opened, and this one closed; and the pages of a person's
         // rules for Guard and of their lists, which need no page of the web, are always to
-        // be had (079, 081), as is the page that takes in an imported file (085).
-        let guards = ["guard.rules", "guard.lists", "import.open"]
+        // be had (079, 081), as are the page that takes in an imported file (085) and the
+        // page of link rules (087).
+        let guards = ["guard.rules", "guard.lists", "import.open", "links.rules"]
         core.emit(snapshot(page: false), subscription: 3)
         await settle { model.tabs.count == 1 }
         var asked = await type("n", in: model, core)
         XCTAssertEqual(asked.commands.map(\.name), ["tab.new", "tab.close"] + guards)
-        let words = ["New Tab", "Close Tab", "Guard Rules", "Filter Lists", "Import…"]
+        let words = ["New Tab", "Close Tab", "Guard Rules", "Filter Lists", "Import…", "Link Rules"]
         XCTAssertEqual(asked.commands.map(\.words), words, "by their menus' words")
         XCTAssertTrue(asked.spaces, "and the window shows Spaces")
 
@@ -184,6 +185,7 @@ final class CommandBarModelTests: XCTestCase {
         // Nothing of a private window is kept, so neither a Site nor a Favourite is offered;
         // what a page can have done to it is. A person's rules hold there too, and are to
         // be had there (079). No file is taken in: Spaces are kept, and it has none (085).
+        // Nor has it link rules, which send it nowhere (087).
         XCTAssertEqual(asked.commands.map(\.name), ["tab.new", "tab.close", "site.keep", "page.zoom", "guard.rules", "guard.lists"])
 
         // A model whose window has not opened has no commands.

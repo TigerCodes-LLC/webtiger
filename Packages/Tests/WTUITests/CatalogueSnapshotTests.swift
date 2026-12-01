@@ -125,6 +125,17 @@ final class CatalogueSnapshotTests: XCTestCase {
         }
     }
 
+    /// The page of link rules (087): as narrow as a phone where it is a phone's, and there
+    /// tall enough for three rules under what adds one.
+    func testEveryStateOfThePageOfLinkRules() async throws {
+        try skipWithoutPictures()
+        let phone = Self.librarySize.width == 390
+        let size = CGSize(width: phone ? 390 : 480, height: phone ? 1160 : 860)
+        for state in CatalogueLinks.allCases {
+            await verify(CatalogueLinksPage(state: state), size: size, named: "links-\(state.rawValue)")
+        }
+    }
+
     /// The Archive (049), in the Library (057): the switch has its five names, on a line of
     /// its own.
     func testEveryStateOfTheArchive() async throws {

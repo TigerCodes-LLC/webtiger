@@ -121,6 +121,11 @@ extension BrowserModel {
         if canImport {
             commands.append(BarCommand(name: "import.open", words: Words.importCommand) { [weak self] in self?.openImport() })
         }
+        // The page of link rules (087): where a link from another app opens. Not in a
+        // private window, which no rule sends anywhere.
+        if canMakeLinkRules {
+            commands.append(BarCommand(name: "links.rules", words: Words.linksCommand) { [weak self] in self?.openLinkRules() })
+        }
         return commands
     }
 
