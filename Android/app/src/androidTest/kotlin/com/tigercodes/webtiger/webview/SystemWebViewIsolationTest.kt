@@ -13,6 +13,10 @@ import androidx.webkit.ProfileStore
 import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.tigercodes.webtiger.core.v1.HostRequest
+import com.tigercodes.webtiger.core.v1.HostResponse
+import com.tigercodes.webtiger.core.v1.LoginSet
+import com.tigercodes.webtiger.core.v1.LoginSetDelete
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
@@ -385,6 +389,67 @@ internal class SystemWebViewIsolationTest : AdapterTestCase() {
         val unused = newLoginSet()
         onMain { ProfileStore.getInstance().getOrCreateProfile(unused) }
         assertTrue("even a profile only asked for is held", deletionIsRefused(unused))
+    }
+
+    /** Has the adapter delete a login set's store, as the core asks it to (088). */
+    private fun delete(loginSet: String, ephemeral: Boolean = false): HostResponse =
+        answer(HostRequest(login_set_delete = LoginSetDelete(login_set = LoginSet(id = loginSet, ephemeral = ephemeral))))
+
+    /**
+     * The core asks for a login set's store to be deleted (088): the last Space that had it
+     * went. Here the WebView holds a profile for as long as the run that used it (the test
+     * above): so what the login set's pages stored is removed at once, the core is told the
+     * store is kept, and it asks again when the app next starts, before any web view is made.
+     */
+    @Test
+    fun aLoginSetTheCoreHasDeletedIsClearedAtOnceAndSaidToBeKeptUntilTheAppStartsAgain() {
+        val loginSet = newLoginSet()
+        create(1, loginSet = loginSet)
+        load(1, site.url("/set?v=ada"))
+        await(1, "the cookie to be set") { finished(it) && hasTitle("Set")(it) }
+        load(1, site.url("/storage?v=ada"))
+        await(1, "the value to be stored") { lastTitle(1) == "stored=ada" }
+
+        // Not while a web view uses it: kept, and nothing is removed.
+        assertEquals("login_set.kept", delete(loginSet).error?.code)
+        load(1, site.url("/whoami"))
+        await(1, "the cookie, still there") { finished(it) && lastTitle(1).startsWith("who=") }
+        assertEquals("who=ada", lastTitle(1))
+
+        // Its web view gone: the profile will not go in this run, and the core is told so;
+        // the jar empties (the WebView does it a moment later).
+        destroy(1)
+        assertEquals("login_set.kept", delete(loginSet).error?.code)
+        var left = jar(loginSet)
+        for (attempt in 0 until 100) {
+            if (left.isEmpty()) break
+            Thread.sleep(100)
+            left = jar(loginSet)
+        }
+        assertEquals("the login set's jar is empty once the core has had it deleted", "", left)
+        // A page made in it afterwards (as none is: no Space has it) finds nothing.
+        create(2, loginSet = loginSet)
+        load(2, site.url("/whoami"))
+        await(2, "the cookie's absence") { finished(it) && lastTitle(2).startsWith("who=") }
+        assertEquals("who=none", lastTitle(2))
+        var stored = ""
+        for (attempt in 0 until 50) {
+            stored = run(2, "return [localStorage.getItem('who'), (await indexedDB.databases()).length]").orEmpty()
+            if (stored == "[null,0]") break
+            Thread.sleep(100)
+        }
+        assertEquals("no stored value and no database is left", "[null,0]", stored)
+
+        // One no web view ever used has no profile: there is nothing to delete, and gone is
+        // the answer. As it is at a start, of a profile an earlier run left.
+        val never = newLoginSet()
+        assertNull(delete(never).error)
+        assertFalse(onMain { ProfileStore.getInstance().allProfileNames.contains(never) })
+        // A private window's, and what names no login set, are not deleted so: the WebView's
+        // own profile among them, which is there still.
+        assertEquals("login_set.unknown", delete(newLoginSet(), ephemeral = true).error?.code)
+        assertEquals("login_set.unknown", delete("Default").error?.code)
+        assertTrue(onMain { ProfileStore.getInstance().allProfileNames.contains("Default") })
     }
 
     @Test

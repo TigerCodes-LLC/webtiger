@@ -36,6 +36,7 @@ import com.tigercodes.webtiger.core.v1.Fetched
 import com.tigercodes.webtiger.core.v1.FetchedEnd
 import com.tigercodes.webtiger.core.v1.HostPong
 import com.tigercodes.webtiger.core.v1.HostRequest
+import com.tigercodes.webtiger.core.v1.LoginSetDelete
 import com.tigercodes.webtiger.core.v1.HostResponse
 import com.tigercodes.webtiger.core.v1.LinkOpenRequested
 import com.tigercodes.webtiger.core.v1.NavigationCommand
@@ -251,8 +252,11 @@ class SystemWebViewEngine internal constructor(
         val restore = request.web_view_restore
         val snapshot = request.web_view_snapshot
         val fetch = request.fetch
+        val deleteLoginSet = request.login_set_delete
         val response =
             when {
+                // The last Space that had a login set went (088).
+                deleteLoginSet != null -> deleteLoginSet(deleteLoginSet)
                 // A list of rules for the core (081).
                 fetch != null -> fetch(fetch)
                 // The core's word on a download this adapter reported (013).
@@ -340,6 +344,23 @@ class SystemWebViewEngine internal constructor(
             }
         generation += 1
         return response
+    }
+
+    /**
+     * Deletes a login set's store because the core asked (088): the last Space that had it
+     * went. Kept, and said to be, while a web view still uses it, or where the WebView will
+     * not let its profile go, which is in any run that has used it (003 §5.2): what its
+     * pages stored is removed then, and the core asks again when the app next starts, before
+     * any web view is made, when the profile goes. A private window's is never deleted so
+     * (it is thrown away as 037 says), nor what names no login set: the WebView's own
+     * profile has a name too, and that name is no login set's.
+     */
+    private fun deleteLoginSet(asked: LoginSetDelete): HostResponse {
+        val loginSet = asked.login_set?.id.orEmpty()
+        val private = asked.login_set?.ephemeral == true || loginSet in thrownAway
+        if (private || !isUuid(loginSet)) return failure("login_set.unknown")
+        if (loginSet in loginSets.values) return failure("login_set.kept")
+        return if (factory.delete(loginSet)) done else failure("login_set.kept")
     }
 
     private fun create(create: WebViewCreate): HostResponse {

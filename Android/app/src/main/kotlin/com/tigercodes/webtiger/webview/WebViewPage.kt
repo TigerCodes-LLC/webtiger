@@ -107,6 +107,24 @@ internal class WebViewPages(private val context: Context) : PageFactory {
         }
     }
 
+    override fun delete(loginSet: String): Boolean {
+        // A WebView without profiles makes no web view at all (`engine.no_profiles`): there
+        // never was anything of this login set's.
+        if (!keepsLoginSetsApart) return true
+        val gone =
+            try {
+                // False for a profile there never was: gone is the answer either way.
+                ProfileStore.getInstance().deleteProfile(loginSet)
+                true
+            } catch (_: RuntimeException) {
+                false
+            }
+        // A profile this run has used is held until the process ends: what its pages stored
+        // goes now, and the profile itself another time.
+        if (!gone) clear(loginSet)
+        return gone
+    }
+
     override fun sweep() {
         synchronized(PrivateProfiles) {
             // Once in a run: a profile this run has used cannot be deleted by it.

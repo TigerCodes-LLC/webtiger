@@ -122,7 +122,7 @@ internal class FakePages(override var keepsLoginSetsApart: Boolean = true) : Pag
         return FakePage(webViewId, loginSet, host, forgetful, privacySignal).also { made.add(it) }
     }
 
-    /** What the adapter did about private login sets, in order: "sweep", "throw away <name>", "clear <name>"; and "make <name>" for each page made. */
+    /** What the adapter did about login sets, in order: "sweep", "throw away <name>", "clear <name>", "delete <name>"; and "make <name>" for each page made. */
     val did = ArrayList<String>()
 
     /** Whether a private login set can be written down as one to throw away. */
@@ -139,5 +139,13 @@ internal class FakePages(override var keepsLoginSetsApart: Boolean = true) : Pag
 
     override fun sweep() {
         did.add("sweep")
+    }
+
+    /** Whether this device's WebView lets a login set's profile go now: not in a run that has used it. */
+    var letsGo = true
+
+    override fun delete(loginSet: String): Boolean {
+        did.add("delete $loginSet")
+        return letsGo
     }
 }

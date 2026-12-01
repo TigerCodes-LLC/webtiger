@@ -166,7 +166,7 @@ The last row was a fault. The tracker expected a refused navigation to end with 
 
 Other codes are the Apple adapter's: `webview.unknown`, `webview.exists`, `webview.bad_address`, `webview.bad_command`.
 
-**Deleting and clearing a login set: what the WebView allows** (observed on WebView 133, pinned by two device tests; the contract's LoginSets host service is not built yet, so this is the ground it will stand on):
+**Deleting and clearing a login set: what the WebView allows** (observed on WebView 133, pinned by two device tests; the contract's LoginSets host service, of which deleting is built ([088](088-deleting-a-space.md)), stands on it):
 
 - **A profile that has been used since the app started cannot be deleted until the app starts again.** `ProfileStore.deleteProfile` throws ("Cannot delete in-use profile") while a web view uses the profile, and goes on throwing after the web view is destroyed, for as long as the process lives. Asking for the profile (`getOrCreateProfile`) is enough to hold it. WebKit differs: its store can be removed a moment after its last web view is released (001 §10, Q2).
 - **Its data can be cleared while it lives.** `CookieManager.removeAllCookies` on the profile's own cookie manager, and `WebStorageCompat.deleteBrowsingData` on its storage (`WebViewFeature.DELETE_BROWSING_DATA`, which WebView 133 has), left nothing: no cookie, stored value, database, Cache API entry or service worker.

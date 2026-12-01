@@ -216,4 +216,13 @@ internal interface PageFactory {
      * view is made, which is the only time the WebView lets a profile be deleted.
      */
     fun sweep()
+
+    /**
+     * Deletes a login set's profile, with everything its pages stored (088): the last Space
+     * that had it went. True when nothing of it is left, or there never was one. False when
+     * the WebView will not let it go, which is in any run that has used it (003 §5.2): what
+     * its pages stored is removed then, as [clear] removes it, and the profile stays until
+     * it is asked for again in a run that has not used it.
+     */
+    fun delete(loginSet: String): Boolean
 }

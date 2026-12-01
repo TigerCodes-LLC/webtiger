@@ -14,6 +14,7 @@ import com.tigercodes.webtiger.core.v1.HostPing
 import com.tigercodes.webtiger.core.v1.HostRequest
 import com.tigercodes.webtiger.core.v1.HostResponse
 import com.tigercodes.webtiger.core.v1.LoginSet
+import com.tigercodes.webtiger.core.v1.LoginSetDelete
 import com.tigercodes.webtiger.core.v1.NavigationCommand
 import com.tigercodes.webtiger.core.v1.NavigationFinished
 import com.tigercodes.webtiger.core.v1.OpenOutside
@@ -540,6 +541,59 @@ class SystemWebViewEngineTest {
             assertEquals(listOf("clear $PRIVATE"), pages.did.filter { it.startsWith("clear") })
             // What an earlier run left was looked for once, and not again for each page.
             assertEquals(1, pages.did.count { it == "sweep" })
+        }
+
+    // A login set whose last Space went (088): a store to delete
+
+    private fun delete(loginSet: LoginSet?) = HostRequest(login_set_delete = LoginSetDelete(login_set = loginSet))
+
+    @Test
+    fun aLoginSetsStoreIsDeletedWhenTheCoreAsksOnceNoPageUsesIt() =
+        runTest {
+            assertDone(engine.answer(create(1)))
+            assertDone(engine.answer(create(2)))
+            assertDone(engine.answer(create(3, LoginSet(id = OTHER_LOGIN_SET))))
+
+            // Not while a page uses it: kept, and the device is not asked.
+            assertRefused("login_set.kept", engine.answer(delete(LoginSet(id = LOGIN_SET))))
+            assertDone(engine.answer(destroy(1)))
+            assertRefused("login_set.kept", engine.answer(delete(LoginSet(id = LOGIN_SET))))
+            assertEquals(emptyList<String>(), pages.did.filter { it.startsWith("delete") })
+
+            // Its last page gone: the device is asked, for that login set, and what it says
+            // is the answer. Another login set's page is nothing to it.
+            assertDone(engine.answer(destroy(2)))
+            assertDone(engine.answer(delete(LoginSet(id = LOGIN_SET))))
+            assertEquals(listOf("delete $LOGIN_SET"), pages.did.filter { it.startsWith("delete") })
+
+            // A WebView that will not let the profile go, as in any run that has used it:
+            // the core is told it is kept, and asks again another time.
+            pages.letsGo = false
+            assertDone(engine.answer(destroy(3)))
+            assertRefused("login_set.kept", engine.answer(delete(LoginSet(id = OTHER_LOGIN_SET))))
+            assertEquals(listOf("delete $LOGIN_SET", "delete $OTHER_LOGIN_SET"), pages.did.filter { it.startsWith("delete") })
+        }
+
+    @Test
+    fun whatNamesNoLoginSetAndAPrivateWindowsAreNotDeletedSo() =
+        runTest {
+            // The WebView's own profile has a name, which is no login set's; nor is any other
+            // text; nor is a login set the core says is a private window's, or one this
+            // adapter made as one, which is thrown away as a private window's is (037).
+            assertDone(engine.answer(private(1)))
+            assertDone(engine.answer(destroy(1)))
+            val before = pages.did.toList()
+            for (asked in listOf(
+                null,
+                LoginSet(id = ""),
+                LoginSet(id = "Default"),
+                LoginSet(id = LOGIN_SET.uppercase()),
+                LoginSet(id = LOGIN_SET, ephemeral = true),
+                LoginSet(id = PRIVATE),
+            )) {
+                assertRefused("login_set.unknown", engine.answer(delete(asked)))
+            }
+            assertEquals("the device was asked nothing", before, pages.did)
         }
 
     @Test
