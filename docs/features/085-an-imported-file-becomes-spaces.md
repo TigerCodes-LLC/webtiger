@@ -6,7 +6,7 @@
 | **Phase** | W2 of [000](000-master-plan.md) §9, by 002 §9: "The import screen: read the portable file into Spaces, Groups, Sites, Favourites and link rules, with a preview and an undo" |
 | **Contract** | **1.74** (§4): a file handed over in parts, what it holds said as counts, and made into Spaces when told |
 | **Builds on** | [002](002-arc-import.md): the portable file. [024](024-several-spaces.md), [025](025-space-colours.md), [050](050-a-spaces-icon.md): Spaces, their logins, colours and icons. [039](039-sites.md), [041](041-groups.md), [042](042-favourites.md): Sites, Groups, Favourites. [009](009-session-restore.md): a Space's row as the store keeps it |
-| **Last updated** | 2026-11-30 |
+| **Last updated** | 2026-12-01 |
 
 ## 1. User story
 
@@ -211,5 +211,5 @@ With each step.
 - [x] The core (step 1): contract 1.74.
 - [x] The Mac, the iPad and the iPhone (step 2): what §3.4 says, with the tests of §7. The system's picker by nobody (§8).
 - [x] Android (step 3): the same, with the tests of §7. On a device a test makes no Spaces (§8).
-- [ ] The gate, over the whole.
+- [x] The gate, over the whole: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-01: `lint`, `core` (1062, and the strings tool's 24), `unit` (583 on the Mac), `build`, the Mac's UI suite (87), `ios` (560 on the iPhone simulator), the iPhone's UI suite (76), `android` (677 and 43 on the JVM) and `android-device` (270 on the emulator).
 - [x] The gate over the core: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (1062, and the strings tool's 24), `unit` (572 on the Mac), `build`, the Mac's UI suite (84), `ios` (549 on the iPhone simulator), the iPhone's UI suite (73), `android` (651 and 43 on the JVM) and `android-device` (268 on the emulator). The device suite was run three times: the first ended part of the way through when the suite's own site was closed while a slow page waited, which nothing of this change touches ([003](003-android-shell.md) §8.1); with the site put right it passed, and passed again with the test that holds that.
