@@ -1239,6 +1239,10 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 6. A private window is not moved by a rule.
 7. Two hundred rules at most.
 8. A rule is added and taken away; not changed in place, and not moved.
+9. The command is "Link Rules…", in the command bar (no menu's item, and no settings window yet). *Designed, not built.*
+10. A rule is said as a sentence ("Addresses that contain “x” open in Work"). *Designed, not built.*
+11. The Space is chosen from the list of Spaces, the one the window shows first. *Designed, not built.*
+12. A private window has no page for rules. *Designed, not built.*
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 

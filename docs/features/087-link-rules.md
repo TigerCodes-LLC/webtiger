@@ -65,6 +65,14 @@ At most two hundred rules (D7). Adding is refused with a code: nothing to look f
 
 Spaces are not removed (085 §2), so a rule's Space is always there. When Spaces can be removed, a rule goes with its Space.
 
+### 3.6 The page (step 2, designed; not built)
+
+- **The command** is "Link Rules…", in the command bar, by its words (D9). It opens a page over the window. A private window has none (D12): a rule is kept, and sends a private window nowhere.
+- **The page** says what a rule is for, in a sentence; then the rules, in the order they are tried, each as a sentence in the shell's words: "Addresses that contain “tracker.example.com” open in Work", "The address “example.com/board” opens in Work" (D10). Beside each, "Remove". With none, it says so.
+- **Adding one:** a field for the text to look for; a choice of how ("The address contains it", "The address is exactly it"); a choice of the Space, from the Spaces there are, by their names, the one the window shows chosen at first (D11); and "Add Rule". A rule the core refuses is said in words (`error.link_rule.exists` and the like), and what was typed stays in the field.
+- **"Done"** puts the page away.
+- The page asks the core for the rules and for the Spaces when it opens, and for the rules again after each change. It decides nothing of a rule.
+
 ## 4. The contract
 
 **1.76, as built** (within v1 it only adds):
@@ -107,6 +115,10 @@ What a rule looks for is redacted in logs.
 | D6 | A private window is not moved by a rule | It has no Space, and nothing of it is kept | — |
 | D7 | Two hundred rules at most | A list a person can read; every one is tried for every link | No limit |
 | D8 | A rule is added and taken away; not changed, and not moved | The least that is whole. The page can change one by taking it away and adding another | Editing and ordering now |
+| D9 | The command is "Link Rules…", in the command bar | It is where every command is; there is no window of settings yet | A menu's item on the Mac too; or a row in a settings window, when there is one |
+| D10 | A rule is said as a sentence | "Addresses that contain “x” open in Work" needs no legend | Three columns: text, how, Space |
+| D11 | The Space is chosen from the list of Spaces, the one the window shows first | A rule is most often made for where one is | No Space chosen until the person chooses |
+| D12 | A private window has no page for rules | Nothing of a private window is kept, and no rule sends it anywhere | The page there too, as Guard's rules are: they hold in a private window, and these do not |
 
 ## 7. Tests
 
@@ -130,4 +142,5 @@ What a rule looks for is redacted in logs.
 - [x] The core (step 1): contract 1.76, the store's version 21.
 - [ ] The shells (step 2).
 - [ ] The import (step 3).
-- [ ] The gate.
+- [ ] The gate, over the whole.
+- [x] The gate over the core: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-01: `lint`, `core` (1082, and the strings tool's 24), `unit` (583 on the Mac), `build`, the Mac's UI suite (87), `ios` (560 on the iPhone simulator), the iPhone's UI suite (76), `android` (677 and 43 on the JVM) and `android-device` (270 on the emulator).
