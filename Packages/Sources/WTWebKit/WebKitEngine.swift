@@ -239,8 +239,34 @@ public final class WebKitEngine: HostServices {
         case let .webViewSnapshot(asked): return await picture(asked)
         case let .guardRuleList(handed): return await takeGuardRules(handed)
         case let .fetch(asked): return lists.fetch(asked)
-        case let .loginSetDelete(asked): return await deleteLoginSet(asked)
+        case .loginSetDelete, .loginSetClear: return await loginSets(request)
         }
+    }
+
+    /// The LoginSets host service (088, 089): a login set's store deleted, or cleared.
+    private func loginSets(_ request: WTHostRequest.OneOf_Kind) async -> WTHostResponse.OneOf_Kind {
+        switch request {
+        case let .loginSetDelete(asked): await deleteLoginSet(asked)
+        case let .loginSetClear(asked): await clearLoginSet(asked)
+        default: failure("host.unsupported")
+        }
+    }
+
+    /// Clears a login set's store because the core asked (089): everything its pages kept,
+    /// whatever its age, under the web views that use it, which stay. The core asks for each
+    /// of them to be loaded again straight after: this is answered once WebKit has done, so
+    /// that a page loaded again finds nothing; and where WebKit has not done within the
+    /// limit, the store is said to be kept. A private window's is never asked for, and what
+    /// names no login set is nobody's to clear.
+    private func clearLoginSet(_ asked: WTLoginSetClear) async -> WTHostResponse.OneOf_Kind {
+        guard !asked.loginSet.ephemeral, let loginSet = UUID(uuidString: asked.loginSet.id) else {
+            return failure("login_set.unknown")
+        }
+        // Kept in memory, a login set this engine holds no store for has kept nothing. Kept
+        // on disk, it may have a store an earlier run left: that one is cleared.
+        let onDisk = webData == .inMemory ? nil : WKWebsiteDataStore(forIdentifier: loginSet)
+        guard let store = stores[loginSet] ?? onDisk else { return .ack(WTAck()) }
+        return await Self.clear(store, within: .seconds(20)) ? .ack(WTAck()) : failure("login_set.kept")
     }
 
     /// Deletes a login set's store because the core asked (088): the last Space that had it

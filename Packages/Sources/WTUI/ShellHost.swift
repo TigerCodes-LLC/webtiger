@@ -172,7 +172,7 @@ public final class ShellHost: HostServices {
             return .error(error)
         case .ping, .webViewCreate, .webViewLoad, .webViewCommand, .webViewDestroy, .webViewFind, .webViewSetZoom, .downloadStart,
              .downloadCancel, .permissionAnswer, .dialogAnswer, .signInAnswer, .webViewTrustCertificate, .webViewFetchIcon,
-             .webViewSaveState, .webViewRestore, .webViewSnapshot, .guardRuleList, .fetch, .loginSetDelete:
+             .webViewSaveState, .webViewRestore, .webViewSnapshot, .guardRuleList, .fetch, .loginSetDelete, .loginSetClear:
             return await engine.answer(request)
         }
     }

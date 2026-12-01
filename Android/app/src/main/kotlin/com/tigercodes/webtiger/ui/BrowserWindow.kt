@@ -255,6 +255,7 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
                 onEdit = model::editSpace,
                 onDone = model::closeSpaces,
                 onDelete = model::deleteSpace,
+                onClear = model::clearSpaceData,
                 colours = model.spaceColours,
                 icons = model.spaceIcons,
                 tidyTimes = model.spaceTidyTimes,

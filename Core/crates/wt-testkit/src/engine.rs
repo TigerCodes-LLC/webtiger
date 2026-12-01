@@ -195,6 +195,12 @@ pub struct FakeEngine {
     /// This shell's engine deletes no store: `LoginSetDelete` is answered
     /// with "login_set.kept".
     pub keeps_login_sets: bool,
+    /// Every login set whose store this shell was asked to clear (089), in
+    /// order, with whether it did.
+    pub login_set_clears: Vec<(String, bool)>,
+    /// This shell's engine clears no store: `LoginSetClear` is answered
+    /// with "login_set.kept".
+    pub clears_no_login_set: bool,
 }
 
 impl FakeEngine {
@@ -239,6 +245,8 @@ impl FakeEngine {
             cannot_fetch: false,
             login_set_deletes: Vec::new(),
             keeps_login_sets: false,
+            login_set_clears: Vec::new(),
+            clears_no_login_set: false,
         }
     }
 
@@ -679,6 +687,21 @@ impl FakeEngine {
                 let deleted = !in_use && !self.keeps_login_sets && !named.ephemeral;
                 self.login_set_deletes.push((login_set, deleted));
                 if deleted {
+                    (ack, Vec::new())
+                } else if named.ephemeral {
+                    (error("login_set.unknown"), Vec::new())
+                } else {
+                    (error("login_set.kept"), Vec::new())
+                }
+            }
+            // An engine's store is cleared under the web views that use it,
+            // which stay.
+            Kind::LoginSetClear(clear) => {
+                let named = clear.login_set.unwrap_or_default();
+                // A private window's is in memory, and is not cleared so.
+                let cleared = !self.clears_no_login_set && !named.ephemeral;
+                self.login_set_clears.push((named.id, cleared));
+                if cleared {
                     (ack, Vec::new())
                 } else if named.ephemeral {
                     (error("login_set.unknown"), Vec::new())

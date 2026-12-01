@@ -16,6 +16,7 @@ import com.tigercodes.webtiger.core.v1.CloseTab
 import com.tigercodes.webtiger.core.v1.ColourSpace
 import com.tigercodes.webtiger.core.v1.CreateSpace
 import com.tigercodes.webtiger.core.v1.DeleteSpace
+import com.tigercodes.webtiger.core.v1.ForgetSpaceData
 import com.tigercodes.webtiger.core.v1.DialogKind
 import com.tigercodes.webtiger.core.v1.EndSplit
 import com.tigercodes.webtiger.core.v1.FindInPage
@@ -1052,6 +1053,31 @@ class BrowserModel(
     /** Why the core would not make a Space, by its code: said on the page that asked. */
     var spaceRefusal by mutableStateOf<String?>(null)
         private set
+
+    /**
+     * Clears what the pages of the Space the window shows kept (089), which the person was
+     * asked about and said yes to, and closes the list. What the core would not do, or the
+     * shell could not, leaves the list open, with the code in [spaceRefusal]: that the Space
+     * is not there, where the core says so, and otherwise that the data could not be cleared,
+     * which is the safe thing to believe of any other answer. The Space's pages are loaded
+     * again by the core. A private window's row is no Space.
+     */
+    fun clearSpaceData() {
+        val shown = spaceId.takeIf { it != 0L && !isPrivate } ?: return
+        spaceRefusal = null
+        session.scope.launch {
+            try {
+                session.core.request(Request(forget_space_data = ForgetSpaceData(space_id = shown)))
+            } catch (refused: CoreError.Refused) {
+                spaceRefusal = refused.code.takeIf { it == "space.unknown" } ?: "space.data_kept"
+                return@launch
+            } catch (_: CoreError) {
+                spaceRefusal = "space.data_kept"
+                return@launch
+            }
+            showingSpaces = false
+        }
+    }
 
     /**
      * Deletes the Space the window shows (088), which the person was asked about and said yes

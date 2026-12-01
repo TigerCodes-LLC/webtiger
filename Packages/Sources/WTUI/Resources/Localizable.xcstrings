@@ -2161,6 +2161,18 @@
         }
       }
     },
+    "error.space.data_kept": {
+      "comment": "Said on the page that edits a Space when what its sites kept could not be cleared.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The data couldn’t be cleared."
+          }
+        }
+      }
+    },
     "error.space.delete_failed": {
       "comment": "Said on the page that edits a Space when it could not be deleted and no more is known.",
       "extractionState": "manual",
@@ -4893,6 +4905,78 @@
           "stringUnit": {
             "state": "translated",
             "value": "Colour: %@"
+          }
+        }
+      }
+    },
+    "space.clear": {
+      "comment": "Button on the page that edits a Space, above Delete Space: asks whether to delete everything sites kept on this device in the Space the window shows (cookies, what they stored, caches), which signs the Space out of them.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Data…"
+          }
+        }
+      }
+    },
+    "space.clear.cancel": {
+      "comment": "Choice: leave the Space's data as it is.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "space.clear.confirm": {
+      "comment": "Choice: clear the Space's data.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Data"
+          }
+        }
+      }
+    },
+    "space.clear.detail": {
+      "comment": "Under the question of whether to clear a Space's data, when no other Space shares its logins.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything sites in this Space kept on this device will be deleted, and you’ll be signed out of them. Its tabs, Sites and history stay. This can’t be undone."
+          }
+        }
+      }
+    },
+    "space.clear.detail.shared": {
+      "comment": "Under the question of whether to clear a Space's data, when other Spaces share its logins: they are cleared with it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything sites kept on this device in this Space, and in the Spaces that share its logins, will be deleted, and you’ll be signed out of them. Tabs, Sites and history stay. This can’t be undone."
+          }
+        }
+      }
+    },
+    "space.clear.title": {
+      "comment": "Question asked by the Clear Data button. %@ is the Space's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear data in “%@”?"
           }
         }
       }

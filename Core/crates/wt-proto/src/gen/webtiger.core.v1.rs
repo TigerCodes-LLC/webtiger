@@ -1474,6 +1474,25 @@ pub struct DeleteSpace {
     #[prost(uint64, tag = "1")]
     pub space_id: u64,
 }
+/// Since 1.79. Clears what a Space's pages kept (089): cookies, what sites
+/// stored, caches and service workers, on every engine, so that the Space is
+/// signed out of every site. The shell is asked to clear each engine's store
+/// for the Space's logins (LoginSetClear, host.proto), and then to load again
+/// every page that is alive in those logins, in whichever Space and window:
+/// other Spaces that share the logins are cleared with it, since the logins
+/// are the same. Nothing of the Space itself changes, nor its history, its
+/// list of downloads, or what a person chose for a site. It cannot be
+/// undone: a shell asks the person first.
+///
+/// Answered with Ack once the shell has said the store is clear; with
+/// "space.data_kept" when the shell says it could not clear it (the pages
+/// are loaded again all the same); or with "space.unknown", which a private
+/// window's row is too.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ForgetSpaceData {
+    #[prost(uint64, tag = "1")]
+    pub space_id: u64,
+}
 /// Since 1.20. The person goes on past a certificate that is not trusted
 /// (026), in a tab whose view says it may be (`certificate_passable`). The
 /// core has the shell let that certificate through, for that host and port,
@@ -3370,7 +3389,7 @@ pub struct SecureFirstRequested {
 pub struct HostRequest {
     #[prost(
         oneof = "host_request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23"
     )]
     pub kind: ::core::option::Option<host_request::Kind>,
 }
@@ -3437,6 +3456,9 @@ pub mod host_request {
         /// Since 1.78
         #[prost(message, tag = "22")]
         LoginSetDelete(super::LoginSetDelete),
+        /// Since 1.79
+        #[prost(message, tag = "23")]
+        LoginSetClear(super::LoginSetClear),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3851,6 +3873,22 @@ pub struct LoginSetDelete {
     #[prost(message, optional, tag = "1")]
     pub login_set: ::core::option::Option<LoginSet>,
 }
+/// LoginSets, since 1.79 (089): clears the engine's store for a login set of
+/// everything its pages kept there, whatever its age: cookies, storage,
+/// caches, service workers. The store itself stays, and so do the web views
+/// that use it: the core asks for each of them to be loaded again straight
+/// after, and the clearing is done before this is answered, so that a page
+/// loaded again finds nothing.
+///
+/// Answered with Ack when the store holds nothing, or there never was one;
+/// with "login_set.kept" when it could not be cleared; with
+/// "login_set.unknown" for what names no login set, or a private window's,
+/// which is never cleared so.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LoginSetClear {
+    #[prost(message, optional, tag = "1")]
+    pub login_set: ::core::option::Option<LoginSet>,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Envelope {
     /// A request's id, chosen by the shell, correlates its response; a request
@@ -3884,7 +3922,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4094,6 +4132,9 @@ pub mod request {
         /// Since 1.78
         #[prost(message, tag = "80")]
         DeleteSpace(super::DeleteSpace),
+        /// Since 1.79
+        #[prost(message, tag = "81")]
+        ForgetSpaceData(super::ForgetSpaceData),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.

@@ -315,6 +315,7 @@ impl App {
             request::Kind::ColourSpace(colour) => answer(self.colour_space(&colour)),
             request::Kind::IconSpace(icon) => answer(self.icon_space(&icon)),
             request::Kind::DeleteSpace(delete) => self.delete_space(&delete),
+            request::Kind::ForgetSpaceData(clear) => self.forget_space_data(&clear),
             request::Kind::ProceedPastCertificate(proceed) => {
                 self.proceed_past_certificate(&proceed)
             }

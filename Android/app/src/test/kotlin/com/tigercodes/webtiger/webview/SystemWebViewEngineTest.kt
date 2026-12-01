@@ -14,6 +14,7 @@ import com.tigercodes.webtiger.core.v1.HostPing
 import com.tigercodes.webtiger.core.v1.HostRequest
 import com.tigercodes.webtiger.core.v1.HostResponse
 import com.tigercodes.webtiger.core.v1.LoginSet
+import com.tigercodes.webtiger.core.v1.LoginSetClear
 import com.tigercodes.webtiger.core.v1.LoginSetDelete
 import com.tigercodes.webtiger.core.v1.NavigationCommand
 import com.tigercodes.webtiger.core.v1.NavigationFinished
@@ -592,6 +593,52 @@ class SystemWebViewEngineTest {
                 LoginSet(id = PRIVATE),
             )) {
                 assertRefused("login_set.unknown", engine.answer(delete(asked)))
+            }
+            assertEquals("the device was asked nothing", before, pages.did)
+        }
+
+    // A Space's data cleared (089): a store emptied under its pages
+
+    private fun clear(loginSet: LoginSet?) = HostRequest(login_set_clear = LoginSetClear(login_set = loginSet))
+
+    @Test
+    fun aLoginSetsStoreIsClearedUnderItsPagesAndTheDevicesAnswerIsTheAnswer() =
+        runTest {
+            assertDone(engine.answer(create(1)))
+            assertDone(engine.answer(create(2, LoginSet(id = OTHER_LOGIN_SET))))
+
+            // Under the page that uses it, which stays: the device is asked, for that login
+            // set and no other, and says it is done.
+            assertDone(engine.answer(clear(LoginSet(id = LOGIN_SET))))
+            assertEquals(listOf("clear all of $LOGIN_SET"), pages.did.filter { it.startsWith("clear") })
+            assertFalse("its page stays", pages.made[0].closed)
+
+            // A WebView that has not done within its limit: the core is told the store is kept.
+            pages.clears = false
+            assertRefused("login_set.kept", engine.answer(clear(LoginSet(id = OTHER_LOGIN_SET))))
+            assertEquals(listOf("clear all of $LOGIN_SET", "clear all of $OTHER_LOGIN_SET"), pages.did.filter { it.startsWith("clear") })
+
+            // One no page uses is cleared too: a tab that sleeps has a login set still.
+            pages.clears = true
+            assertDone(engine.answer(destroy(1)))
+            assertDone(engine.answer(clear(LoginSet(id = LOGIN_SET))))
+            assertEquals(2, pages.did.count { it == "clear all of $LOGIN_SET" })
+        }
+
+    @Test
+    fun whatNamesNoLoginSetAndAPrivateWindowsAreNotClearedSo() =
+        runTest {
+            assertDone(engine.answer(private(1)))
+            val before = pages.did.toList()
+            for (asked in listOf(
+                null,
+                LoginSet(id = ""),
+                LoginSet(id = "Default"),
+                LoginSet(id = LOGIN_SET.uppercase()),
+                LoginSet(id = LOGIN_SET, ephemeral = true),
+                LoginSet(id = PRIVATE),
+            )) {
+                assertRefused("login_set.unknown", engine.answer(clear(asked)))
             }
             assertEquals("the device was asked nothing", before, pages.did)
         }

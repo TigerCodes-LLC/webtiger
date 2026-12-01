@@ -21,7 +21,7 @@ My window shows one Space at a time: its tabs. I switch the window to the other 
 **Not in** (each its own feature, later in W2):
 
 - **A Space's colour and icon**, and its defaults (engine, Guard, search, tidying).
-- **Deleting a Space**, with what becomes of its tabs and its logins (since built: [088](088-deleting-a-space.md)); **clearing a Space's data**.
+- **Deleting a Space**, with what becomes of its tabs and its logins (since built: [088](088-deleting-a-space.md)); **clearing a Space's data** (since built: [089](089-clearing-a-spaces-data.md)).
 - **Moving a tab to another Space.** With other logins it is another page.
 - **Groups, Sites, Favourites, temporary tabs**: the tree. Until then a Space's tabs are a row, as now.
 - **Several windows**, each with its own Space; **private windows**.

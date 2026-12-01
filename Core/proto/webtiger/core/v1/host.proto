@@ -58,6 +58,8 @@ message HostRequest {
     Fetch fetch = 21;
     // Since 1.78
     LoginSetDelete login_set_delete = 22;
+    // Since 1.79
+    LoginSetClear login_set_clear = 23;
   }
 }
 
@@ -400,5 +402,20 @@ message Fetch {
 // later start. Never asked of a private window's login set, which the
 // engine keeps in memory and forgets with its last web view.
 message LoginSetDelete {
+  LoginSet login_set = 1;
+}
+
+// LoginSets, since 1.79 (089): clears the engine's store for a login set of
+// everything its pages kept there, whatever its age: cookies, storage,
+// caches, service workers. The store itself stays, and so do the web views
+// that use it: the core asks for each of them to be loaded again straight
+// after, and the clearing is done before this is answered, so that a page
+// loaded again finds nothing.
+//
+// Answered with Ack when the store holds nothing, or there never was one;
+// with "login_set.kept" when it could not be cleared; with
+// "login_set.unknown" for what names no login set, or a private window's,
+// which is never cleared so.
+message LoginSetClear {
   LoginSet login_set = 1;
 }

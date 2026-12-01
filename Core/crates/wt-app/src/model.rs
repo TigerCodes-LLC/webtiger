@@ -1965,6 +1965,29 @@ impl State {
         }
     }
 
+    /// The login set of a Space there is (089). A private window's row is no
+    /// Space, and has none here.
+    pub(crate) fn logins_of_space(&self, space: SpaceId) -> Option<LoginSetId> {
+        self.spaces
+            .iter()
+            .find(|one| one.id == space)
+            .map(|one| one.login_set)
+    }
+
+    /// The web views that are alive in a login set, in whichever Space and
+    /// window (089), in the order they were made.
+    pub(crate) fn web_views_in(&self, login_set: LoginSetId) -> Vec<WebViewId> {
+        self.web_views
+            .iter()
+            .filter(|(_, tab)| {
+                self.tabs
+                    .get(tab)
+                    .is_some_and(|tab| tab.login_set == login_set)
+            })
+            .map(|(web_view, _)| *web_view)
+            .collect()
+    }
+
     /// Whether a Space may be deleted (088 §3.1): its login set, and whether
     /// that is its own, which no other Space has. Refused with the code for
     /// a Space that is not there, or for the only one there is.

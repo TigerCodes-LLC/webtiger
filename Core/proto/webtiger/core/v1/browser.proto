@@ -1106,6 +1106,24 @@ message DeleteSpace {
   uint64 space_id = 1;
 }
 
+// Since 1.79. Clears what a Space's pages kept (089): cookies, what sites
+// stored, caches and service workers, on every engine, so that the Space is
+// signed out of every site. The shell is asked to clear each engine's store
+// for the Space's logins (LoginSetClear, host.proto), and then to load again
+// every page that is alive in those logins, in whichever Space and window:
+// other Spaces that share the logins are cleared with it, since the logins
+// are the same. Nothing of the Space itself changes, nor its history, its
+// list of downloads, or what a person chose for a site. It cannot be
+// undone: a shell asks the person first.
+//
+// Answered with Ack once the shell has said the store is clear; with
+// "space.data_kept" when the shell says it could not clear it (the pages
+// are loaded again all the same); or with "space.unknown", which a private
+// window's row is too.
+message ForgetSpaceData {
+  uint64 space_id = 1;
+}
+
 // Since 1.20. The person goes on past a certificate that is not trusted
 // (026), in a tab whose view says it may be (`certificate_passable`). The
 // core has the shell let that certificate through, for that host and port,

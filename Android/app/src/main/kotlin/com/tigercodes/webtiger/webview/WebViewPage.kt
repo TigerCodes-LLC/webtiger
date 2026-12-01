@@ -55,8 +55,12 @@ import com.tigercodes.webtiger.core.v1.PermissionKind
 import java.io.ByteArrayInputStream
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import okio.ByteString.Companion.toByteString
+
+/** How long the WebView is given to clear a login set (089): as long as WebKit is. */
+private const val CLEAR_LIMIT_MILLIS = 20_000L
 
 /** Makes pages over this device's WebView. */
 internal class WebViewPages(private val context: Context) : PageFactory {
@@ -105,6 +109,50 @@ internal class WebViewPages(private val context: Context) : PageFactory {
         } else {
             profile.webStorage.deleteAllData()
         }
+    }
+
+    override suspend fun cleared(loginSet: String): Boolean {
+        // A WebView without profiles makes no web view at all (`engine.no_profiles`): nothing
+        // was kept.
+        if (!keepsLoginSetsApart) return true
+        // Nor was anything in a login set that has no profile. The names say which there
+        // are: asked for by a name it has not, the WebView on the emulator (133) throws
+        // where it is said to answer with none, and that is not a store that was kept.
+        val profile =
+            try {
+                val store = ProfileStore.getInstance()
+                if (loginSet !in store.allProfileNames) return true
+                store.getProfile(loginSet)
+            } catch (_: RuntimeException) {
+                null
+            } ?: return false
+        // Both are done before this says so; the WebView is given a limit, as WebKit is.
+        val done =
+            withTimeoutOrNull(CLEAR_LIMIT_MILLIS) {
+                suspendCancellableCoroutine { waiting ->
+                    var cookies = false
+                    var storage = false
+                    val settle = { if (cookies && storage && waiting.isActive) waiting.resume(true) }
+                    profile.cookieManager.removeAllCookies {
+                        cookies = true
+                        settle()
+                    }
+                    // A current WebView clears everything a site stored in one call; an older
+                    // one clears its stored values and databases, and leaves caches and
+                    // workers until the profile is deleted (003 §5.2).
+                    if (WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) {
+                        WebStorageCompat.deleteBrowsingData(profile.webStorage) {
+                            storage = true
+                            settle()
+                        }
+                    } else {
+                        profile.webStorage.deleteAllData()
+                        storage = true
+                        settle()
+                    }
+                }
+            }
+        return done == true
     }
 
     override fun delete(loginSet: String): Boolean {

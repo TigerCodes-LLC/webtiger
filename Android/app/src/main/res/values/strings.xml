@@ -361,6 +361,8 @@
     <string name="error_retry">Try Again</string>
     <!-- Said where a Space is made or edited when the app does not know the colour that was chosen. -->
     <string name="error_space_colour_unknown">That colour isn’t one a Space can have.</string>
+    <!-- Said on the page that edits a Space when what its sites kept could not be cleared. -->
+    <string name="error_space_data_kept">The data couldn’t be cleared.</string>
     <!-- Said on the page that edits a Space when it could not be deleted and no more is known. -->
     <string name="error_space_delete_failed">The Space couldn’t be deleted.</string>
     <!-- Said on the page that makes a Space when it could not be made and no more is known. -->
@@ -817,6 +819,18 @@
     <string name="space_chip">Space: %s</string>
     <!-- The same heading when a colour is chosen: it names the colour in words, so that it is not told by the colour alone. %@ is the colour's name, such as Blue. -->
     <string name="space_chosen_colour">Colour: %s</string>
+    <!-- Button on the page that edits a Space, above Delete Space: asks whether to delete everything sites kept on this device in the Space the window shows (cookies, what they stored, caches), which signs the Space out of them. -->
+    <string name="space_clear">Clear Data…</string>
+    <!-- Choice: leave the Space's data as it is. -->
+    <string name="space_clear_cancel">Cancel</string>
+    <!-- Choice: clear the Space's data. -->
+    <string name="space_clear_confirm">Clear Data</string>
+    <!-- Under the question of whether to clear a Space's data, when no other Space shares its logins. -->
+    <string name="space_clear_detail">Everything sites in this Space kept on this device will be deleted, and you’ll be signed out of them. Its tabs, Sites and history stay. This can’t be undone.</string>
+    <!-- Under the question of whether to clear a Space's data, when other Spaces share its logins: they are cleared with it. -->
+    <string name="space_clear_detail_shared">Everything sites kept on this device in this Space, and in the Spaces that share its logins, will be deleted, and you’ll be signed out of them. Tabs, Sites and history stay. This can’t be undone.</string>
+    <!-- Question asked by the Clear Data button. %@ is the Space's name. -->
+    <string name="space_clear_title">Clear data in “%s”?</string>
     <!-- Heading over the colours to choose among for a Space or a Group, where one is made and where one is edited. -->
     <string name="space_colour">Colour</string>
     <!-- Name of a colour a Space can have: read by a screen reader for its swatch, and shown beside the heading when it is chosen. -->

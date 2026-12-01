@@ -903,6 +903,11 @@ enum Words {
     /// Said where a Space is made or edited when the app does not know the colour that was chosen.
     static let errorSpaceColourUnknown = Word(key: "error.space.colour_unknown")
 
+    /// The data couldn’t be cleared.
+    ///
+    /// Said on the page that edits a Space when what its sites kept could not be cleared.
+    static let errorSpaceDataKept = Word(key: "error.space.data_kept")
+
     /// The Space couldn’t be deleted.
     ///
     /// Said on the page that edits a Space when it could not be deleted and no more is known.
@@ -2043,6 +2048,36 @@ enum Words {
     /// The same heading when a colour is chosen: it names the colour in words, so that it is not told by the colour alone. %@ is the colour's name, such as Blue.
     static let spaceChosenColour = Word(key: "space.chosen_colour")
 
+    /// Clear Data…
+    ///
+    /// Button on the page that edits a Space, above Delete Space: asks whether to delete everything sites kept on this device in the Space the window shows (cookies, what they stored, caches), which signs the Space out of them.
+    static let spaceClear = Word(key: "space.clear")
+
+    /// Cancel
+    ///
+    /// Choice: leave the Space's data as it is.
+    static let spaceClearCancel = Word(key: "space.clear.cancel")
+
+    /// Clear Data
+    ///
+    /// Choice: clear the Space's data.
+    static let spaceClearConfirm = Word(key: "space.clear.confirm")
+
+    /// Everything sites in this Space kept on this device will be deleted, and you’ll be signed out of them. Its tabs, Sites and history stay. This can’t be undone.
+    ///
+    /// Under the question of whether to clear a Space's data, when no other Space shares its logins.
+    static let spaceClearDetail = Word(key: "space.clear.detail")
+
+    /// Everything sites kept on this device in this Space, and in the Spaces that share its logins, will be deleted, and you’ll be signed out of them. Tabs, Sites and history stay. This can’t be undone.
+    ///
+    /// Under the question of whether to clear a Space's data, when other Spaces share its logins: they are cleared with it.
+    static let spaceClearDetailShared = Word(key: "space.clear.detail.shared")
+
+    /// Clear data in “%@”?
+    ///
+    /// Question asked by the Clear Data button. %@ is the Space's name.
+    static let spaceClearTitle = Word(key: "space.clear.title")
+
     /// Colour
     ///
     /// Heading over the colours to choose among for a Space or a Group, where one is made and where one is edited.
@@ -2697,6 +2732,7 @@ extension Word {
         "error.portable.wrong_format",
         "error.retry",
         "error.space.colour_unknown",
+        "error.space.data_kept",
         "error.space.delete_failed",
         "error.space.failed",
         "error.space.icon_unknown",
@@ -2925,6 +2961,12 @@ extension Word {
         "space.automatic_colour",
         "space.chip",
         "space.chosen_colour",
+        "space.clear",
+        "space.clear.cancel",
+        "space.clear.confirm",
+        "space.clear.detail",
+        "space.clear.detail.shared",
+        "space.clear.title",
         "space.colour",
         "space.colour.blue",
         "space.colour.green",

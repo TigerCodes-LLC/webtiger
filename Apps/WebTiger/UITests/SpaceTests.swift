@@ -201,6 +201,36 @@ final class SpaceTests: AppTestCase {
         XCTAssertFalse(app.buttons["space-delete"].exists, "the only Space is not to be deleted")
     }
 
+    /// A Space's data is cleared (089): from the page that edits it, after a question. The site
+    /// that knew who was signed in knows nobody once its page has been loaded again, which the
+    /// core does by itself; and the Space, with its tab, is where it was. It is offered for
+    /// the only Space too, which is not offered to be deleted.
+    func testASpacesDataIsClearedAfterAQuestionAndItsPageIsLoadedAgainSignedOut() {
+        let app = launch(start: site.url("/set?v=ada"))
+        XCTAssertTrue(pageShows("Set", in: app), "signed in")
+        go(to: "/whoami", in: app)
+        XCTAssertTrue(pageShows("who=ada", in: app), "the site knows who is signed in")
+
+        press(app.buttons["space-chip"])
+        XCTAssertTrue(app.buttons["spaces-rename"].waitForExistence(timeout: 30))
+        press(app.buttons["spaces-rename"])
+        let clear = app.buttons["space-clear"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 30), "the page that edits a Space offers to clear its data")
+        XCTAssertFalse(app.buttons["space-delete"].exists, "the only Space is not to be deleted")
+        audit(app, "editing the only Space")
+
+        press(clear)
+        let yes = app.buttons["space-clear-confirm"].firstMatch
+        XCTAssertTrue(yes.waitForExistence(timeout: 30), "it asks first")
+        press(yes)
+
+        // The list closes. The page is loaded again, and the site knows nobody.
+        XCTAssertTrue(waitUntilGone(clear), "the list closes")
+        XCTAssertTrue(pageShows("who=none", in: app), "the page was loaded again, signed out")
+        XCTAssertTrue(chipSays("Home", in: app), "the Space is where it was")
+        XCTAssertEqual(app.buttons.matching(identifier: "tab").count, 1, "with its tab")
+    }
+
     /// Waits for something to be on the screen no more.
     private func waitUntilGone(_ element: XCUIElement) -> Bool {
         let gone = NSPredicate(format: "exists == false")

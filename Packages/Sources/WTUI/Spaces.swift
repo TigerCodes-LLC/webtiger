@@ -104,15 +104,24 @@ struct SpacesSheet: ViewModifier {
                             }
                         }
                     },
-                    delete: {
-                        Task {
-                            // A Space the core would not delete leaves the page as it is,
-                            // with the core's reason on it.
-                            if await model.deleteSpace() {
-                                isShown = false
+                    // What cannot be undone (088, 089): done, the list closes; what the core
+                    // would not do leaves the page as it is, with the core's reason on it.
+                    ends: SpaceEnds(
+                        clear: {
+                            Task {
+                                if await model.clearSpaceData() {
+                                    isShown = false
+                                }
+                            }
+                        },
+                        delete: {
+                            Task {
+                                if await model.deleteSpace() {
+                                    isShown = false
+                                }
                             }
                         }
-                    },
+                    ),
                     done: { isShown = false },
                     // Chosen, the list closes behind the private window.
                     privateDoor: door.map { door in
@@ -162,8 +171,9 @@ struct SpacesView: View {
     let make: (String, UInt64?, String, String) -> Void
     /// The Space the window shows is to have another name, another colour, or both.
     let edit: (SpaceEdit) -> Void
-    /// The Space the window shows is to be deleted (088): the person was asked, and said so.
-    let delete: () -> Void
+    /// The Space the window shows is to have its data cleared (089), or to be deleted (088):
+    /// the person was asked, and said so.
+    let ends: SpaceEnds
     let done: () -> Void
     /// The way to the private window (037): the list's last row. None: no row.
     var privateDoor: PrivateDoor?
@@ -200,7 +210,7 @@ struct SpacesView: View {
         show: @escaping (UInt64) -> Void,
         make: @escaping (String, UInt64?, String, String) -> Void,
         edit: @escaping (SpaceEdit) -> Void,
-        delete: @escaping () -> Void = {},
+        ends: SpaceEnds = SpaceEnds(),
         done: @escaping () -> Void,
         privateDoor: PrivateDoor? = nil
     ) {
@@ -214,7 +224,7 @@ struct SpacesView: View {
         self.show = show
         self.make = make
         self.edit = edit
-        self.delete = delete
+        self.ends = ends
         self.done = done
         isPicture = making || renaming
         let shown = (spaces ?? []).first { $0.spaceID == shownID }
@@ -506,9 +516,9 @@ struct SpacesView: View {
                 needsName: shown?.name.isEmpty == false,
                 action: save
             )
-            // Deleting it (088): asked for here, and not of the only Space there is.
-            if let shown, let shares = SpaceDeleting.offer(for: shown.spaceID, among: spaces ?? []) {
-                SpaceDeleting(name: SpaceName.shown(shown.name, locale: locale), sharesLogins: shares, delete: delete)
+            // Clearing its data (089) and deleting it (088): each asked for here.
+            if let shown {
+                SpaceEndings(shown: shown, spaces: spaces ?? [], ends: ends)
             }
         }
         .padding(Tokens.Space.l)

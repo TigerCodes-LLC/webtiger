@@ -1,8 +1,10 @@
-// Deleting a Space (088 §3.7), the page's part: the press that asks, on the page that edits the
-// Space the window shows, and the question that is asked before anything goes. What goes is
-// the core's to do; the words say it, from what the core listed of whose logins the Space has.
+// What cannot be undone of a Space (088 §3.7, 089 §3.6), the page's part: the two presses on
+// the page that edits the Space the window shows, "Clear Data…" and "Delete Space…", and the
+// question each asks before anything goes. What goes is the core's to do; the words say it,
+// from what the core listed of whose logins the Space has.
 package com.tigercodes.webtiger.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,30 +34,89 @@ internal fun spaceDeletingOffer(shown: Long, spaces: List<SpaceSummary>): Boolea
 internal fun spaceDeletingDetail(sharesLogins: Boolean): Int = if (sharesLogins) R.string.space_delete_detail_shared else R.string.space_delete_detail
 
 /**
- * "Delete Space…" and its question, which names the Space by `name`, the name it is shown by.
- * It cannot be undone, and the question says so. `onDelete`: the person said yes.
+ * Whether the page offers to clear the data of the Space `shown` (089), from the Spaces the
+ * core listed, and, where it does, whether other Spaces have that Space's logins. For the only
+ * Space too; null for one the list does not have.
+ */
+internal fun spaceClearingOffer(shown: Long, spaces: List<SpaceSummary>): Boolean? {
+    val space = spaces.firstOrNull { it.space_id == shown } ?: return null
+    return spaces.any { it.logins == space.logins && it.space_id != shown }
+}
+
+/** What the question says goes: this Space's, or this Space's and those of the Spaces that share its logins. */
+internal fun spaceClearingDetail(sharesLogins: Boolean): Int = if (sharesLogins) R.string.space_clear_detail_shared else R.string.space_clear_detail
+
+/**
+ * A press that asks before it does what cannot be undone: its words, the question, what the
+ * question says goes, and the two choices. `named` is the press's name for tests, and its
+ * question's choices are named by it too. `onYes`: the person said yes.
  */
 @Composable
-internal fun SpaceDeleting(name: String, sharesLogins: Boolean, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+private fun SpaceAsking(
+    @StringRes press: Int,
+    title: String,
+    @StringRes detail: Int,
+    @StringRes confirm: Int,
+    @StringRes cancel: Int,
+    named: String,
+    onYes: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var asking by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = { asking = true }, modifier = modifier.testTag("space-delete")) { Text(stringResource(R.string.space_delete)) }
+    TextButton(onClick = { asking = true }, modifier = modifier.testTag(named)) { Text(stringResource(press)) }
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.space_delete_title, name)) },
-            text = { Text(stringResource(spaceDeletingDetail(sharesLogins))) },
+            title = { Text(title) },
+            text = { Text(stringResource(detail)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         asking = false
-                        onDelete()
+                        onYes()
                     },
-                    modifier = Modifier.testTag("space-delete-confirm"),
-                ) { Text(stringResource(R.string.space_delete_confirm)) }
+                    modifier = Modifier.testTag("$named-confirm"),
+                ) { Text(stringResource(confirm)) }
             },
             dismissButton = {
-                TextButton(onClick = { asking = false }, modifier = Modifier.testTag("space-delete-cancel")) { Text(stringResource(R.string.space_delete_cancel)) }
+                TextButton(onClick = { asking = false }, modifier = Modifier.testTag("$named-cancel")) { Text(stringResource(cancel)) }
             },
         )
     }
+}
+
+/**
+ * "Clear Data…" and its question (089), which names the Space by `name`, the name it is shown
+ * by. It cannot be undone, and the question says so. `onClear`: the person said yes.
+ */
+@Composable
+internal fun SpaceClearing(name: String, sharesLogins: Boolean, onClear: () -> Unit, modifier: Modifier = Modifier) {
+    SpaceAsking(
+        press = R.string.space_clear,
+        title = stringResource(R.string.space_clear_title, name),
+        detail = spaceClearingDetail(sharesLogins),
+        confirm = R.string.space_clear_confirm,
+        cancel = R.string.space_clear_cancel,
+        named = "space-clear",
+        onYes = onClear,
+        modifier = modifier,
+    )
+}
+
+/**
+ * "Delete Space…" and its question (088), which names the Space by `name`, the name it is
+ * shown by. It cannot be undone, and the question says so. `onDelete`: the person said yes.
+ */
+@Composable
+internal fun SpaceDeleting(name: String, sharesLogins: Boolean, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+    SpaceAsking(
+        press = R.string.space_delete,
+        title = stringResource(R.string.space_delete_title, name),
+        detail = spaceDeletingDetail(sharesLogins),
+        confirm = R.string.space_delete_confirm,
+        cancel = R.string.space_delete_cancel,
+        named = "space-delete",
+        onYes = onDelete,
+        modifier = modifier,
+    )
 }

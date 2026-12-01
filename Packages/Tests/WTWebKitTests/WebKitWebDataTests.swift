@@ -163,6 +163,56 @@ final class WebKitWebDataTests: AdapterTestCase {
         XCTAssertEqual(privately, "login_set.unknown")
     }
 
+    /// Has an engine clear a login set's store as the core asks it to (089): what it answers.
+    private func clear(_ loginSet: String, in other: WebKitEngine, ephemeral: Bool = false) async -> String {
+        var clear = WTLoginSetClear()
+        clear.loginSet.id = loginSet
+        clear.loginSet.ephemeral = ephemeral
+        switch await other.answer(.loginSetClear(clear)) {
+        case .ack: return "ack"
+        case let .error(error): return error.code
+        default: return "another answer"
+        }
+    }
+
+    func testTheCoreHasALoginSetsStoreClearedUnderTheWebViewsThatUseIt() async {
+        // Kept in memory, as in fake mode; and kept on disk, as the app keeps it.
+        for (first, other) in [(UInt64(51), inMemory()), (UInt64(54), engine)] {
+            let loginSet = newLoginSet()
+            await create(first, loginSet, in: other)
+            await create(first + 1, newLoginSet(), in: other)
+            await open(first, "/set?v=ada", titled: "Set", in: other)
+            await open(first + 1, "/set?v=grace", titled: "Set", in: other)
+
+            // Cleared under its web view, which stays: asked again, the site knows nobody.
+            let cleared = await clear(loginSet.uuidString.lowercased(), in: other)
+            XCTAssertEqual(cleared, "ack")
+            let after = await who(first, in: other)
+            XCTAssertEqual(after, "who=none", "a page loaded again finds nobody signed in")
+            // Another login set's store is as it was.
+            let apart = await who(first + 1, in: other)
+            XCTAssertEqual(apart, "who=grace")
+            // Signed in again, it is kept again: the store was cleared, and is a store still.
+            // (In a web view made now: these helpers wait for what a web view has not said
+            // before, and the first has said both "Set" and who it was.)
+            await create(first + 2, loginSet, in: other)
+            await open(first + 2, "/set?v=lin", titled: "Set", in: other)
+            let again = await who(first + 2, in: other)
+            XCTAssertEqual(again, "who=lin")
+            for id in first ... first + 2 {
+                await destroy(id, in: other)
+            }
+        }
+        // One that never had a store has nothing to clear, and that is the answer.
+        let never = await clear(UUID().uuidString.lowercased(), in: inMemory())
+        XCTAssertEqual(never, "ack")
+        // What names no login set is nobody's; and a private window's is not cleared so.
+        let nameless = await clear("not a login set", in: engine)
+        XCTAssertEqual(nameless, "login_set.unknown")
+        let privately = await clear(UUID().uuidString.lowercased(), in: engine, ephemeral: true)
+        XCTAssertEqual(privately, "login_set.unknown")
+    }
+
     func testDeletingALoginSetKeptInMemoryLeavesNothing() async {
         let memory = inMemory()
         let loginSet = newLoginSet()

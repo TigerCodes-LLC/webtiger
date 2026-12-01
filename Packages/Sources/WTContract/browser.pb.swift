@@ -2603,6 +2603,32 @@ public nonisolated struct WTDeleteSpace: Sendable {
   public init() {}
 }
 
+/// Since 1.79. Clears what a Space's pages kept (089): cookies, what sites
+/// stored, caches and service workers, on every engine, so that the Space is
+/// signed out of every site. The shell is asked to clear each engine's store
+/// for the Space's logins (LoginSetClear, host.proto), and then to load again
+/// every page that is alive in those logins, in whichever Space and window:
+/// other Spaces that share the logins are cleared with it, since the logins
+/// are the same. Nothing of the Space itself changes, nor its history, its
+/// list of downloads, or what a person chose for a site. It cannot be
+/// undone: a shell asks the person first.
+///
+/// Answered with Ack once the shell has said the store is clear; with
+/// "space.data_kept" when the shell says it could not clear it (the pages
+/// are loaded again all the same); or with "space.unknown", which a private
+/// window's row is too.
+public nonisolated struct WTForgetSpaceData: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var spaceID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// Since 1.20. The person goes on past a certificate that is not trusted
 /// (026), in a tab whose view says it may be (`certificate_passable`). The
 /// core has the shell let that certificate through, for that host and port,
@@ -7208,6 +7234,36 @@ nonisolated extension WTDeleteSpace: SwiftProtobuf.Message, SwiftProtobuf._Messa
   }
 
   public static func ==(lhs: WTDeleteSpace, rhs: WTDeleteSpace) -> Bool {
+    if lhs.spaceID != rhs.spaceID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTForgetSpaceData: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ForgetSpaceData"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}space_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.spaceID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.spaceID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.spaceID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTForgetSpaceData, rhs: WTForgetSpaceData) -> Bool {
     if lhs.spaceID != rhs.spaceID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

@@ -36,6 +36,7 @@ import com.tigercodes.webtiger.core.v1.Fetched
 import com.tigercodes.webtiger.core.v1.FetchedEnd
 import com.tigercodes.webtiger.core.v1.HostPong
 import com.tigercodes.webtiger.core.v1.HostRequest
+import com.tigercodes.webtiger.core.v1.LoginSetClear
 import com.tigercodes.webtiger.core.v1.LoginSetDelete
 import com.tigercodes.webtiger.core.v1.HostResponse
 import com.tigercodes.webtiger.core.v1.LinkOpenRequested
@@ -253,8 +254,11 @@ class SystemWebViewEngine internal constructor(
         val snapshot = request.web_view_snapshot
         val fetch = request.fetch
         val deleteLoginSet = request.login_set_delete
+        val clearLoginSet = request.login_set_clear
         val response =
             when {
+                // A Space's data is cleared (089).
+                clearLoginSet != null -> clearLoginSet(clearLoginSet)
                 // The last Space that had a login set went (088).
                 deleteLoginSet != null -> deleteLoginSet(deleteLoginSet)
                 // A list of rules for the core (081).
@@ -355,6 +359,20 @@ class SystemWebViewEngine internal constructor(
      * (it is thrown away as 037 says), nor what names no login set: the WebView's own
      * profile has a name too, and that name is no login set's.
      */
+    /**
+     * Clears a login set's store because the core asked (089): everything its pages stored,
+     * under the pages that use it, which stay. The core asks for each of them to be loaded
+     * again straight after: this answers once the WebView has done, so that a page loaded
+     * again finds nothing; and says the store is kept where it has not done within its limit.
+     * A private window's is never cleared so, nor what names no login set.
+     */
+    private suspend fun clearLoginSet(asked: LoginSetClear): HostResponse {
+        val loginSet = asked.login_set?.id.orEmpty()
+        val private = asked.login_set?.ephemeral == true || loginSet in thrownAway
+        if (private || !isUuid(loginSet)) return failure("login_set.unknown")
+        return if (factory.cleared(loginSet)) done else failure("login_set.kept")
+    }
+
     private fun deleteLoginSet(asked: LoginSetDelete): HostResponse {
         val loginSet = asked.login_set?.id.orEmpty()
         val private = asked.login_set?.ephemeral == true || loginSet in thrownAway

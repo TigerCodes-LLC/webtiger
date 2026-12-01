@@ -116,25 +116,9 @@ public extension BrowserModel {
     /// yes to. False when the core would not: `spaceRefusal` then has its code, and nothing
     /// has changed. The window shows another Space when the core's snapshot says so.
     func deleteSpace() async -> Bool {
-        guard spaceID != 0, !isPrivate else { return false }
         var ask = WTDeleteSpace()
         ask.spaceID = spaceID
-        spaceRefusal = nil
-        do {
-            switch try await session.core.send(.deleteSpace(ask)).value {
-            case .ack:
-                return true
-            case let .error(refused):
-                spaceRefusal = Self.deleteRefusal(refused.code)
-            default:
-                spaceRefusal = "space.delete_failed"
-            }
-        } catch let CoreError.refused(code, _) {
-            spaceRefusal = Self.deleteRefusal(code)
-        } catch {
-            spaceRefusal = "space.delete_failed"
-        }
-        return false
+        return await end(.deleteSpace(ask), failed: "space.delete_failed") { Self.deleteRefusal($0) }
     }
 
     /// The code a deleting was refused with, as the page is to say it: the core's own, where
@@ -143,6 +127,47 @@ public extension BrowserModel {
     /// the Space could not be changed: which is not what was asked.)
     nonisolated static func deleteRefusal(_ code: String) -> String {
         ["space.only", "space.unknown"].contains(code) ? code : "space.delete_failed"
+    }
+
+    /// Clears what the pages of the Space the window shows kept (089), which the person was
+    /// asked about and said yes to. False when the core would not, or the shell could not:
+    /// `spaceRefusal` then has the code. The Space's pages are loaded again by the core.
+    func clearSpaceData() async -> Bool {
+        var ask = WTForgetSpaceData()
+        ask.spaceID = spaceID
+        return await end(.forgetSpaceData(ask), failed: "space.data_kept") { Self.clearRefusal($0) }
+    }
+
+    /// The code a clearing was refused with, as the page is to say it: that the Space is
+    /// not there, where the core says so; and otherwise that the data could not be cleared,
+    /// which is the safe thing to believe of any other answer.
+    nonisolated static func clearRefusal(_ code: String) -> String {
+        code == "space.unknown" ? code : "space.data_kept"
+    }
+
+    /// Asks the core for one of the two things that cannot be undone of the Space the window
+    /// shows (088, 089): never before the core has said which Space that is, and never of a
+    /// private window, whose row is no Space. Whether it was done; where it was not,
+    /// `spaceRefusal` has the code the page is to say: `said` of the core's own, or `failed`
+    /// where the core answered neither yes nor no.
+    private func end(_ request: WTRequest.OneOf_Kind, failed: String, said: (String) -> String) async -> Bool {
+        guard spaceID != 0, !isPrivate else { return false }
+        spaceRefusal = nil
+        do {
+            switch try await session.core.send(request).value {
+            case .ack:
+                return true
+            case let .error(refused):
+                spaceRefusal = said(refused.code)
+            default:
+                spaceRefusal = failed
+            }
+        } catch let CoreError.refused(code, _) {
+            spaceRefusal = said(code)
+        } catch {
+            spaceRefusal = failed
+        }
+        return false
     }
 
     /// What the page that edits a Space asked for (024 §6.3, 025, 049, 050): a name, a colour,

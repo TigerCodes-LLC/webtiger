@@ -16,6 +16,7 @@ import androidx.webkit.WebViewFeature
 import com.tigercodes.webtiger.core.v1.HostRequest
 import com.tigercodes.webtiger.core.v1.HostResponse
 import com.tigercodes.webtiger.core.v1.LoginSet
+import com.tigercodes.webtiger.core.v1.LoginSetClear
 import com.tigercodes.webtiger.core.v1.LoginSetDelete
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -450,6 +451,54 @@ internal class SystemWebViewIsolationTest : AdapterTestCase() {
         assertEquals("login_set.unknown", delete(newLoginSet(), ephemeral = true).error?.code)
         assertEquals("login_set.unknown", delete("Default").error?.code)
         assertTrue(onMain { ProfileStore.getInstance().allProfileNames.contains("Default") })
+    }
+
+    /** Has the adapter clear a login set's store, as the core asks it to (089). */
+    private fun clear(loginSet: String, ephemeral: Boolean = false): HostResponse =
+        answer(HostRequest(login_set_clear = LoginSetClear(login_set = LoginSet(id = loginSet, ephemeral = ephemeral))))
+
+    /**
+     * The core asks for a login set's store to be cleared (089): a Space's data. It is cleared
+     * under the web view that uses it, which stays, and before the adapter answers: the core
+     * asks for the page again straight after, and a page loaded again must find nothing.
+     */
+    @Test
+    fun aLoginSetTheCoreHasClearedIsEmptyUnderItsWebViewWhichStays() {
+        val loginSet = newLoginSet()
+        val apart = newLoginSet()
+        create(1, loginSet = loginSet)
+        create(2, loginSet = apart)
+        load(1, site.url("/set?v=ada"))
+        await(1, "the cookie to be set") { finished(it) && hasTitle("Set")(it) }
+        load(1, site.url("/storage?v=ada"))
+        await(1, "the value to be stored") { lastTitle(1) == "stored=ada" }
+        load(2, site.url("/set?v=grace"))
+        await(2, "the other login set's cookie") { finished(it) && hasTitle("Set")(it) }
+        assertTrue("in the jar: <${jar(loginSet)}>", jar(loginSet).contains("ada"))
+
+        assertNull(clear(loginSet).error)
+
+        // Done before it answered: the jar is empty now, and the page asked again finds
+        // nobody signed in and nothing stored.
+        assertEquals("the jar is empty as soon as the adapter has answered", "", jar(loginSet))
+        load(1, site.url("/whoami"))
+        await(1, "the cookie's absence") { finished(it) && lastTitle(1).startsWith("who=") }
+        assertEquals("who=none", lastTitle(1))
+        load(1, site.url("/storage"))
+        await(1, "the stored value's absence") { lastTitle(1).startsWith("stored=") }
+        assertEquals("stored=none", lastTitle(1))
+        // Another login set's is as it was.
+        load(2, site.url("/whoami"))
+        await(2, "the other login set's answer") { finished(it) && lastTitle(2).startsWith("who=") }
+        assertEquals("who=grace", lastTitle(2))
+
+        // One that has no profile kept nothing, and is given none by being cleared.
+        val never = newLoginSet()
+        assertNull(clear(never).error)
+        assertFalse(onMain { ProfileStore.getInstance().allProfileNames.contains(never) })
+        // A private window's, and what names no login set, are not cleared so.
+        assertEquals("login_set.unknown", clear(newLoginSet(), ephemeral = true).error?.code)
+        assertEquals("login_set.unknown", clear("Default").error?.code)
     }
 
     @Test

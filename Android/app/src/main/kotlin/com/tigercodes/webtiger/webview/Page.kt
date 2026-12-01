@@ -218,6 +218,15 @@ internal interface PageFactory {
     fun sweep()
 
     /**
+     * Removes everything the pages of a login set stored, as [clear] does, and says whether it
+     * was done, once it is (089): the core asks for the login set's pages to be loaded again
+     * straight after, and a page loaded again must find nothing. True when nothing is left,
+     * or there never was anything; false when the WebView had not done within its limit. The
+     * pages of the login set, and its profile, stay.
+     */
+    suspend fun cleared(loginSet: String): Boolean
+
+    /**
      * Deletes a login set's profile, with everything its pages stored (088): the last Space
      * that had it went. True when nothing of it is left, or there never was one. False when
      * the WebView will not let it go, which is in any run that has used it (003 §5.2): what

@@ -182,6 +182,8 @@ internal fun Spaces(
     tidyTimes: List<Int> = emptyList(),
     /** The Space the window shows is to be deleted (088): the person was asked, and said so. */
     onDelete: () -> Unit = {},
+    /** What the pages of the Space the window shows kept is to be cleared (089): the person was asked, and said so. */
+    onClear: () -> Unit = {},
     /** The way to the private window (037), on a phone: the list's last row. None: no row. */
     private: PrivateWindows? = null,
     making: Boolean = false,
@@ -234,7 +236,9 @@ internal fun Spaces(
                     refusal = refusal,
                     onSave = onEdit,
                     onBack = { page = SpacesPage.LIST },
-                    // Deleting it (088): asked for here, and not of the only Space there is.
+                    // Clearing its data (089) and deleting it (088): each asked for here; deleting, not of the only Space there is.
+                    clearing = spaceClearingOffer(shownId, all),
+                    onClear = onClear,
                     deleting = spaceDeletingOffer(shownId, all),
                     onDelete = onDelete,
                 )
@@ -487,6 +491,9 @@ private fun SpaceRename(
     refusal: String?,
     onSave: (String?, String?, Int?, String?) -> Unit,
     onBack: () -> Unit,
+    /** Whether other Spaces have its logins, where the page offers to clear its data (089); null where it does not. */
+    clearing: Boolean?,
+    onClear: () -> Unit,
     /** Whether another Space has its logins, where the page offers to delete it (088); null where it does not. */
     deleting: Boolean?,
     onDelete: () -> Unit,
@@ -529,6 +536,9 @@ private fun SpaceRename(
         TextButton(onClick = onBack, modifier = Modifier.testTag("space-back")) { Text(stringResource(R.string.space_new_back)) }
         // A Space that has a name is not given none. (The core says so too: this only spares the press.)
         Button(onClick = submit, enabled = mayBeSaved, modifier = Modifier.testTag("space-save")) { Text(stringResource(R.string.space_rename_save)) }
+    }
+    if (clearing != null) {
+        SpaceClearing(spaceName(named), sharesLogins = clearing, onClear = onClear, modifier = Modifier.padding(horizontal = Tokens.Space.l))
     }
     if (deleting != null) {
         SpaceDeleting(spaceName(named), sharesLogins = deleting, onDelete = onDelete, modifier = Modifier.padding(horizontal = Tokens.Space.l))

@@ -847,6 +847,59 @@ class ThroughTheCoreTest {
         }
 
     /**
+     * A Space's data cleared on its page (089), through the real core: the adapter is asked
+     * to clear the Space's login set, and the Space's page is loaded again; another Space's
+     * page is left as it is; and the Space itself is as it was. A device that cannot clear
+     * has that said, by the core's code.
+     */
+    @Test
+    fun aSpacesDataClearedOnItsPageHasItsLoginSetClearedAndItsPageLoadedAgain() =
+        runBlocking {
+            val running = session()
+            val model = BrowserModel(running)
+            onMain { model.open() }
+            await("the window's first snapshot") { model.tab.tab_id != 0L }
+            // A page in the first Space, and one in Work, each with its Space's logins.
+            onMain {
+                model.isEditingAddress = true
+                model.addressText = "example.com"
+                model.submit()
+            }
+            await("the first Space's page asked for") { pages.made.size == 1 && pages.made[0].loaded.isNotEmpty() }
+            val first = pages.made[0]
+            onMain { model.makeSpace("Work", sharing = null) }
+            await("the Space made, and shown") { model.spaceName == "Work" }
+            val work = onMain { model.spaceId }
+            onMain {
+                model.isEditingAddress = true
+                model.addressText = "work.example.com"
+                model.submit()
+            }
+            await("Work's page asked for") { pages.made.size == 2 && pages.made[1].loaded.isNotEmpty() }
+            val page = pages.made[1]
+            assertNotEquals(first.loginSet, page.loginSet)
+
+            // The person said yes.
+            onMain { model.clearSpaceData() }
+            await("the device asked to clear Work's logins") { pages.did.contains("clear all of ${page.loginSet}") }
+            await("Work's page loaded again") { page.commands.contains(NavigationCommand.NAVIGATION_COMMAND_RELOAD) }
+            onMain {
+                assertNull(model.spaceRefusal)
+                assertEquals("the Space is as it was", work, model.spaceId)
+                assertEquals("Work", model.spaceName)
+            }
+            assertFalse("its page stays", page.closed)
+            assertFalse("the first Space's logins are not cleared", pages.did.contains("clear all of ${first.loginSet}"))
+            assertFalse("nor is its page loaded again", first.commands.contains(NavigationCommand.NAVIGATION_COMMAND_RELOAD))
+
+            // A device that cannot clear: said, by the core's code.
+            pages.clears = false
+            onMain { model.clearSpaceData() }
+            await("the core's refusal") { model.spaceRefusal != null }
+            onMain { assertEquals("space.data_kept", model.spaceRefusal) }
+        }
+
+    /**
      * An imported file (085), through the real core: the page's model hands a portable file
      * over, the core says what it holds and what it would leave out, and makes its Spaces when
      * told. Shown, an imported Space opens on an empty tab, with its Favourite and its tab

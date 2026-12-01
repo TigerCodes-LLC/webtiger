@@ -1,5 +1,6 @@
-// Deleting a Space (088 §3.7), with a scripted core: what the page that edits a Space offers,
-// what its question says goes, and what saying yes asks of the core.
+// What cannot be undone of a Space, with a scripted core: deleting it (088 §3.7) and clearing
+// its data (089 §3.6). What the page that edits a Space offers, what each question says goes,
+// and what saying yes asks of the core.
 package com.tigercodes.webtiger.ui
 
 import androidx.compose.ui.test.assertTextEquals
@@ -53,7 +54,7 @@ class SpaceDeletingTest {
     private fun script(request: Request): Response =
         when {
             request.query_spaces != null -> Response(spaces_page = SpacesPage(spaces = listed))
-            request.delete_space != null -> refusal?.let { Response(error = Error(code = it)) } ?: Response(ack = Ack())
+            request.delete_space != null || request.forget_space_data != null -> refusal?.let { Response(error = Error(code = it)) } ?: Response(ack = Ack())
             else -> windowScript(request)
         }
 
@@ -85,6 +86,17 @@ class SpaceDeletingTest {
 
     /** The Spaces the core was asked to delete, in order. */
     private fun deleted(): List<Long> = core.requests.mapNotNull { it.delete_space?.space_id }
+
+    /** The Spaces whose data the core was asked to clear, in order. */
+    private fun cleared(): List<Long> = core.requests.mapNotNull { it.forget_space_data?.space_id }
+
+    /** Presses a press of the page that edits a Space, and then a choice of its question. */
+    private fun ask(press: String, choice: String) {
+        compose.onNodeWithTag(press).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("$press-$choice").performClick()
+        compose.waitForIdle()
+    }
 
     @Test
     fun aSpaceIsDeletedFromThePageThatEditsItAfterAQuestionThatSaysWhatGoes() {
@@ -189,5 +201,102 @@ class SpaceDeletingTest {
         // Two are enough: either may go.
         assertEquals(false, spaceDeletingOffer(1, listed.take(2)))
         assertEquals("the Space that shared its logins is not among them", false, spaceDeletingOffer(2, listed.take(2)))
+    }
+
+    // Clearing a Space's data (089)
+
+    @Test
+    fun aSpacesDataIsClearedFromThePageThatEditsItAfterAQuestionThatSaysWhatGoes() {
+        aWindow(shown = 2)
+        edit()
+
+        // Asked, and answered no: nothing is asked of the core, and the page is as it was.
+        compose.onNodeWithTag("space-clear").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Clear data in “Work”?").assertExists()
+        // Work's logins are Project's too: Project is cleared with it, and the question says so.
+        compose
+            .onNodeWithText(
+                "Everything sites kept on this device in this Space, and in the Spaces that share its logins, will be deleted, " +
+                    "and you’ll be signed out of them. Tabs, Sites and history stay. This can’t be undone.",
+            ).assertExists()
+        compose.onNodeWithTag("space-clear-cancel").performClick()
+        compose.waitForIdle()
+        assertFalse("the question is put away", exists("space-clear-confirm"))
+        assertEquals(emptyList<Long>(), cleared())
+        assertTrue("the page stays", exists("space-clear"))
+
+        // Asked again, and answered yes: the Space the window shows, and the list goes. The
+        // Space is not deleted.
+        ask("space-clear", "confirm")
+        assertEquals(listOf(2L), cleared())
+        assertEquals(emptyList<Long>(), deleted())
+        assertFalse("the list goes", exists("spaces"))
+    }
+
+    @Test
+    fun theOnlySpaceIsOfferedToBeClearedAndIsToldItIsClearedAlone() {
+        listed = listed.take(1)
+        aWindow(shown = 1)
+        edit()
+        assertFalse("the only Space is not to be deleted", exists("space-delete"))
+        compose.onNodeWithTag("space-clear").performScrollTo().performClick()
+        compose.waitForIdle()
+        // The Space nobody named is asked about by the shell's word for it.
+        compose.onNodeWithText("Clear data in “Home”?").assertExists()
+        compose
+            .onNodeWithText(
+                "Everything sites in this Space kept on this device will be deleted, and you’ll be signed out of them. " +
+                    "Its tabs, Sites and history stay. This can’t be undone.",
+            ).assertExists()
+    }
+
+    @Test
+    fun dataThatCouldNotBeClearedIsSaidNotToBeInWordsAndThePageStays() {
+        refusal = "space.data_kept"
+        val model = aWindow(shown = 2)
+        edit()
+        ask("space-clear", "confirm")
+
+        assertEquals(listOf(2L), cleared())
+        assertTrue("the page stays", exists("spaces"))
+        assertFalse("the question was answered, and is put away", exists("space-clear-confirm"))
+        compose.onNodeWithTag("space-refusal").assertTextEquals("The data couldn’t be cleared.")
+
+        // Any other answer that is not a yes is data that was not cleared: but for a Space
+        // that is not there, which is said as that.
+        refusal = "store.query"
+        ask("space-clear", "confirm")
+        compose.onNodeWithTag("space-refusal").assertTextEquals("The data couldn’t be cleared.")
+        refusal = "space.unknown"
+        ask("space-clear", "confirm")
+        compose.onNodeWithTag("space-refusal").assertTextEquals("That Space isn’t there any more.")
+
+        // Tried again and done, nothing is said of before, and the list goes.
+        refusal = null
+        ask("space-clear", "confirm")
+        assertFalse(exists("spaces"))
+        assertEquals(listOf(2L, 2L, 2L, 2L), cleared())
+        assertNull("nothing is said of before", model.spaceRefusal)
+    }
+
+    @Test
+    fun noDataIsAskedToBeClearedOfAPrivateWindow() {
+        val hidden = aWindow(shown = 9, private = true)
+        hidden.clearSpaceData()
+        compose.waitForIdle()
+        assertEquals(emptyList<Long>(), cleared())
+        assertNull(hidden.spaceRefusal)
+    }
+
+    @Test
+    fun thePageOffersToClearTheOnlySpaceTooAndSaysWhetherOthersAreClearedWithIt() {
+        assertEquals("the only Space has data like any other", false, spaceClearingOffer(1, listed.take(1)))
+        assertNull("not before the core has listed it", spaceClearingOffer(1, emptyList()))
+        // Logins of its own: it is cleared alone. Logins others have: they are cleared with it.
+        assertEquals(false, spaceClearingOffer(1, listed))
+        assertEquals(true, spaceClearingOffer(2, listed))
+        assertEquals(true, spaceClearingOffer(3, listed))
+        assertNull("a Space the list has not", spaceClearingOffer(4, listed))
     }
 }

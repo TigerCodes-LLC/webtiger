@@ -234,6 +234,15 @@ public nonisolated struct WTHostRequest: Sendable {
     set {kind = .loginSetDelete(newValue)}
   }
 
+  /// Since 1.79
+  public var loginSetClear: WTLoginSetClear {
+    get {
+      if case .loginSetClear(let v)? = kind {return v}
+      return WTLoginSetClear()
+    }
+    set {kind = .loginSetClear(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -274,6 +283,8 @@ public nonisolated struct WTHostRequest: Sendable {
     case fetch(WTFetch)
     /// Since 1.78
     case loginSetDelete(WTLoginSetDelete)
+    /// Since 1.79
+    case loginSetClear(WTLoginSetClear)
 
   }
 
@@ -934,13 +945,45 @@ public nonisolated struct WTLoginSetDelete: Sendable {
   fileprivate var _loginSet: WTLoginSet? = nil
 }
 
+/// LoginSets, since 1.79 (089): clears the engine's store for a login set of
+/// everything its pages kept there, whatever its age: cookies, storage,
+/// caches, service workers. The store itself stays, and so do the web views
+/// that use it: the core asks for each of them to be loaded again straight
+/// after, and the clearing is done before this is answered, so that a page
+/// loaded again finds nothing.
+///
+/// Answered with Ack when the store holds nothing, or there never was one;
+/// with "login_set.kept" when it could not be cleared; with
+/// "login_set.unknown" for what names no login set, or a private window's,
+/// which is never cleared so.
+public nonisolated struct WTLoginSetClear: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var loginSet: WTLoginSet {
+    get {_loginSet ?? WTLoginSet()}
+    set {_loginSet = newValue}
+  }
+  /// Returns true if `loginSet` has been explicitly set.
+  public var hasLoginSet: Bool {self._loginSet != nil}
+  /// Clears the value of `loginSet`. Subsequent reads from it will return its default value.
+  public mutating func clearLoginSet() {self._loginSet = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _loginSet: WTLoginSet? = nil
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "webtiger.core.v1"
 
 nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0\u{1}fetch\0\u{3}login_set_delete\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0\u{1}fetch\0\u{3}login_set_delete\0\u{3}login_set_clear\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1234,6 +1277,19 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
           self.kind = .loginSetDelete(v)
         }
       }()
+      case 23: try {
+        var v: WTLoginSetClear?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .loginSetClear(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .loginSetClear(v)
+        }
+      }()
       default: break
       }
     }
@@ -1332,6 +1388,10 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .loginSetDelete?: try {
       guard case .loginSetDelete(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+    }()
+    case .loginSetClear?: try {
+      guard case .loginSetClear(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
     }()
     case nil: break
     }
@@ -2420,6 +2480,40 @@ nonisolated extension WTLoginSetDelete: SwiftProtobuf.Message, SwiftProtobuf._Me
   }
 
   public static func ==(lhs: WTLoginSetDelete, rhs: WTLoginSetDelete) -> Bool {
+    if lhs._loginSet != rhs._loginSet {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTLoginSetClear: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".LoginSetClear"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}login_set\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._loginSet) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._loginSet {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTLoginSetClear, rhs: WTLoginSetClear) -> Bool {
     if lhs._loginSet != rhs._loginSet {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
