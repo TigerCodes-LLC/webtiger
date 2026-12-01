@@ -1246,6 +1246,16 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 13. A file's rule for the small window, or for "the Space last used", is left out and counted.
 14. The import page says one number for the rules not kept, whatever the reason.
 
+**Deleting a Space** ([088](088-deleting-a-space.md) §6, put on 2026-12-01; designed, and nothing of it built):
+
+1. A Space's own logins go with it, always: what its pages kept on every engine, its history, its list of downloads and what is kept by site. **Narrower than §5.6 above,** which says the deleting is offered: kept logins would be logins no Space has, which nothing lets a person reach.
+2. No undo; the person is asked first, on a page that says what goes.
+3. The only Space cannot be deleted.
+4. Downloaded files stay; the list of them goes with the logins.
+5. A window that shows the Space is shown the one before it.
+6. An engine's store that would not go is asked for again at the next start, and nothing reaches it meanwhile (the Space is not kept waiting on the engine).
+7. A download still coming in logins that go is stopped.
+
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
 1. The count is of requests refused for the page a tab shows, since its own document was asked for; in the panel; asked, and not pushed.
