@@ -16,6 +16,7 @@ import com.tigercodes.webtiger.core.v1.CloseTab
 import com.tigercodes.webtiger.core.v1.ColourSpace
 import com.tigercodes.webtiger.core.v1.CreateSpace
 import com.tigercodes.webtiger.core.v1.DialogKind
+import com.tigercodes.webtiger.core.v1.EndSplit
 import com.tigercodes.webtiger.core.v1.FindInPage
 import com.tigercodes.webtiger.core.v1.ColourGroup
 import com.tigercodes.webtiger.core.v1.GroupSummary
@@ -34,6 +35,7 @@ import com.tigercodes.webtiger.core.v1.LoadState
 import com.tigercodes.webtiger.core.v1.NavigationCommand
 import com.tigercodes.webtiger.core.v1.OpenAddress
 import com.tigercodes.webtiger.core.v1.OpenTab
+import com.tigercodes.webtiger.core.v1.Pane
 import com.tigercodes.webtiger.core.v1.ProceedPastCertificate
 import com.tigercodes.webtiger.core.v1.PromptView
 import com.tigercodes.webtiger.core.v1.QueryGuardRefused
@@ -53,6 +55,7 @@ import com.tigercodes.webtiger.core.v1.SetGuard
 import com.tigercodes.webtiger.core.v1.SetLayout
 import com.tigercodes.webtiger.core.v1.SetSpaceTidying
 import com.tigercodes.webtiger.core.v1.SpaceSummary
+import com.tigercodes.webtiger.core.v1.SplitTab
 import com.tigercodes.webtiger.core.v1.SubmitAddress
 import com.tigercodes.webtiger.core.v1.SuggestAddresses
 import com.tigercodes.webtiger.core.v1.SwitchSpace
@@ -104,6 +107,20 @@ class BrowserModel(
     /** Every tab of the window, in the order they are shown. */
     var tabs by mutableStateOf<List<TabSummary>>(emptyList())
         private set
+
+    /**
+     * The pages the window shows side by side (084), as the core last said them, the one in
+     * use among them; none when the tab in front is of no split.
+     */
+    var panes by mutableStateOf<List<Pane>>(emptyList())
+        private set
+
+    /**
+     * How wide the window's place for pages is, in dp, and whether the window is a short one
+     * (a phone on its side): what the window says of its room for two pages.
+     */
+    var widthForPagesDp by mutableStateOf(0f)
+    var isShort by mutableStateOf(false)
 
     /** The Groups of the row the window shows (041), in their order. */
     var groups by mutableStateOf<List<GroupSummary>>(emptyList())
@@ -289,6 +306,23 @@ class BrowserModel(
     fun activate(id: Long, chosenWhileTyping: Boolean = false) {
         if (id == tab.tab_id) return
         session.send(Request(activate_tab = ActivateTab(tab_id = id, chosen_while_typing = chosenWhileTyping)))
+    }
+
+    /**
+     * Asks the core for a split of the tab in front and an empty tab beside it (084 D6).
+     * Which tab that is, and that it is in front, are the core's.
+     */
+    fun openSplit() {
+        if (!canOpenSplit) return
+        val front = frontTabId ?: return
+        session.send(Request(split_tab = SplitTab(tab_id = front)))
+    }
+
+    /** Asks the core to end the split the tab in front is of. Its tabs stay. */
+    fun closeSplit() {
+        if (!isSplit) return
+        val front = frontTabId ?: return
+        session.send(Request(end_split = EndSplit(tab_id = front)))
     }
 
     val isLoading: Boolean get() = tab.load_state == LoadState.LOAD_STATE_LOADING
@@ -1088,9 +1122,12 @@ class BrowserModel(
     internal var pressedLink by mutableStateOf(pressing?.let { PressedLink(webViewId = PICTURED, url = it.link, picture = it.picture) })
         private set
 
-    /** The engine says a link or a picture of a page was pressed and held. Only of the page in front: a page behind is not being touched. */
+    /**
+     * The engine says a link or a picture of a page was pressed and held. Only of a page the
+     * window shows, the one in use or one beside it (084): a page behind is not being touched.
+     */
     private fun pressed(webViewId: Long, pressed: Pressed) {
-        if (webViewId != 0L && webViewId == tab.web_view_id) pressedLink = PressedLink(webViewId, pressed.link, pressed.picture, pressed.document)
+        if (webViewId != 0L && pagesShown.any { it.webViewId == webViewId }) pressedLink = PressedLink(webViewId, pressed.link, pressed.picture, pressed.document)
     }
 
     /** What each choice in the menu does. */
@@ -1261,9 +1298,6 @@ class BrowserModel(
             // What was offered was offered for what was typed for that tab.
             putSuggestionsAway()
         }
-        // A link's menu is of the page it was pressed in: with another web view in front, or
-        // none, it is put away. (A picture's menu stays in its picture.)
-        if (pressedLink?.let { it.webViewId != PICTURED && it.webViewId != front.web_view_id } == true) pressedLink = null
         // The warning before going on past a certificate (026) is one failure's: another tab,
         // another load or another site starts again from "Advanced…".
         // (The window's first snapshot is no other failure than the one a picture was made of.)
@@ -1274,6 +1308,10 @@ class BrowserModel(
         tab = front
         showPicture(front)
         tabs = snapshot.tabs
+        panes = snapshot.panes
+        // A link's menu is of the page it was pressed in: when the window no longer shows
+        // that page, it is put away. (A picture's menu stays in its picture.)
+        if (pressedLink?.let { it.webViewId != PICTURED && pagesShown.none { page -> page.webViewId == it.webViewId } } == true) pressedLink = null
         askForIcons(snapshot.tabs)
         groups = snapshot.groups
         favouritesFull = snapshot.favourites_full

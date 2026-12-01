@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **The core's part is built, and the Mac and the iPad draw a split; Android does not yet.** Two pages side by side in one window. The core knows which tabs of a row are a split, which of them the window's controls act on, what becomes of a split when its tabs are closed, slept, tidied or restored, undoes a split made or ended, keeps a split across a quit, and tells a shell what to draw: all through the contract (1.73), tested with the scripted shell. Apple's shell draws what it is told (§3.5): the two pages side by side where each has 320 points, a frame round the one in use, a press in a page that makes it the one in use, and "Split View" and "Close Split" in the command bar and the Mac's View menu. How a split is drawn and made by hand is each shell's design, and is contested: only what cannot be done without is built (no divider that moves, no dragging a tab to a side, no key). The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
+| **Status** | **Built on every system there is a shell for: the core, the Mac and the iPad, and Android.** Two pages side by side in one window. The core knows which tabs of a row are a split, which of them the window's controls act on, what becomes of a split when its tabs are closed, slept, tidied or restored, undoes a split made or ended, keeps a split across a quit, and tells a shell what to draw: all through the contract (1.73), tested with the scripted shell. The shells draw what they are told (§3.5, §3.6): the two pages side by side where each has 320 points, a frame round the one in use, a press in a page that makes it the one in use, and "Split View" and "Close Split" in the command bar and the Mac's View menu. A tablet's width is drawn on the iPad's simulator and, for Android, on the JVM and once by hand on an emulator told it is that wide: on no tablet. How a split is drawn and made by hand is each shell's design, and is contested: only what cannot be done without is built (no divider that moves, no dragging a tab to a side, no key). The choices of §6 are recommendations, built on by the owner's word of 2026-11-24 (use what is suggested where something waits on a choice, and go on), and stay the owner's to change |
 | **Phase** | W5 of [000](000-master-plan.md) §9: "Split view". 000 §6.2: "Two pages side by side, three on a wide window. A split is saved with its Group" |
 | **Contract** | **1.73** (§4): `TabSummary.split_id`, `WindowSnapshot.panes`, `SplitTab` → `SplitMade`, `EndSplit`. The store is at version 20: a saved tab says its split and its place in it |
 | **Builds on** | [005](005-tabs.md): tabs, and the tab in front. [001](001-foundations.md): the window's snapshot. The row and its Groups (W2). Sleeping tabs (W3): a tab that is in sight does not sleep |
@@ -77,20 +77,20 @@ Only what cannot be done without. Each line that is a choice is in §6.
 - **In the row,** a tab of a split has a small mark of two panes after its name (D11), and is said to a screen reader to be "In Split View". A Favourite's tile has no room for a mark: it is said in words alone. The tabs of a split are not drawn joined: they keep their places (§3.1), and need not be beside each other.
 - **An iPhone** draws no split and offers neither command (D5). It is told by its window and never by the device: upright, the window is narrower than two pages; on its side it is a short window, by the system's own class for it, and a short window has no room for two pages under its bars, however wide. An iPad's window is never short; made narrow beside another app, it is too narrow, and shows the page in use.
 
-### 3.6 What Android draws (step 3, designed; not built)
+### 3.6 What Android draws (step 3)
 
 What §3.5 says, in Android's own parts; where it differs, it says so.
 
 - **Side by side** where each page would be at least 320 dp wide, with a line of one dp between; with no room, the page in use alone. The window says how wide its place for pages is, and whether it is a short one: under 480 dp tall, which is the system's own line for a short window, and a phone on its side. A phone upright is too narrow.
 - **The page in use** has the frame, two dp wide; both pages give up its width.
-- **A tap in a page** makes it the one in use, and is the page's all the same: the place a web view is in sees each touch as it is handed down to the page, takes none, and says a tap by the system's own measure of one. Scrolling the other page does not make it the one in use, as on an iPad; nor does a press that is held. A link's menu ([018](018-link-in-new-tab.md)), which is the shell's own on Android, is of whichever page of the window was pressed in, in use or not.
+- **A tap in a page** makes it the one in use, and is the page's all the same: the place a web view is in sees each touch as it is handed down to the page, takes none, and says a tap by the system's own measure of one. Scrolling the other page does not make it the one in use, as on an iPad; nor does a press that is held. A link's menu ([018](018-link-in-new-tab.md)), which is the shell's own on Android, is of whichever page of the window was pressed in, in use or not, and is put away when the window no longer shows that page.
 - **A page that has nothing to draw** and is not in use says what its tab is called; pressed, it is the one in use.
 - **Commands:** "Split View" and "Close Split" in the command bar, each where it can be done. No key, and nothing in a menu. An undo names them.
 - **In the row,** the mark after a tab's name, and "In Split View" said of it.
 - **A phone** draws no split and is offered none.
 - **The keyboard** (D13) is the Mac's: on Android nothing follows the page in use but what follows a tab that comes in front now.
 
-It can be drawn on the JVM at a tablet's width, as the sidebar is ([043](043-the-sidebar.md)): the emulator here is a phone, where no split is drawn.
+The emulator here is a phone, where no split is drawn: a split is drawn on the JVM at a tablet's width, as the sidebar is ([043](043-the-sidebar.md)), and once, by hand, on the emulator told it is as wide as a tablet (§7).
 
 ## 4. The contract
 
@@ -141,6 +141,10 @@ Each step is small enough to be tested by itself: the core's first, whole, befor
 
 **The design catalogue** ([004](004-design-catalogue.md)) has two more states of the window, each wide enough for two pages: two pages side by side, the one in use with its frame and the other a page that is on its way and says its name; and a split just made, the page there was and the empty tab in use beside it.
 
+### 5.3 Step 3, as built
+
+Android's shell has the same parts as Apple's, in its own words. **The model** (`Split.kt`, and the panes and the two requests in `BrowserModel.kt`): whether the tab in front is of a split, whether there is room (by what the window says of its width in dp and of being short), which pages are drawn and how. **The pages** (`Split.kt`): a row of places, each its own by where it is drawn, the frame a border round the one in use, and both padded by its width. **The web view's place** (`WebViewHost.kt`): a frame that hands every touch down to the page as before and gives each to the system's own detector of gestures on the way, which says a tap. **A link's menu** is of a page the window shows, and no longer only of the one in front. **The command bar, the undo, the row:** `CommandBar.kt`, `TreeUndo.kt`, and the tab's chip in `BrowserWindow.kt`, with a mark drawn for it (`ic_split.xml`). **The catalogue** has the two states, pictured at a phone's width (the page in use alone, the marks in the strip) and at a tablet's.
+
 ## 6. Decisions
 
 **All of these are recommendations.** The first column is the recommendation.
@@ -177,9 +181,23 @@ With each step: §5.1 (the core), and here the Mac and the iPad (step 2).
 
 **Broken on purpose** (2026-11-30): 58 changes to the shell's part, each of which fails a test: 53 the package's tests on the Mac, and 5 the app's UI test on the Mac, which alone can see them. What a split is and whether there is room (9); what the two commands ask, and when (8); which pages are drawn and how (10); the command bar, the undo's words and what the row says (7); the view: the frame, the room given to it, the line, the width the window says, a press that asks (9, one of them by the app's test: the press on a page's place); the web view's place: what it takes away, the keyboard, a press in another window and on what is drawn over a page (11); and by the app's test alone, a left press that is not heard and the Mac's menu item (its name, when it is grey, what it does: 4). One was missed at first, a frame drawn round a page that is alone, and has a test now. Two did not compile as first written and were written again. Not broken, there being no test that could tell: the tap on a touch screen (the iPad run above is all there is); the mark's picture in the row (it is smaller than the pictures' tolerance; what is said of the tab is tested); and that a page which has the keyboard already is not given it again.
 
+### 7.1 Android (step 3)
+
+**On the JVM, against a scripted core and drawn by Compose** (`SplitTest`, 12). The model's tests are the Mac's, in dp: which pages are drawn and how, when two have room, a short window, three pages, what is no split, what the two commands ask and when, what the command bar offers, the undo's words. A link's menu is of whichever page the window shows was pressed in, and of no other; it stays while that page is shown, whichever is in use and whatever else the core says meanwhile, and is put away when the window no longer shows the page; with no room, a press in the page beside is not the window's. Drawn at a tablet's width: the page in use as a page with the frame, the other after it saying what it is, as tall and as wide to the dp, the page set in by the frame's width and the two apart by twice that and the line; each tab of the split says so and has the mark; the place, pressed, asks for its tab, and is then drawn as a tab in use is, with the frame. A tap in a page, as its place says one, asks nothing in the page in use and asks for the other's tab in the other; and the other way about once the core says so. At a phone's width: the page in use alone, no frame, no split offered. A phone on its side says it is short, is wide enough for two, and draws one. A wide window says its width, and is offered a split.
+
+**The web view's place** (`WebViewHostTest`, 1 more). Touches given to a place as the system gives them: a tap is said, and the page under it had the touch down and up; a touch that moves further than a tap may is no tap, and the page had every part of it; a press that is held is no tap; with nobody to tell, a tap is the page's alone.
+
+**Pictures** (`CatalogueSnapshotTest`, 2 more tests and 8 pictures): the two states at a tablet's width, light and dark, and the same two at a phone's width among every state of the window. Looked at.
+
+**On the emulator** (`AppSplitTest`, 1). As it is, a phone: the list offers another command for its words, and for "split" offers nothing of a split. **With the emulator told it is as wide as a tablet** (its density changed by hand to 200, which makes its window 864 dp wide, and put back afterwards), once, on 2026-11-30, outside the gate: "Split View" by its words opened an empty tab beside the page, both tabs said so, an address typed loaded beside the first page, a tap in each page of two real WebViews made it the one in use and loaded nothing, and "Close Split" left the page in use with both tabs. It passed; and, so as to know that it was this part that ran, it was run once more with a failure put at its end, which failed there, and was taken out again.
+
+**Broken on purpose** (2026-11-30): 51 changes to Android's part, each of which fails a JVM test. What a split is and whether there is room, the short window among them (10); what the two commands ask, and when (7); which pages are drawn and how (10); what the window says of itself, the frame, the room given to it, the line, a tap and a press that ask (8); the web view's place: that it sees touches, that only a tap is one, that the page has them, that it is told whom to tell (4); a link's menu (4); the command bar, the undo's words, what the row says and its mark (8). None was missed. Not broken, there being no test that could tell: that the picture of a page as it was (059) is over the page in use alone.
+
 ## 8. What is not verified
 
-- **Android:** draws no split, and asks for none (step 3).
+- **A tablet:** none. Android's split is drawn on the JVM, and ran once on an emulator that is a phone told it is wider; the suite that is run each time has the phone's half of that test. Nothing but the next such run by hand keeps the other half true.
+- **Android's real WebViews side by side** past that one run: two pages drawing, scrolling one while the other is in use, a link's menu in the page beside (the model's rule is tested; the menu was not opened there on a device).
+- **A foldable,** and a window resized by the system (split screen, a free-form window): the rule is the window's own width and height, and was tried at fixed sizes.
 - **An iPad, and an iPhone:** simulators only. The iPad's simulator ran the app's test once, by hand, outside the gate: nothing but the next such run keeps it so. A tap in a page is tested by that run alone; the package's tests on the iPhone simulator call what the tap calls.
 - **A phone on its side:** the model's rule is tested (a short window has no room); no simulator was turned. A large iPhone on its side is as wide as two pages, and is kept from a split by being short.
 - **A window made narrow and wide by hand,** on a Mac and on an iPad beside another app: the model is tested at each width, and the window at two fixed widths.
@@ -199,7 +217,7 @@ With each step: §5.1 (the core), and here the Mac and the iPad (step 2).
 - [ ] The owner's word on §6.
 - [x] The core (step 1): contract 1.73, the store's version 20.
 - [x] The Mac and the iPad (step 2): what §3.5 says, with the tests of §7. The iPad on its simulator, by hand.
-- [ ] Android (step 3).
+- [x] Android (step 3): what §3.6 says, with the tests of §7.1. A tablet's width on the JVM, and once by hand on the emulator.
 - [ ] The gate, over the whole.
 - [x] The gate over the Mac's and the iPad's part: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (1049, and the strings tool's 24), `unit` (572 on the Mac), `build`, the Mac's UI suite (84), `ios` (549 on the iPhone simulator), the iPhone's UI suite (73), `android` (636 and 43 on the JVM) and `android-device` (266 on the emulator).
 - [x] The gate over the core: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (1049, and the strings tool's 24), `unit` (560 on the Mac), `build`, the Mac's UI suite (83), `ios` (540 on the iPhone simulator), the iPhone's UI suite (72), `android` (636 and 43 on the JVM) and `android-device` (266 on the emulator). The Mac's UI suite was run twice: the first time one test failed, one that fails now and then and is recorded in [041](041-groups.md) §9; run again whole on the same commit, all 83 passed.

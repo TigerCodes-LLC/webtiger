@@ -264,6 +264,22 @@ class CatalogueSnapshotTest {
     @Test @Config(qualifiers = "w720dp-h320dp-night-xhdpi")
     fun aWideWindowInTheDarkTheme() = wideWindow("dark")
 
+    /** A window wide enough for two pages side by side (084), and tall enough to be no short one. */
+    private fun twoPages(theme: String) {
+        var state by mutableStateOf(CatalogueState.SPLIT)
+        show { key(state) { CatalogueWindow(state, Modifier.fillMaxSize()) } }
+        for (next in listOf(CatalogueState.SPLIT, CatalogueState.SPLIT_NEW)) {
+            state = next
+            verify("window-${next.name.lowercase().replace('_', '-')}-wide-$theme")
+        }
+    }
+
+    @Test @Config(qualifiers = "w720dp-h560dp-notnight-xhdpi")
+    fun aWindowWithTwoPagesInTheLightTheme() = twoPages("light")
+
+    @Test @Config(qualifiers = "w720dp-h560dp-night-xhdpi")
+    fun aWindowWithTwoPagesInTheDarkTheme() = twoPages("dark")
+
     /** A window wide enough for a sidebar, with its tabs down the side (043): tall enough for every row. */
     private fun sidebar(theme: String) {
         show { CatalogueWindow(CatalogueState.SIDEBAR, Modifier.fillMaxSize()) }

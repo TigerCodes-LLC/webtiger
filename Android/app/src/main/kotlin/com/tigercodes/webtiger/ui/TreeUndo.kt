@@ -35,6 +35,8 @@ internal fun undoWords(kind: String): Int =
         "favourite.removed" -> R.string.undo_favourite_removed
         "tab.moved" -> R.string.undo_tab_moved
         "group.reordered" -> R.string.undo_group_reordered
+        "split.made" -> R.string.undo_split_made
+        "split.ended" -> R.string.undo_split_ended
         else -> R.string.undo_arrangement
     }
 

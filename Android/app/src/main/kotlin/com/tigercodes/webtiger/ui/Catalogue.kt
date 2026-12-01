@@ -66,6 +66,7 @@ import com.tigercodes.webtiger.core.v1.HistoryEntry
 import com.tigercodes.webtiger.core.v1.HistoryPage
 import com.tigercodes.webtiger.core.v1.KeepAwake
 import com.tigercodes.webtiger.core.v1.LoadState
+import com.tigercodes.webtiger.core.v1.Pane
 import com.tigercodes.webtiger.core.v1.PermissionKind
 import com.tigercodes.webtiger.core.v1.PermissionPrompt
 import com.tigercodes.webtiger.core.v1.PermissionsPage
@@ -115,6 +116,8 @@ internal enum class CatalogueState(@StringRes val title: Int) {
     FAVOURITES(R.string.catalogue_state_favourites),
     GROUPS(R.string.catalogue_state_groups),
     SIDEBAR(R.string.catalogue_state_sidebar),
+    SPLIT(R.string.catalogue_state_split),
+    SPLIT_NEW(R.string.catalogue_state_split_new),
     FIND(R.string.catalogue_state_find),
     FIND_NONE(R.string.catalogue_state_find_none),
     SUGGESTIONS(R.string.catalogue_state_suggestions),
@@ -231,8 +234,12 @@ internal enum class CatalogueState(@StringRes val title: Int) {
         get() {
             val tab =
                 when (this) {
-                    // An empty tab, under the list of search engines in the two states that show it.
-                    EMPTY, SEARCH_QUESTION, SEARCH_CHANGE -> TabView(tab_id = 2, load_state = LoadState.LOAD_STATE_IDLE)
+                    // An empty tab, under the list of search engines in the two states that show it;
+                    // and beside the page there was, in use, as "Split View" leaves a window (084).
+                    EMPTY, SEARCH_QUESTION, SEARCH_CHANGE, SPLIT_NEW -> TabView(tab_id = 2, load_state = LoadState.LOAD_STATE_IDLE)
+                    // Two pages side by side (084): the one in use, and one with nothing to draw
+                    // yet. In a window with no room for two, the page in use alone.
+                    SPLIT -> page("https://notes.example.com/", "notes.example.com").copy(title = "Notes")
                     // An address the person sent the tab to, on its way: the mark beside it waits
                     // for the page (029).
                     LOADING ->
@@ -394,6 +401,21 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                     // As a core would list it: the open Group's Site, which is in front;
                     // none of the shut Group's; and a tab.
                     listOf(front.copy(group_id = 30), TabSummary(tab_id = 22, title = "News", host = "news.example.com"))
+                } else if (this == SPLIT) {
+                    // The tab in front and, beside it, a tab whose page is on its way; and a tab
+                    // of no split.
+                    listOf(
+                        front.copy(split_id = 1),
+                        TabSummary(tab_id = 40, title = "Example Domain", host = "example.com", loading = true, split_id = 1),
+                        TabSummary(tab_id = 41, title = "News", host = "news.example.com"),
+                    )
+                } else if (this == SPLIT_NEW) {
+                    // The page there was, the empty tab in front beside it, and a tab of no split.
+                    listOf(
+                        TabSummary(tab_id = 40, title = "Notes", host = "notes.example.com", split_id = 1),
+                        front.copy(split_id = 1),
+                        TabSummary(tab_id = 41, title = "News", host = "news.example.com"),
+                    )
                 } else if (this == TABS) {
                     listOf(
                         TabSummary(tab_id = 11, title = "A page whose title is longer than a tab is wide"),
@@ -416,6 +438,16 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, groups = CatalogueGroups.groups, layout = Layout.LAYOUT_SIDEBAR, row_tabs = rowTabs)
             } else if (this == GROUPS) {
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, groups = CatalogueGroups.groups, row_tabs = rowTabs)
+            } else if (this == SPLIT) {
+                // The pages in the order they are drawn: the one in use, then the one on its
+                // way, which has no web view yet.
+                val inUse = Pane(tab_id = tab.tab_id, web_view_id = tab.web_view_id, title = tab.title, address = tab.address, load_state = tab.load_state)
+                val coming = Pane(tab_id = 40, title = "Example Domain", address = AddressView(host = "example.com"), load_state = LoadState.LOAD_STATE_LOADING)
+                WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, panes = listOf(inUse, coming), row_tabs = rowTabs)
+            } else if (this == SPLIT_NEW) {
+                // The page there was, with its web view, and the empty tab in use.
+                val there = Pane(tab_id = 40, web_view_id = 5, title = "Notes", address = AddressView(host = "notes.example.com"), load_state = LoadState.LOAD_STATE_IDLE)
+                WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, panes = listOf(there, Pane(tab_id = tab.tab_id, load_state = tab.load_state)), row_tabs = rowTabs)
             } else {
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, row_tabs = rowTabs)
             }

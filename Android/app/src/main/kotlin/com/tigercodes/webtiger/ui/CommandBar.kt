@@ -54,6 +54,9 @@ internal fun BrowserModel.barCommands(): List<BarCommand> {
     if (hasRoomForSidebar) {
         commands += BarCommand(if (showsSidebar) "layout.top" else "layout.side", if (showsSidebar) R.string.layout_top else R.string.layout_side, ::switchLayout)
     }
+    // Two pages side by side (084): made where there is room, ended where there is one.
+    if (canOpenSplit) commands += BarCommand("split.open", R.string.split_open, ::openSplit)
+    if (isSplit) commands += BarCommand("split.close", R.string.split_close, ::closeSplit)
     if (hasPage) commands += BarCommand("page.find", R.string.find_open, ::openFind)
     if (zoom != null) commands += BarCommand("page.zoom", R.string.zoom_open, ::openZoom)
     windowDoes.showHistory?.let { show -> commands += BarCommand("history.show", R.string.history_open, show) }

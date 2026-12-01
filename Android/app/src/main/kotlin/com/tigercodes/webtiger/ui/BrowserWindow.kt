@@ -212,36 +212,8 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
             if (model.isZooming) ZoomBar(model)
             ProgressLine(model)
             Box(modifier = Modifier.fillMaxWidth().weight(1f).focusRequester(page).focusable()) {
-                when {
-                    model.hasFailed ->
-                        FailedPage(
-                            code = model.tab.error_code,
-                            onRetry = { model.perform(NavigationCommand.NAVIGATION_COMMAND_RELOAD) },
-                            goingOn =
-                                if (model.canGoOnPastCertificate) {
-                                    GoingOn(
-                                        host = model.tab.certificate_host,
-                                        warned = model.isWarnedOfCertificate,
-                                        onAdvanced = model::warnOfCertificate,
-                                        onGoOn = model::goOnPastCertificate,
-                                    )
-                                } else {
-                                    null
-                                },
-                            inTheClear =
-                                if (model.canGoOnInTheClear) {
-                                    InTheClear(host = model.tab.plain_fallback_host, onGoOn = model::goOnInTheClear)
-                                } else {
-                                    null
-                                },
-                        )
-                    model.hasPage -> {
-                        WebViewHost(session.engine, model.tab.web_view_id, Modifier.fillMaxSize().testTag("page"))
-                        // The page as it was, over its place, while a tab that slept is on its way (059).
-                        model.pagePicture?.let { PageAsItWas(it) }
-                    }
-                    else -> EmptyTab(searchesGoTo = model.searchEngineName, onChangeSearch = model::changeSearch, private = model.isPrivate)
-                }
+                // The page of the tab in front, or the pages of its split (084).
+                Pages(session, model, Modifier.fillMaxSize())
                 // What is offered for what is typed (011): under the toolbar, over the page.
                 if (model.suggestions.isNotEmpty()) SuggestionList(model, onChosen = { page.requestFocus() })
                 // The menu of a link or a picture that was pressed and held (018, 022): over the
@@ -548,11 +520,12 @@ internal fun TabChip(
     // or a sound.
     val doing = TabDoing.of(tab)
     // What is said of the tab beside its name: that it is a Favourite, or a Site (a Favourite is
-    // one, and is not said to be both), that it is away from its home, what its page is doing,
-    // that it is asleep.
+    // one, and is not said to be both), that it is away from its home, that it is of a split
+    // (084), what its page is doing, that it is asleep.
     val said = listOfNotNull(
         if (tab.favourite) stringResource(R.string.favourites_favourite) else if (tab.kept) stringResource(R.string.sites_site) else null,
         if (tab.away) stringResource(R.string.sites_away) else null,
+        if (tab.split_id != 0L) stringResource(R.string.split_said) else null,
         doing?.let { stringResource(it.words) },
         if (tab.asleep) stringResource(R.string.sites_asleep) else null,
     ).joinToString(", ")
@@ -636,6 +609,11 @@ internal fun TabChip(
                     // it has the row, but for the mark after it, which is never squeezed out.
                     modifier = if (fills) Modifier.weight(1f, fill = false) else Modifier.widthIn(max = 180.dp),
                 )
+                if (tab.split_id != 0L) {
+                    // Its page is shown beside another's (084): two panes after its name;
+                    // said in words above.
+                    Icon(painter = painterResource(R.drawable.ic_split), contentDescription = null, modifier = Modifier.size(14.dp).testTag("split-mark"))
+                }
                 if (doing != null) {
                     // What its page is doing (058): after its name; said in words above.
                     Icon(painter = painterResource(doing.picture), contentDescription = null, modifier = Modifier.size(14.dp).testTag(doing.tag))
