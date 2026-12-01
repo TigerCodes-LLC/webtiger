@@ -112,6 +112,12 @@ internal class TestSite : Closeable {
                 }
             } catch (_: java.io.IOException) {
                 // The web view went away: nobody is left to answer.
+            } catch (_: InterruptedException) {
+                // The site was closed while a slow page waited to be sent: its test has ended
+                // with that load still under way, and nobody is left to answer. (Thrown on
+                // out of here, it is an exception nobody catches, and the whole run of the
+                // suite ends with the process: seen once, in a test that begins a slow load
+                // and leaves it for another.)
             }
         }
     }
