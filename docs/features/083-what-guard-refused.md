@@ -118,7 +118,7 @@ So three kinds of six can be heard of, and for those the address is known. Nothi
 
 **The core client** (`WTCoreClient`): the fast path's question, `guardRefuses`, over `wt_guard_check`, which no Apple shell called before. **The core** (`wt-app`): the answer is known on any engine.
 
-**The panel** (`WTUI`). As on Android: the window's model asks when the panel opens and every second while it is open, and forgets what it was told when the panel is shut; the panel says the count under the sentence that says Guard is on, and none under one that says it is off.
+**The panel** (`WTUI`). As on Android: the window's model asks when the panel opens and every second while it is open, and forgets what it was told when the panel is shut; the panel says the count under the sentence that says Guard is on, and none under one that says it is off. **While Guard is on the line has its place whether a count is known yet or not** (since 2026-12-01, on every system): the count comes a moment after the panel, or after Guard is turned on again, and a line that came then pushed the rows under it down while a press was on its way ([078](078-the-guard-mark-and-its-panel.md) §7).
 
 **What the number is, there.** Counted: a page's pictures, scripts and style sheets; its films and sounds, when the engine fetches them (on a Mac as the page loads, on an iPhone when one is played); what its links ask for ahead, where the rule that refuses it names no kind. Not counted, though refused: frames, fonts, what a script fetches, a picture a script asks for and never puts in the page, a picture within a shadow tree. (What a style sheet names as a picture was not measured.) Each refused request that is heard of is one, as on Android: a thing asked for ahead and then used is two.
 

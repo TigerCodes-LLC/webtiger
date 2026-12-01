@@ -28,8 +28,12 @@ internal enum class CatalogueGuard(@StringRes val title: Int) {
     /** The Space's switch and everywhere's are shown in this state. */
     val showsMore: Boolean get() = this == MORE || this == PRIVATE
 
-    /** How many requests a core says Guard refused for the page (083); null where it says that is not known. */
-    val refused: Int? get() = if (this == ON) 12 else null
+    /**
+     * How many requests a core says Guard refused for the page (083), wherever Guard is on: a
+     * count with nothing turned, and nought in the private window. A panel that says Guard is
+     * on has a count but for the moment before the core's first answer.
+     */
+    val refused: Int? get() = if (this == ON) 12 else 0
 
     /** What the panel is drawn from. The sites are the documentation's own; one has a name longer than the panel is wide. */
     val panel: GuardPanel

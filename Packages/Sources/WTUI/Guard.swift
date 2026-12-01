@@ -136,10 +136,16 @@ struct GuardPage: View {
                     .accessibilityIdentifier("guard-says")
                 // What Guard refused for the page (083), where the core says it is known; and
                 // not under a sentence that says Guard is off, whatever was last said of a
-                // count.
-                if let refused = Self.counted(refused, under: panel) {
-                    Text(verbatim: Words.guardRefused.filled(refused, locale: locale))
+                // count. While Guard is on the line has its place whether it is said yet or
+                // not: the count is asked for, and comes a moment after the panel does, or
+                // after Guard is turned on again. Rows that moved when it came would move
+                // under a pointer that was pressing one of them, and the press would be lost.
+                if panel.isOn {
+                    let known = Self.counted(refused, under: panel)
+                    Text(verbatim: Words.guardRefused.filled(known ?? 0, locale: locale))
                         .fixedSize(horizontal: false, vertical: true)
+                        .opacity(known == nil ? 0 : 1)
+                        .accessibilityHidden(known == nil)
                         .accessibilityIdentifier("guard-refused")
                 }
                 presses

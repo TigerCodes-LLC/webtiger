@@ -87,6 +87,34 @@ final class CatalogueSnapshotTests: XCTestCase {
         }
     }
 
+    /// Guard's panel does not move when the count of what was refused comes (078 §7, 083):
+    /// with Guard on, the panel before the core has said a count and the panel after are the
+    /// same picture but for the count's own line. (The count is asked for, and comes a moment
+    /// after the panel is shown or Guard is turned on again: rows that moved then moved under
+    /// a press.) No picture is kept of this: the two are compared with each other.
+    func testGuardsPanelIsDrawnTheSameBeforeTheCountComesButForItsLine() async throws {
+        let size = CGSize(width: Self.librarySize.width == 390 ? 390 : 480, height: 980)
+        var drawn: [Picture] = []
+        for refused in [nil, 12] as [Int?] {
+            let page = GuardPage(panel: CatalogueGuard.on.panel, ways: GuardWays(), showsMore: true, refused: refused)
+                .environment(\.locale, Locale(identifier: "en_GB"))
+            let picture = await Snapshot.Stage(page, size: size, dark: false).settledPicture()
+            try drawn.append(XCTUnwrap(picture))
+        }
+        let (before, after) = (drawn[0], drawn[1])
+        XCTAssertEqual(before.width, after.width)
+        XCTAssertEqual(before.height, after.height)
+        // The rows of pixels in which the two differ at all.
+        let rowBytes = before.width * 4
+        let differing = (0 ..< before.height).filter { row in
+            before.pixels[row * rowBytes ..< (row + 1) * rowBytes] != after.pixels[row * rowBytes ..< (row + 1) * rowBytes]
+        }
+        let first = try XCTUnwrap(differing.first, "the count is drawn, once it is known")
+        let last = try XCTUnwrap(differing.last)
+        // One line of text, at two pixels a point: and nothing under it has moved.
+        XCTAssertLessThanOrEqual(last - first, 60, "only the count's line differs: rows \(first) to \(last) of \(before.height)")
+    }
+
     /// Guard's panel (078): as narrow as a phone where it is a phone's, so that the picture
     /// has its buttons and its sentences as a person has them; and tall enough for every
     /// switch.

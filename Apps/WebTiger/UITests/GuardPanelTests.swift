@@ -132,15 +132,18 @@ final class GuardPanelTests: AppTestCase {
         expect(says, toSay: "Guard is off for 127.0.0.1 because it is off in this Space.")
         XCTAssertTrue(spaceOff.isSelected)
         XCTAssertEqual(app.buttons["guard-site"].label, "Turn On for This Site")
+        // Off for long enough that the panel is told nothing is counted (it asks every second,
+        // 083). What Guard refused is then said again a moment after Guard is on again: and
+        // the panel must not move when it is, or the press that follows lands where its
+        // button was (078 §7). Without this wait the test passed or failed by the clock.
+        RunLoop.current.run(until: Date().addingTimeInterval(1.6))
 
-        // The Space saying nothing again: on, as at first. (The panel is let say so before the
-        // next press: its rows move as its sentence changes, and a press made while they
-        // move lands where the button was.)
+        // The Space saying nothing again: on, as at first.
         press(app.buttons["guard-space-follow"])
         expect(says, toSay: "Guard is on for 127.0.0.1.")
         XCTAssertTrue(app.buttons["guard-space-follow"].isSelected)
 
-        // Everywhere off: off, by everywhere's switch.
+        // Everywhere off, pressed at once: off, by everywhere's switch.
         press(app.buttons["guard-everywhere-off"])
         expect(says, toSay: "Guard is off for 127.0.0.1 because it is off everywhere.")
         XCTAssertTrue(app.buttons["guard-everywhere-off"].isSelected)

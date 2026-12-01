@@ -87,8 +87,10 @@ struct CatalogueGuardPage: View {
     let state: CatalogueGuard
 
     var body: some View {
-        // (With nothing turned, what a core says Guard refused for the page: 083.)
-        GuardPage(panel: state.panel, ways: GuardWays(), showsMore: state.showsMore, refused: state == .on ? 12 : nil)
+        // (What a core says Guard refused for the page, 083, wherever Guard is on: a count
+        // with nothing turned, and nought in the private window. A panel that says Guard is
+        // on has a count but for the moment before the core's first answer.)
+        GuardPage(panel: state.panel, ways: GuardWays(), showsMore: state.showsMore, refused: state == .on ? 12 : 0)
             .environment(\.locale, Locale(identifier: "en_GB"))
     }
 }

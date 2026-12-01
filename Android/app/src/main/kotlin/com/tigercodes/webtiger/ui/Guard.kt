@@ -36,11 +36,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -194,9 +196,17 @@ internal fun GuardPage(
         )
         Text(text = stringResource(panel.sentence, panel.site), modifier = Modifier.testTag("guard-says"))
         // What Guard refused for the page (083), where the core says it is known; and not
-        // under a sentence that says Guard is off, whatever was last said of a count.
-        if (panel.isOn && refused != null) {
-            Text(text = stringResource(R.string.guard_refused, refused), modifier = Modifier.testTag("guard-refused"))
+        // under a sentence that says Guard is off, whatever was last said of a count. While
+        // Guard is on the line has its place whether it is said yet or not: the count is
+        // asked for, and comes a moment after the panel does, or after Guard is turned on
+        // again. Rows that moved when it came would move under a finger that was pressing
+        // one of them, and the press would be lost (078 §7).
+        if (panel.isOn) {
+            if (refused != null) {
+                Text(text = stringResource(R.string.guard_refused, refused), modifier = Modifier.testTag("guard-refused"))
+            } else {
+                Text(text = stringResource(R.string.guard_refused, 0), modifier = Modifier.alpha(0f).clearAndSetSemantics {})
+            }
         }
         Column {
             val (word, sets) = panel.press

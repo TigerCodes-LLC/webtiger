@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -403,6 +404,32 @@ class GuardTest {
         compose.waitForIdle()
         assertEquals(shut, askedWhatWasRefused().size)
         assertEquals(null, model.guardRefused)
+    }
+
+    /**
+     * The panel does not move when the count comes (078 §7): it is asked for, and comes a
+     * moment after the panel does, or after Guard is turned on again. What is under it is
+     * where it was: a press that was on its way lands on what it was meant for.
+     */
+    @Test
+    fun thePanelDoesNotMoveWhenTheCountComes() {
+        show()
+        says()
+        refused = null
+        compose.onNodeWithTag("guard-on").performClick()
+        compose.waitForIdle()
+        assertFalse("nothing is said of a count yet", exists("guard-refused"))
+        val before = compose.onNodeWithTag("guard-site").getUnclippedBoundsInRoot()
+        compose.mainClock.autoAdvance = false
+
+        // A second later the core has a count, and the panel says it.
+        refused = 4
+        compose.mainClock.advanceTimeBy(1_050)
+        compose.waitForIdle()
+        compose.onNodeWithTag("guard-refused").assertTextEquals("Refused on this page: 4")
+        val after = compose.onNodeWithTag("guard-site").getUnclippedBoundsInRoot()
+        assertEquals("the one press is where it was", before.top, after.top)
+        assertEquals(before.bottom, after.bottom)
     }
 
     @Test
