@@ -297,7 +297,7 @@ mod tests {
         {
             let old = Connection::open(&path).unwrap();
             old.execute_batch(
-                "ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; PRAGMA user_version = 15;",
+                "DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; PRAGMA user_version = 15;",
             )
             .unwrap();
         }
@@ -510,7 +510,7 @@ mod tests {
         {
             let old = Connection::open(&path).unwrap();
             old.execute_batch(
-                "ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list;
+                "DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list;
                  DROP TABLE site_guard;
                  ALTER TABLE tab_state DROP COLUMN picture;
                  ALTER TABLE tab_state DROP COLUMN picture_width;

@@ -6,6 +6,7 @@ pub mod clock;
 pub mod download;
 pub mod guard;
 pub mod id;
+mod link_rule;
 pub mod policy;
 mod search;
 mod space;
@@ -20,6 +21,9 @@ pub use clock::{Clock, ManualClock, SystemClock, Timestamp};
 pub use download::download_file_name;
 pub use guard::{GuardSwitches, SaidBy, SwitchesSay};
 pub use id::{GroupId, IdMint, LoginSetId, SpaceId, SubscriptionId, TabId, WebViewId, WindowId};
+pub use link_rule::{
+    LONGEST_LINK_RULE, LinkRuleHow, MOST_LINK_RULES, link_rule_matches, link_rule_pattern,
+};
 pub use policy::{NavigationAction, check_navigation, opens_outside};
 pub use search::{
     DEFAULT_SEARCH_ENGINE, SEARCH_ENGINES, SEARCHED_LENGTH, SearchEngine, search_engine,

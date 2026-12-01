@@ -1124,7 +1124,9 @@ message SearchWords {
 // Since 1.23. An address the system handed the shell from outside WebTiger:
 // a link pressed in another app (031). Opened only when it is an address of
 // the web (http or https, whole, with a host), in a new tab after the tab in
-// front, in front, in the Space the window shows. It is not typed text:
+// front, in front, in the Space the window shows; or, since 1.76, in the
+// Space a link rule names for it (087), which the window then shows. It is
+// not typed text:
 // never mended, and never searched for; and nothing of it is handed on to
 // the system. Answered with TabOpened; "window.unknown"; or
 // "address.not_web", which opens nothing.
@@ -1671,3 +1673,58 @@ message ImportApplied {
 // Since 1.74. Drops the file that was read, or is being gathered (085).
 // Answered with Ack, also when there is none.
 message ForgetImport {}
+
+// Since 1.76. Link rules (087). An address that comes from another app
+// (OpenAddress) is held against the rules in their order, and the first
+// that means it names the Space it opens in: the window it was handed to
+// shows that Space, as when a person chooses it, and the address opens
+// there as OpenAddress opens one. Nothing else is sent anywhere by a rule:
+// not a link in a page, not a typed address, and not a private window.
+
+// Asks for the rules, in the order they are tried. Answered with LinkRules.
+message QueryLinkRules {}
+
+message LinkRules {
+  repeated LinkRule rules = 1;
+}
+
+message LinkRule {
+  // Never used twice: a rule added later has a larger one.
+  uint64 id = 1;
+  // What it looks for in an address: a person's own text.
+  string pattern = 2 [(wt.redact) = true];
+  LinkRuleHow how = 3;
+  // The Space an address it means opens in.
+  uint64 space_id = 4;
+}
+
+// How a rule looks at an address. Neither way minds capitals.
+enum LinkRuleHow {
+  LINK_RULE_HOW_UNSPECIFIED = 0;
+  // The address has the text somewhere in it.
+  LINK_RULE_HOW_CONTAINS = 1;
+  // The address is the text: the same address whatever its scheme, with or
+  // without "www." before its host, and with or without a "/" at its end.
+  LINK_RULE_HOW_IS = 2;
+}
+
+// Adds a rule, after the ones there are. Its text is kept as one line, with
+// no space round it. Answered with LinkRuleAdded; "link_rule.pattern_empty";
+// "link_rule.pattern_long" (more than 2,048 characters); "link_rule.how"
+// (no way of looking is said); "space.unknown"; "link_rule.exists" (the
+// same text, looked for the same way, for the same Space); or
+// "link_rule.too_many" (there are two hundred).
+message AddLinkRule {
+  string pattern = 1 [(wt.redact) = true];
+  LinkRuleHow how = 2;
+  uint64 space_id = 3;
+}
+
+message LinkRuleAdded {
+  uint64 id = 1;
+}
+
+// Takes a rule away. Answered with Ack; "link_rule.unknown".
+message RemoveLinkRule {
+  uint64 id = 1;
+}

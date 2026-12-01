@@ -26,6 +26,7 @@ mod https_first;
 mod icons;
 mod import;
 mod layout;
+mod link_rules;
 mod lists;
 mod model;
 mod permissions;

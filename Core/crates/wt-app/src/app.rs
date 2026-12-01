@@ -286,6 +286,9 @@ impl App {
             request::Kind::ReadImport(read) => answer(self.read_import(&read)),
             request::Kind::ApplyImport(_) => answer(self.apply_import()),
             request::Kind::ForgetImport(_) => answer(Ok(self.forget_import())),
+            request::Kind::QueryLinkRules(_) => answer(self.query_link_rules()),
+            request::Kind::AddLinkRule(add) => answer(self.add_link_rule(&add)),
+            request::Kind::RemoveLinkRule(remove) => answer(self.remove_link_rule(&remove)),
             request::Kind::SubmitAddress(submit) => self.submit_address(&submit),
             request::Kind::TabCommand(command) => self.tab_command(&command),
             request::Kind::FindInPage(find) => self.find_in_page(&find),
@@ -805,9 +808,9 @@ impl App {
     /// and nothing opens.
     fn open_address(&self, asked: &OpenAddress) -> AppFuture {
         let window = WindowId(asked.window_id);
-        let Some(front) = self.state.borrow().front_tab(window) else {
+        if self.state.borrow().front_tab(window).is_none() {
             return refuse(AppError::new("window.unknown").field("window_id"));
-        };
+        }
         // Only an address of the web. It is another app's, and it is not
         // typed text: it is not mended, and what is not an address is not
         // searched for. Nor is it a page's navigation: nothing of it goes
@@ -815,8 +818,23 @@ impl App {
         let Some(address) = Address::web(&asked.url) else {
             return refuse(AppError::new("address.not_web").field("url"));
         };
+        // A rule may name the Space it opens in (087): the window then shows
+        // that Space, as when a person chooses it. (A private window has no
+        // Space, and is shown none: it is refused below, as it was.)
+        if let Some(space) = self.space_by_link_rule(&address)
+            && self.state.borrow().space_shown(window) != Some(space)
+            && self.state.borrow_mut().switch_space(window, space).is_ok()
+        {
+            // The Space may have been away (061): its tabs that are past its
+            // time are tidied before the window is told of its row (049).
+            self.tidy();
+        }
+        // The tab in front of the Space it opens in.
+        let Some(front) = self.state.borrow().front_tab(window) else {
+            return refuse(AppError::new("window.unknown").field("window_id"));
+        };
         // What is there to follow the click that brought it here is taken out
-        // (068), where Guard is on for the window's Space.
+        // (068), where Guard is on for the Space it opens in.
         let address = if self.state.borrow().cleans_from_outside(window) {
             address.cleaned().unwrap_or(address)
         } else {

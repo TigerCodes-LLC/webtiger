@@ -1495,7 +1495,9 @@ pub struct SearchWords {
 /// Since 1.23. An address the system handed the shell from outside WebTiger:
 /// a link pressed in another app (031). Opened only when it is an address of
 /// the web (http or https, whole, with a host), in a new tab after the tab in
-/// front, in front, in the Space the window shows. It is not typed text:
+/// front, in front, in the Space the window shows; or, since 1.76, in the
+/// Space a link rule names for it (087), which the window then shows. It is
+/// not typed text:
 /// never mended, and never searched for; and nothing of it is handed on to
 /// the system. Answered with TabOpened; "window.unknown"; or
 /// "address.not_web", which opens nothing.
@@ -2171,6 +2173,54 @@ pub struct ImportApplied {
 /// Answered with Ack, also when there is none.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ForgetImport {}
+/// Asks for the rules, in the order they are tried. Answered with LinkRules.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct QueryLinkRules {}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LinkRules {
+    #[prost(message, repeated, tag = "1")]
+    pub rules: ::prost::alloc::vec::Vec<LinkRule>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LinkRule {
+    /// Never used twice: a rule added later has a larger one.
+    #[prost(uint64, tag = "1")]
+    pub id: u64,
+    /// What it looks for in an address: a person's own text.
+    #[prost(string, tag = "2")]
+    pub pattern: ::prost::alloc::string::String,
+    #[prost(enumeration = "LinkRuleHow", tag = "3")]
+    pub how: i32,
+    /// The Space an address it means opens in.
+    #[prost(uint64, tag = "4")]
+    pub space_id: u64,
+}
+/// Adds a rule, after the ones there are. Its text is kept as one line, with
+/// no space round it. Answered with LinkRuleAdded; "link_rule.pattern_empty";
+/// "link_rule.pattern_long" (more than 2,048 characters); "link_rule.how"
+/// (no way of looking is said); "space.unknown"; "link_rule.exists" (the
+/// same text, looked for the same way, for the same Space); or
+/// "link_rule.too_many" (there are two hundred).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AddLinkRule {
+    #[prost(string, tag = "1")]
+    pub pattern: ::prost::alloc::string::String,
+    #[prost(enumeration = "LinkRuleHow", tag = "2")]
+    pub how: i32,
+    #[prost(uint64, tag = "3")]
+    pub space_id: u64,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LinkRuleAdded {
+    #[prost(uint64, tag = "1")]
+    pub id: u64,
+}
+/// Takes a rule away. Answered with Ack; "link_rule.unknown".
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RemoveLinkRule {
+    #[prost(uint64, tag = "1")]
+    pub id: u64,
+}
 /// The layout of a window (043). Since 1.33.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -2514,6 +2564,39 @@ impl GuardLevel {
             "GUARD_LEVEL_EVERYWHERE" => Some(Self::Everywhere),
             "GUARD_LEVEL_SPACE" => Some(Self::Space),
             "GUARD_LEVEL_SITE" => Some(Self::Site),
+            _ => None,
+        }
+    }
+}
+/// How a rule looks at an address. Neither way minds capitals.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum LinkRuleHow {
+    Unspecified = 0,
+    /// The address has the text somewhere in it.
+    Contains = 1,
+    /// The address is the text: the same address whatever its scheme, with or
+    /// without "www." before its host, and with or without a "/" at its end.
+    Is = 2,
+}
+impl LinkRuleHow {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "LINK_RULE_HOW_UNSPECIFIED",
+            Self::Contains => "LINK_RULE_HOW_CONTAINS",
+            Self::Is => "LINK_RULE_HOW_IS",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "LINK_RULE_HOW_UNSPECIFIED" => Some(Self::Unspecified),
+            "LINK_RULE_HOW_CONTAINS" => Some(Self::Contains),
+            "LINK_RULE_HOW_IS" => Some(Self::Is),
             _ => None,
         }
     }
@@ -3754,7 +3837,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -3954,6 +4037,13 @@ pub mod request {
         ApplyImport(super::ApplyImport),
         #[prost(message, tag = "76")]
         ForgetImport(super::ForgetImport),
+        /// Since 1.76
+        #[prost(message, tag = "77")]
+        QueryLinkRules(super::QueryLinkRules),
+        #[prost(message, tag = "78")]
+        AddLinkRule(super::AddLinkRule),
+        #[prost(message, tag = "79")]
+        RemoveLinkRule(super::RemoveLinkRule),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.
@@ -3961,7 +4051,7 @@ pub mod request {
 pub struct Response {
     #[prost(
         oneof = "response::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28"
     )]
     pub kind: ::core::option::Option<response::Kind>,
 }
@@ -4039,6 +4129,11 @@ pub mod response {
         ImportRead(super::ImportRead),
         #[prost(message, tag = "26")]
         ImportApplied(super::ImportApplied),
+        /// Since 1.76
+        #[prost(message, tag = "27")]
+        LinkRules(super::LinkRules),
+        #[prost(message, tag = "28")]
+        LinkRuleAdded(super::LinkRuleAdded),
     }
 }
 /// Core → shell, unasked.

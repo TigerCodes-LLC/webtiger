@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use crate::StoreError;
 
 /// The version this build's store is at.
-pub const SCHEMA_VERSION: u32 = 20;
+pub const SCHEMA_VERSION: u32 = 21;
 
 /// The migrations, in order: `MIGRATIONS[n]` takes version `n` to `n + 1`.
 const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
@@ -237,6 +237,18 @@ const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
     // tab of none, which is every tab there was.
     "ALTER TABLE tab ADD COLUMN split INTEGER NOT NULL DEFAULT 0;
      ALTER TABLE tab ADD COLUMN split_place INTEGER NOT NULL DEFAULT 0;",
+    // 21 (W7, 087): link rules. What a rule looks for in an address that
+    // comes from another app, how (1: the address has it in it; 2: the
+    // address is it), and the Space such an address opens in. They are
+    // tried in the order of their numbers, which are never used twice. One
+    // rule is never there twice.
+    "CREATE TABLE link_rule (
+         id INTEGER PRIMARY KEY AUTOINCREMENT,
+         pattern TEXT NOT NULL CHECK (pattern <> ''),
+         how INTEGER NOT NULL CHECK (how IN (1, 2)),
+         space_id INTEGER NOT NULL REFERENCES space (id),
+         UNIQUE (pattern, how, space_id)
+     ) STRICT;",
 ];
 
 pub(crate) fn version(connection: &Connection) -> Result<u32, StoreError> {

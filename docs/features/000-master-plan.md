@@ -744,7 +744,7 @@ The pack: download, verification, updates, removal, the minimum-safe-version rul
 
 Preview; the Quick window; link rules; picture-in-picture and media controls; print and PDF; share in and out; default-browser flows; Shortcuts and App Intents, jump lists, Android shortcuts; Spotlight for Sites; the importers for Chrome, Safari, Firefox and Edge.
 
-**Where W7 stands (2026-12-01).** Link rules are begun ahead of the rest ([087](087-link-rules.md), designed): a file written from Arc has them, and until there are rules here the import ([085](085-an-imported-file-becomes-spaces.md)) can only count them. A rule sends an address that comes from another app to a Space; an engine chosen by a rule waits for W6, and the Quick window is not built. Nothing else of W7 is begun.
+**Where W7 stands (2026-12-01).** Link rules are begun ahead of the rest ([087](087-link-rules.md)): a file written from Arc has them, and until there are rules here the import ([085](085-an-imported-file-becomes-spaces.md)) can only count them. A rule sends an address that comes from another app to a Space; an engine chosen by a rule waits for W6, and the Quick window is not built. The core's part is built (contract 1.76, the store's version 21): the rules are kept, said, added and taken away, and an address from outside opens in the Space of the first rule that means it. No shell has a page for rules yet, and the import does not read a file's. Nothing else of W7 is begun.
 
 ### W8 — Plugins (large)
 
@@ -1229,7 +1229,7 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 4. The page says "Archived tabs: N", among the counts.
 5. The archive of a Space that is not made is not kept, and the page says how many that is (it is not moved to another Space).
 
-**Link rules** ([087](087-link-rules.md) §6, put on 2026-12-01; designed, not built):
+**Link rules** ([087](087-link-rules.md) §6, put on 2026-12-01; the core is built on them, and no shell yet):
 
 1. A rule names a Space, and nothing else yet (not an engine, not the Quick window).
 2. Rules are for an address that comes from another app (not for links in pages, typed addresses or Sites).
