@@ -1213,6 +1213,10 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 7. At most five thousand rows a Space.
 8. Imported Spaces never share logins with a Space there was.
 9. The file's Spaces are made together or not at all.
+10. The command is "Import…", in the command bar and the Mac's File menu. *Designed, not built.*
+11. The file is chosen with the system's own picker. *Designed, not built.*
+12. Counts are lines of a name and a number; what was left out is in words, one line each. *Designed, not built.*
+13. After "Import" the page says how many Spaces were added, and the window stays where it was. *Designed, not built.*
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 

@@ -89,6 +89,16 @@ And what the file itself says was left out when it was written (its own notes), 
 
 A file that is read is kept until its Spaces are made, until another is read, or until the shell says it is done with. One is kept at a time.
 
+### 3.4 What a shell does (step 2, designed; not built)
+
+- **The command** is "Import…": in the command bar, by its words; and on the Mac in the File menu (D10). It opens a page over the window.
+- **The page** first says what it is for, and has one button, "Choose File…", which opens the system's own picker for a file (D11). The file's bytes are handed to the core in parts of a megabyte, and the page says "Reading…" meanwhile. A file larger than the core takes is not read into memory to find that out: its size is asked first.
+- **What was found** is then said, before anything is made: where the file came from, when the shell has words for that ("From Arc"); the names of the Spaces it would add; and a line for each count, as a name and a number ("Spaces: 4", "Groups: 31", "Sites: 212", "Favourites: 9", "Tabs: 40"), which needs no plural. Under them, what would be left out or changed, each a line in the shell's words with its number; what the file itself says was left out when it was written is one line, with the sum (D12). Two buttons: "Import" and "Cancel". A file with no Space in it says so, and has no "Import".
+- **"Import"** asks the core to make the Spaces. The page then says how many were added, and "Done" closes it (D13). The window shows what it showed: the new Spaces are in the list of Spaces.
+- **Refused,** the page says why in words (`error.portable.malformed` and the like), and "Choose File…" is there again.
+- **Closed** at any time before "Import", the page tells the core it is done with the file.
+- **No test puts the system's picker on the screen.** In fake mode the button takes the file from a knob of fake mode's instead, `WEBTIGER_FAKE_IMPORT`: the file's own text.
+
 ## 4. The contract
 
 **1.74, as built** (within v1 it only adds):
@@ -132,6 +142,10 @@ A file that is read is kept until its Spaces are made, until another is read, or
 | D7 | At most five thousand rows a Space | It is the row the plan's budget is measured at | No limit: a file is then trusted to be of a size a row can be |
 | D8 | Imported Spaces never share logins with a Space there was | A file must not be a way into what a person is signed in to | Offer to put a file's Spaces in the logins of one there is |
 | D9 | The file's Spaces are made together or not at all | Half an import is harder to mend than none | Each Space by itself, and a report of which failed |
+| D10 | The command is "Import…", in the command bar and the Mac's File menu | It is where a file is opened on a Mac, and the command bar is where every command is | A button in the list of Spaces, beside "New Space…"; or only at the first run (000 §6.3), which is not built |
+| D11 | The file is chosen with the system's own picker | It is how a person gives an app a file, and the app then has that file and no other | A folder the app watches; or the file dropped on the window |
+| D12 | Counts are lines of a name and a number; what was left out is in words, one line each | No sentence has to be right for one and for many, in every language | Sentences ("212 Sites in 31 Groups"): nicer to read, and a plural rule for each language |
+| D13 | After "Import" the page says how many Spaces were added, and the window stays where it was | A person who has just added four Spaces chooses which to look at | The window shows the first of them |
 
 ## 7. Tests
 
@@ -157,4 +171,5 @@ With each step.
 - [x] The core (step 1): contract 1.74.
 - [ ] The Mac, the iPad and the iPhone (step 2).
 - [ ] Android (step 3).
-- [ ] The gate.
+- [ ] The gate, over the whole.
+- [x] The gate over the core: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-11-30: `lint`, `core` (1062, and the strings tool's 24), `unit` (572 on the Mac), `build`, the Mac's UI suite (84), `ios` (549 on the iPhone simulator), the iPhone's UI suite (73), `android` (651 and 43 on the JVM) and `android-device` (268 on the emulator). The device suite was run three times: the first ended part of the way through when the suite's own site was closed while a slow page waited, which nothing of this change touches ([003](003-android-shell.md) §8.1); with the site put right it passed, and passed again with the test that holds that.
