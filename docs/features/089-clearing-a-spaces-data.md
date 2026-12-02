@@ -129,4 +129,4 @@ Unlike deleting, it is offered for the only Space too.
 - [x] The core (step 1): contract 1.79.
 - [x] WebKit and Android (step 2).
 - [x] The shells (step 3).
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-01: `lint`, `core` (1111, and the strings tool's 24), `unit` (605 on the Mac), `build`, the Mac's UI suite (90), `ios` (582 on the iPhone simulator), the iPhone's UI suite (79), `android` (712 and 43 on the JVM) and `android-device` (273 on the emulator). (Two runs, each stage once. The first passed every stage but the last: in the device suite one test that this change does not touch failed, a press on a tab of which only a sliver was in sight, [073](073-the-frame-a-link-is-in.md) §7. That test, and two like it, were made to scroll to a tab before pressing it; `lint`, `android` and `android-device` were then run on the commit with that put right, which differs from the one before in those three device tests alone, and passed.)
