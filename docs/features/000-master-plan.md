@@ -1283,6 +1283,15 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 8. No undo in the first cut.
 9. It is in a tab's own menu, under "Move to Group", and opens a page that lists the Spaces (a menu of them would show an old list, and has no room for the sentence).
 
+**The Spaces in another order** ([091](091-the-spaces-in-another-order.md) §6, put on 2026-12-01; designed, and nothing of it built):
+
+1. A Space is moved a place at a time, by two presses, and is not dragged.
+2. The presses are on the page that edits the Space the window shows.
+3. At an end of the list it stays, and that is no error.
+4. The page stays open after a move, and says the Space's place.
+5. No undo: the other press undoes it.
+6. One order for the app, the same in every window.
+
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
 1. The count is of requests refused for the page a tab shows, since its own document was asked for; in the panel; asked, and not pushed.
