@@ -143,4 +143,4 @@ The Space it showed. In the row the tab left, what closing it would have left in
 - [ ] The owner's word on §6.
 - [x] The core (step 1): contract 1.80.
 - [x] The shells (step 2): Apple's and Android's.
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-01: `lint`, `core` (1124, and the strings tool's 24), `unit` (616 on the Mac), `build`, the Mac's UI suite (92), `ios` (593 on the iPhone simulator), the iPhone's UI suite (82), `android` (725 and 43 on the JVM) and `android-device` (273 on the emulator).
