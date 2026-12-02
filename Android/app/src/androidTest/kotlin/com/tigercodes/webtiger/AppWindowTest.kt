@@ -895,11 +895,12 @@ internal class AppWindowTest {
         assertEquals(0, menus())
         compose.onAllNodesWithTag("tab")[0].assertIsSelected()
         assertEquals("Links", pageTitle())
-        // Brought forward, it is the link's page.
-        compose.onAllNodesWithTag("tab")[1].performClick()
+        // Brought forward, it is the link's page. (Each is scrolled to before it is pressed:
+        // the strip does not scroll to a tab by itself, and on a phone one may be out of sight.)
+        compose.onAllNodesWithTag("tab")[1].performScrollTo().performClick()
         awaitPage("Landed")
         awaitAddress(shown("/landed"))
-        compose.onAllNodesWithTag("tab")[0].performClick()
+        compose.onAllNodesWithTag("tab")[0].performScrollTo().performClick()
         awaitPage("Links")
 
         // A picture that is a link has the link's menu, with the link's address.

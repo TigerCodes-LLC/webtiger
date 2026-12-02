@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -101,8 +102,10 @@ internal class AppWhoseNavigationTest {
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("link-menu").fetchSemanticsNodes().size == 1 }
         compose.onNodeWithTag("link-open").performClick()
         compose.waitUntil(15_000) { tabs() == before + 1 }
-        // The tab opens after the one that has the link, which is the last: the new one is last now.
-        compose.onAllNodesWithTag("tab")[before].performClick()
+        // The tab opens after the one that has the link, which is the last: the new one is last
+        // now. It is scrolled to before it is pressed: the strip does not scroll to a tab that
+        // opens behind, and on a phone it may be out of sight.
+        compose.onAllNodesWithTag("tab")[before].performScrollTo().performClick()
     }
 
     /** What each request for `/arrived` said of where it came from, from the first that this test made. */
