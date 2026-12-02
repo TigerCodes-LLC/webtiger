@@ -1382,6 +1382,19 @@ fn shown_tabs(tabs: &Tabs, row: &Row) -> Vec<TabId> {
         .collect()
 }
 
+/// Whether a row's only tab is the empty one that was put there when its
+/// last tab left it (closed, or moved to another Space), and is empty still:
+/// a tab that comes to the row takes its place. An empty tab a person
+/// opened is none.
+fn only_a_stand_in(tabs: &Tabs, row: &Row) -> bool {
+    match row.tabs.as_slice() {
+        [only] => tabs
+            .get(only)
+            .is_some_and(|tab| tab.stands_in && tab.shown().is_none() && tab.web_view.is_none()),
+        _ => false,
+    }
+}
+
 /// How many of a row's tabs are Sites (039): they are the first of it, and
 /// no other tab is put among them.
 fn sites_in(tabs: &Tabs, row: &Row) -> usize {
@@ -2681,6 +2694,93 @@ impl State {
         if let Some(web_view) = tab.web_view {
             self.web_views.remove(&web_view);
         }
+        self.leave_row(tab_id, &tab);
+        Some(tab.web_view)
+    }
+
+    /// Moves a tab to another Space's row in its window (090 §3): out of the
+    /// row it is in, as a closed tab leaves it, and to the end of its part
+    /// of the other row, which is made first where the window has not shown
+    /// that Space. With the same logins the tab goes as it is, its page with
+    /// it. With other logins it arrives asleep where it was (a Site, at its
+    /// home), with nothing of its page: the web view its page had is said,
+    /// to be destroyed, and the state that was kept for it is dropped. A
+    /// Site arrives in no Group, and no Favourite. It is not in front
+    /// there, but where it takes the place of the empty tab a row was left
+    /// with. Moved to the Space it is in, nothing changes. Or the code to refuse with: for a tab there is
+    /// none of, a private window's tab, and a Space there is none of.
+    pub(crate) fn move_tab_to_space(
+        &mut self,
+        tab_id: TabId,
+        to: SpaceId,
+    ) -> Result<Option<WebViewId>, &'static str> {
+        let tab = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
+        let (window, from) = (tab.window, tab.space);
+        if self.is_private_space(from) {
+            return Err("tab.private");
+        }
+        let logins = self.logins_of_space(to).ok_or("space.unknown")?;
+        if from == to {
+            return Ok(None);
+        }
+        let has_row = self
+            .windows
+            .get(&window)
+            .is_some_and(|found| found.rows.contains_key(&to));
+        if !has_row {
+            let row = self.make_row(window, to, logins).0;
+            if let Some(found) = self.windows.get_mut(&window) {
+                found.rows.insert(to, row);
+            }
+        }
+        let mut tab = self.tabs.remove(&tab_id).ok_or("tab.unknown")?;
+        self.leave_row(tab_id, &tab);
+        let mut web_view = None;
+        if tab.login_set != logins {
+            // Nothing of its page comes: it was another account's.
+            web_view = tab.web_view;
+            if let Some(gone) = web_view {
+                self.web_views.remove(&gone);
+            }
+            // Nor the state that was kept of it (051): the tab has none.
+            self.states_to_drop.extend(tab.kept.take());
+            let mut arrived = tab
+                .asleep_here()
+                .unwrap_or_else(|| Tab::new(window, to, tab.engine, logins));
+            arrived.login_set = logins;
+            *tab = arrived;
+        }
+        tab.space = to;
+        // A Group is its Space's, and a Favourite one of its row's (041, 042).
+        tab.group = None;
+        tab.favourite = false;
+        // Its time out of sight (049) begins in the row it is now in.
+        tab.shown_at = None;
+        self.tabs.insert(tab_id, tab);
+        if let Some(row) = self
+            .windows
+            .get_mut(&window)
+            .and_then(|found| found.rows.get_mut(&to))
+        {
+            // Where the row's only tab is the empty one that was put there
+            // when its last tab left, the tab takes its place, as a tab that
+            // is brought back does (033): and is then the one in front.
+            if only_a_stand_in(&self.tabs, row) {
+                for gone in row.tabs.drain(..) {
+                    self.tabs.remove(&gone);
+                }
+                row.front = tab_id;
+            }
+            row.tabs.push(tab_id);
+            arrange(&self.tabs, row);
+        }
+        Ok(web_view)
+    }
+
+    /// Takes a tab out of the row it is in: one that is closed, or is moved to
+    /// another Space (090). It is of the model no more, or not of this row;
+    /// what the row then shows in front is what follows.
+    fn leave_row(&mut self, tab_id: TabId, tab: &Tab) {
         let row = self
             .windows
             .get_mut(&tab.window)
@@ -2735,7 +2835,6 @@ impl State {
             }
             self.dirty.insert(tab.window);
         }
-        Some(tab.web_view)
     }
 
     /// Closing a Site puts it to sleep (039): its page and its web view go,
@@ -4321,13 +4420,7 @@ impl State {
         let space = window.space;
         let login_set = self.spaces.iter().find(|s| s.id == space)?.login_set;
         let row = window.rows.get_mut(&space)?;
-        let only_a_stand_in = match row.tabs.as_slice() {
-            [only] => self.tabs.get(only).is_some_and(|tab| {
-                tab.stands_in && tab.shown().is_none() && tab.web_view.is_none()
-            }),
-            _ => false,
-        };
-        if only_a_stand_in {
+        if only_a_stand_in(&self.tabs, row) {
             for gone in row.tabs.drain(..) {
                 self.tabs.remove(&gone);
             }

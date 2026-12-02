@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | **Designed, not built.** |
+| **Status** | **The core is built (step 1); no shell offers it yet.** The core moves a tab to another Space: with the same logins its page goes with it, and with other logins it arrives asleep at its address and its web view is closed. |
 | **Phase** | W2 of [000](000-master-plan.md) §9; 000 §5.6's "Moving a Site between Spaces with different logins reloads it under the new ones, and says so" |
-| **Contract** | To come (§4): a tab moved to another Space |
+| **Contract** | **1.80** (§4): a tab moved to another Space |
 | **Builds on** | [024](024-several-spaces.md): a tab is in the Space it was opened in, and in no other. [039](039-sites.md), [041](041-groups.md), [042](042-favourites.md): Sites, with their Groups and Favourites. [045](045-moving-in-the-row.md): a tab moved within its row. [053](053-a-tab-sleeps-by-itself.md): a tab asleep at its address. [084](084-split-view.md): tabs shown side by side |
 | **Last updated** | 2026-12-01 |
 
@@ -62,10 +62,19 @@ The Space it showed. In the row the tab left, what closing it would have left in
 
 ## 4. The contract
 
-To come, within v1:
+**1.80, as built.**
 
-- **`MoveTabToSpace { tab_id, space_id }`** → `Ack`, or a code of §3.5.
+- **`MoveTabToSpace { tab_id, space_id }`** → `Ack`, or a code of §3.5. The models have changed when the request's function returns; what it waits for is the shell closing the web view (other logins), and the loading of a sleeping tab that came in front in the row the tab left.
 - `SpacesPage` already says which Spaces share logins (`SpaceSummary.logins`): a shell knows from it which Spaces to mark.
+- Nothing new is asked of a shell: a web view that does not come is closed with `WebViewDestroy`, as a closed tab's is.
+
+**As built, beyond §3:**
+
+- **A tab's time out of sight ([049](049-tidying-temporary-tabs.md)) begins again where it arrives.** A tab that was out of sight for a day in a Space that tidies after a month is not tidied at once by a Space that tidies after twelve hours.
+- **A download that waited for an answer in a page that did not come is stopped,** as when its tab is closed: there is nobody to ask. With the same logins it waits on, with its page.
+- **A page that came with its tab is under Guard as its new Space says** ([067](067-guards-switches.md)): the switches are told which web view is whose with the change.
+- **An empty tab arrives empty,** whatever the logins: it has nowhere to wake.
+- **The state kept for a tab ([051](051-a-tabs-kept-state.md)) is dropped with the page,** with other logins: a tab that was asleep already arrives asleep at the same address, and wakes there anew.
 
 ## 5. In what order
 
@@ -91,15 +100,20 @@ To come, within v1:
 
 ## 7. Tests
 
-With each step.
+**The core** (`Core/crates/wt-app/tests/space_move.rs`, ten, through the contract against the scripted engine): with the same logins the page goes with the tab, nothing is closed or loaded, a download that waits in it waits on, and the window stays; with other logins the web view is closed and no other, the download that waited is stopped, the tab is asleep where it was and loads there anew under the other Space's logins, from no kept state and with no way back, and a late word from the closed web view changes nothing; a Site arrives as a Site, in no Group and no Favourite, awake with the same logins and asleep at its home with others, before the other Space's tabs; a tab shown beside another leaves that showing; what is refused (no such tab, no such Space, a private window's row as a Space, a private window's tab) changes nothing and asks nothing of the shell, and a tab moved where it is stays; a Space the window has not shown has its kept tabs with the moved one last, and it is there after a quit; the tab that comes in front in the row that was left is woken; a tab's time out of sight begins again; an empty tab arrives empty; Guard is as the new Space says.
+
+**Changed on purpose** (24 changes to the model's move and the request, each against those tests): all caught. Three were not at first: a state kept under the other logins (the test's state was dropped from the store by another line, which was then the only one needed: the two were made one); a Site's Group kept (the tests did not look at a tab's Group); and a tab's time carried over (the Space it left had no time, so there was none to carry).
+
+The shells' tests come with step 2.
 
 ## 8. What is not verified
 
-Written as it is built.
+- **Nothing of this in an app:** no shell sends the request yet.
+- **A real engine's page moved alive between two rows** is the shells' to show (step 2): the core only leaves the web view as it is.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The core (step 1).
+- [x] The core (step 1): contract 1.80.
 - [ ] The shells (step 2).
 - [ ] The gate.

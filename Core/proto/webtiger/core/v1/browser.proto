@@ -1124,6 +1124,29 @@ message ForgetSpaceData {
   uint64 space_id = 1;
 }
 
+// Since 1.80. Moves a tab to another Space (090): out of the row it is in,
+// and to the end of that Space's row in the same window, a tab after the
+// tabs and a Site after the Sites that are in no Group (a Site arrives in
+// no Group, and is no Favourite). The window goes on showing the Space it
+// shows; the row the tab left shows in front what closing the tab would
+// have left there. The tab is not brought in front where it arrives: but
+// where that row's only tab is the empty one it was left with when its last
+// tab was closed or moved away, the tab takes that one's place.
+//
+// Where the two Spaces have the same logins (SpaceSummary.logins), the
+// tab's page goes with it, alive. Where they have other logins it does
+// not: its web view is destroyed, and the tab is asleep at the address it
+// showed (a Site, at its home), to load when it is next looked at, under
+// the logins of the Space it is now in. A shell says so before it asks.
+//
+// Answered with Ack; also for the Space the tab is in already, which
+// changes nothing. Refused with "tab.unknown", "space.unknown", or
+// "tab.private" for a private window's tab: nothing has changed.
+message MoveTabToSpace {
+  uint64 tab_id = 1;
+  uint64 space_id = 2;
+}
+
 // Since 1.20. The person goes on past a certificate that is not trusted
 // (026), in a tab whose view says it may be (`certificate_passable`). The
 // core has the shell let that certificate through, for that host and port,

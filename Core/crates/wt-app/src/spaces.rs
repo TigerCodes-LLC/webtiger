@@ -4,12 +4,12 @@
 use std::collections::BTreeMap;
 
 use wt_core::{
-    MOST_SPACES, SPACE_COLOURS, SPACE_ICONS, SpaceId, WindowId, next_space_colour, space_colour,
-    space_icon, space_name,
+    MOST_SPACES, SPACE_COLOURS, SPACE_ICONS, SpaceId, TabId, WindowId, next_space_colour,
+    space_colour, space_icon, space_name,
 };
 use wt_proto::v1::{
-    Ack, ColourSpace, CreateSpace, IconSpace, RenameSpace, SpaceCreated, SpaceSummary, SpacesPage,
-    SwitchSpace, response,
+    Ack, ColourSpace, CreateSpace, IconSpace, MoveTabToSpace, RenameSpace, SpaceCreated,
+    SpaceSummary, SpacesPage, SwitchSpace, WebViewDestroy, host_request, response,
 };
 use wt_store::{Logins, SavedGroup, SavedTab, Space, Store};
 
@@ -301,6 +301,46 @@ impl App {
         }
         self.state.borrow_mut().space_iconed(id, icon);
         Ok(response::Kind::Ack(Ack {}))
+    }
+
+    /// Moves a tab to another Space (090 §3). Refused, nothing has changed.
+    pub(crate) fn move_tab_to_space(&self, moved: &MoveTabToSpace) -> AppFuture {
+        let done = self
+            .state
+            .borrow_mut()
+            .move_tab_to_space(TabId(moved.tab_id), SpaceId(moved.space_id));
+        let web_view = match done {
+            Ok(web_view) => web_view,
+            Err(code) => {
+                let field = if code == "space.unknown" {
+                    "space_id"
+                } else {
+                    "tab_id"
+                };
+                return refuse(AppError::new(code).field(field));
+            }
+        };
+        // With other logins its page does not come: the web view is closed.
+        let destroying = web_view.map(|web_view| {
+            self.host
+                .request(host_request::Kind::WebViewDestroy(WebViewDestroy {
+                    web_view_id: web_view.get(),
+                }))
+        });
+        // What waited in that page for the person has nobody to ask.
+        self.drop_orphaned_downloads();
+        // The tab that came forward in the row it left may be one that is
+        // asleep (009).
+        let waking = self.wake();
+        Box::pin(async move {
+            if let Some(destroyed) = destroying {
+                let _ = destroyed.await;
+            }
+            for loading in waking {
+                let _ = loading.await;
+            }
+            Ok(response::Kind::Ack(Ack {}))
+        })
     }
 
     /// A window shows another Space (024 §3).

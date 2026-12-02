@@ -1493,6 +1493,31 @@ pub struct ForgetSpaceData {
     #[prost(uint64, tag = "1")]
     pub space_id: u64,
 }
+/// Since 1.80. Moves a tab to another Space (090): out of the row it is in,
+/// and to the end of that Space's row in the same window, a tab after the
+/// tabs and a Site after the Sites that are in no Group (a Site arrives in
+/// no Group, and is no Favourite). The window goes on showing the Space it
+/// shows; the row the tab left shows in front what closing the tab would
+/// have left there. The tab is not brought in front where it arrives: but
+/// where that row's only tab is the empty one it was left with when its last
+/// tab was closed or moved away, the tab takes that one's place.
+///
+/// Where the two Spaces have the same logins (SpaceSummary.logins), the
+/// tab's page goes with it, alive. Where they have other logins it does
+/// not: its web view is destroyed, and the tab is asleep at the address it
+/// showed (a Site, at its home), to load when it is next looked at, under
+/// the logins of the Space it is now in. A shell says so before it asks.
+///
+/// Answered with Ack; also for the Space the tab is in already, which
+/// changes nothing. Refused with "tab.unknown", "space.unknown", or
+/// "tab.private" for a private window's tab: nothing has changed.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MoveTabToSpace {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+    #[prost(uint64, tag = "2")]
+    pub space_id: u64,
+}
 /// Since 1.20. The person goes on past a certificate that is not trusted
 /// (026), in a tab whose view says it may be (`certificate_passable`). The
 /// core has the shell let that certificate through, for that host and port,
@@ -3922,7 +3947,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4135,6 +4160,9 @@ pub mod request {
         /// Since 1.79
         #[prost(message, tag = "81")]
         ForgetSpaceData(super::ForgetSpaceData),
+        /// Since 1.80
+        #[prost(message, tag = "82")]
+        MoveTabToSpace(super::MoveTabToSpace),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.

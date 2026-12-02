@@ -2629,6 +2629,38 @@ public nonisolated struct WTForgetSpaceData: Sendable {
   public init() {}
 }
 
+/// Since 1.80. Moves a tab to another Space (090): out of the row it is in,
+/// and to the end of that Space's row in the same window, a tab after the
+/// tabs and a Site after the Sites that are in no Group (a Site arrives in
+/// no Group, and is no Favourite). The window goes on showing the Space it
+/// shows; the row the tab left shows in front what closing the tab would
+/// have left there. The tab is not brought in front where it arrives: but
+/// where that row's only tab is the empty one it was left with when its last
+/// tab was closed or moved away, the tab takes that one's place.
+///
+/// Where the two Spaces have the same logins (SpaceSummary.logins), the
+/// tab's page goes with it, alive. Where they have other logins it does
+/// not: its web view is destroyed, and the tab is asleep at the address it
+/// showed (a Site, at its home), to load when it is next looked at, under
+/// the logins of the Space it is now in. A shell says so before it asks.
+///
+/// Answered with Ack; also for the Space the tab is in already, which
+/// changes nothing. Refused with "tab.unknown", "space.unknown", or
+/// "tab.private" for a private window's tab: nothing has changed.
+public nonisolated struct WTMoveTabToSpace: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
+
+  public var spaceID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// Since 1.20. The person goes on past a certificate that is not trusted
 /// (026), in a tab whose view says it may be (`certificate_passable`). The
 /// core has the shell let that certificate through, for that host and port,
@@ -7264,6 +7296,41 @@ nonisolated extension WTForgetSpaceData: SwiftProtobuf.Message, SwiftProtobuf._M
   }
 
   public static func ==(lhs: WTForgetSpaceData, rhs: WTForgetSpaceData) -> Bool {
+    if lhs.spaceID != rhs.spaceID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTMoveTabToSpace: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MoveTabToSpace"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{3}space_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.spaceID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    if self.spaceID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.spaceID, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTMoveTabToSpace, rhs: WTMoveTabToSpace) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
     if lhs.spaceID != rhs.spaceID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
