@@ -1271,6 +1271,18 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 5. A shell that could not clear has the request refused (its pages load again all the same).
 6. No list to try again from, as deleting has.
 
+**A tab moved to another Space** ([090](090-a-tab-moved-to-another-space.md) §6, put on 2026-12-01; designed, and nothing of it built):
+
+1. With the same logins the page goes with the tab, alive.
+2. With other logins the tab arrives asleep at its address, and loads when it is looked at.
+3. Its way back and forward is left behind with other logins.
+4. The menu says "other logins" beside each such Space, before the choice.
+5. The window stays on the Space it shows.
+6. A Site arrives as a Site in no Group, and no Favourite.
+7. It lands last in its part of the row, and not in front.
+8. No undo in the first cut.
+9. It is in a tab's own menu, under "Move to Group".
+
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
 1. The count is of requests refused for the page a tab shows, since its own document was asked for; in the panel; asked, and not pushed.
