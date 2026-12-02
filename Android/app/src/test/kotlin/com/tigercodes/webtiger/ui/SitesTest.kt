@@ -193,7 +193,7 @@ class SitesTest {
         compose.waitForIdle()
         assertEquals(listOf("let go 5", "keep 6"), asked())
 
-        // An empty tab has nothing to keep: held, it offers nothing, and nothing is asked.
+        // An empty tab has nothing to keep: held, it does not offer to, and nothing is asked.
         compose.onAllNodesWithTag("tab")[3].performScrollTo().performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onAllNodesWithTag("keep-or-let-go").assertCountEquals(0)

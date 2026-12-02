@@ -85,3 +85,39 @@ struct CatalogueSpacesList: View {
         )
     }
 }
+
+/// The page that asks which Space a tab is moved to (090), in the design catalogue.
+enum CatalogueSpaceMove: String, CaseIterable, Identifiable {
+    case choosing
+    case refused
+    case none
+
+    var id: String {
+        rawValue
+    }
+
+    /// The state's name in the catalogue.
+    var title: Word {
+        switch self {
+        case .choosing: Words.catalogueStateSpaceMove
+        case .refused: Words.catalogueStateSpaceMoveRefused
+        case .none: Words.catalogueStateSpaceMoveNone
+        }
+    }
+}
+
+/// The page in one state: a tab of "Work" with the catalogue's Spaces to go to, one of which
+/// shares Work's logins and two of which do not; the same, when the core would not; and a tab
+/// of the only Space there is.
+struct CatalogueSpaceMovePage: View {
+    let state: CatalogueSpaceMove
+
+    var body: some View {
+        SpaceMovePage(
+            spaces: state == .none ? [CatalogueSpaces.spaces[0]] : CatalogueSpaces.spaces,
+            current: state == .none ? 1 : 2,
+            refusal: state == .refused ? "space.unknown" : nil,
+            move: { _ in }, cancel: {}
+        )
+    }
+}

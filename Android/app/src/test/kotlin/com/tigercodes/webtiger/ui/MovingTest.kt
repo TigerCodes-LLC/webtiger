@@ -209,8 +209,8 @@ class MovingTest {
         compose.onNodeWithTag("keep-or-let-go").performClick()
         compose.waitForIdle()
 
-        // An empty tab has nothing to keep, and a menu all the same when it has somewhere to
-        // go: the commands that move it, and no other.
+        // An empty tab has nothing to keep, and the commands that move it along its row all
+        // the same when it has somewhere to go.
         hold(5)
         compose.onAllNodesWithTag("keep-or-let-go").assertCountEquals(0)
         compose.onNodeWithTag("move-forward").assertIsNotEnabled()

@@ -37,6 +37,8 @@ public final class BrowserModel {
     var isShort = false
     /// What the Group page is open for; nothing while it is not open.
     public internal(set) var groupAsked: GroupAsk?
+    /// The tab the page that moves one to another Space is open for (090); nothing while not.
+    public internal(set) var spaceMoveAsked: SpaceMoveAsk?
     /// Guard's panel was asked for (078): it is open while the page in front has a site.
     public internal(set) var asksForGuard = false
     /// How many requests Guard refused for the page in front (083), as the core last said;

@@ -212,6 +212,13 @@ private struct Command: View {
                 Text(Words.groupsMove)
             }
             .disabled(window?.model.canGroupTheTabInFront != true)
+            // The tab in front is moved to another Space (090): the page it opens asks which.
+            Button {
+                window?.model.askToMoveTheTabInFrontToSpace()
+            } label: {
+                Text(Words.spaceMove)
+            }
+            .disabled(window?.model.canMoveTheTabInFrontToSpace != true)
             Divider()
             // The page that takes in a file an importer wrote (085).
             Button {

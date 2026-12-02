@@ -395,7 +395,7 @@ class GroupsTest {
     fun aTabWithNothingToKeepAndAPrivateWindowsTabHaveNoMoveToGroup() {
         compose.setContent { WebTigerTheme { BrowserWindow(session, model) } }
         compose.waitForIdle()
-        // An empty tab has no menu at all; a private window's tab has its menu without Groups.
+        // An empty tab's menu has nothing of Groups; nor has a private window's tab's.
         compose.runOnIdle { core.emit(said(listOf(tab(2), tab(7, title = "", host = "")), listOf(work)), subscription = 3) }
         compose.waitForIdle()
         compose.onAllNodesWithTag("tab")[1].performScrollTo().performTouchInput { longClick() }

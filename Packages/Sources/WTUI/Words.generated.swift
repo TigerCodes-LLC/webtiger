@@ -483,6 +483,21 @@ enum Words {
     /// Design catalogue: a state of the window.
     static let catalogueStateSites = Word(key: "catalogue.state.sites")
 
+    /// Moving a tab to another Space
+    ///
+    /// Design catalogue: a state of the page that asks which Space a tab is moved to.
+    static let catalogueStateSpaceMove = Word(key: "catalogue.state.space_move")
+
+    /// Moving a tab, with no other Space
+    ///
+    /// Design catalogue: a state of the page that asks which Space a tab is moved to.
+    static let catalogueStateSpaceMoveNone = Word(key: "catalogue.state.space_move_none")
+
+    /// Moving a tab to another Space, refused
+    ///
+    /// Design catalogue: a state of the page that asks which Space a tab is moved to.
+    static let catalogueStateSpaceMoveRefused = Word(key: "catalogue.state.space_move_refused")
+
     /// The list of Spaces
     ///
     /// Design catalogue: a state of the list of Spaces.
@@ -923,6 +938,11 @@ enum Words {
     /// Said where a Space is made or edited when the app does not know the icon that was chosen.
     static let errorSpaceIconUnknown = Word(key: "error.space.icon_unknown")
 
+    /// The tab couldn’t be moved.
+    ///
+    /// Said on the page that asks which Space a tab is moved to, when it could not be moved and no more is known.
+    static let errorSpaceMoveFailed = Word(key: "error.space.move_failed")
+
     /// A Space needs a name.
     ///
     /// Said on the page that makes a Space when the name is empty.
@@ -945,7 +965,7 @@ enum Words {
 
     /// That Space isn’t there any more.
     ///
-    /// Said on the page that makes a Space when the Space whose logins it was to share is gone.
+    /// Said on the page that makes a Space when the Space whose logins it was to share is gone; and on the page that asks which Space a tab is moved to, when the Space chosen is.
     static let errorSpaceUnknown = Word(key: "error.space.unknown")
 
     /// Error code: %@
@@ -962,6 +982,11 @@ enum Words {
     ///
     /// Under a download in the list, after a person pressed it to open its file: no app on the device opens files of its kind.
     static let errorSystemNoHandler = Word(key: "error.system.no_handler")
+
+    /// That tab isn’t there any more.
+    ///
+    /// Said on the page that asks which Space a tab is moved to, when the tab was closed meanwhile.
+    static let errorTabUnknown = Word(key: "error.tab.unknown")
 
     /// That isn’t a time tabs can be tidied after.
     ///
@@ -2168,6 +2193,36 @@ enum Words {
     /// Heading over the icons to choose among for a Space, where one is made and where one is edited. The icons are emoji.
     static let spaceIcon = Word(key: "space.icon")
 
+    /// Move to Space…
+    ///
+    /// In a tab's own menu (on a Mac in the File menu, for the tab in front), after 'Move to Group': opens the page that asks which Space the tab is moved to.
+    static let spaceMove = Word(key: "space.move")
+
+    /// Cancel
+    ///
+    /// Button on the page that asks which Space a tab is moved to: back to the window, with nothing moved.
+    static let spaceMoveCancel = Word(key: "space.move.cancel")
+
+    /// The tab leaves this Space and goes to the end of the one you choose.
+    ///
+    /// Under the heading of the page that asks which Space a tab is moved to.
+    static let spaceMoveDetail = Word(key: "space.move.detail")
+
+    /// There is no other Space yet.
+    ///
+    /// On the page that asks which Space a tab is moved to, when the Space the tab is in is the only one.
+    static let spaceMoveNone = Word(key: "space.move.none")
+
+    /// Other logins: its page loads again there.
+    ///
+    /// Under a Space's name on the page that asks which Space a tab is moved to, when that Space is not signed in to sites as the tab's Space is: the tab's page does not go with it, and is loaded anew in that Space when the tab is next looked at.
+    static let spaceMoveOtherLogins = Word(key: "space.move.other_logins")
+
+    /// Move to Space
+    ///
+    /// Heading of the page that asks which Space a tab is moved to.
+    static let spaceMoveTitle = Word(key: "space.move.title")
+
     /// Back
     ///
     /// Button on the page that makes a Space: back to the list of Spaces, with nothing made.
@@ -2648,6 +2703,9 @@ extension Word {
         "catalogue.state.secure",
         "catalogue.state.sidebar",
         "catalogue.state.sites",
+        "catalogue.state.space_move",
+        "catalogue.state.space_move_none",
+        "catalogue.state.space_move_refused",
         "catalogue.state.spaces",
         "catalogue.state.spaces_new",
         "catalogue.state.spaces_new_shared",
@@ -2736,6 +2794,7 @@ extension Word {
         "error.space.delete_failed",
         "error.space.failed",
         "error.space.icon_unknown",
+        "error.space.move_failed",
         "error.space.name_empty",
         "error.space.only",
         "error.space.rename_failed",
@@ -2744,6 +2803,7 @@ extension Word {
         "error.start.detail",
         "error.start.title",
         "error.system.no_handler",
+        "error.tab.unknown",
         "error.tidy.time_unknown",
         "error.title",
         "favourites.add",
@@ -2985,6 +3045,12 @@ extension Word {
         "space.delete.title",
         "space.home",
         "space.icon",
+        "space.move",
+        "space.move.cancel",
+        "space.move.detail",
+        "space.move.none",
+        "space.move.other_logins",
+        "space.move.title",
         "space.new.back",
         "space.new.logins",
         "space.new.make",

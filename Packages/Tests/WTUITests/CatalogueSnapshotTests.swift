@@ -213,6 +213,15 @@ final class CatalogueSnapshotTests: XCTestCase {
         }
     }
 
+    /// The page that asks which Space a tab is moved to (090): the Spaces to go to, with what
+    /// other logins mean under those that have them; the same refused; and no other Space.
+    func testEveryStateOfThePageThatMovesATabToAnotherSpace() async throws {
+        try skipWithoutPictures()
+        for state in CatalogueSpaceMove.allCases {
+            await verify(CatalogueSpaceMovePage(state: state), size: Self.pageSize, named: "space-move-\(state.rawValue)")
+        }
+    }
+
     /// The phone's switcher (047): as tall as a page, with every kind of thing a row has.
     func testThePhonesSwitcher() async throws {
         try skipWithoutPictures()

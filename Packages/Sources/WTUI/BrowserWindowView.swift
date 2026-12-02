@@ -156,6 +156,7 @@ public struct BrowserWindowView: View {
         .modifier(SwitcherSheet(model: model, isShown: $showingSwitcher, onSpaces: openSpaces))
         // The page that makes a Group or edits one (041).
         .modifier(GroupSheet(model: model))
+        .modifier(SpaceMoveSheet(model: model))
         .modifier(GuardSheet(model: model))
         .modifier(ImportSheet(model: model))
         .modifier(LinkRulesSheet(model: model))

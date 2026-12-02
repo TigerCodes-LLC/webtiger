@@ -1153,6 +1153,42 @@
         }
       }
     },
+    "catalogue.state.space_move": {
+      "comment": "Design catalogue: a state of the page that asks which Space a tab is moved to.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving a tab to another Space"
+          }
+        }
+      }
+    },
+    "catalogue.state.space_move_none": {
+      "comment": "Design catalogue: a state of the page that asks which Space a tab is moved to.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving a tab, with no other Space"
+          }
+        }
+      }
+    },
+    "catalogue.state.space_move_refused": {
+      "comment": "Design catalogue: a state of the page that asks which Space a tab is moved to.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving a tab to another Space, refused"
+          }
+        }
+      }
+    },
     "catalogue.state.spaces": {
       "comment": "Design catalogue: a state of the list of Spaces.",
       "extractionState": "manual",
@@ -2209,6 +2245,18 @@
         }
       }
     },
+    "error.space.move_failed": {
+      "comment": "Said on the page that asks which Space a tab is moved to, when it could not be moved and no more is known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tab couldn’t be moved."
+          }
+        }
+      }
+    },
     "error.space.name_empty": {
       "comment": "Said on the page that makes a Space when the name is empty.",
       "extractionState": "manual",
@@ -2258,7 +2306,7 @@
       }
     },
     "error.space.unknown": {
-      "comment": "Said on the page that makes a Space when the Space whose logins it was to share is gone.",
+      "comment": "Said on the page that makes a Space when the Space whose logins it was to share is gone; and on the page that asks which Space a tab is moved to, when the Space chosen is.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -2301,6 +2349,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing on this device opens this kind of file."
+          }
+        }
+      }
+    },
+    "error.tab.unknown": {
+      "comment": "Said on the page that asks which Space a tab is moved to, when the tab was closed meanwhile.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That tab isn’t there any more."
           }
         }
       }
@@ -5193,6 +5253,78 @@
           "stringUnit": {
             "state": "translated",
             "value": "Icon"
+          }
+        }
+      }
+    },
+    "space.move": {
+      "comment": "In a tab's own menu (on a Mac in the File menu, for the tab in front), after 'Move to Group': opens the page that asks which Space the tab is moved to.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Space…"
+          }
+        }
+      }
+    },
+    "space.move.cancel": {
+      "comment": "Button on the page that asks which Space a tab is moved to: back to the window, with nothing moved.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "space.move.detail": {
+      "comment": "Under the heading of the page that asks which Space a tab is moved to.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tab leaves this Space and goes to the end of the one you choose."
+          }
+        }
+      }
+    },
+    "space.move.none": {
+      "comment": "On the page that asks which Space a tab is moved to, when the Space the tab is in is the only one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no other Space yet."
+          }
+        }
+      }
+    },
+    "space.move.other_logins": {
+      "comment": "Under a Space's name on the page that asks which Space a tab is moved to, when that Space is not signed in to sites as the tab's Space is: the tab's page does not go with it, and is loaded anew in that Space when the tab is next looked at.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other logins: its page loads again there."
+          }
+        }
+      }
+    },
+    "space.move.title": {
+      "comment": "Heading of the page that asks which Space a tab is moved to.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Space"
           }
         }
       }

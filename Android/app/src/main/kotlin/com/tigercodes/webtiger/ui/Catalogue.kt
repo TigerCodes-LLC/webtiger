@@ -795,6 +795,12 @@ fun CatalogueScreen() {
                     CatalogueGroupPage(state, Modifier.fillMaxWidth().height(CatalogueWindowHeight).framed())
                 }
             }
+            for (state in CatalogueSpaceMove.entries) {
+                Column(verticalArrangement = Arrangement.spacedBy(Tokens.Space.s)) {
+                    Text(text = stringResource(state.title), style = MaterialTheme.typography.titleMedium)
+                    CatalogueSpaceMovePage(state, Modifier.fillMaxWidth().height(CatalogueWindowHeight).framed())
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.Space.s)) {
                 Text(text = stringResource(R.string.catalogue_state_switcher), style = MaterialTheme.typography.titleMedium)
                 CatalogueSwitcher(Modifier.fillMaxWidth().height(CatalogueWindowHeight).framed())
@@ -1006,7 +1012,7 @@ internal fun CatalogueGroupPage(state: CatalogueGroups, modifier: Modifier = Mod
 }
 
 /** A Back dispatcher nothing ever calls. */
-private class DetachedBack(override val lifecycle: Lifecycle) : OnBackPressedDispatcherOwner {
+internal class DetachedBack(override val lifecycle: Lifecycle) : OnBackPressedDispatcherOwner {
     override val onBackPressedDispatcher = OnBackPressedDispatcher()
 }
 

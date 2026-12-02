@@ -155,7 +155,7 @@ class TreeUndoTest {
         compose.waitForIdle()
         assertEquals(listOf(1L, 1L), asked())
 
-        // An empty tab has nothing to keep and nowhere to go: its menu is the command alone.
+        // An empty tab has nothing to keep and nowhere to go: its menu has the command still.
         compose.onAllNodesWithTag("tab")[0].performScrollTo().performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onAllNodesWithTag("undo-arrangement").assertCountEquals(1)

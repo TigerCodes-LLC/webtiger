@@ -220,6 +220,15 @@ class CatalogueSnapshotTest {
         }
     }
 
+    private fun spaceMovePages(theme: String) {
+        var state by mutableStateOf(CatalogueSpaceMove.CHOOSING)
+        show { key(state) { CatalogueSpaceMovePage(state, Modifier.fillMaxSize()) } }
+        for (next in CatalogueSpaceMove.entries) {
+            state = next
+            verify("space-move-${next.name.lowercase().replace('_', '-')}-$theme")
+        }
+    }
+
     private fun startFailed(theme: String) {
         show { StartFailed("store.open") }
         verify("start-failed-$theme")
@@ -379,6 +388,13 @@ class CatalogueSnapshotTest {
 
     @Test @Config(qualifiers = "w411dp-h820dp-night-xhdpi")
     fun everyStateOfTheGroupPageInTheDarkTheme() = groupPages("dark")
+
+    // The page that asks which Space a tab is moved to (090): as tall as a Group's page.
+    @Test @Config(qualifiers = "w411dp-h820dp-notnight-xhdpi")
+    fun everyStateOfThePageThatMovesATabToAnotherSpaceInTheLightTheme() = spaceMovePages("light")
+
+    @Test @Config(qualifiers = "w411dp-h820dp-night-xhdpi")
+    fun everyStateOfThePageThatMovesATabToAnotherSpaceInTheDarkTheme() = spaceMovePages("dark")
 
     /** The phone's switcher (047) over a phone's window: as tall as a page, for every row. */
     private fun switcher(theme: String) {

@@ -179,6 +179,7 @@ private fun Entry(model: BrowserModel, tab: TabSummary, modifier: Modifier = Mod
         onMove = { model.moveTab(tab.tab_id, it) },
         icon = model.icons[tab.icon_id],
         undo = model.treeUndo,
+        onMoveToSpace = if (model.canMoveToSpace) ({ model.askToMoveToSpace(tab.tab_id) }) else null,
         grouping =
             if (model.canBeGrouped(tab)) {
                 Grouping(

@@ -193,6 +193,12 @@
     <string name="catalogue_state_sidebar">Tabs at the side</string>
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_sites">Sites, awake and asleep</string>
+    <!-- Design catalogue: a state of the page that asks which Space a tab is moved to. -->
+    <string name="catalogue_state_space_move">Moving a tab to another Space</string>
+    <!-- Design catalogue: a state of the page that asks which Space a tab is moved to. -->
+    <string name="catalogue_state_space_move_none">Moving a tab, with no other Space</string>
+    <!-- Design catalogue: a state of the page that asks which Space a tab is moved to. -->
+    <string name="catalogue_state_space_move_refused">Moving a tab to another Space, refused</string>
     <!-- Design catalogue: a state of the list of Spaces. -->
     <string name="catalogue_state_spaces">The list of Spaces</string>
     <!-- Design catalogue: a state of the list of Spaces. -->
@@ -369,6 +375,8 @@
     <string name="error_space_failed">The Space couldn’t be made.</string>
     <!-- Said where a Space is made or edited when the app does not know the icon that was chosen. -->
     <string name="error_space_icon_unknown">That icon isn’t one a Space can have.</string>
+    <!-- Said on the page that asks which Space a tab is moved to, when it could not be moved and no more is known. -->
+    <string name="error_space_move_failed">The tab couldn’t be moved.</string>
     <!-- Said on the page that makes a Space when the name is empty. -->
     <string name="error_space_name_empty">A Space needs a name.</string>
     <!-- Said on the page that edits a Space when the app will not delete it because it is the only one there is. -->
@@ -377,7 +385,7 @@
     <string name="error_space_rename_failed">The Space couldn’t be changed.</string>
     <!-- Said on the page that makes a Space when the app will not make another: it has its limit of them. -->
     <string name="error_space_too_many">There are as many Spaces as there can be.</string>
-    <!-- Said on the page that makes a Space when the Space whose logins it was to share is gone. -->
+    <!-- Said on the page that makes a Space when the Space whose logins it was to share is gone; and on the page that asks which Space a tab is moved to, when the Space chosen is. -->
     <string name="error_space_unknown">That Space isn’t there any more.</string>
     <!-- Shown under the start failure heading. %@ is a code such as store.open. -->
     <string name="error_start_detail">Error code: %s</string>
@@ -385,6 +393,8 @@
     <string name="error_start_title">WebTiger couldn’t start</string>
     <!-- Under a download in the list, after a person pressed it to open its file: no app on the device opens files of its kind. -->
     <string name="error_system_no_handler">Nothing on this device opens this kind of file.</string>
+    <!-- Said on the page that asks which Space a tab is moved to, when the tab was closed meanwhile. -->
+    <string name="error_tab_unknown">That tab isn’t there any more.</string>
     <!-- Said on the page that edits a Space when the app does not know the time that was chosen. -->
     <string name="error_tidy_time_unknown">That isn’t a time tabs can be tidied after.</string>
     <!-- Heading shown over a page that failed to load. -->
@@ -867,6 +877,18 @@
     <string name="space_home">Home</string>
     <!-- Heading over the icons to choose among for a Space, where one is made and where one is edited. The icons are emoji. -->
     <string name="space_icon">Icon</string>
+    <!-- In a tab's own menu (on a Mac in the File menu, for the tab in front), after 'Move to Group': opens the page that asks which Space the tab is moved to. -->
+    <string name="space_move">Move to Space…</string>
+    <!-- Button on the page that asks which Space a tab is moved to: back to the window, with nothing moved. -->
+    <string name="space_move_cancel">Cancel</string>
+    <!-- Under the heading of the page that asks which Space a tab is moved to. -->
+    <string name="space_move_detail">The tab leaves this Space and goes to the end of the one you choose.</string>
+    <!-- On the page that asks which Space a tab is moved to, when the Space the tab is in is the only one. -->
+    <string name="space_move_none">There is no other Space yet.</string>
+    <!-- Under a Space's name on the page that asks which Space a tab is moved to, when that Space is not signed in to sites as the tab's Space is: the tab's page does not go with it, and is loaded anew in that Space when the tab is next looked at. -->
+    <string name="space_move_other_logins">Other logins: its page loads again there.</string>
+    <!-- Heading of the page that asks which Space a tab is moved to. -->
+    <string name="space_move_title">Move to Space</string>
     <!-- Button on the page that makes a Space: back to the list of Spaces, with nothing made. -->
     <string name="space_new_back">Back</string>
     <!-- Heading over the choice of whose logins a new Space has: its own, or another Space's. -->

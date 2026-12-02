@@ -28,6 +28,7 @@ import com.tigercodes.webtiger.core.v1.KeepTab
 import com.tigercodes.webtiger.core.v1.Layout
 import com.tigercodes.webtiger.core.v1.LetGoSite
 import com.tigercodes.webtiger.core.v1.MakeGroup
+import com.tigercodes.webtiger.core.v1.MoveTabToSpace
 import com.tigercodes.webtiger.core.v1.MoveToGroup
 import com.tigercodes.webtiger.core.v1.RemoveGroup
 import com.tigercodes.webtiger.core.v1.RenameGroup
@@ -1141,6 +1142,46 @@ class BrowserModel(
         spaceRefusal = null
         showingSpaces = true
         askForSpaces()
+    }
+
+    /** The tab the page that moves one to another Space is open for (090); nothing while it is not open. */
+    var spaceMoveAsked by mutableStateOf<SpaceMoveAsk?>(null)
+
+    /** Whether a tab of this window can be moved to another Space: a private window's row is no Space, and nothing leaves it for one. */
+    val canMoveToSpace: Boolean get() = windowId != null && !isPrivate
+
+    /** Opens the page that asks which Space a tab is moved to. The Spaces are asked for anew: the page shows what there is now. */
+    fun askToMoveToSpace(tab: Long) {
+        if (!canMoveToSpace) return
+        askForSpaces()
+        spaceMoveAsked = SpaceMoveAsk(tab)
+    }
+
+    /** Puts that page away, with nothing moved. */
+    fun closeSpaceMove() {
+        spaceMoveAsked = null
+    }
+
+    /**
+     * Moves the tab the page was opened for to a Space, and closes the page. What the core will
+     * not move leaves the page open, with the core's reason on it, and nothing has moved.
+     */
+    fun moveTabToSpace(space: Long) {
+        val asked = spaceMoveAsked?.takeIf { canMoveToSpace } ?: return
+        spaceMoveAsked = asked.copy(refusal = null)
+        session.scope.launch {
+            val refusal =
+                try {
+                    session.core.request(Request(move_tab_to_space = MoveTabToSpace(tab_id = asked.tab, space_id = space)))
+                    null
+                } catch (refused: CoreError.Refused) {
+                    spaceMoveRefusal(refused.code)
+                } catch (_: CoreError) {
+                    "space.move_failed"
+                }
+            // Closed, or said, where the page is still this tab's.
+            if (spaceMoveAsked?.tab == asked.tab) spaceMoveAsked = refusal?.let { asked.copy(refusal = it) }
+        }
     }
 
     /** Asks the core for the Spaces, and the colours one can have: its answer is what is then shown. */

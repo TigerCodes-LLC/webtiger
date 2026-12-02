@@ -285,6 +285,18 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
                 )
             }
         }
+        // The page that asks which Space a tab is moved to (090): over the window, as the list
+        // of Spaces is.
+        model.spaceMoveAsked?.let { asked ->
+            SpaceMovePage(
+                spaces = model.spaces,
+                current = model.spaceId,
+                refusal = asked.refusal,
+                onMove = model::moveTabToSpace,
+                onCancel = model::closeSpaceMove,
+                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+            )
+        }
         // The page behind a private window's chip (037): over the window, as the list of
         // Spaces is over an ordinary one.
         if (showingPrivate && model.isPrivate && private != null) {
@@ -415,6 +427,8 @@ private fun TabStrip(model: BrowserModel, onFind: () -> Unit, onZoom: () -> Unit
                                 onMove = { model.moveTab(tab.tab_id, it) },
                                 icon = model.icons[tab.icon_id],
                                 undo = model.treeUndo,
+                                // To another Space (090): any tab of a Space's.
+                                onMoveToSpace = if (model.canMoveToSpace) ({ model.askToMoveToSpace(tab.tab_id) }) else null,
                                 // Into a Group, or out of one: for a tab that can be kept.
                                 grouping =
                                     if (model.canBeGrouped(tab)) {
@@ -515,6 +529,8 @@ internal fun TabChip(
     icon: ImageBitmap? = null,
     /** What was last done to the row can be undone from the tab's menu (044). */
     undo: TreeUndo? = null,
+    /** Opens the page that moves the tab to another Space (090); with none, its menu has no such command. */
+    onMoveToSpace: (() -> Unit)? = null,
 ) {
     // The tab that comes in front is brought into view.
     val place = remember { BringIntoViewRequester() }
@@ -529,9 +545,15 @@ internal fun TabChip(
     // it is in a row of tiles wherever the tabs are.)
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
     val moves = if (onMove != null && (tab.steps_back || tab.steps_forward)) tabMoves(atTheSide = fills, rightToLeft) else emptyList()
-    // A tab with nothing to keep, nowhere to go and nothing to undo has no menu.
-    val hasMenu = keeps || moves.isNotEmpty() || undo != null
-    val menuSays = if (keeps) keepOrLetGo else (moves.firstOrNull()?.words ?: undo?.words)?.let { stringResource(it) }
+    // A tab with nothing to keep, nowhere to go, no other Space to go to and nothing to undo
+    // has no menu.
+    val hasMenu = keeps || moves.isNotEmpty() || undo != null || onMoveToSpace != null
+    val menuSays =
+        if (keeps) {
+            keepOrLetGo
+        } else {
+            (moves.firstOrNull()?.words ?: undo?.words ?: R.string.space_move.takeIf { onMoveToSpace != null })?.let { stringResource(it) }
+        }
     // What its page is doing that has a mark in the row (058): the camera or the microphone,
     // or a sound.
     val doing = TabDoing.of(tab)
@@ -685,6 +707,17 @@ internal fun TabChip(
                 // "Move to Group" (041): the Groups of the row, none, and a new one.
                 if (grouping != null) {
                     MoveToGroupItems(grouping.groups, current = tab.group_id, onMove = grouping.onMove, onNew = grouping.onNew, onChosen = { offering = false })
+                }
+                // To another Space (090): the page it opens asks which.
+                if (onMoveToSpace != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.space_move)) },
+                        onClick = {
+                            offering = false
+                            onMoveToSpace()
+                        },
+                        modifier = Modifier.testTag("move-to-space"),
+                    )
                 }
                 // A place along its row (045): grey the way the core says the tab cannot go.
                 for (move in moves) {

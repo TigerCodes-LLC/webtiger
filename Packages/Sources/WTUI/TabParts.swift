@@ -196,9 +196,10 @@ struct TabCloser: View {
 #if !os(macOS)
     /// A tab's own menu, by a long press. For a tab with something to keep, or a Site: home,
     /// for a Site that is away (039); kept or let go; among the Favourites or out of them
-    /// (042); and into a Group or out of one (041). For any tab that has somewhere to go: a
-    /// place along its row (045). (On a Mac a button takes a right-click for itself and no
-    /// menu comes of it, 033: the menu bar and its keys are the ways there.)
+    /// (042); and into a Group or out of one (041). For any tab of a Space's: to another
+    /// Space (090). For any tab that has somewhere to go: a place along its row (045). (On a
+    /// Mac a button takes a right-click for itself and no menu comes of it, 033: the menu bar
+    /// and its keys are the ways there.)
     struct TabMenu: View {
         let tab: WTTabSummary
         let model: BrowserModel
@@ -210,6 +211,14 @@ struct TabCloser: View {
             // What was last done to the row, undone (044): at the top, while there is something.
             TreeUndoItem(undo: model.treeUndo)
             arranging
+            // To another Space (090): any tab of a Space's. The page it opens says which.
+            if model.canMoveToSpace {
+                Button {
+                    model.askToMoveToSpace(tab.tabID)
+                } label: {
+                    Text(Words.spaceMove)
+                }
+            }
             MoveTabItems(tab: tab, model: model, atTheSide: atTheSide)
         }
 

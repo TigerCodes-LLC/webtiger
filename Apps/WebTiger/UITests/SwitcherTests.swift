@@ -120,5 +120,42 @@ final class SwitcherTests: AppTestCase {
             XCTAssertTrue(pageShows("Landed", in: app), "and nothing changed")
             XCTAssertEqual(site.requests.count, asked)
         }
+
+        /// "Move to Space…" (090) from a row of the switcher: the page it opens is the
+        /// window's own, and the switcher makes way for it, as for the page of a Group.
+        func testARowsMenuInTheSwitcherOpensThePageThatMovesItsTabToAnotherSpace() throws {
+            let app = launch(start: site.url("/landed"))
+            XCTAssertTrue(pageShows("Landed", in: app), "the first tab's page loaded")
+            let button = app.buttons["switcher"]
+            try XCTSkipUnless(button.waitForExistence(timeout: 30), "a window with room for a sidebar has no switcher")
+            let asked = site.requests.count
+            press(button)
+            let done = app.buttons["switcher-done"]
+            XCTAssertTrue(done.waitForExistence(timeout: 30), "the switcher is open")
+            let rows = app.buttons.matching(identifier: "tab").matching(NSPredicate(format: "label == %@", "Landed"))
+            let row = pressable(rows, "the tab, a row of the switcher")
+
+            row.press(forDuration: 1)
+            item("Move to Space…", in: app)?.tap()
+
+            // The page is over the window, and the switcher is gone from under it. There is
+            // one Space: the page says so, and "Cancel" puts it away with nothing moved.
+            let title = app.staticTexts["space-move-title"]
+            XCTAssertTrue(title.waitForExistence(timeout: 30), "the page that asks which Space")
+            let gone = NSPredicate(format: "exists == false")
+            XCTAssertEqual(
+                XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: done)], timeout: 30), .completed,
+                "the switcher made way for the page"
+            )
+            XCTAssertTrue(app.staticTexts["space-move-none"].exists, "with one Space there is nowhere to send a tab")
+            audit(app, "the page that moves a tab, with no other Space")
+            press(app.buttons["space-move-cancel"])
+            XCTAssertEqual(
+                XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: title)], timeout: 30), .completed,
+                "Cancel puts the page away"
+            )
+            XCTAssertTrue(pageShows("Landed", in: app), "and nothing changed")
+            XCTAssertEqual(site.requests.count, asked, "none of it loaded anything")
+        }
     #endif
 }

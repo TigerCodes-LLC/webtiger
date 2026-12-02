@@ -29,6 +29,8 @@ import com.tigercodes.webtiger.ui.Device
 import com.tigercodes.webtiger.ui.ImportModel
 import com.tigercodes.webtiger.ui.LaunchOptions
 import com.tigercodes.webtiger.ui.LinkRulesModel
+import com.tigercodes.webtiger.ui.SpaceMoveAsk
+import com.tigercodes.webtiger.ui.spaceMoveChoices
 import com.tigercodes.webtiger.webview.DownloadPlace
 import com.tigercodes.webtiger.webview.FakePage
 import com.tigercodes.webtiger.webview.FakePages
@@ -897,6 +899,89 @@ class ThroughTheCoreTest {
             onMain { model.clearSpaceData() }
             await("the core's refusal") { model.spaceRefusal != null }
             onMain { assertEquals("space.data_kept", model.spaceRefusal) }
+        }
+
+    /**
+     * A tab moved to another Space (090), through the real core: the page's model asks, and the
+     * core does. To a Space with the same logins the tab's page goes as it is; to one with other
+     * logins the page is closed, and the tab is asleep there until it is looked at, when a page
+     * is made for it with that Space's logins. What the core will not move is said by its code.
+     */
+    @Test
+    fun aTabMovedToAnotherSpaceGoesWithItsPageOrLoadsAnewUnderTheOtherLogins() =
+        runBlocking {
+            val running = session()
+            val model = BrowserModel(running)
+            onMain { model.open() }
+            await("the window's first snapshot") { model.tab.tab_id != 0L }
+            onMain {
+                model.isEditingAddress = true
+                model.addressText = "example.com"
+                model.submit()
+            }
+            await("the first Space's page asked for") { pages.made.size == 1 && pages.made[0].loaded.isNotEmpty() }
+            val first = pages.made[0]
+            arrive(first, "https://example.com/", "Example Domain")
+            await("the page shown") { model.tab.title == "Example Domain" }
+            val home = onMain { model.spaceId }
+            val tab = onMain { model.tab.tab_id }
+            // Work has logins of its own; Project has the first Space's.
+            onMain { model.makeSpace("Work", sharing = null) }
+            await("Work made, and shown") { model.spaceName == "Work" }
+            val work = onMain { model.spaceId }
+            onMain { model.makeSpace("Project", sharing = home) }
+            await("Project made, and shown") { model.spaceName == "Project" }
+            val project = onMain { model.spaceId }
+            onMain { model.showSpace(home) }
+            await("the first Space shown again") { model.spaceId == home && model.tab.tab_id == tab }
+
+            // The page lists the others, and knows whose logins are others.
+            onMain { model.askToMoveToSpace(tab) }
+            await("the Spaces listed") { model.spaces?.size == 3 }
+            onMain {
+                assertEquals(SpaceMoveAsk(tab), model.spaceMoveAsked)
+                assertEquals(listOf(work to true, project to false), spaceMoveChoices(home, model.spaces.orEmpty()).map { it.space.space_id to it.hasOtherLogins })
+            }
+
+            // To Project: the tab leaves the row, the window stays, and the page is as it was.
+            onMain { model.moveTabToSpace(project) }
+            await("the page that asked closed") { model.spaceMoveAsked == null }
+            await("the tab out of the first Space's row") { model.tabs.none { it.tab_id == tab } }
+            onMain { assertEquals("the window stays on its Space", home, model.spaceId) }
+            assertFalse("its page goes with it", first.closed)
+            onMain { model.showSpace(project) }
+            await("Project shown") { model.spaceId == project }
+            onMain {
+                assertEquals("the last of Project's row", tab, model.tabs.last().tab_id)
+                assertFalse("awake, with its page", model.tabs.last().asleep)
+            }
+            assertEquals("no page was made for it", 1, pages.made.size)
+
+            // On to Work, whose logins are others: its page is closed, and it sleeps there.
+            onMain {
+                model.askToMoveToSpace(tab)
+                model.moveTabToSpace(work)
+            }
+            await("its page closed") { first.closed }
+            onMain { model.showSpace(work) }
+            await("Work shown") { model.spaceId == work }
+            onMain {
+                assertEquals("the last of Work's row", tab, model.tabs.last().tab_id)
+                assertTrue("asleep, with no page", model.tabs.last().asleep)
+            }
+            assertEquals("nothing is loaded until it is looked at", 1, pages.made.size)
+            onMain { model.activate(tab) }
+            await("a page made for it in Work") { pages.made.size == 2 && pages.made[1].loaded.isNotEmpty() }
+            assertEquals("where it was", listOf("https://example.com/"), pages.made[1].loaded)
+            assertNotEquals("under Work's logins", first.loginSet, pages.made[1].loginSet)
+
+            // A Space that is not there: the page stays, and says so by the core's code.
+            onMain {
+                model.askToMoveToSpace(tab)
+                model.moveTabToSpace(4242)
+            }
+            await("the core's refusal") { model.spaceMoveAsked?.refusal != null }
+            onMain { assertEquals(SpaceMoveAsk(tab, "space.unknown"), model.spaceMoveAsked) }
         }
 
     /**

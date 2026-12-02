@@ -81,7 +81,8 @@ struct Switcher: View {
 
 /// The switcher over a window, while it is shown. It is there where the sidebar is not: a
 /// window that comes to have room for a sidebar puts it away. And it makes way for the pages
-/// that are the window's own, which cannot be shown over it: the page of a Group.
+/// that are the window's own, which cannot be shown over it: the page of a Group, and the page
+/// that asks which Space a tab is moved to (090).
 struct SwitcherSheet: ViewModifier {
     let model: BrowserModel
     @Binding var isShown: Bool
@@ -102,6 +103,11 @@ struct SwitcherSheet: ViewModifier {
                 }
             }
             .onChange(of: model.groupAsked != nil) { _, asked in
+                if asked {
+                    isShown = false
+                }
+            }
+            .onChange(of: model.spaceMoveAsked != nil) { _, asked in
                 if asked {
                     isShown = false
                 }

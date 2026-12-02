@@ -18,7 +18,9 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.accessibility.disableAccessibilityChecks
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -26,12 +28,14 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -146,6 +150,7 @@ internal class AppSpacesTest {
      *
      * The cookie is one for the session only. The Spaces are this process's: the fake core's
      * store is in memory, and no other test makes one, so they are the second and the third.
+     * With them made, a tab is moved from one to another (090): see below.
      */
     @Test
     fun aSpaceIsMadeAndKeepsItsTabsAndItsLoginsApart() {
@@ -234,8 +239,80 @@ internal class AppSpacesTest {
             awaitTag("space-save")
             compose.onNodeWithTag("space-colour").assertTextEquals("Colour: Green")
             compose.onNodeWithTag("space-colour-green").assertIsSelected()
+            // Back to the window, by the page's own buttons.
+            compose.onNodeWithTag("space-back").performScrollTo().performClick()
+            awaitTag("spaces-done")
+            compose.onNodeWithTag("spaces-done").performClick()
+            aTabIsMovedToAnotherSpace()
         } finally {
             compose.disableAccessibilityChecks()
         }
+    }
+
+    /** How often the site was asked who is signed in. */
+    private fun askedWho(): Int = site.requests.count { it == "/whoami" }
+
+    /** Opens the page that asks which Space the tab that is `place`th in the strip is moved to, from the tab's menu. */
+    private fun askToMove(place: Int) {
+        compose.onAllNodesWithTag("tab")[place].performScrollTo().performTouchInput { longClick() }
+        awaitTag("move-to-space")
+        compose.onNodeWithTag("move-to-space").performClick()
+        awaitTag("space-move")
+    }
+
+    /**
+     * A tab moved to another Space (090), among the Spaces this test made: Office has logins
+     * of its own, and Project has Home's. Office's tab, which says nobody is signed in, is
+     * moved to Project: the page says Project's logins are others; Office is left with an empty
+     * tab and the window stays on it; nothing is loaded behind; and in Project the tab loads
+     * when it is pressed, once, and says who is signed in there. It is then moved on to Home,
+     * whose logins are Project's: the page says nothing of other logins, and the tab's page
+     * goes with it, which the site is not asked for again.
+     */
+    private fun aTabIsMovedToAnotherSpace() {
+        awaitSpace("Office")
+        awaitPage("who=none")
+        askToMove(0)
+        awaitTag("space-move-3")
+        compose.onNodeWithTag("space-move-1").assertTextEquals("Home", "Other logins: its page loads again there.")
+        compose.onNodeWithTag("space-move-3").assertTextEquals("Project", "Other logins: its page loads again there.")
+        compose.onAllNodesWithTag("space-move-2").assertCountEquals(0)
+        compose.onRoot().tryPerformAccessibilityChecks()
+        // The checks end here. What follows scrolls the strip to a tab that is not its first,
+        // and the tab left half out of sight at the strip's edge is then narrower than a
+        // finger: that is a row that scrolls, and no fault of anything's.
+        compose.disableAccessibilityChecks()
+        val before = askedWho()
+        compose.onNodeWithTag("space-move-3").performClick()
+        awaitTag("empty-tab")
+        compose.onAllNodesWithTag("space-move").assertCountEquals(0)
+        awaitSpace("Office")
+
+        // In Project it is the last, asleep, saying what it said; pressed, it loads anew.
+        openSpaces()
+        compose.onNodeWithTag("space-3").performClick()
+        awaitSpace("Project")
+        compose.onAllNodesWithTag("tab").assertCountEquals(2)
+        compose.onAllNodesWithText("who=none", useUnmergedTree = true).assertCountEquals(1)
+        assertEquals("its page is not loaded until it is looked at", before, askedWho())
+        compose.onAllNodesWithTag("tab")[1].performScrollTo().performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("who=none", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
+        awaitPage("who=ada")
+        assertEquals("loaded anew, once, under Project's logins", before + 1, askedWho())
+
+        // On to Home, with the same logins: its page goes with it.
+        askToMove(1)
+        awaitTag("space-move-1")
+        compose.onNodeWithTag("space-move-1").assertTextEquals("Home")
+        compose.onNodeWithTag("space-move-2").assertTextEquals("Office", "Other logins: its page loads again there.")
+        compose.onNodeWithTag("space-move-1").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("tab").fetchSemanticsNodes().size == 1 }
+        openSpaces()
+        compose.onNodeWithTag("space-1").performClick()
+        awaitSpace("Home")
+        compose.onAllNodesWithTag("tab").assertCountEquals(2)
+        compose.onAllNodesWithTag("tab")[1].performScrollTo().performClick()
+        awaitPage("who=ada")
+        assertEquals("the page came with the tab: the site is not asked again", before + 1, askedWho())
     }
 }
