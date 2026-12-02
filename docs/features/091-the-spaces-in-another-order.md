@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | **Designed, not built.** |
+| **Status** | **The core is built (step 1); no shell offers it yet.** The core moves a Space a place in the list, towards its start or its end, and keeps the order. |
 | **Phase** | W2 of [000](000-master-plan.md) §9; 000 §5.6: a Space has "name, icon, colour, order". The last of what [024](024-several-spaces.md) left out: "Putting the Spaces in another order" |
-| **Contract** | To come (§4): a Space moved a place in the list |
+| **Contract** | **1.81** (§4): a Space moved a place in the list |
 | **Builds on** | [024](024-several-spaces.md): the Spaces are in an order, which is the order they were made in. [045](045-moving-in-the-row.md): a tab moved a place by a command. [088](088-deleting-a-space.md): a window that showed a deleted Space is shown the one before it in the list |
 | **Last updated** | 2026-12-01 |
 
@@ -49,10 +49,16 @@ The first Space moved towards the start stays the first, and the last moved towa
 
 ## 4. The contract
 
-To come, within v1:
+**1.81, as built.**
 
 - **`MoveSpace { space_id, by }`**, `by` a `RowStep` (back: towards the start; forward: towards the end) → `Ack`, or a code of §3.4.
 - `SpacesPage` lists the Spaces in their order, as it does: a shell that asks again after a move has the new one. Nothing is pushed: the list is asked for when it is opened, and after each move.
+
+**As built:**
+
+- **The store had the order already** (`space.position`, from the first schema): no new version of it. A move reads the Spaces in their order, changes two places, and **writes every Space's place anew**, in one transaction: an order with gaps in it (a Space was deleted) has none after, and a Space that does not move is never left at a place after one that did.
+- **Which is said, where a request names neither a Space nor a way:** `move.nowhere`. The way is read first; the store then says whether there is such a Space.
+- **No window is told anything:** a window's snapshot does not say the order, and none is sent.
 
 ## 5. In what order
 
@@ -75,15 +81,19 @@ To come, within v1:
 
 ## 7. Tests
 
-With each step.
+**The core** (`Core/crates/wt-app/tests/space_order.rs`, six, through the contract against the scripted engine): a Space is moved a place at a time, towards the start and towards the end, and stays at either end, and the Spaces' numbers are what they were; nothing else changes (the window is as it was, nothing is asked of the shell, no snapshot is sent, and which Spaces share logins is said as before); the order is kept across a quit, the window opens on the Space it showed and not on the first, and the order is moved on from where it was kept; a window whose Space is deleted is shown the one before it as the order then is, and the order that is left moves as any other; the Spaces offered in the address field are in the order as it is; and what cannot be moved (no such Space, a private window's row, no way, a way this core does not know) is refused, and nothing moves. **The store** (`wt-store`, four): a place at a time and the ends, with nothing of a Space changed but its place; an order with a gap in it has none after; Spaces that do not move are given their places anew too; and a Space that is not there is not moved, and nothing is written.
+
+**Changed on purpose** (22 changes to the store's move, the model's and the request, each against those tests): all caught. One was not at first: the store writing only the two places that changed (with Spaces deleted from the start of the list, the first that is left keeps a place after theirs: no test had such a list).
+
+The shells' tests come with step 2.
 
 ## 8. What is not verified
 
-Written as it is built.
+- **Nothing of this in an app:** no shell sends the request yet.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The core (step 1).
+- [x] The core (step 1): contract 1.81.
 - [ ] The shells (step 2).
 - [ ] The gate.

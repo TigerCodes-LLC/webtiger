@@ -173,6 +173,49 @@ impl Store {
         Ok(coloured > 0)
     }
 
+    /// Moves a Space one place in the order (091): towards its start, or
+    /// towards its end; at an end it stays. Every Space's place is written
+    /// anew, so that an order with a gap in it, where a Space was deleted, has
+    /// none after. False when there is no such Space, and nothing is written.
+    ///
+    /// # Errors
+    /// `Query` when the database refuses.
+    pub fn move_space(&mut self, id: SpaceId, towards_start: bool) -> Result<bool, StoreError> {
+        let transaction = self
+            .connection
+            .transaction()
+            .map_err(|_| StoreError::Query)?;
+        let mut order: Vec<i64> = transaction
+            .prepare("SELECT id FROM space ORDER BY position, id")
+            .and_then(|mut statement| statement.query_map([], |row| row.get(0))?.collect())
+            .map_err(|_| StoreError::Query)?;
+        let at = i64::try_from(id.0)
+            .ok()
+            .and_then(|id| order.iter().position(|one| *one == id));
+        let Some(at) = at else {
+            return Ok(false);
+        };
+        let beside = if towards_start {
+            at.checked_sub(1)
+        } else {
+            Some(at + 1).filter(|next| *next < order.len())
+        };
+        if let Some(beside) = beside {
+            order.swap(at, beside);
+        }
+        for (place, space) in order.iter().enumerate() {
+            let place = i64::try_from(place).map_err(|_| StoreError::Query)?;
+            transaction
+                .execute(
+                    "UPDATE space SET position = ?1 WHERE id = ?2",
+                    params![place, space],
+                )
+                .map_err(|_| StoreError::Query)?;
+        }
+        transaction.commit().map_err(|_| StoreError::Query)?;
+        Ok(true)
+    }
+
     /// Gives a Space a name. False when there is no such Space.
     ///
     /// # Errors
@@ -252,6 +295,121 @@ mod tests {
             .into_iter()
             .map(|space| space.name)
             .collect()
+    }
+
+    /// Each Space's place as the table has it, in the order the list is read in.
+    fn places(store: &Store) -> Vec<i64> {
+        store
+            .connection
+            .prepare("SELECT position FROM space ORDER BY position, id")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap()
+    }
+
+    #[test]
+    fn a_space_is_moved_a_place_at_a_time_and_stays_at_an_end() {
+        let (mut store, own) = a_store();
+        let work = store
+            .create_space("Work", Logins::Own(WORK), "blue", "", Timestamp(2))
+            .unwrap()
+            .unwrap();
+        let play = store
+            .create_space("Play", Logins::Own(PLAY), "", "", Timestamp(3))
+            .unwrap()
+            .unwrap();
+        let before = store.spaces().unwrap();
+
+        assert!(store.move_space(play.id, true).unwrap());
+        assert_eq!(names(&store), [own.name.as_str(), "Play", "Work"]);
+        assert!(store.move_space(play.id, true).unwrap());
+        assert_eq!(names(&store), ["Play", own.name.as_str(), "Work"]);
+        // At an end it stays, and is a Space that is there.
+        assert!(store.move_space(play.id, true).unwrap());
+        assert!(store.move_space(work.id, false).unwrap());
+        assert_eq!(names(&store), ["Play", own.name.as_str(), "Work"]);
+        assert!(store.move_space(play.id, false).unwrap());
+        assert!(store.move_space(play.id, false).unwrap());
+        assert_eq!(names(&store), [own.name.as_str(), "Work", "Play"]);
+        // Nothing of a Space but its place has changed.
+        assert_eq!(store.spaces().unwrap(), before);
+        assert_eq!(places(&store), [0, 1, 2]);
+    }
+
+    #[test]
+    fn an_order_with_a_gap_in_it_has_none_after_a_move() {
+        let (mut store, own) = a_store();
+        let work = store
+            .create_space("Work", Logins::Own(WORK), "", "", Timestamp(2))
+            .unwrap()
+            .unwrap();
+        let play = store
+            .create_space("Play", Logins::Own(PLAY), "", "", Timestamp(3))
+            .unwrap()
+            .unwrap();
+        // The one in the middle goes: the places that are left are not next
+        // to one another.
+        store.delete_space(work.id, &[]).unwrap();
+        assert_eq!(places(&store), [0, 2]);
+
+        assert!(store.move_space(play.id, true).unwrap());
+
+        assert_eq!(names(&store), ["Play", own.name.as_str()]);
+        assert_eq!(places(&store), [0, 1]);
+        // And a Space made after is the last.
+        store
+            .create_space("Late", Logins::Own(WORK), "", "", Timestamp(4))
+            .unwrap()
+            .unwrap();
+        assert_eq!(names(&store), ["Play", own.name.as_str(), "Late"]);
+    }
+
+    #[test]
+    fn spaces_that_do_not_move_are_given_their_places_anew_too() {
+        let (mut store, own) = a_store();
+        let mut made = Vec::new();
+        for (name, at) in [("Work", 2), ("Play", 3), ("Garden", 4), ("Errands", 5)] {
+            let logins = Uuid::from_random_bytes([at; 16]);
+            let space = store
+                .create_space(name, Logins::Own(logins), "", "", Timestamp(i64::from(at)))
+                .unwrap()
+                .unwrap();
+            made.push(space.id);
+        }
+        // The first two go: the three that are left have places that begin
+        // at two.
+        store.delete_space(own.id, &[]).unwrap();
+        store.delete_space(made[0], &[]).unwrap();
+        assert_eq!(names(&store), ["Play", "Garden", "Errands"]);
+        assert_eq!(places(&store), [2, 3, 4]);
+
+        // The last goes up a place: the first, which does not move, must
+        // not be left at a place after the two that changed theirs.
+        assert!(store.move_space(made[3], true).unwrap());
+
+        assert_eq!(names(&store), ["Play", "Errands", "Garden"]);
+        assert_eq!(places(&store), [0, 1, 2]);
+    }
+
+    #[test]
+    fn a_space_that_is_not_there_is_not_moved_and_nothing_is_written() {
+        let (mut store, own) = a_store();
+        store
+            .create_space("Play", Logins::Own(PLAY), "", "", Timestamp(3))
+            .unwrap()
+            .unwrap();
+        store.delete_space(own.id, &[]).unwrap();
+        let before = places(&store);
+        assert_eq!(before, [1], "a place that a move would write anew");
+
+        assert!(!store.move_space(SpaceId(4242), true).unwrap());
+        assert!(!store.move_space(own.id, false).unwrap());
+        assert!(!store.move_space(SpaceId(u64::MAX), true).unwrap());
+
+        assert_eq!(places(&store), before);
+        assert_eq!(names(&store), ["Play"]);
     }
 
     #[test]

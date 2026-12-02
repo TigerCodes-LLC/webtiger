@@ -1831,6 +1831,23 @@ impl State {
         }
     }
 
+    /// Moves a Space one place in the list (091): towards its start, or
+    /// towards its end; at an end it stays. No window is told: none says
+    /// the order.
+    pub(crate) fn move_space(&mut self, id: SpaceId, towards_start: bool) {
+        let Some(at) = self.spaces.iter().position(|space| space.id == id) else {
+            return;
+        };
+        let beside = if towards_start {
+            at.checked_sub(1)
+        } else {
+            Some(at + 1).filter(|next| *next < self.spaces.len())
+        };
+        if let Some(beside) = beside {
+            self.spaces.swap(at, beside);
+        }
+    }
+
     /// A Space has a name now: the windows that show it say so. Whether
     /// there is such a Space.
     pub(crate) fn space_named(&mut self, id: SpaceId, name: &str) -> bool {

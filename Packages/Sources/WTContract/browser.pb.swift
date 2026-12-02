@@ -2629,6 +2629,31 @@ public nonisolated struct WTForgetSpaceData: Sendable {
   public init() {}
 }
 
+/// Since 1.81. Moves a Space one place in the list of Spaces (091): towards
+/// its start, or towards its end. It changes places with the Space beside
+/// it; at an end of the list it stays where it is. Nothing else changes: no
+/// window shows another Space, and no page is loaded, closed, woken or put
+/// to sleep. The order is kept between runs. QuerySpaces lists the Spaces as
+/// they then are; nothing is pushed.
+///
+/// Answered with Ack, at an end of the list too; "space.unknown" (no such
+/// Space; a private window's row is none); or "move.nowhere" (no way named,
+/// or one this core does not know). Refused, nothing has moved.
+public nonisolated struct WTMoveSpace: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var spaceID: UInt64 = 0
+
+  /// Back: towards the list's start. Forward: towards its end.
+  public var by: WTRowStep = .unspecified
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// Since 1.80. Moves a tab to another Space (090): out of the row it is in,
 /// and to the end of that Space's row in the same window, a tab after the
 /// tabs and a Site after the Sites that are in no Group (a Site arrives in
@@ -7297,6 +7322,41 @@ nonisolated extension WTForgetSpaceData: SwiftProtobuf.Message, SwiftProtobuf._M
 
   public static func ==(lhs: WTForgetSpaceData, rhs: WTForgetSpaceData) -> Bool {
     if lhs.spaceID != rhs.spaceID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTMoveSpace: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MoveSpace"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}space_id\0\u{1}by\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.spaceID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.by) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.spaceID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.spaceID, fieldNumber: 1)
+    }
+    if self.by != .unspecified {
+      try visitor.visitSingularEnumField(value: self.by, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTMoveSpace, rhs: WTMoveSpace) -> Bool {
+    if lhs.spaceID != rhs.spaceID {return false}
+    if lhs.by != rhs.by {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

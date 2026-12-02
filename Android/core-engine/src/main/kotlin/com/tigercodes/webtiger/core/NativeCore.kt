@@ -258,7 +258,7 @@ class NativeCore private constructor(
     companion object {
         /** The contract this shell was built with (`WT_CONTRACT_*` in webtiger_core.h). */
         const val CONTRACT_MAJOR = 1
-        const val CONTRACT_MINOR = 80
+        const val CONTRACT_MINOR = 81
 
         /** How much longer than a pressed link the room for its clean address is (074). */
         private const val ROOM_TO_SPARE = 64

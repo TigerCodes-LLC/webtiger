@@ -8,8 +8,8 @@ use wt_core::{
     space_colour, space_icon, space_name,
 };
 use wt_proto::v1::{
-    Ack, ColourSpace, CreateSpace, IconSpace, MoveTabToSpace, RenameSpace, SpaceCreated,
-    SpaceSummary, SpacesPage, SwitchSpace, WebViewDestroy, host_request, response,
+    Ack, ColourSpace, CreateSpace, IconSpace, MoveSpace, MoveTabToSpace, RenameSpace, RowStep,
+    SpaceCreated, SpaceSummary, SpacesPage, SwitchSpace, WebViewDestroy, host_request, response,
 };
 use wt_store::{Logins, SavedGroup, SavedTab, Space, Store};
 
@@ -246,6 +246,26 @@ impl App {
             return Err(unknown());
         }
         self.state.borrow_mut().space_named(id, &name);
+        Ok(response::Kind::Ack(Ack {}))
+    }
+
+    /// Moves a Space one place in the list (091 §3). Refused, nothing has
+    /// moved; at an end of the list it stays, and that is done.
+    pub(crate) fn move_space(&self, moved: &MoveSpace) -> Result<response::Kind, AppError> {
+        let id = SpaceId(moved.space_id);
+        let towards_start = match RowStep::try_from(moved.by) {
+            Ok(RowStep::Back) => true,
+            Ok(RowStep::Forward) => false,
+            Ok(RowStep::Unspecified) | Err(_) => {
+                return Err(AppError::new("move.nowhere").field("by"));
+            }
+        };
+        // The store knows the Spaces there are: a private window's row is
+        // none of them.
+        if !self.store.borrow_mut().move_space(id, towards_start)? {
+            return Err(AppError::new("space.unknown").field("space_id"));
+        }
+        self.state.borrow_mut().move_space(id, towards_start);
         Ok(response::Kind::Ack(Ack {}))
     }
 
