@@ -120,7 +120,9 @@ struct SpacesSheet: ViewModifier {
                                     isShown = false
                                 }
                             }
-                        }
+                        },
+                        // A place in the list (091): the page stays, and says the new one.
+                        move: { step in Task { _ = await model.moveSpace(step) } }
                     ),
                     done: { isShown = false },
                     // Chosen, the list closes behind the private window.

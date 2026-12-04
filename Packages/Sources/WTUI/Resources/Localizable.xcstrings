@@ -5473,6 +5473,42 @@
         }
       }
     },
+    "space.order.down": {
+      "comment": "Button on the page that edits a Space: moves the Space one place towards the end of the list of Spaces. Grey for the last.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Down"
+          }
+        }
+      }
+    },
+    "space.order.place": {
+      "comment": "On the page that edits a Space, over the two buttons that move it: where the Space is in the list of Spaces, counted from one, and how many Spaces there are.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place in the list: %1$d of %2$d"
+          }
+        }
+      }
+    },
+    "space.order.up": {
+      "comment": "Button on the page that edits a Space: moves the Space one place towards the start of the list of Spaces. Grey for the first.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Up"
+          }
+        }
+      }
+    },
     "space.rename.save": {
       "comment": "Button that gives the Space the name in the field.",
       "extractionState": "manual",

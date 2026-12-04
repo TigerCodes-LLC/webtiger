@@ -461,6 +461,9 @@
   <data name="space_new_title" xml:space="preserve"><value>New Space</value><comment>Heading of the page that makes a Space.</comment></data>
   <data name="space_no_colour" xml:space="preserve"><value>None</value><comment>The choice of no colour for a Space or a Group, beside the colours.</comment></data>
   <data name="space_no_icon" xml:space="preserve"><value>No icon</value><comment>Accessibility label of the first choice among a Space&apos;s icons: none. The other choices are emoji, which a screen reader names itself.</comment></data>
+  <data name="space_order_down" xml:space="preserve"><value>Move Down</value><comment>Button on the page that edits a Space: moves the Space one place towards the end of the list of Spaces. Grey for the last.</comment></data>
+  <data name="space_order_place" xml:space="preserve"><value>Place in the list: {0} of {1}</value><comment>On the page that edits a Space, over the two buttons that move it: where the Space is in the list of Spaces, counted from one, and how many Spaces there are.</comment></data>
+  <data name="space_order_up" xml:space="preserve"><value>Move Up</value><comment>Button on the page that edits a Space: moves the Space one place towards the start of the list of Spaces. Grey for the first.</comment></data>
   <data name="space_rename_save" xml:space="preserve"><value>Save</value><comment>Button that gives the Space the name in the field.</comment></data>
   <data name="space_rename_title" xml:space="preserve"><value>Edit Space</value><comment>Heading of the page that gives a Space another name or colour.</comment></data>
   <data name="space_tidy" xml:space="preserve"><value>Tidy tabs away</value><comment>Heading over the choices of when a Space&apos;s tabs are tidied away, on the page that edits a Space.</comment></data>

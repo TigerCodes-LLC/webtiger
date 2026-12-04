@@ -27,8 +27,9 @@ final class CatalogueSnapshotTests: XCTestCase {
     /// under the colours (050).
     private static let spacePageSize = CGSize(width: 480, height: 780)
     /// For the page that edits a Space, which is the longest of the pages (049, 050), with
-    /// the two presses under its buttons (088, 089).
-    private static let editPageSize = CGSize(width: 480, height: 1100)
+    /// its place in the list (091) and the two presses under its buttons (088, 089): on a
+    /// phone, whose buttons are the tallest, the last of them is in the picture.
+    private static let editPageSize = CGSize(width: 480, height: 1250)
     // For the Library with its switch (049): as narrow as its sheet is let be on a Mac, and
     // as narrow as a phone, so that the picture has the four names as a person has them.
     #if os(macOS)

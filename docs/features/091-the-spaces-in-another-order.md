@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **Status** | **The core is built (step 1); no shell offers it yet.** The core moves a Space a place in the list, towards its start or its end, and keeps the order. |
+| **Status** | **Built, on every system that is built here.** The page that edits the Space the window shows says its place in the list, and "Move Up" and "Move Down" move it there a place at a time; the order is the app's, and is kept. |
 | **Phase** | W2 of [000](000-master-plan.md) §9; 000 §5.6: a Space has "name, icon, colour, order". The last of what [024](024-several-spaces.md) left out: "Putting the Spaces in another order" |
 | **Contract** | **1.81** (§4): a Space moved a place in the list |
 | **Builds on** | [024](024-several-spaces.md): the Spaces are in an order, which is the order they were made in. [045](045-moving-in-the-row.md): a tab moved a place by a command. [088](088-deleting-a-space.md): a window that showed a deleted Space is shown the one before it in the list |
-| **Last updated** | 2026-12-01 |
+| **Last updated** | 2026-12-04 |
 
 ## 1. User story
 
@@ -66,6 +66,16 @@ The first Space moved towards the start stays the first, and the last moved towa
 2. **The shells:** the two presses on the page that edits a Space, and the place said.
 3. **The gate.**
 
+## 5a. The shells, as built
+
+**Where:** on the page that edits the Space the window shows (the list of Spaces, "Edit…"), under that page's own buttons and above "Clear Data…" and "Delete Space…": "Place in the list: 2 of 4", and "Move Up" and "Move Down" beside each other. "Up" is towards the list's start, which is its top on every system: the list is a column, whichever way words run.
+
+**Which presses can be made** is worked out from what the core listed (the Space's place among `SpacesPage.spaces`), by one small function in each shell, which is tested: the first has no "Move Up", the last no "Move Down"; each is there, grey. **The only Space has no place to say,** and the page shows neither press: it has no order to be in.
+
+**A press** sends `MoveSpace` at once, for the Space the window shows. Done, the Spaces are asked for again, and the page, which stays, says the new place. Refused, the page says why above its buttons, as it says its other refusals: "That Space isn't there any more.", or, for anything else, "The Space couldn't be changed." Nothing is asked of the core for a private window, nor before the core has said which Space the window shows.
+
+**Another window** whose list of Spaces is open as the order changes says the old order until its list is opened again, as it does after a Space is renamed elsewhere: nothing is pushed (§4).
+
 ## 6. Decisions
 
 **All of these are recommendations.** The first column is the recommendation.
@@ -85,15 +95,27 @@ The first Space moved towards the start stays the first, and the last moved towa
 
 **Changed on purpose** (22 changes to the store's move, the model's and the request, each against those tests): all caught. One was not at first: the store writing only the two places that changed (with Spaces deleted from the start of the list, the first that is left keeps a place after theirs: no test had such a list).
 
-The shells' tests come with step 2.
+**Apple's shell** (`Packages/Tests/WTUITests/SpaceOrderingTests.swift`, five, against a scripted core, on the Mac and on the iPhone simulator): a press moves the Space the window shows, towards the start and towards the end, and the list is asked for again after each; a move the core will not make is said by a code the page has words for, however the core says no (an error answered, an error thrown, an answer that is neither), and the list is not asked for after it; nothing is asked of the core for a private window, nor before the core has said which Space the window shows; where a Space is, and which way it can go (none for a Space the list has not, nor for the only one); and the words.
+
+**Android's shell** (`Android/app/src/test/…/ui/SpaceOrderingTest.kt`, six, the window drawn over a scripted core that moves a Space in its list as a core does): the page says the place; a press moves the Space, the page stays and says the new place, and the press that has nowhere to go is grey, at either end; the only Space has no place to say and no press; each refusal's words, the place as it was, and the list not asked for again; a private window asks nothing, nor does a window before the core has said its Space; the places. **Through the real core** (`ThroughTheCoreTest`, one): the page's model moves the Space the window shows, and the list the core then gives is in the new order; at an end of the list nothing changes and nothing is refused; and the window shows the Space it showed.
+
+**Pictures:** the page that edits a Space, on each system, light and dark, with its place and its two presses; every one looked at. The old pictures still matched on every system within their tolerance (a row of small buttons is inside it), so they were recorded again on purpose. On Apple's systems the picture is taller now (1,250 points): on a phone, whose buttons are the tallest, "Delete Space…" had come to be cut off at its foot.
+
+**The app** (`Apps/WebTiger/UITests/SpaceOrderTests.swift`, one, on the Mac and on the iPhone simulator, with the real core and WebKit): with three Spaces, the page that edits the last says "Place in the list: 3 of 3", and "Move Down" is grey; up twice, it says 1 of 3, and "Move Up" is grey; down once, 2 of 3; the list then has the new order; the window shows the Space it showed; and the test's site was asked for nothing. Apple's accessibility audit passes over the page. The four older tests of the Spaces (`SpaceTests`), whose page this is, pass on both.
+
+**On the emulator** (`AppSpacesTest`, in the one test that makes the suite's Spaces, with the real core): the page that edits the second of three says so; moved down, it says 3 of 3 and "Move Down" is grey; moved up again it is where it was, which is where every other test of the process finds it. A device test may not leave the Spaces in another order than it found them: the device suite's tests share one core.
+
+**The shells changed on purpose:** 17 changes to Apple's model and to what its page works out of a Space's place, each against the package's tests on the Mac; and 23 changes to Android's model, its page's place and presses, and what the window hands the page, each against the JVM's tests. All caught, at the first run. And five changes that only the app's own tests can see (each press moving the other way; a press that has nowhere to go not grey; the page not saying the place; a press that moves nothing), each against the Mac's UI test: all caught.
 
 ## 8. What is not verified
 
-- **Nothing of this in an app:** no shell sends the request yet.
+- **A real device,** of any system; **an iPad** (the page is the same sheet as on the Mac and the iPhone).
+- **A screen reader moving through the presses:** Apple's audit and Android's checks pass over the page; nobody has listened to it.
+- **Two windows with their lists open at once,** one moving a Space: the other's list says the old order until it is opened again (§5a). Seen in no test; it is how the list has always been asked for.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
 - [x] The core (step 1): contract 1.81.
-- [ ] The shells (step 2).
+- [x] The shells (step 2): Apple's and Android's.
 - [ ] The gate.

@@ -2283,6 +2283,21 @@ enum Words {
     /// Accessibility label of the first choice among a Space's icons: none. The other choices are emoji, which a screen reader names itself.
     static let spaceNoIcon = Word(key: "space.no_icon")
 
+    /// Move Down
+    ///
+    /// Button on the page that edits a Space: moves the Space one place towards the end of the list of Spaces. Grey for the last.
+    static let spaceOrderDown = Word(key: "space.order.down")
+
+    /// Place in the list: %1$d of %2$d
+    ///
+    /// On the page that edits a Space, over the two buttons that move it: where the Space is in the list of Spaces, counted from one, and how many Spaces there are.
+    static let spaceOrderPlace = Word(key: "space.order.place")
+
+    /// Move Up
+    ///
+    /// Button on the page that edits a Space: moves the Space one place towards the start of the list of Spaces. Grey for the first.
+    static let spaceOrderUp = Word(key: "space.order.up")
+
     /// Save
     ///
     /// Button that gives the Space the name in the field.
@@ -3063,6 +3078,9 @@ extension Word {
         "space.new.title",
         "space.no_colour",
         "space.no_icon",
+        "space.order.down",
+        "space.order.place",
+        "space.order.up",
         "space.rename.save",
         "space.rename.title",
         "space.tidy",

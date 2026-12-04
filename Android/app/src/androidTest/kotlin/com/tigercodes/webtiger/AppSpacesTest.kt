@@ -122,6 +122,16 @@ internal class AppSpacesTest {
         }
     }
 
+    /** Waits for the thing of this tag to say these words. */
+    private fun awaitText(tag: String, words: String) {
+        val says = androidx.compose.ui.test.hasTestTag(tag) and androidx.compose.ui.test.hasText(words)
+        try {
+            compose.waitUntil(15_000) { compose.onAllNodes(says).fetchSemanticsNodes().isNotEmpty() }
+        } catch (_: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("<$tag> never said <$words>")
+        }
+    }
+
     /** The test tags of everything the window shows. */
     private fun tags(): List<String> {
         val found = mutableListOf<String>()
@@ -239,6 +249,16 @@ internal class AppSpacesTest {
             awaitTag("space-save")
             compose.onNodeWithTag("space-colour").assertTextEquals("Colour: Green")
             compose.onNodeWithTag("space-colour-green").assertIsSelected()
+            // Its place in the list (091): the second of three. Moved down it is the last,
+            // which has nowhere down to go; moved up again it is where it was, which is where
+            // every other test of this process finds it.
+            compose.onNodeWithTag("space-order-place").performScrollTo().assertTextEquals("Place in the list: 2 of 3")
+            compose.onNodeWithTag("space-order-down").performScrollTo().performClick()
+            awaitText("space-order-place", "Place in the list: 3 of 3")
+            compose.onNodeWithTag("space-order-down").assertIsNotEnabled()
+            compose.onNodeWithTag("space-order-up").performScrollTo().performClick()
+            awaitText("space-order-place", "Place in the list: 2 of 3")
+            compose.onNodeWithTag("space-order-down").assertIsEnabled()
             // Back to the window, by the page's own buttons.
             compose.onNodeWithTag("space-back").performScrollTo().performClick()
             awaitTag("spaces-done")

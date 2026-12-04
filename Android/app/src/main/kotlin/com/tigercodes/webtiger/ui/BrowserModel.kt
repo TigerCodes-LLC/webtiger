@@ -28,6 +28,7 @@ import com.tigercodes.webtiger.core.v1.KeepTab
 import com.tigercodes.webtiger.core.v1.Layout
 import com.tigercodes.webtiger.core.v1.LetGoSite
 import com.tigercodes.webtiger.core.v1.MakeGroup
+import com.tigercodes.webtiger.core.v1.MoveSpace
 import com.tigercodes.webtiger.core.v1.MoveTabToSpace
 import com.tigercodes.webtiger.core.v1.MoveToGroup
 import com.tigercodes.webtiger.core.v1.RemoveGroup
@@ -1104,6 +1105,30 @@ class BrowserModel(
                 return@launch
             }
             showingSpaces = false
+        }
+    }
+
+    /**
+     * Moves the Space the window shows a place in the list of Spaces (091): towards the list's
+     * start, or towards its end. Done, the Spaces are asked for again, so that the page says
+     * where it now is; the list stays open. What the core will not move leaves the code in
+     * [spaceRefusal]: that the Space is not there, where the core says so, and otherwise that
+     * it could not be changed. A private window's row has no place in the list.
+     */
+    fun moveSpace(step: RowStep) {
+        val shown = spaceId.takeIf { it != 0L && !isPrivate } ?: return
+        spaceRefusal = null
+        session.scope.launch {
+            try {
+                session.core.request(Request(move_space = MoveSpace(space_id = shown, by_ = step)))
+            } catch (refused: CoreError.Refused) {
+                spaceRefusal = refused.code.takeIf { it == "space.unknown" } ?: "space.rename_failed"
+                return@launch
+            } catch (_: CoreError) {
+                spaceRefusal = "space.rename_failed"
+                return@launch
+            }
+            askForSpaces()
         }
     }
 

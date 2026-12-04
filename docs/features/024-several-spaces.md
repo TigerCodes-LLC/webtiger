@@ -25,7 +25,7 @@ My window shows one Space at a time: its tabs. I switch the window to the other 
 - **Moving a tab to another Space.** With other logins it is another page (since built: [090](090-a-tab-moved-to-another-space.md)).
 - **Groups, Sites, Favourites, temporary tabs**: the tree. Until then a Space's tabs are a row, as now.
 - **Several windows**, each with its own Space; **private windows**.
-- **Putting the Spaces in another order.**
+- **Putting the Spaces in another order** (since built: [091](091-the-spaces-in-another-order.md)).
 
 ## 3. The rule
 

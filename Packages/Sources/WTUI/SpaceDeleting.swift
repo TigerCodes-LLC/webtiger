@@ -1,20 +1,24 @@
 // What cannot be undone of a Space (088 §3.7, 089 §3.6), the page's part: the two presses on
 // the page that edits the Space the window shows, "Clear Data…" and "Delete Space…", and the
 // question each asks before anything goes. What goes is the core's to do; the words say it,
-// from what the core listed of whose logins the Space has.
+// from what the core listed of whose logins the Space has. Over them, the Space's place in
+// the list and the two presses that move it (091): those are in SpaceOrdering.swift.
 import SwiftUI
 import WTContract
 
-/// What the two presses ask for, once the person has said yes.
+/// What the presses under the page's own buttons ask for: the two that cannot be undone,
+/// once the person has said yes; and a place in the list, at once.
 struct SpaceEnds {
     /// What the Space's pages kept is to be cleared (089).
     var clear: () -> Void = {}
     /// The Space is to be deleted (088).
     var delete: () -> Void = {}
+    /// The Space is to be moved a place in the list (091): towards its start, or its end.
+    var move: (WTRowStep) -> Void = { _ in }
 }
 
-/// The two presses, under the buttons of the page that edits a Space: each where the page
-/// offers it.
+/// The presses under the buttons of the page that edits a Space: its place in the list, and
+/// the two that cannot be undone, each where the page offers it.
 struct SpaceEndings: View {
     /// The Space the window shows.
     let shown: WTSpaceSummary
@@ -26,6 +30,9 @@ struct SpaceEndings: View {
 
     var body: some View {
         let name = SpaceName.shown(shown.name, locale: locale)
+        if let place = SpaceOrdering.place(of: shown.spaceID, among: spaces) {
+            SpaceOrdering(place: place, move: ends.move)
+        }
         if let shares = SpaceClearing.offer(for: shown.spaceID, among: spaces) {
             SpaceClearing(name: name, sharesLogins: shares, clear: ends.clear)
         }

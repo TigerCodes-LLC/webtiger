@@ -62,6 +62,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tigercodes.webtiger.R
+import com.tigercodes.webtiger.core.v1.RowStep
 import com.tigercodes.webtiger.core.v1.SpaceSummary
 import com.tigercodes.webtiger.design.Tokens
 import java.text.BreakIterator
@@ -184,6 +185,8 @@ internal fun Spaces(
     onDelete: () -> Unit = {},
     /** What the pages of the Space the window shows kept is to be cleared (089): the person was asked, and said so. */
     onClear: () -> Unit = {},
+    /** The Space the window shows is to be moved a place in the list (091): towards its start, or its end. */
+    onMove: (RowStep) -> Unit = {},
     /** The way to the private window (037), on a phone: the list's last row. None: no row. */
     private: PrivateWindows? = null,
     making: Boolean = false,
@@ -241,6 +244,8 @@ internal fun Spaces(
                     onClear = onClear,
                     deleting = spaceDeletingOffer(shownId, all),
                     onDelete = onDelete,
+                    place = spacePlace(shownId, all),
+                    onMove = onMove,
                 )
             SpacesPage.LIST ->
                 SpaceList(all, shownId, onShow = onShow, onNew = { page = SpacesPage.NEW }, onRename = { page = SpacesPage.RENAME }, onDone = onDone, private = private)
@@ -497,6 +502,9 @@ private fun SpaceRename(
     /** Whether another Space has its logins, where the page offers to delete it (088); null where it does not. */
     deleting: Boolean?,
     onDelete: () -> Unit,
+    /** Where the Space is in the list (091), where it has a place to say; and a press that moves it. */
+    place: SpacePlace? = null,
+    onMove: (RowStep) -> Unit = {},
 ) {
     // The keyboard waits until the name is pressed: raised by itself it would cover the times
     // (049). (The page that makes a Space asks for the name first, and has it at once.)
@@ -536,6 +544,10 @@ private fun SpaceRename(
         TextButton(onClick = onBack, modifier = Modifier.testTag("space-back")) { Text(stringResource(R.string.space_new_back)) }
         // A Space that has a name is not given none. (The core says so too: this only spares the press.)
         Button(onClick = submit, enabled = mayBeSaved, modifier = Modifier.testTag("space-save")) { Text(stringResource(R.string.space_rename_save)) }
+    }
+    // Its place in the list, and the presses that move it (091): at once, and the page stays.
+    if (place != null) {
+        SpaceOrdering(place, onMove = onMove, modifier = Modifier.padding(horizontal = Tokens.Space.l, vertical = Tokens.Space.s))
     }
     if (clearing != null) {
         SpaceClearing(spaceName(named), sharesLogins = clearing, onClear = onClear, modifier = Modifier.padding(horizontal = Tokens.Space.l))

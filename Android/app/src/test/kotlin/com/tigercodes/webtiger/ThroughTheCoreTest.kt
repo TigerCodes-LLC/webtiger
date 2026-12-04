@@ -19,6 +19,7 @@ import com.tigercodes.webtiger.core.v1.Platform
 import com.tigercodes.webtiger.core.v1.QueryPictures
 import com.tigercodes.webtiger.core.v1.QuerySpaces
 import com.tigercodes.webtiger.core.v1.Request
+import com.tigercodes.webtiger.core.v1.RowStep
 import com.tigercodes.webtiger.design.Tokens
 import com.tigercodes.webtiger.core.v1.TestMode
 import com.tigercodes.webtiger.ui.ArchiveModel
@@ -30,7 +31,9 @@ import com.tigercodes.webtiger.ui.ImportModel
 import com.tigercodes.webtiger.ui.LaunchOptions
 import com.tigercodes.webtiger.ui.LinkRulesModel
 import com.tigercodes.webtiger.ui.SpaceMoveAsk
+import com.tigercodes.webtiger.ui.SpacePlace
 import com.tigercodes.webtiger.ui.spaceMoveChoices
+import com.tigercodes.webtiger.ui.spacePlace
 import com.tigercodes.webtiger.webview.DownloadPlace
 import com.tigercodes.webtiger.webview.FakePage
 import com.tigercodes.webtiger.webview.FakePages
@@ -982,6 +985,43 @@ class ThroughTheCoreTest {
             }
             await("the core's refusal") { model.spaceMoveAsked?.refusal != null }
             onMain { assertEquals(SpaceMoveAsk(tab, "space.unknown"), model.spaceMoveAsked) }
+        }
+
+    /**
+     * The Spaces in another order (091), through the real core: the page's model moves the
+     * Space the window shows a place, the list it then has is in the core's new order, and at an
+     * end of the list a move changes nothing and is no refusal.
+     */
+    @Test
+    fun aSpaceMovedOnItsPageIsWhereTheCoreThenListsIt() =
+        runBlocking {
+            val model = BrowserModel(session())
+            onMain { model.open() }
+            await("the window's first snapshot") { model.tab.tab_id != 0L }
+            onMain { model.makeSpace("Work", sharing = null) }
+            await("Work made, and shown") { model.spaceName == "Work" }
+            onMain { model.makeSpace("Play", sharing = null) }
+            await("Play made, and shown") { model.spaceName == "Play" }
+            val play = onMain { model.spaceId }
+            onMain { model.openSpaces() }
+            await("the Spaces listed") { model.spaces?.size == 3 }
+
+            fun names(): List<String> = model.spaces.orEmpty().map { it.name }
+            onMain { assertEquals(listOf("", "Work", "Play"), names()) }
+
+            onMain { model.moveSpace(RowStep.ROW_STEP_BACK) }
+            await("Play before Work") { names() == listOf("", "Play", "Work") }
+            onMain { model.moveSpace(RowStep.ROW_STEP_BACK) }
+            await("Play the first") { names() == listOf("Play", "", "Work") }
+            // The first has nowhere before it: nothing changes, and nothing is refused.
+            onMain { model.moveSpace(RowStep.ROW_STEP_BACK) }
+            onMain { model.moveSpace(RowStep.ROW_STEP_FORWARD) }
+            await("Play the second again") { names() == listOf("", "Play", "Work") }
+            onMain {
+                assertNull(model.spaceRefusal)
+                assertEquals("the window shows the Space it showed", play, model.spaceId)
+                assertEquals(SpacePlace(2, 3), spacePlace(play, model.spaces.orEmpty()))
+            }
         }
 
     /**

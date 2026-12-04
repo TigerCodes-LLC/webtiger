@@ -913,6 +913,12 @@
     <string name="space_no_colour">None</string>
     <!-- Accessibility label of the first choice among a Space's icons: none. The other choices are emoji, which a screen reader names itself. -->
     <string name="space_no_icon">No icon</string>
+    <!-- Button on the page that edits a Space: moves the Space one place towards the end of the list of Spaces. Grey for the last. -->
+    <string name="space_order_down">Move Down</string>
+    <!-- On the page that edits a Space, over the two buttons that move it: where the Space is in the list of Spaces, counted from one, and how many Spaces there are. -->
+    <string name="space_order_place">Place in the list: %1$d of %2$d</string>
+    <!-- Button on the page that edits a Space: moves the Space one place towards the start of the list of Spaces. Grey for the first. -->
+    <string name="space_order_up">Move Up</string>
     <!-- Button that gives the Space the name in the field. -->
     <string name="space_rename_save">Save</string>
     <!-- Heading of the page that gives a Space another name or colour. -->

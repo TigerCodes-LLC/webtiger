@@ -145,8 +145,27 @@ public extension BrowserModel {
         code == "space.unknown" ? code : "space.data_kept"
     }
 
-    /// Asks the core for one of the two things that cannot be undone of the Space the window
-    /// shows (088, 089): never before the core has said which Space that is, and never of a
+    /// Moves the Space the window shows a place in the list of Spaces (091): towards the
+    /// list's start, or towards its end. Done, the Spaces are asked for again, so that the
+    /// page says where it now is. False when the core would not: `spaceRefusal` has the code.
+    internal func moveSpace(_ step: WTRowStep) async -> Bool {
+        var ask = WTMoveSpace()
+        ask.spaceID = spaceID
+        ask.by = step
+        guard await end(.moveSpace(ask), failed: "space.rename_failed", said: { Self.moveRefusal($0) }) else { return false }
+        askForSpaces()
+        return true
+    }
+
+    /// The code a move in the list was refused with, as the page is to say it: that the Space
+    /// is not there, where the core says so; and otherwise that the Space could not be
+    /// changed.
+    nonisolated static func moveRefusal(_ code: String) -> String {
+        code == "space.unknown" ? code : "space.rename_failed"
+    }
+
+    /// Asks the core for something of the Space the window shows that its page has a press
+    /// for (088, 089, 091): never before the core has said which Space that is, and never of a
     /// private window, whose row is no Space. Whether it was done; where it was not,
     /// `spaceRefusal` has the code the page is to say: `said` of the core's own, or `failed`
     /// where the core answered neither yes nor no.
