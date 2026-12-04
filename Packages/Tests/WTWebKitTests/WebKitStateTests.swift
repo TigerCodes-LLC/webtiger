@@ -274,7 +274,10 @@ final class WebKitStateTests: AdapterTestCase {
 
         await createSized(2, loginSet: grace)
         await restore(2, from: kept, orLoad: site.url("/whoami"))
-        await wait(2, "who is asked, in the other login set") { self.finished($0) }
+        // A page made from a state is said to have finished before its title is said (so its
+        // reports run, every time): the answer is waited for, as every other test of this
+        // suite waits for it, and not the load alone, which a busy machine can be between.
+        await wait(2, "who is asked, in the other login set") { self.finished($0) && self.lastTitle(2).hasPrefix("who=") }
         XCTAssertEqual(lastTitle(2), "who=none", "the other login set is signed in as nobody")
         // And in its own, it is still signed in.
         await createSized(3, loginSet: ada)
