@@ -1191,12 +1191,12 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 **Split view** ([084](084-split-view.md) §6, put on 2026-11-30; the core, the Mac, the iPad and Android are built on them):
 
 1. A split is tabs of the row shown together, each still a tab (and not one thing in the row with pages inside it, as Arc has it).
-2. Two first; the model allows more.
+2. Two first; the model allows more. *(Since built: three on a wide window, [093](093-three-pages.md); its own choices are below.)*
 3. Half and half: no divider that moves. *(Since built otherwise: the line is dragged, [092](092-a-divider-that-moves.md); its own choices are below.)*
 4. A link opened in a new tab from a split takes the window, as from any tab.
 5. A phone shows no split, and offers none; a narrow window shows the page in use.
 6. "Split View" opens an empty tab beside the tab in front.
-7. Closing one tab of a split leaves the other in front, whichever was in use.
+7. Closing one tab of a split leaves the other in front, whichever was in use. *(Of three, when the page in use is closed, the page drawn after it comes in front, or the one before where it was the last: [093](093-three-pages.md).)*
 8. A tab chosen while typing in a split's empty tab is shown in the empty tab's place (and does not come in front alone, ending the split).
 9. The page in use has a frame in the accent colour (not a line along its top only, nor the other page dimmed).
 10. A press in a page makes it the one in use and does what it does in the page (one press, not two).

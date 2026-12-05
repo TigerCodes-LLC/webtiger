@@ -127,4 +127,4 @@ Giving a split a third page is undone as making a split is (044): the split is a
 - [ ] The owner's word on §6.
 - [x] The core (step 1): contract 1.83; no change to the store.
 - [x] The shells (step 2): Apple's and Android's.
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-05: `lint`, `core` (1152, and the strings tool's 24), `unit` (630 on the Mac), `build`, the Mac's UI suite (95), `ios` (607 on the iPhone simulator), the iPhone's UI suite (83), `android` (748 and 43 on the JVM) and `android-device` (273 on the emulator). `ios` ran twice: the first time a test of the WebKit adapter that 093 does not touch waited its minute for a page's title and failed, early in the run on a simulator just started; alone it passed three times, the first in 41 seconds, and the gate went on from `ios` on the same commit.
