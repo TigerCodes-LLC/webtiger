@@ -214,10 +214,9 @@ impl App {
         // Guard's switches (067), as the store has kept them for these Spaces.
         let guard =
             crate::guard::kept_switches(&store.borrow(), kept.spaces.iter().map(|space| space.id));
-        let mut state = State::new(kept.spaces, &kept.start, options.engine, kept.saved);
+        let mut state = State::new(kept.spaces, &kept.start, options.engine, kept.windows);
         state.guard = guard;
         state.https_first_fake_host = options.https_first_fake_host;
-        state.saved_groups = kept.groups;
         state.layout = crate::layout::kept(&store.borrow());
         for (space, count) in closed {
             state.set_closed_tabs(space, count);
@@ -1114,9 +1113,13 @@ impl App {
         // The tabs that came back past their Space's time are tidied before
         // the window is told of its row (049): none shows and then goes.
         self.tidy();
+        // The kept windows that wait for a window still (096): a shell that
+        // opens several opens one for each.
+        let kept_waiting = self.state.borrow().kept_waiting();
         let opened = response::Kind::WindowOpened(WindowOpened {
             window_id: window.get(),
             tab_id: tab.get(),
+            kept_waiting,
         });
         if restored {
             // The window has the session's tabs (009): the one in front is

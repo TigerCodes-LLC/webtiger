@@ -213,6 +213,7 @@ mod tests {
             let unnamed = store.keep_state(1, b"nobody's").unwrap();
             store
                 .save_tabs(
+                    1,
                     space,
                     &[
                         tab("https://example.com/", named),
@@ -224,7 +225,7 @@ mod tests {
         };
         // Kept over a start: the tab names its state, and the state is there.
         let mut store = Store::open(&path).unwrap();
-        let tabs = store.saved_tabs(space).unwrap();
+        let tabs = store.saved_tabs(1, space).unwrap();
         assert_eq!(
             tabs.iter().map(|tab| tab.state).collect::<Vec<_>>(),
             [named, 0]
@@ -291,12 +292,13 @@ mod tests {
             let mut store = Store::open(&path).unwrap();
             let space = store.default_space(FIRST, Timestamp(1)).unwrap().id;
             store
-                .save_tabs(space, &[tab("https://example.com/", 0)])
+                .save_tabs(1, space, &[tab("https://example.com/", 0)])
                 .unwrap();
             space
         };
         {
             let old = Connection::open(&path).unwrap();
+            crate::schema::undo_24(&old);
             old.execute_batch(
                 "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; PRAGMA user_version = 15;",
             )
@@ -304,7 +306,7 @@ mod tests {
         }
         let mut store = Store::open(&path).unwrap();
         assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);
-        let tabs = store.saved_tabs(space).unwrap();
+        let tabs = store.saved_tabs(1, space).unwrap();
         assert_eq!(
             tabs.iter()
                 .map(|tab| (tab.url.as_str(), tab.state))
@@ -394,7 +396,7 @@ mod tests {
                     .unwrap()
             );
             store
-                .save_tabs(space, &[tab("https://example.com/", named)])
+                .save_tabs(1, space, &[tab("https://example.com/", named)])
                 .unwrap();
             (named, unnamed)
         };
@@ -504,12 +506,13 @@ mod tests {
             let space = store.default_space(FIRST, Timestamp(1)).unwrap().id;
             let kept = store.keep_state(1, b"from before").unwrap();
             store
-                .save_tabs(space, &[tab("https://example.com/", kept)])
+                .save_tabs(1, space, &[tab("https://example.com/", kept)])
                 .unwrap();
             (space, kept)
         };
         {
             let old = Connection::open(&path).unwrap();
+            crate::schema::undo_24(&old);
             old.execute_batch(
                 "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list;
                  DROP TABLE site_guard;
@@ -524,7 +527,7 @@ mod tests {
         assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);
         assert_eq!(
             store
-                .saved_tabs(space)
+                .saved_tabs(1, space)
                 .unwrap()
                 .iter()
                 .map(|tab| tab.state)

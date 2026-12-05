@@ -20,9 +20,6 @@ pub enum Logins {
     Of(SpaceId),
 }
 
-/// The setting that says which Space the window shows.
-const SHOWN_SPACE: &str = "session.space";
-
 /// A row of `space` as `SELECT id, name, login_set_id, colour, icon` gives it.
 type SpaceRow = (i64, String, Vec<u8>, String, String);
 
@@ -232,38 +229,6 @@ impl Store {
             )
             .map_err(|_| StoreError::Query)?;
         Ok(renamed > 0)
-    }
-
-    /// The Space the window showed when this was last written (009, 024):
-    /// the one a window shows when the app starts. `None` when none was
-    /// written, or the one written is not a Space there is.
-    ///
-    /// # Errors
-    /// `Query` when the database refuses.
-    pub fn shown_space(&self) -> Result<Option<SpaceId>, StoreError> {
-        let id: Option<i64> = self
-            .connection
-            .prepare_cached(
-                "SELECT space.id FROM setting \
-                 JOIN space ON space.id = CAST(setting.value AS INTEGER) \
-                 WHERE setting.key = ?1",
-            )
-            .and_then(|mut statement| {
-                statement
-                    .query_row(params![SHOWN_SPACE], |row| row.get(0))
-                    .optional()
-            })
-            .map_err(|_| StoreError::Query)?;
-        Ok(id.and_then(|id| u64::try_from(id).ok()).map(SpaceId))
-    }
-
-    /// Writes which Space the window shows.
-    ///
-    /// # Errors
-    /// `Query` when the database refuses; what was written before is then
-    /// what is still there.
-    pub fn show_space(&mut self, space: SpaceId) -> Result<(), StoreError> {
-        self.set_setting(SHOWN_SPACE, &space.0.to_string())
     }
 }
 
@@ -632,6 +597,7 @@ mod tests {
             store.spaces().unwrap()
         };
         let old = rusqlite::Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
         old.execute_batch(
             "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; PRAGMA user_version = 14;",
         )
@@ -675,6 +641,7 @@ mod tests {
             store.spaces().unwrap()
         };
         let old = rusqlite::Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
         old.execute_batch(
             "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; DROP TABLE node; ALTER TABLE tab DROP COLUMN site_group; ALTER TABLE tab DROP COLUMN site_home; ALTER TABLE tab DROP COLUMN site_name; DROP TABLE journal; ALTER TABLE space DROP COLUMN colour; PRAGMA user_version = 7;",
         )
@@ -698,35 +665,43 @@ mod tests {
     }
 
     #[test]
-    fn the_space_the_window_shows_is_kept_and_only_while_it_is_a_space() {
+    fn the_space_a_kept_window_shows_is_kept_and_only_while_it_is_a_space() {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("webtiger.sqlite");
-        let work = {
+        let shown = |store: &Store| -> Vec<Option<SpaceId>> {
+            store
+                .kept_windows()
+                .unwrap()
+                .into_iter()
+                .map(|window| window.shown)
+                .collect()
+        };
+        let (own, work) = {
             let mut store = Store::open(&path).unwrap();
             let own = store.default_space(FIRST, Timestamp(1)).unwrap();
-            assert_eq!(store.shown_space().unwrap(), None, "none was written");
+            assert_eq!(shown(&store), [], "none was kept");
             let work = store
                 .create_space("Work", Logins::Own(WORK), "", "", Timestamp(2))
                 .unwrap()
                 .unwrap();
-            store.show_space(own.id).unwrap();
-            assert_eq!(store.shown_space().unwrap(), Some(own.id));
+            store.keep_window(1, own.id).unwrap();
+            assert_eq!(shown(&store), [Some(own.id)]);
             // Written again, it is the one written last.
-            store.show_space(work.id).unwrap();
-            work
+            store.keep_window(1, work.id).unwrap();
+            store.keep_window(3, own.id).unwrap();
+            (own, work)
         };
 
         let mut store = Store::open(&path).unwrap();
-        assert_eq!(store.shown_space().unwrap(), Some(work.id));
+        assert_eq!(
+            shown(&store),
+            [Some(work.id), Some(own.id)],
+            "in the order of their keys"
+        );
 
-        // One that is no Space, or no number at all (a store that was
-        // meddled with), is none.
-        store.show_space(SpaceId(9_999)).unwrap();
-        assert_eq!(store.shown_space().unwrap(), None);
-        store.set_setting(SHOWN_SPACE, "Work").unwrap();
-        assert_eq!(store.shown_space().unwrap(), None);
-        store.set_setting(SHOWN_SPACE, "").unwrap();
-        assert_eq!(store.shown_space().unwrap(), None);
+        // One that is no Space is none.
+        store.keep_window(1, SpaceId(9_999)).unwrap();
+        assert_eq!(shown(&store), [None, Some(own.id)]);
     }
 
     #[test]

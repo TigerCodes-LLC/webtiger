@@ -79,8 +79,8 @@ fn measure_telling_a_window_of_a_long_row() {
                     shut: false,
                 })
                 .collect();
-            store.save_groups(space, &groups).unwrap();
-            store.save_tabs(space, &row(rows)).unwrap();
+            store.save_groups(1, space, &groups).unwrap();
+            store.save_tabs(1, space, &row(rows)).unwrap();
         }
         run(async {
             let mut shell = FakeShell::live(folder.path());

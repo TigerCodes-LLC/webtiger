@@ -266,7 +266,7 @@ fn a_tab_that_comes_back_at_a_start_wakes_from_its_state_where_it_was() {
                 "the engine's own bytes"
             );
             let space = store.spaces().unwrap()[0].id;
-            let tabs = store.saved_tabs(space).unwrap();
+            let tabs = store.saved_tabs(1, space).unwrap();
             assert_eq!(
                 tabs.iter()
                     .map(|tab| (tab.url.as_str(), tab.state))

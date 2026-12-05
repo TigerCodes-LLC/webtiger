@@ -1,5 +1,6 @@
 //! Several Spaces (024): listing them, making and naming one, the Space a
-//! window shows, and the session, which is each Space's tabs (009).
+//! window shows, and the session, which is each kept window's tabs of each
+//! Space (009, 096).
 
 use std::collections::BTreeMap;
 
@@ -15,27 +16,28 @@ use wt_store::{Logins, SavedGroup, SavedTab, Space, Store};
 
 use crate::app::{App, AppFuture, refuse};
 use crate::error::AppError;
+use crate::model::KeptWindow;
 
 /// The session as the store has it: written again only where it differs.
+/// Each by a kept window's key (096).
 #[derive(Debug, Default)]
 pub(crate) struct Written {
-    shown: Option<SpaceId>,
-    rows: BTreeMap<SpaceId, Vec<SavedTab>>,
+    shown: BTreeMap<u32, SpaceId>,
+    rows: BTreeMap<(u32, SpaceId), Vec<SavedTab>>,
     /// Each Space's Groups (041).
-    groups: BTreeMap<SpaceId, Vec<SavedGroup>>,
+    groups: BTreeMap<(u32, SpaceId), Vec<SavedGroup>>,
 }
 
 /// What the store has of the Spaces as the app starts.
 pub(crate) struct Kept {
     /// The Spaces, in their order.
     pub(crate) spaces: Vec<Space>,
-    /// The one a window opens with: the one it showed when the app last
-    /// ran, or the first.
+    /// The one a window opens with: the one the first kept window showed
+    /// when the app last ran, or the first.
     pub(crate) start: Space,
-    /// Each Space's tabs, where a session is kept at all.
-    pub(crate) saved: Option<BTreeMap<SpaceId, Vec<SavedTab>>>,
-    /// Each Space's Groups (041), where a session is kept.
-    pub(crate) groups: BTreeMap<SpaceId, Vec<SavedGroup>>,
+    /// What is kept of each window (096), in order, where anything is kept
+    /// at all.
+    pub(crate) windows: Option<Vec<KeptWindow>>,
     pub(crate) written: Written,
 }
 
@@ -48,79 +50,125 @@ pub(crate) fn kept(store: &Store, own: Space, session: bool) -> Kept {
         .ok()
         .filter(|spaces| !spaces.is_empty())
         .unwrap_or_else(|| vec![own.clone()]);
-    let shown = store.shown_space().ok().flatten();
-    let start = shown
+    // A session that cannot be read is no session: the window opens empty,
+    // and what it then holds is what is kept. Each kept window has its tabs
+    // of each Space, and its Groups (041), read with them.
+    let windows: Vec<KeptWindow> = if session {
+        store
+            .kept_windows()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|kept| KeptWindow {
+                key: kept.key,
+                window: None,
+                shown: kept.shown,
+                rows: spaces
+                    .iter()
+                    .map(|space| {
+                        (
+                            space.id,
+                            store.saved_tabs(kept.key, space.id).unwrap_or_default(),
+                        )
+                    })
+                    .collect(),
+                groups: spaces
+                    .iter()
+                    .map(|space| {
+                        (
+                            space.id,
+                            store.saved_groups(kept.key, space.id).unwrap_or_default(),
+                        )
+                    })
+                    .collect(),
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let start = windows
+        .first()
+        .and_then(|first| first.shown)
         .and_then(|id| spaces.iter().find(|space| space.id == id))
         .or_else(|| spaces.first())
         .cloned()
         .unwrap_or(own);
-    // A session that cannot be read is no session: the window opens empty,
-    // and what it then holds is what is kept.
-    let saved = session.then(|| {
-        spaces
-            .iter()
-            .map(|space| (space.id, store.saved_tabs(space.id).unwrap_or_default()))
-            .collect::<BTreeMap<_, _>>()
-    });
-    // The Groups a Space had (041): kept with the session, and read with it.
-    let groups: BTreeMap<SpaceId, Vec<SavedGroup>> = if session {
-        spaces
-            .iter()
-            .map(|space| (space.id, store.saved_groups(space.id).unwrap_or_default()))
-            .collect()
-    } else {
-        BTreeMap::new()
-    };
-    let written = Written {
-        shown,
-        rows: saved.clone().unwrap_or_default(),
-        groups: groups.clone(),
-    };
+    let mut written = Written::default();
+    for kept in &windows {
+        if let Some(shown) = kept.shown {
+            written.shown.insert(kept.key, shown);
+        }
+        for (space, tabs) in &kept.rows {
+            written.rows.insert((kept.key, *space), tabs.clone());
+        }
+        for (space, groups) in &kept.groups {
+            written.groups.insert((kept.key, *space), groups.clone());
+        }
+    }
     Kept {
         spaces,
         start,
-        saved,
-        groups,
+        windows: session.then_some(windows),
         written,
     }
 }
 
 impl App {
     /// Writes the session to the store where it is not what the store has
-    /// (009): each Space's tabs, and the Space the window shows (024).
-    /// Called when the windows' snapshots are published, so that what is
-    /// kept is what was last seen. A store that refuses keeps what it had:
-    /// the next change tries again.
+    /// (009, 096): of each kept window, each Space's tabs, and the Space it
+    /// shows (024); and forgets the windows kept no longer. Called when the
+    /// windows' snapshots are published, so that what is kept is what was
+    /// last seen. A store that refuses keeps what it had: the next change
+    /// tries again.
     pub fn persist(&self) {
         let Some(session) = self.state.borrow_mut().session() else {
             return;
         };
         let mut written = self.written.borrow_mut();
         let mut store = self.store.borrow_mut();
-        // The Groups before the tabs (041): a tab says which Group it is in
-        // by the Group's place, and a place with no Group at it is none.
-        for (space, groups) in session.groups {
-            if written.groups.get(&space) == Some(&groups) {
-                continue;
-            }
-            // A Space with no Groups that never had any has nothing to write.
-            if groups.is_empty() && !written.groups.contains_key(&space) {
-                continue;
-            }
-            if store.save_groups(space, &groups).is_ok() {
-                written.groups.insert(space, groups);
+        for key in session.forgotten {
+            if store.forget_window(key).is_ok() {
+                written.shown.remove(&key);
+                written.rows.retain(|(of, _), _| *of != key);
+                written.groups.retain(|(of, _), _| *of != key);
+                self.state.borrow_mut().window_forgotten(key);
             }
         }
-        for (space, tabs) in session.rows {
-            if written.rows.get(&space) == Some(&tabs) {
-                continue;
+        for window in session.windows {
+            let key = window.key;
+            if let Some(shown) = window.shown
+                && written.shown.get(&key) != Some(&shown)
+                && store.keep_window(key, shown).is_ok()
+            {
+                written.shown.insert(key, shown);
             }
-            if store.save_tabs(space, &tabs).is_ok() {
-                written.rows.insert(space, tabs);
+            // The Groups before the tabs (041): a tab says which Group it is
+            // in by the Group's place, and a place with no Group at it is
+            // none.
+            for (space, groups) in window.groups {
+                if written.groups.get(&(key, space)) == Some(&groups) {
+                    continue;
+                }
+                // A Space with no Groups that never had any has nothing to
+                // write.
+                if groups.is_empty() && !written.groups.contains_key(&(key, space)) {
+                    continue;
+                }
+                if store.save_groups(key, space, &groups).is_ok() {
+                    written.groups.insert((key, space), groups);
+                }
             }
-        }
-        if written.shown != Some(session.shown) && store.show_space(session.shown).is_ok() {
-            written.shown = Some(session.shown);
+            for (space, tabs) in window.rows {
+                if written.rows.get(&(key, space)) == Some(&tabs) {
+                    continue;
+                }
+                // A Space a window never had tabs of has nothing to write.
+                if tabs.is_empty() && !written.rows.contains_key(&(key, space)) {
+                    continue;
+                }
+                if store.save_tabs(key, space, &tabs).is_ok() {
+                    written.rows.insert((key, space), tabs);
+                }
+            }
         }
     }
 
@@ -131,17 +179,23 @@ impl App {
     /// the next writing has it still.
     pub(crate) fn put_away_idle_spaces(&self) {
         let idle = self.state.borrow().idle_spaces();
-        for space in idle {
+        for (window, space) in idle {
             let stored = {
                 let state = self.state.borrow();
                 let written = self.written.borrow();
-                state.kept_of(space).is_some_and(|(tabs, groups)| {
-                    written.rows.get(&space).map(Vec::as_slice) == Some(tabs)
-                        && written.groups.get(&space).map_or(&[][..], Vec::as_slice) == groups
-                })
+                state
+                    .kept_of(window, space)
+                    .is_some_and(|(key, tabs, groups)| {
+                        written.rows.get(&(key, space)).map(Vec::as_slice) == Some(tabs)
+                            && written
+                                .groups
+                                .get(&(key, space))
+                                .map_or(&[][..], Vec::as_slice)
+                                == groups
+                    })
             };
             if stored {
-                self.state.borrow_mut().put_away(space);
+                self.state.borrow_mut().put_away(window, space);
             }
         }
     }

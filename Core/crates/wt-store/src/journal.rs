@@ -352,10 +352,11 @@ mod tests {
             split_share: 0,
         };
         store
-            .save_tabs(made.id, std::slice::from_ref(&kept))
+            .save_tabs(1, made.id, std::slice::from_ref(&kept))
             .unwrap();
         drop(store);
         let old = Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
         old.execute_batch(
             "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; DROP TABLE node; ALTER TABLE tab DROP COLUMN site_group; ALTER TABLE tab DROP COLUMN site_home; ALTER TABLE tab DROP COLUMN site_name; DROP TABLE journal; PRAGMA user_version = 8;",
         )
@@ -372,7 +373,7 @@ mod tests {
             .unwrap();
         assert_eq!(store.take_closed_tab(made.id).unwrap(), Some(tab));
         assert_eq!(
-            store.saved_tabs(made.id).unwrap(),
+            store.saved_tabs(1, made.id).unwrap(),
             [kept],
             "the tabs it had are still there"
         );

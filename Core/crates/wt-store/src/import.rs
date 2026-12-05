@@ -121,8 +121,8 @@ impl Store {
             {
                 let mut group = transaction
                     .prepare_cached(
-                        "INSERT INTO node (space_id, position, kind, name, colour, shut) \
-                         VALUES (?1, ?2, 'group', ?3, ?4, ?5)",
+                        "INSERT INTO node (window, space_id, position, kind, name, colour, shut) \
+                         VALUES (1, ?1, ?2, 'group', ?3, ?4, ?5)",
                     )
                     .map_err(|_| StoreError::Query)?;
                 for (position, one) in imported.groups.iter().enumerate() {
@@ -133,8 +133,8 @@ impl Store {
                 }
                 let mut tab = transaction
                     .prepare_cached(
-                        "INSERT INTO tab (space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place) \
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                        "INSERT INTO tab (window, space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place) \
+                         VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
                     )
                     .map_err(|_| StoreError::Query)?;
                 for (position, one) in imported.tabs.iter().enumerate() {
@@ -453,7 +453,7 @@ mod tests {
                 .all(|space| space.login_set != made[0].login_set)
         );
         // Each Space's row and Groups are its own, as a session keeps them.
-        let row = store.saved_tabs(made[0].id).unwrap();
+        let row = store.saved_tabs(1, made[0].id).unwrap();
         assert_eq!(
             row,
             [
@@ -461,15 +461,15 @@ mod tests {
                 site("https://wiki.example.com/", "Wiki", 1, false),
             ]
         );
-        assert_eq!(store.saved_tabs(made[1].id).unwrap(), []);
+        assert_eq!(store.saved_tabs(1, made[1].id).unwrap(), []);
         for space in &made {
-            let groups = store.saved_groups(space.id).unwrap();
+            let groups = store.saved_groups(1, space.id).unwrap();
             assert_eq!(groups.len(), 1);
             assert!(groups[0].shut && groups[0].name == "Clients");
         }
         // What was there keeps what it had.
         for space in &before {
-            assert_eq!(store.saved_tabs(space.id).unwrap(), []);
+            assert_eq!(store.saved_tabs(1, space.id).unwrap(), []);
         }
         // A Space made the usual way afterwards is after them.
         let later = store
@@ -522,7 +522,7 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(store.archived(next.id, 0, 10).unwrap().0, []);
-        assert_eq!(store.saved_tabs(next.id).unwrap(), []);
+        assert_eq!(store.saved_tabs(1, next.id).unwrap(), []);
         let before = store.spaces().unwrap();
         // Two Spaces that would have the same new login set: the second is
         // refused by the database, and the first is not kept.

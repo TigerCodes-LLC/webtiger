@@ -449,14 +449,14 @@ fn only_a_site_is_a_favourite_and_none_is_in_a_group_whatever_the_store_says() {
         // a Favourite too, and a tab that is no Site and a Favourite.
         let mut store = Store::open(&folder.path().join("webtiger.sqlite")).unwrap();
         let space = store.spaces().unwrap()[0].id;
-        let mut tabs = store.saved_tabs(space).unwrap();
+        let mut tabs = store.saved_tabs(1, space).unwrap();
         assert_eq!(
             (tabs[1].group, tabs[1].favourite, tabs[2].home.as_str()),
             (1, false, "")
         );
         tabs[1].favourite = true;
         tabs[2].favourite = true;
-        store.save_tabs(space, &tabs).unwrap();
+        store.save_tabs(1, space, &tabs).unwrap();
         drop(store);
 
         // The Site is a Favourite, first in the row, and in no Group; the tab is a tab.

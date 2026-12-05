@@ -79,13 +79,13 @@ fn the_standard_session_is_five_spaces_two_hundred_sites_forty_tabs_and_one_live
         assert_eq!(spaces.len(), 5);
         let (mut sites, mut tabs, mut favourites, mut grouped) = (0, 0, 0, 0);
         for space in &spaces {
-            let saved = store.saved_tabs(space.id).unwrap();
+            let saved = store.saved_tabs(1, space.id).unwrap();
             assert_eq!(saved.len(), 48, "a Space's row");
             sites += saved.iter().filter(|tab| !tab.home.is_empty()).count();
             tabs += saved.iter().filter(|tab| tab.home.is_empty()).count();
             favourites += saved.iter().filter(|tab| tab.favourite).count();
             grouped += saved.iter().filter(|tab| tab.group != 0).count();
-            assert_eq!(store.saved_groups(space.id).unwrap().len(), 2);
+            assert_eq!(store.saved_groups(1, space.id).unwrap().len(), 2);
             assert!(saved.iter().all(|tab| !tab.url.is_empty()), "no empty tab");
         }
         assert_eq!((sites, tabs), (200, 40));

@@ -288,6 +288,7 @@ mod tests {
         };
         store
             .save_groups(
+                1,
                 space.id,
                 &[SavedGroup {
                     name: "Reading".to_owned(),
@@ -298,6 +299,7 @@ mod tests {
             .unwrap();
         store
             .save_tabs(
+                1,
                 space.id,
                 &[SavedTab {
                     url: format!("https://{host}/"),
@@ -527,10 +529,10 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(after.id.0 > next.id.0, "{after:?} after {next:?}");
-        // After it is made, the store's window shows no Space that was
-        // deleted: the one written is not a Space there is.
-        store.show_space(work.id).unwrap();
-        assert_eq!(store.shown_space().unwrap(), None);
+        // After it is made, no kept window shows a Space that was deleted:
+        // the one written is not a Space there is.
+        store.keep_window(1, work.id).unwrap();
+        assert_eq!(store.kept_windows().unwrap()[0].shown, None);
     }
 
     #[test]

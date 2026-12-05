@@ -247,6 +247,7 @@ mod tests {
         // A store from before there were rules: opened, it has the table,
         // and none.
         let old = Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
         old.execute_batch(
             "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; PRAGMA user_version = 20;",
         )

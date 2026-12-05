@@ -175,6 +175,11 @@ pub struct WindowOpened {
     pub window_id: u64,
     #[prost(uint64, tag = "2")]
     pub tab_id: u64,
+    /// Since 1.85. How many windows kept when the app last ran (096) no window
+    /// has yet, now that this one has its own: a shell that opens several
+    /// windows opens one for each. Nought in fake mode, which keeps nothing.
+    #[prost(uint32, tag = "3")]
+    pub kept_waiting: u32,
 }
 /// Closes a window: its tabs' web views are destroyed and its subscriptions
 /// end. Answered with Ack, or "window.unknown".

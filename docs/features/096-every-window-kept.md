@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed, not built.** |
+| **Status** | **Being built: the core and the store are (step 1); the Mac is next.** |
 | **Phase** | W5 of [000](000-master-plan.md) §9: "multi-window and drag and drop". The session is one window's ([009](009-session-restore.md): "A window opened beside it starts with one empty tab and is not kept"), and moving a tab to another window ([045](045-moving-in-the-row.md) §2: "To another window, or another Space: with several windows side by side") would lose it at the next quit. This comes first |
 | **Contract** | 1.85: how many kept windows wait to be opened (§4) |
 | **Store** | 24: a kept window's place in the tabs and Groups kept, and a table of kept windows (§5) |
@@ -63,7 +63,9 @@ Nothing is asked of a shell that does not open several windows: it does as now.
 
 ## 5. The store
 
-**Version 24.** The tables of the kept tabs (`tab`, 009) and of the kept Groups (`node`, 041) gain the window a row is of: its place among the kept windows, counted from one, as part of each table's key. A table of the kept windows says, for each, the Space it shows; which Space the one window showed, until now a setting (024 D7), becomes the first's.
+**Version 24.** The tables of the kept tabs (`tab`, 009) and of the kept Groups (`node`, 041) gain the window a row is of, by the window's key, as part of each table's key. A table of the kept windows says, for each, the Space it shows; which Space the one window showed, until now a setting (024 D7), becomes the first's.
+
+**As built:** a kept window's key orders the kept windows and is never given to two at once; a window kept no longer leaves its key unused, and the others keep theirs. A window that kept tabs or Groups name, and that the table of kept windows does not, is kept all the same, showing no Space known: a store written another way (a test's, or one meddled with) loses no tabs.
 
 **What is there now becomes the first kept window's:** the session as it is, with the Space it shows. Nothing is lost by the migration, and a store of version 23 opened by this one has one kept window.
 
@@ -88,8 +90,10 @@ Nothing is asked of a shell that does not open several windows: it does as now.
 
 ## 8. Tests
 
-- **The core** (`Core/crates/wt-app/tests/`, through the contract, over a store on disk started twice): two windows, each with tabs in two Spaces, a Group, a split and a tab in front, come back in order with all of it, the second window told none waits and the first that one does; a third window opened is new; a window closed while another is open is not kept, and its states are dropped; the last closed is kept; a private window is never kept; quitting keeps every open window; a Space put away from one window only; in fake mode, none waits.
-- **The store** (`Core/crates/wt-store`): the migration from 23 keeps the session as the first window's, with the Space it showed; the tables round-trip several windows.
+- **The core** (`Core/crates/wt-app/tests/windows_kept.rs`, four, through the contract, over a store on disk started twice): two windows, the first with tabs in two Spaces, a Site in a Group and the Space it shows, the second with a split, come back in order with all of it, the first told one waits and the second none; before the second is opened, the tabs it keeps and the first window's of the Space it does not show are counted asleep (056); a third window opened is new, in the Space the first shows; a window closed while another is open does not come back, and the last closed comes back in the next window opened, in the same run and in the next; a private window is never kept; in fake mode nothing is kept and none waits. (`put_away.rs`, one restated: a second window's Space is put away as the first's is, and made again from what that window keeps.) That a window closed while another is open drops its tabs' states is `kept_state.rs`'s, as before.
+- **The store** (`Core/crates/wt-store/src/session.rs`, three more): two windows' tabs and Groups of one Space side by side, one forgotten whole and the other as it was; a window that tabs alone name, kept all the same; a store of version 23 opened by this one is one kept window, with its tabs, its Groups and the Space it showed, and no setting left; one with no session has no kept window. (`space.rs`, one restated: the Space a kept window shows, kept, in the order of the keys, and none for one that is no Space.)
+
+**The core changed on purpose:** twenty-two changes to the model, to what is written and to the store (a window that takes no kept window that waits; a kept window that comes back in the Space windows open with; a new window given the last one's key, or not kept; the windows that wait miscounted; a window opened with none of its kept rows; the first window's Space not where windows open; a window closed beside another kept, or the last closed not kept; nothing worked out anew, or the forgotten not told; the Space shown not written; the forgotten left in the store; every window written as the first; only the first window's Spaces put away; a waiting window's tabs not counted asleep; the kept windows read the other way round; a window its tabs alone name not kept; a forgotten window's tabs left; saving one window's tabs clearing every window's; and the change losing the Space shown, or the one window's tabs), against these tests: all caught.
 - **The Mac** (with the real core and WebKit, on a profile, across a quit): two windows, each with a page, come back as two windows after the app is quit and started again, each with its page; a window closed while the other is open does not come back.
 
 ## 9. What is not verified
@@ -99,6 +103,6 @@ Written as it is built.
 ## 10. Done checklist
 
 - [ ] The owner's word on §7.
-- [ ] The core and the store (step 1).
+- [x] The core and the store (step 1).
 - [ ] The Mac (step 2).
 - [ ] The gate.

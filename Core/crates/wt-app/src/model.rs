@@ -1508,16 +1508,12 @@ impl Window {
     }
 }
 
-/// The session as it now is (009, 024).
+/// The session as it now is (009, 024, 096): what is kept of each kept
+/// window, in order, and the keys of those kept no longer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Session {
-    /// The Space its window shows.
-    pub(crate) shown: SpaceId,
-    /// The tabs of each Space the window has shown in this run, in order.
-    /// A Space it has not shown has what was kept of it.
-    pub(crate) rows: BTreeMap<SpaceId, Vec<SavedTab>>,
-    /// The Groups of each of those Spaces (041), in order.
-    pub(crate) groups: BTreeMap<SpaceId, Vec<SavedGroup>>,
+    pub(crate) windows: Vec<WindowKept>,
+    pub(crate) forgotten: Vec<u32>,
 }
 
 /// A tab to be tidied (049): which it is, and what its Space's Archive lists
@@ -1539,13 +1535,36 @@ pub(crate) struct SpaceGone {
     pub(crate) login_set: Option<LoginSetId>,
 }
 
+/// A window kept between runs (096): what is kept of it, as last worked
+/// out, by the key it is kept under; and the window of this run that is it,
+/// if one is. A kept window that no window is waits for the next one opened.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct KeptWindow {
+    pub(crate) key: u32,
+    pub(crate) window: Option<WindowId>,
+    /// The Space it shows, where one is known.
+    pub(crate) shown: Option<SpaceId>,
+    /// Its tabs of each Space, and its Groups of each (009, 041).
+    pub(crate) rows: BTreeMap<SpaceId, Vec<SavedTab>>,
+    pub(crate) groups: BTreeMap<SpaceId, Vec<SavedGroup>>,
+}
+
+/// What is kept of one window, as it now is (096): to be written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct WindowKept {
+    pub(crate) key: u32,
+    pub(crate) shown: Option<SpaceId>,
+    pub(crate) rows: BTreeMap<SpaceId, Vec<SavedTab>>,
+    pub(crate) groups: BTreeMap<SpaceId, Vec<SavedGroup>>,
+}
+
 /// Everything the app knows.
 #[derive(Debug)]
 pub(crate) struct State {
     /// The Spaces, in their order (024).
     spaces: Vec<Space>,
-    /// The Space a window opens with, and its login set: the one the window
-    /// with the session shows, or showed.
+    /// The Space a window opens with, and its login set: the one the first
+    /// kept window shows, or showed (024, 096).
     start: (SpaceId, LoginSetId),
     engine: EngineKind,
     /// One mint for windows, tabs and web views, so an id of one kind never
@@ -1558,22 +1577,20 @@ pub(crate) struct State {
     dirty: BTreeSet<WindowId>,
     /// Windows closed since the last publish.
     closed: Vec<WindowId>,
-    /// The session (009): the tabs of each Space in its window as last
-    /// worked out, which is what a window opened when there is none is
-    /// given. `None` when nothing is kept between runs: fake mode.
-    saved: Option<BTreeMap<SpaceId, Vec<SavedTab>>>,
-    /// The Groups of each Space (041), as the store kept them and as last
-    /// worked out: what the session's window is given with its tabs.
-    pub(crate) saved_groups: BTreeMap<SpaceId, Vec<SavedGroup>>,
+    /// The kept windows (009, 096): what is kept of each window that is not
+    /// private, as last worked out, in the order they were opened. A window
+    /// opened has the first that waits for one, if any does. `None` when
+    /// nothing is kept between runs: fake mode.
+    kept: Option<Vec<KeptWindow>>,
+    /// The keys of kept windows that are kept no longer, which the store
+    /// has still to forget (096).
+    forgotten: BTreeSet<u32>,
     /// Where no session is kept: the row and the Groups of each Space that
     /// was made of an imported file (085) and has not been shown yet. The
     /// first window that shows it has them.
     unshown: BTreeMap<SpaceId, ImportedRow>,
     /// The layout a new window has (043): the one that was last chosen.
     pub(crate) layout: Layout,
-    /// The window whose tabs are the session: the first opened, and the
-    /// next one opened once that is closed.
-    session_window: Option<WindowId>,
     /// Guard's switches (067): everywhere's, each Space's and each site's
     /// that says anything. (Which web view is whose is not kept here: it is
     /// read from the tabs when the switches are told.)
@@ -1626,21 +1643,20 @@ const PRIVATE_SPACES_FROM: u64 = 1 << 62;
 
 impl State {
     /// A state with no windows. `spaces` are the Spaces in their order, and
-    /// `start` the one of them a window opens with. `saved` is the session
-    /// the store kept, each Space's tabs, to be given back to the first
-    /// window; `None` keeps no session at all.
+    /// `start` the one of them a window opens with. `kept` is what the store
+    /// kept of each window, in order, each to be given back to a window
+    /// opened; `None` keeps nothing at all.
     pub(crate) fn new(
         spaces: Vec<Space>,
         start: &Space,
         engine: EngineKind,
-        saved: Option<BTreeMap<SpaceId, Vec<SavedTab>>>,
+        kept: Option<Vec<KeptWindow>>,
     ) -> State {
         State {
-            saved,
-            saved_groups: BTreeMap::new(),
+            kept,
+            forgotten: BTreeSet::new(),
             unshown: BTreeMap::new(),
             layout: Layout::Strip,
-            session_window: None,
             guard: wt_core::GuardSwitches::default(),
             downloads_active: BTreeMap::new(),
             exceptions: BTreeSet::new(),
@@ -1667,17 +1683,16 @@ impl State {
     }
 
     /// Opens a window. Its id, the tab in front, and whether its tabs came
-    /// back from the session (009): they do when no window has the session,
-    /// which is so for the first window of a run, and again once the window
-    /// that had it is closed.
-    ///
-    /// It shows the Space the window with the session shows, or showed
-    /// (024).
+    /// back from what was kept (009, 096): they do when a kept window waits
+    /// for one, as each kept at a quit does at a start, and as the last
+    /// window closed does until another is opened. The window has the first
+    /// that waits, and shows the Space it showed; where none waits, it is
+    /// one more kept window, and shows the Space a window opens with (024).
     ///
     /// With `private`, the login set made for it, the window is a private
     /// one (037): it has that login set and a row of its own with one empty
-    /// tab, it never has the session, and no window opened after it takes
-    /// its place.
+    /// tab, it is never kept, and no window opened after it takes its
+    /// place.
     pub(crate) fn open_window(&mut self, private: Option<LoginSetId>) -> (WindowId, TabId, bool) {
         let window = WindowId(self.ids.mint());
         let (space, login_set) = match private {
@@ -1693,15 +1708,7 @@ impl State {
                 });
                 (space, login_set)
             }
-            None => {
-                let has_session = self
-                    .session_window
-                    .is_some_and(|session| self.windows.contains_key(&session));
-                if self.saved.is_some() && !has_session {
-                    self.session_window = Some(window);
-                }
-                self.start
-            }
+            None => self.keep(window),
         };
         let (row, restored) = self.make_row(window, space, login_set);
         let front = row.front;
@@ -1720,25 +1727,79 @@ impl State {
         (window, front, restored)
     }
 
-    /// The row of a Space in a window that has not shown it: the tabs the
-    /// session kept of it, asleep, when the window is the one with the
-    /// session (009); otherwise, and with none kept, one empty tab. The
-    /// row, and whether its tabs came back.
+    /// The kept window a window that is not private has, as it opens (096):
+    /// the first that waits for one, or one more. The Space it shows, with
+    /// its login set: the one its kept window showed, where that is a Space
+    /// there is; otherwise the one a window opens with.
+    fn keep(&mut self, window: WindowId) -> (SpaceId, LoginSetId) {
+        let Some(kept) = self.kept.as_mut() else {
+            return self.start;
+        };
+        let shown = match kept.iter_mut().find(|kept| kept.window.is_none()) {
+            Some(waits) => {
+                waits.window = Some(window);
+                waits.shown
+            }
+            None => {
+                let key = kept
+                    .iter()
+                    .map(|kept| kept.key)
+                    .max()
+                    .unwrap_or(0)
+                    .saturating_add(1);
+                kept.push(KeptWindow {
+                    key,
+                    window: Some(window),
+                    shown: Some(self.start.0),
+                    ..KeptWindow::default()
+                });
+                None
+            }
+        };
+        shown
+            .and_then(|space| self.logins_of_space(space).map(|logins| (space, logins)))
+            .unwrap_or(self.start)
+    }
+
+    /// The kept window a window is, if it is one (096).
+    fn kept_window(&self, window: WindowId) -> Option<&KeptWindow> {
+        self.kept
+            .as_ref()?
+            .iter()
+            .find(|kept| kept.window == Some(window))
+    }
+
+    /// How many kept windows wait for a window (096): to be told to the
+    /// shell as a window opens.
+    pub(crate) fn kept_waiting(&self) -> u32 {
+        let waiting = self.kept.as_ref().map_or(0, |kept| {
+            kept.iter().filter(|kept| kept.window.is_none()).count()
+        });
+        u32::try_from(waiting).unwrap_or(u32::MAX)
+    }
+
+    /// The row of a Space in a window that has not shown it: the tabs its
+    /// kept window has of it, asleep (009, 096); with none kept, one empty
+    /// tab. The row, and whether its tabs came back.
     fn make_row(&mut self, window: WindowId, space: SpaceId, login_set: LoginSetId) -> (Row, bool) {
         // Where no session is kept, a Space made of an imported file (085)
         // has its row the first time a window shows it, and not again.
-        let imported = match self.saved {
+        let imported = match self.kept {
             None => self.unshown.remove(&space),
             Some(_) => None,
         };
-        let (kept, kept_groups) = match (&self.saved, imported) {
-            (_, Some(imported)) => imported,
+        let (kept, kept_groups) = match imported {
+            Some(imported) => imported,
             // The Groups the Space had (041) are kept with its tabs.
-            (Some(saved), None) if self.session_window == Some(window) => (
-                saved.get(&space).cloned().unwrap_or_default(),
-                self.saved_groups.get(&space).cloned().unwrap_or_default(),
-            ),
-            _ => (Vec::new(), Vec::new()),
+            None => self
+                .kept_window(window)
+                .map(|kept| {
+                    (
+                        kept.rows.get(&space).cloned().unwrap_or_default(),
+                        kept.groups.get(&space).cloned().unwrap_or_default(),
+                    )
+                })
+                .unwrap_or_default(),
         };
         // The Groups under ids of this run's own.
         let groups: Vec<Group> = kept_groups
@@ -1891,15 +1952,23 @@ impl State {
 
     /// Spaces were made of an imported file (085): each is after the
     /// others, with the row and the Groups it has when it is first shown.
-    /// Where a session is kept they are what the session has of the Space,
-    /// as the store does; where none is, they wait for the first window
-    /// that shows it.
+    /// Where windows are kept they are what the first kept window has of
+    /// the Space, as the store does (096); where none is, they wait for the
+    /// first window that shows it.
     pub(crate) fn spaces_imported(&mut self, made: Vec<(Space, ImportedRow)>) {
         for (space, (row, groups)) in made {
-            match &mut self.saved {
-                Some(saved) => {
-                    saved.insert(space.id, row);
-                    self.saved_groups.insert(space.id, groups);
+            match &mut self.kept {
+                Some(kept) => {
+                    if kept.is_empty() {
+                        kept.push(KeptWindow {
+                            key: 1,
+                            ..KeptWindow::default()
+                        });
+                    }
+                    if let Some(first) = kept.first_mut() {
+                        first.rows.insert(space.id, row);
+                        first.groups.insert(space.id, groups);
+                    }
                 }
                 None => {
                     self.unshown.insert(space.id, (row, groups));
@@ -2016,56 +2085,76 @@ impl State {
             window.rows.insert(space, row);
         }
         window.space = space;
-        if self.session_window == Some(window_id) {
+        if self
+            .kept
+            .as_ref()
+            .and_then(|kept| kept.first())
+            .and_then(|first| first.window)
+            == Some(window_id)
+        {
             self.start = (space, login_set);
         }
         self.dirty.insert(window_id);
         Ok(())
     }
 
-    /// The Spaces that can be put away (061): of the window that keeps the
-    /// session, each that the window does not show, none of whose tabs has
-    /// a web view, and none of whose tabs waits still for the state it was
-    /// asked for as it was put to sleep (053).
-    pub(crate) fn idle_spaces(&self) -> Vec<SpaceId> {
-        let Some(window) = self.session_window.and_then(|id| self.windows.get(&id)) else {
-            return Vec::new();
-        };
-        window
-            .rows
+    /// The Spaces that can be put away (061): of each kept window that is
+    /// open (096), each that the window does not show, none of whose tabs
+    /// has a web view, and none of whose tabs waits still for the state it
+    /// was asked for as it was put to sleep (053).
+    pub(crate) fn idle_spaces(&self) -> Vec<(WindowId, SpaceId)> {
+        let open = self
+            .kept
             .iter()
-            .filter(|(space, _)| **space != window.space)
-            .filter(|(_, row)| {
-                row.tabs.iter().all(|id| {
-                    self.tabs
-                        .get(id)
-                        .is_none_or(|tab| tab.web_view.is_none() && tab.sleeping_with.is_none())
+            .flatten()
+            .filter_map(|kept| kept.window)
+            .filter_map(|id| self.windows.get(&id).map(|window| (id, window)));
+        open.flat_map(|(id, window)| {
+            window
+                .rows
+                .iter()
+                .filter(|(space, _)| **space != window.space)
+                .filter(|(_, row)| {
+                    row.tabs.iter().all(|tab| {
+                        self.tabs
+                            .get(tab)
+                            .is_none_or(|tab| tab.web_view.is_none() && tab.sleeping_with.is_none())
+                    })
                 })
-            })
-            .map(|(space, _)| *space)
-            .collect()
+                .map(move |(space, _)| (id, *space))
+        })
+        .collect()
     }
 
-    /// What the session keeps of a Space, as the model last said it
-    /// ([`State::session`]): its tabs, and its Groups. `None` where no
-    /// session is kept, or none of that Space.
-    pub(crate) fn kept_of(&self, space: SpaceId) -> Option<(&[SavedTab], &[SavedGroup])> {
-        let tabs = self.saved.as_ref()?.get(&space)?;
-        let groups = self.saved_groups.get(&space).map_or(&[][..], Vec::as_slice);
-        Some((tabs, groups))
+    /// What a kept window keeps of a Space, as the model last said it
+    /// ([`State::session`]): the window's key, and its tabs and Groups of
+    /// the Space. `None` where no window is kept, or none of that Space.
+    pub(crate) fn kept_of(
+        &self,
+        window: WindowId,
+        space: SpaceId,
+    ) -> Option<(u32, &[SavedTab], &[SavedGroup])> {
+        let kept = self.kept_window(window)?;
+        let tabs = kept.rows.get(&space)?;
+        let groups = kept.groups.get(&space).map_or(&[][..], Vec::as_slice);
+        Some((kept.key, tabs, groups))
     }
 
-    /// Puts a Space away (061): its row goes from the window that keeps the
-    /// session, and its tabs from the model, with the row's line of things
-    /// to undo (044). What the session keeps of it stays, and is what its
-    /// row is made from when it is shown again, as at a start. The states
-    /// its tabs sleep on are the store's still: the session names them.
-    /// Only of a Space [`State::idle_spaces`] names.
-    pub(crate) fn put_away(&mut self, space: SpaceId) {
-        let Some(window) = self.session_window.and_then(|id| self.windows.get_mut(&id)) else {
+    /// Puts a Space away (061): its row goes from a kept window, and its tabs
+    /// from the model, with the row's line of things to undo (044). What the
+    /// window keeps of it stays, and is what its row is made from when it is
+    /// shown again, as at a start. The states its tabs sleep on are the
+    /// store's still: what is kept names them. Only of a Space
+    /// [`State::idle_spaces`] names.
+    pub(crate) fn put_away(&mut self, window: WindowId, space: SpaceId) {
+        if self.kept_window(window).is_none() {
             return;
-        };
-        let Some(row) = window.rows.remove(&space) else {
+        }
+        let Some(row) = self
+            .windows
+            .get_mut(&window)
+            .and_then(|found| found.rows.remove(&space))
+        else {
             return;
         };
         for id in row.tabs {
@@ -2161,10 +2250,13 @@ impl State {
             }
         }
         self.spaces.remove(at);
-        if let Some(saved) = &mut self.saved {
-            saved.remove(&space);
+        for kept in self.kept.iter_mut().flatten() {
+            kept.rows.remove(&space);
+            kept.groups.remove(&space);
+            if kept.shown == Some(space) {
+                kept.shown = Some(beside);
+            }
         }
-        self.saved_groups.remove(&space);
         self.unshown.remove(&space);
         self.closed_tabs.remove(&space);
         self.tidy_after.remove(&space);
@@ -2499,23 +2591,29 @@ impl State {
     }
 
     /// How many tabs are asleep (056): the ones in the rows windows have,
-    /// and the ones the session keeps of Spaces its window has not shown in
-    /// this run (009), which are nowhere but in the store until it does. An
-    /// empty tab is not asleep: it has nothing to wake to.
+    /// and the ones each kept window keeps of Spaces it has not shown in this
+    /// run (009, 096), which are nowhere but in the store until it does; a
+    /// kept window that waits for a window has shown none. An empty tab is
+    /// not asleep: it has nothing to wake to.
     fn asleep(&self) -> usize {
         let here = self.tabs.values().filter(|tab| tab.asleep).count();
-        let shown: BTreeSet<SpaceId> = self
-            .session_window
-            .and_then(|window| self.windows.get(&window))
-            .map(|window| window.rows.keys().copied().collect())
-            .unwrap_or_default();
-        let kept: usize = self.saved.as_ref().map_or(0, |saved| {
-            saved
-                .iter()
-                .filter(|(space, _)| !shown.contains(space))
-                .map(|(_, tabs)| tabs.iter().filter(|tab| !tab.url.is_empty()).count())
-                .sum()
-        });
+        let kept: usize = self
+            .kept
+            .iter()
+            .flatten()
+            .map(|kept| {
+                let shown: BTreeSet<SpaceId> = kept
+                    .window
+                    .and_then(|window| self.windows.get(&window))
+                    .map(|window| window.rows.keys().copied().collect())
+                    .unwrap_or_default();
+                kept.rows
+                    .iter()
+                    .filter(|(space, _)| !shown.contains(space))
+                    .map(|(_, tabs)| tabs.iter().filter(|tab| !tab.url.is_empty()).count())
+                    .sum::<usize>()
+            })
+            .sum();
         here.saturating_add(kept)
     }
 
@@ -2597,13 +2695,76 @@ impl State {
         std::mem::take(&mut self.states_to_drop)
     }
 
-    /// The session as it now is (009, 024): the Space its window shows,
-    /// and the tabs, in order, of each Space the window has shown. `None`
-    /// when there is nothing to write: no session is kept, or its window is
-    /// closed, which closes none of its tabs.
+    /// The session as it now is (009, 024, 096): what is kept of each kept
+    /// window, in order, the tabs of every Space a window has shown in this
+    /// run worked out anew, and what was kept of the others; and the keys
+    /// of the kept windows the store has still to forget. `None` where
+    /// nothing is kept.
     pub(crate) fn session(&mut self) -> Option<Session> {
-        self.saved.as_ref()?;
-        let window = self.windows.get(&self.session_window?)?;
+        let open: Vec<WindowId> = self
+            .kept
+            .as_ref()?
+            .iter()
+            .filter_map(|kept| kept.window)
+            .collect();
+        for window in open {
+            self.keep_rows_of(window);
+        }
+        let windows = self
+            .kept
+            .as_ref()?
+            .iter()
+            .map(|kept| WindowKept {
+                key: kept.key,
+                shown: kept.shown,
+                rows: kept.rows.clone(),
+                groups: kept.groups.clone(),
+            })
+            .collect();
+        Some(Session {
+            windows,
+            forgotten: self.forgotten.iter().copied().collect(),
+        })
+    }
+
+    /// The store has forgotten a kept window (096).
+    pub(crate) fn window_forgotten(&mut self, key: u32) {
+        self.forgotten.remove(&key);
+    }
+
+    /// Works out anew what is kept of an open window (096): the Space it
+    /// shows, and the tabs and the Groups of each Space it has shown in this
+    /// run. A Space it has not shown keeps what was kept of it.
+    fn keep_rows_of(&mut self, window: WindowId) {
+        let Some((shown, rows, groups)) = self.rows_of(window) else {
+            return;
+        };
+        if let Some(kept) = self
+            .kept
+            .as_mut()
+            .and_then(|kept| kept.iter_mut().find(|kept| kept.window == Some(window)))
+        {
+            kept.shown = Some(shown);
+            kept.rows.extend(rows);
+            kept.groups.extend(groups);
+        }
+    }
+
+    /// An open window's rows as they are kept (009): the Space it shows, and
+    /// the tabs and the Groups of each Space it has shown in this run.
+    #[allow(
+        clippy::type_complexity,
+        reason = "a tuple of what is kept, spelt out once"
+    )]
+    fn rows_of(
+        &mut self,
+        window: WindowId,
+    ) -> Option<(
+        SpaceId,
+        BTreeMap<SpaceId, Vec<SavedTab>>,
+        BTreeMap<SpaceId, Vec<SavedGroup>>,
+    )> {
+        let window = self.windows.get(&window)?;
         let shown = window.space;
         /// A row as the session is made from it.
         struct Listed {
@@ -2679,26 +2840,37 @@ impl State {
                     .collect::<Vec<_>>(),
             );
         }
-        if let Some(saved) = &mut self.saved {
-            saved.extend(rows.clone());
-        }
-        self.saved_groups.extend(groups.clone());
-        Some(Session {
-            shown,
-            rows,
-            groups,
-        })
+        Some((shown, rows, groups))
     }
 
     /// Closes a window. The web views to destroy, or `None` when there is no
     /// such window.
     pub(crate) fn close_window(&mut self, window: WindowId) -> Option<Vec<WebViewId>> {
+        // A kept window closed while another is open is kept no longer, and
+        // its tabs go (096); the last open keeps its tabs, as the one window
+        // with the session did (009), and they keep their states (051): they
+        // wait for the next window opened, in this run or the next.
+        let others = self.kept.as_ref().is_some_and(|kept| {
+            kept.iter()
+                .any(|kept| kept.window.is_some_and(|other| other != window))
+        });
+        // What it keeps is as it was last written: every change is.
+        let kept_by_the_session = self.kept_window(window).is_some() && !others;
+        if let Some(kept) = self.kept.as_mut()
+            && let Some(at) = kept.iter().position(|kept| kept.window == Some(window))
+        {
+            if kept_by_the_session {
+                if let Some(waits) = kept.get_mut(at) {
+                    waits.window = None;
+                }
+            } else {
+                let gone = kept.remove(at);
+                self.forgotten.insert(gone.key);
+            }
+        }
         let closing = self.windows.remove(&window)?;
         let closing_space = closing.space;
         let mut web_views = Vec::new();
-        // The window the session is of keeps its tabs when it closes (009),
-        // and they keep their states (051); another window's tabs are gone.
-        let kept_by_the_session = self.saved.is_some() && self.session_window == Some(window);
         // The tabs of every Space it has shown, not only the one it shows.
         for tab in closing.rows.into_values().flat_map(|row| row.tabs) {
             let Some(tab) = self.tabs.remove(&tab) else {

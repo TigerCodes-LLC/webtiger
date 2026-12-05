@@ -567,6 +567,11 @@ public nonisolated struct WTWindowOpened: Sendable {
 
   public var tabID: UInt64 = 0
 
+  /// Since 1.85. How many windows kept when the app last ran (096) no window
+  /// has yet, now that this one has its own: a shell that opens several
+  /// windows opens one for each. Nought in fake mode, which keeps nothing.
+  public var keptWaiting: UInt32 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4048,7 +4053,7 @@ nonisolated extension WTOpenWindow: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 nonisolated extension WTWindowOpened: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".WindowOpened"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{3}tab_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{3}tab_id\0\u{3}kept_waiting\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4058,6 +4063,7 @@ nonisolated extension WTWindowOpened: SwiftProtobuf.Message, SwiftProtobuf._Mess
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.windowID) }()
       case 2: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      case 3: try { try decoder.decodeSingularUInt32Field(value: &self.keptWaiting) }()
       default: break
       }
     }
@@ -4070,12 +4076,16 @@ nonisolated extension WTWindowOpened: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if self.tabID != 0 {
       try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 2)
     }
+    if self.keptWaiting != 0 {
+      try visitor.visitSingularUInt32Field(value: self.keptWaiting, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: WTWindowOpened, rhs: WTWindowOpened) -> Bool {
     if lhs.windowID != rhs.windowID {return false}
     if lhs.tabID != rhs.tabID {return false}
+    if lhs.keptWaiting != rhs.keptWaiting {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

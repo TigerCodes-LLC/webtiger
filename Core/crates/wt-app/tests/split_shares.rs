@@ -272,7 +272,7 @@ fn a_splits_shares_are_kept_and_a_split_kept_before_there_were_shares_is_half_an
         // shares says: half and half.
         let mut store = Store::open(&folder.path().join("webtiger.sqlite")).unwrap();
         let space = wt_core::SpaceId(space);
-        let mut tabs = store.saved_tabs(space).unwrap();
+        let mut tabs = store.saved_tabs(1, space).unwrap();
         assert_eq!(
             tabs.iter().map(|tab| tab.split_share).collect::<Vec<_>>(),
             [700, 300, 0]
@@ -280,7 +280,7 @@ fn a_splits_shares_are_kept_and_a_split_kept_before_there_were_shares_is_half_an
         for tab in &mut tabs {
             tab.split_share = 0;
         }
-        store.save_tabs(space, &tabs).unwrap();
+        store.save_tabs(1, space, &tabs).unwrap();
         drop(store);
         let mut shell = start(folder.path());
         let (_, _, subscription) = shell.open_window().await;

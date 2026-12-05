@@ -128,8 +128,9 @@ pub(crate) fn make(
             front.clone_into(&mut last.url);
             last.title.clear();
         }
-        store.save_groups(*space, &groups)?;
-        store.save_tabs(*space, &tabs)?;
+        store.save_groups(1, *space, &groups)?;
+        store.save_tabs(1, *space, &tabs)?;
     }
-    store.show_space(own.id)
+    // One window, kept as the app keeps its first (096).
+    store.keep_window(1, own.id)
 }

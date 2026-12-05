@@ -395,6 +395,7 @@ mod tests {
 
         // A store from before there were lists: opened, it has the table, and none.
         let old = Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
         old.execute_batch("ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; PRAGMA user_version = 18;")
             .unwrap();
         drop(old);

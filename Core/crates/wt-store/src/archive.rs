@@ -426,6 +426,7 @@ mod tests {
             let first = store.default_space(FIRST, Timestamp(1)).unwrap();
             store
                 .save_tabs(
+                    1,
                     first.id,
                     &[crate::SavedTab {
                         url: "https://example.com/".to_owned(),
@@ -447,6 +448,7 @@ mod tests {
         };
         {
             let old = Connection::open(&path).unwrap();
+            crate::schema::undo_24(&old);
             old.execute_batch(
                 "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; \
                  ALTER TABLE space DROP COLUMN tidy_after; PRAGMA user_version = 13;",
@@ -458,7 +460,7 @@ mod tests {
         // Its Space has no time, its tab is there and is not known to have been in front,
         // and its Archive is empty and can be written.
         assert_eq!(store.tidy_times().unwrap(), []);
-        let tabs = store.saved_tabs(home).unwrap();
+        let tabs = store.saved_tabs(1, home).unwrap();
         assert_eq!(tabs.len(), 1);
         assert_eq!(
             (tabs[0].url.as_str(), tabs[0].shown_at),

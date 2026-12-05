@@ -101,8 +101,8 @@ fn a_change_to_a_row_of_200_is_told_across_the_contract_within_2_ms_at_p95() {
                 shut: false,
             })
             .collect();
-        store.save_groups(space, &groups).unwrap();
-        store.save_tabs(space, &row(200)).unwrap();
+        store.save_groups(1, space, &groups).unwrap();
+        store.save_tabs(1, space, &row(200)).unwrap();
     }
     run(async {
         let mut shell = FakeShell::live(folder.path());

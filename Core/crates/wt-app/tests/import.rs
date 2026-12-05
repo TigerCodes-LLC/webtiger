@@ -1299,7 +1299,7 @@ fn the_spaces_of_a_file_are_there_after_a_quit_shown_or_not() {
                 .collect::<Vec<_>>()[1..],
             ["Work", "Play"]
         );
-        let row = store.saved_tabs(kept[1].id).unwrap();
+        let row = store.saved_tabs(1, kept[1].id).unwrap();
         assert_eq!(
             row.iter()
                 .map(|tab| (tab.name.as_str(), tab.group, tab.favourite, tab.front))
@@ -1325,7 +1325,7 @@ fn the_spaces_of_a_file_are_there_after_a_quit_shown_or_not() {
         assert_eq!(row[8].url, "");
         assert_eq!(
             store
-                .saved_groups(kept[1].id)
+                .saved_groups(1, kept[1].id)
                 .unwrap()
                 .iter()
                 .map(|group| (group.name.as_str(), group.shut))
@@ -1355,7 +1355,7 @@ fn the_spaces_of_a_file_are_there_after_a_quit_shown_or_not() {
             ("jira.example.com", false, kept[1].id)
         );
         // The Space that was never shown has its row too: the empty tab.
-        assert_eq!(store.saved_tabs(kept[2].id).unwrap().len(), 1);
+        assert_eq!(store.saved_tabs(1, kept[2].id).unwrap().len(), 1);
     }
     run(async {
         // After a quit: the Spaces are there, the one that was shown is the

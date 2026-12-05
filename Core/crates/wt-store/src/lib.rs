@@ -44,7 +44,7 @@ pub use link_rule::KeptLinkRule;
 pub use permission::Allowed;
 pub use private::PRIVATE_DOWNLOADS_FROM;
 pub use schema::SCHEMA_VERSION;
-pub use session::{SavedGroup, SavedTab};
+pub use session::{KeptWindow, SavedGroup, SavedTab};
 pub use space::Logins;
 pub use space_gone::Deleted;
 pub use state::KeptPicture;

@@ -88,7 +88,7 @@ fn kept(folder: &Path) -> Vec<String> {
         )
         .unwrap();
     store
-        .saved_tabs(space.id)
+        .saved_tabs(1, space.id)
         .unwrap()
         .into_iter()
         .map(|tab| tab.url)

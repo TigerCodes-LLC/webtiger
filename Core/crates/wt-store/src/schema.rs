@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use crate::StoreError;
 
 /// The version this build's store is at.
-pub const SCHEMA_VERSION: u32 = 23;
+pub const SCHEMA_VERSION: u32 = 24;
 
 /// The migrations, in order: `MIGRATIONS[n]` takes version `n` to `n + 1`.
 const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
@@ -260,7 +260,100 @@ const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
     // share of the split's width, in thousandths. Nought, which every tab
     // there was says, is an even share.
     "ALTER TABLE tab ADD COLUMN split_share INTEGER NOT NULL DEFAULT 0;",
+    // 24 (W5, 096): every window kept. The kept windows, each by a key that
+    // orders them and names its tabs and Groups, with the Space it shows
+    // (nought for none known); the tabs and the Groups say which window's
+    // they are, by its key. What there was is the first window's, with the
+    // Space the one window showed, until now a setting.
+    "CREATE TABLE kept_window (
+         window INTEGER PRIMARY KEY CHECK (window >= 1),
+         space_id INTEGER NOT NULL DEFAULT 0
+     ) STRICT;
+     INSERT INTO kept_window (window, space_id)
+         SELECT 1, COALESCE((SELECT CAST(value AS INTEGER) FROM setting WHERE key = 'session.space'), 0)
+         WHERE EXISTS (SELECT 1 FROM tab) OR EXISTS (SELECT 1 FROM setting WHERE key = 'session.space');
+     DELETE FROM setting WHERE key = 'session.space';
+     CREATE TABLE kept_tab (
+         window INTEGER NOT NULL CHECK (window >= 1),
+         space_id INTEGER NOT NULL REFERENCES space (id),
+         position INTEGER NOT NULL,
+         url TEXT NOT NULL,
+         title TEXT NOT NULL,
+         front INTEGER NOT NULL CHECK (front IN (0, 1)),
+         site_home TEXT NOT NULL DEFAULT '',
+         site_name TEXT NOT NULL DEFAULT '',
+         site_group INTEGER NOT NULL DEFAULT 0,
+         favourite INTEGER NOT NULL DEFAULT 0,
+         shown_at INTEGER NOT NULL DEFAULT 0,
+         state_id INTEGER NOT NULL DEFAULT 0,
+         split INTEGER NOT NULL DEFAULT 0,
+         split_place INTEGER NOT NULL DEFAULT 0,
+         split_share INTEGER NOT NULL DEFAULT 0,
+         PRIMARY KEY (window, space_id, position)
+     ) STRICT, WITHOUT ROWID;
+     INSERT INTO kept_tab (window, space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, split_share)
+         SELECT 1, space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, split_share FROM tab;
+     DROP TABLE tab;
+     ALTER TABLE kept_tab RENAME TO tab;
+     CREATE TABLE kept_node (
+         window INTEGER NOT NULL CHECK (window >= 1),
+         space_id INTEGER NOT NULL REFERENCES space (id),
+         position INTEGER NOT NULL CHECK (position >= 0),
+         kind TEXT NOT NULL CHECK (kind IN ('group')),
+         name TEXT NOT NULL,
+         colour TEXT NOT NULL,
+         shut INTEGER NOT NULL CHECK (shut IN (0, 1)),
+         PRIMARY KEY (window, space_id, position)
+     ) STRICT, WITHOUT ROWID;
+     INSERT INTO kept_node (window, space_id, position, kind, name, colour, shut)
+         SELECT 1, space_id, position, kind, name, colour, shut FROM node;
+     DROP TABLE node;
+     ALTER TABLE kept_node RENAME TO node;",
 ];
+
+/// For a test that makes a store of an older version from one of this
+/// version (096): undoes migration 24, whose key on the tabs and Groups
+/// cannot be dropped as a column is. The first window's are what there was.
+#[cfg(test)]
+pub(crate) fn undo_24(old: &Connection) {
+    old.execute_batch(UNDO_24).unwrap();
+}
+
+#[cfg(test)]
+const UNDO_24: &str = "CREATE TABLE tab_23 (
+         space_id INTEGER NOT NULL REFERENCES space (id),
+         position INTEGER NOT NULL,
+         url TEXT NOT NULL,
+         title TEXT NOT NULL,
+         front INTEGER NOT NULL CHECK (front IN (0, 1)),
+         site_home TEXT NOT NULL DEFAULT '',
+         site_name TEXT NOT NULL DEFAULT '',
+         site_group INTEGER NOT NULL DEFAULT 0,
+         favourite INTEGER NOT NULL DEFAULT 0,
+         shown_at INTEGER NOT NULL DEFAULT 0,
+         state_id INTEGER NOT NULL DEFAULT 0,
+         split INTEGER NOT NULL DEFAULT 0,
+         split_place INTEGER NOT NULL DEFAULT 0,
+         split_share INTEGER NOT NULL DEFAULT 0,
+         PRIMARY KEY (space_id, position)
+     ) STRICT, WITHOUT ROWID;
+     INSERT INTO tab_23 SELECT space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, split_share FROM tab WHERE window = 1;
+     DROP TABLE tab;
+     ALTER TABLE tab_23 RENAME TO tab;
+     CREATE TABLE node_23 (
+         space_id INTEGER NOT NULL REFERENCES space (id),
+         position INTEGER NOT NULL CHECK (position >= 0),
+         kind TEXT NOT NULL CHECK (kind IN ('group')),
+         name TEXT NOT NULL,
+         colour TEXT NOT NULL,
+         shut INTEGER NOT NULL CHECK (shut IN (0, 1)),
+         PRIMARY KEY (space_id, position)
+     ) STRICT, WITHOUT ROWID;
+     INSERT INTO node_23 SELECT space_id, position, kind, name, colour, shut FROM node WHERE window = 1;
+     DROP TABLE node;
+     ALTER TABLE node_23 RENAME TO node;
+     INSERT INTO setting (key, value) SELECT 'session.space', CAST(space_id AS TEXT) FROM kept_window WHERE window = 1 AND space_id <> 0;
+     DROP TABLE kept_window; ";
 
 pub(crate) fn version(connection: &Connection) -> Result<u32, StoreError> {
     connection

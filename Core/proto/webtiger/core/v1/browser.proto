@@ -26,6 +26,10 @@ message OpenWindow {
 message WindowOpened {
   uint64 window_id = 1;
   uint64 tab_id = 2;
+  // Since 1.85. How many windows kept when the app last ran (096) no window
+  // has yet, now that this one has its own: a shell that opens several
+  // windows opens one for each. Nought in fake mode, which keeps nothing.
+  uint32 kept_waiting = 3;
 }
 
 // Closes a window: its tabs' web views are destroyed and its subscriptions

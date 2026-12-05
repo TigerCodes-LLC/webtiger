@@ -1,5 +1,7 @@
-//! The session (009): the tabs a Space's window had, written as they change
-//! so that they come back after a quit or a crash.
+//! The session (009): the tabs each kept window had in each Space, written
+//! as they change so that they come back after a quit or a crash. Every
+//! window that is not private is kept (096), each by a key that orders the
+//! kept windows and names its tabs and Groups.
 
 use rusqlite::params;
 use wt_core::SpaceId;
@@ -53,33 +55,120 @@ pub struct SavedGroup {
     pub shut: bool,
 }
 
+/// A window kept between runs (096): its key, which orders the kept windows
+/// and names its tabs and Groups; and the Space it shows, where that is one
+/// there is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct KeptWindow {
+    pub key: u32,
+    pub shown: Option<SpaceId>,
+}
+
 impl Store {
-    /// Replaces a Space's saved tabs with `tabs`, in their order, as a
-    /// whole: a half-written session is worse than an old one.
+    /// The kept windows, in the order of their keys (096): each window kept,
+    /// and each that kept tabs or Groups name, which shows no Space known.
+    ///
+    /// # Errors
+    /// `Query` when the database refuses.
+    pub fn kept_windows(&self) -> Result<Vec<KeptWindow>, StoreError> {
+        let mut statement = self
+            .connection
+            .prepare_cached(
+                "SELECT keys.window, space.id FROM \
+                 (SELECT window FROM kept_window UNION SELECT window FROM tab UNION SELECT window FROM node) AS keys \
+                 LEFT JOIN kept_window ON kept_window.window = keys.window \
+                 LEFT JOIN space ON space.id = kept_window.space_id ORDER BY keys.window",
+            )
+            .map_err(|_| StoreError::Query)?;
+        let rows: Vec<(i64, Option<i64>)> = statement
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .and_then(Iterator::collect)
+            .map_err(|_| StoreError::Query)?;
+        rows.into_iter()
+            .map(|(key, shown)| {
+                Ok(KeptWindow {
+                    key: u32::try_from(key).map_err(|_| StoreError::Corrupt)?,
+                    shown: shown.and_then(|id| u64::try_from(id).ok()).map(SpaceId),
+                })
+            })
+            .collect()
+    }
+
+    /// Keeps a window (096), with the Space it shows: a window kept by no
+    /// such key until now, or the one that is.
+    ///
+    /// # Errors
+    /// `Query` when the database refuses; what was kept before is then what
+    /// is still there.
+    pub fn keep_window(&mut self, key: u32, shown: SpaceId) -> Result<(), StoreError> {
+        let shown = i64::try_from(shown.get()).map_err(|_| StoreError::Query)?;
+        self.connection
+            .execute(
+                "INSERT INTO kept_window (window, space_id) VALUES (?1, ?2) \
+                 ON CONFLICT (window) DO UPDATE SET space_id = excluded.space_id",
+                params![key, shown],
+            )
+            .map(|_| ())
+            .map_err(|_| StoreError::Query)
+    }
+
+    /// Forgets a kept window (096): it, its tabs and its Groups, as a whole.
+    ///
+    /// # Errors
+    /// `Query` when the database refuses; the window is then kept still.
+    pub fn forget_window(&mut self, key: u32) -> Result<(), StoreError> {
+        let transaction = self
+            .connection
+            .transaction()
+            .map_err(|_| StoreError::Query)?;
+        for sql in [
+            "DELETE FROM tab WHERE window = ?1",
+            "DELETE FROM node WHERE window = ?1",
+            "DELETE FROM kept_window WHERE window = ?1",
+        ] {
+            transaction
+                .execute(sql, params![key])
+                .map_err(|_| StoreError::Query)?;
+        }
+        transaction.commit().map_err(|_| StoreError::Query)
+    }
+
+    /// Replaces the saved tabs a kept window has of a Space with `tabs`, in
+    /// their order, as a whole: a half-written session is worse than an old
+    /// one.
     ///
     /// # Errors
     /// `Query` when the database refuses; what was saved before is then
     /// what is still there.
-    pub fn save_tabs(&mut self, space: SpaceId, tabs: &[SavedTab]) -> Result<(), StoreError> {
+    pub fn save_tabs(
+        &mut self,
+        window: u32,
+        space: SpaceId,
+        tabs: &[SavedTab],
+    ) -> Result<(), StoreError> {
         let space = i64::try_from(space.get()).map_err(|_| StoreError::Query)?;
         let transaction = self
             .connection
             .transaction()
             .map_err(|_| StoreError::Query)?;
         transaction
-            .execute("DELETE FROM tab WHERE space_id = ?1", params![space])
+            .execute(
+                "DELETE FROM tab WHERE window = ?1 AND space_id = ?2",
+                params![window, space],
+            )
             .map_err(|_| StoreError::Query)?;
         {
             let mut insert = transaction
                 .prepare_cached(
-                    "INSERT INTO tab (space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, split_share) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                    "INSERT INTO tab (window, space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, split_share) \
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
                 )
                 .map_err(|_| StoreError::Query)?;
             for (position, tab) in tabs.iter().enumerate() {
                 let position = i64::try_from(position).map_err(|_| StoreError::Query)?;
                 insert
                     .execute(params![
+                        window,
                         space,
                         position,
                         tab.url,
@@ -101,21 +190,22 @@ impl Store {
         transaction.commit().map_err(|_| StoreError::Query)
     }
 
-    /// A Space's saved tabs, in their order. None saved is none.
+    /// The saved tabs a kept window has of a Space, in their order. None
+    /// saved is none.
     ///
     /// # Errors
     /// `Query` when the database refuses.
-    pub fn saved_tabs(&self, space: SpaceId) -> Result<Vec<SavedTab>, StoreError> {
+    pub fn saved_tabs(&self, window: u32, space: SpaceId) -> Result<Vec<SavedTab>, StoreError> {
         let space = i64::try_from(space.get()).map_err(|_| StoreError::Query)?;
         let mut statement = self
             .connection
             .prepare_cached(
                 "SELECT url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, split_share FROM tab \
-                 WHERE space_id = ?1 ORDER BY position",
+                 WHERE window = ?1 AND space_id = ?2 ORDER BY position",
             )
             .map_err(|_| StoreError::Query)?;
         statement
-            .query_map(params![space], |row| {
+            .query_map(params![window, space], |row| {
                 Ok(SavedTab {
                     url: row.get(0)?,
                     title: row.get(1)?,
@@ -135,32 +225,41 @@ impl Store {
             .map_err(|_| StoreError::Query)
     }
 
-    /// Replaces a Space's saved Groups with `groups`, in their order, as a
-    /// whole (041).
+    /// Replaces the saved Groups a kept window has of a Space with `groups`,
+    /// in their order, as a whole (041).
     ///
     /// # Errors
     /// `Query` when the database refuses; what was saved before is then
     /// what is still there.
-    pub fn save_groups(&mut self, space: SpaceId, groups: &[SavedGroup]) -> Result<(), StoreError> {
+    pub fn save_groups(
+        &mut self,
+        window: u32,
+        space: SpaceId,
+        groups: &[SavedGroup],
+    ) -> Result<(), StoreError> {
         let space = i64::try_from(space.get()).map_err(|_| StoreError::Query)?;
         let transaction = self
             .connection
             .transaction()
             .map_err(|_| StoreError::Query)?;
         transaction
-            .execute("DELETE FROM node WHERE space_id = ?1", params![space])
+            .execute(
+                "DELETE FROM node WHERE window = ?1 AND space_id = ?2",
+                params![window, space],
+            )
             .map_err(|_| StoreError::Query)?;
         {
             let mut insert = transaction
                 .prepare_cached(
-                    "INSERT INTO node (space_id, position, kind, name, colour, shut) \
-                     VALUES (?1, ?2, 'group', ?3, ?4, ?5)",
+                    "INSERT INTO node (window, space_id, position, kind, name, colour, shut) \
+                     VALUES (?1, ?2, ?3, 'group', ?4, ?5, ?6)",
                 )
                 .map_err(|_| StoreError::Query)?;
             for (position, group) in groups.iter().enumerate() {
                 let position = i64::try_from(position).map_err(|_| StoreError::Query)?;
                 insert
                     .execute(params![
+                        window,
                         space,
                         position,
                         group.name,
@@ -173,21 +272,22 @@ impl Store {
         transaction.commit().map_err(|_| StoreError::Query)
     }
 
-    /// A Space's saved Groups, in their order. None saved is none.
+    /// The saved Groups a kept window has of a Space, in their order. None
+    /// saved is none.
     ///
     /// # Errors
     /// `Query` when the database refuses.
-    pub fn saved_groups(&self, space: SpaceId) -> Result<Vec<SavedGroup>, StoreError> {
+    pub fn saved_groups(&self, window: u32, space: SpaceId) -> Result<Vec<SavedGroup>, StoreError> {
         let space = i64::try_from(space.get()).map_err(|_| StoreError::Query)?;
         let mut statement = self
             .connection
             .prepare_cached(
                 "SELECT name, colour, shut FROM node \
-                 WHERE space_id = ?1 AND kind = 'group' ORDER BY position",
+                 WHERE window = ?1 AND space_id = ?2 AND kind = 'group' ORDER BY position",
             )
             .map_err(|_| StoreError::Query)?;
         statement
-            .query_map(params![space], |row| {
+            .query_map(params![window, space], |row| {
                 Ok(SavedGroup {
                     name: row.get(0)?,
                     colour: row.get(1)?,
@@ -234,32 +334,163 @@ mod tests {
     }
 
     #[test]
+    fn each_kept_window_has_its_own_tabs_and_groups_of_a_space_and_one_is_forgotten_whole() {
+        let mut store = Store::open_in_memory().unwrap();
+        let space = store.default_space(MINE, Timestamp(1)).unwrap().id;
+        let group = |name: &str| SavedGroup {
+            name: name.to_owned(),
+            colour: String::new(),
+            shut: false,
+        };
+        store.keep_window(1, space).unwrap();
+        store.keep_window(2, space).unwrap();
+        store.save_tabs(1, space, &three()).unwrap();
+        store
+            .save_tabs(2, space, &[tab("https://work.example.com/", "Work", true)])
+            .unwrap();
+        store.save_groups(1, space, &[group("Mine")]).unwrap();
+        store.save_groups(2, space, &[group("Theirs")]).unwrap();
+        // The same Space in two windows: each its own, in the same places.
+        assert_eq!(store.saved_tabs(1, space).unwrap(), three());
+        assert_eq!(store.saved_tabs(2, space).unwrap().len(), 1);
+        assert_eq!(store.saved_groups(2, space).unwrap(), [group("Theirs")]);
+        let keys = |store: &Store| -> Vec<u32> {
+            store
+                .kept_windows()
+                .unwrap()
+                .iter()
+                .map(|window| window.key)
+                .collect()
+        };
+        assert_eq!(keys(&store), [1, 2]);
+
+        // Forgotten, the first goes with its tabs and Groups; the second is as
+        // it was, and keeps its key.
+        store.forget_window(1).unwrap();
+        assert_eq!(keys(&store), [2]);
+        assert_eq!(store.saved_tabs(1, space).unwrap(), []);
+        assert_eq!(store.saved_groups(1, space).unwrap(), []);
+        assert_eq!(store.saved_tabs(2, space).unwrap().len(), 1);
+
+        // A window that kept tabs name and that was never kept itself is kept
+        // all the same, showing no Space known.
+        store.save_tabs(5, space, &three()).unwrap();
+        assert_eq!(
+            store.kept_windows().unwrap(),
+            [
+                KeptWindow {
+                    key: 2,
+                    shown: Some(space)
+                },
+                KeptWindow {
+                    key: 5,
+                    shown: None
+                }
+            ]
+        );
+    }
+
+    #[test]
+    fn a_store_of_one_window_is_one_kept_window_with_the_space_it_showed() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("webtiger.sqlite");
+        let mut store = Store::open(&path).unwrap();
+        let space = store.default_space(MINE, Timestamp(1)).unwrap().id;
+        let groups = [SavedGroup {
+            name: "Work".to_owned(),
+            colour: "blue".to_owned(),
+            shut: true,
+        }];
+        store.save_groups(1, space, &groups).unwrap();
+        store.save_tabs(1, space, &three()).unwrap();
+        store.keep_window(1, space).unwrap();
+        drop(store);
+
+        // The same store put back to version 23: the one window's tabs and
+        // Groups, and which Space it showed as a setting.
+        let old = Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
+        old.execute_batch("PRAGMA user_version = 23;").unwrap();
+        let setting: String = old
+            .query_row(
+                "SELECT value FROM setting WHERE key = 'session.space'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(setting, space.get().to_string(), "as version 23 kept it");
+        drop(old);
+
+        // Opened by this one: one kept window, with all of it.
+        let store = Store::open(&path).unwrap();
+        assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);
+        assert_eq!(
+            store.kept_windows().unwrap(),
+            [KeptWindow {
+                key: 1,
+                shown: Some(space)
+            }]
+        );
+        assert_eq!(store.saved_tabs(1, space).unwrap(), three());
+        assert_eq!(store.saved_groups(1, space).unwrap(), groups);
+        drop(store);
+        let old = Connection::open(&path).unwrap();
+        let settings: i64 = old
+            .query_row(
+                "SELECT COUNT(*) FROM setting WHERE key = 'session.space'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(settings, 0, "the setting is the kept window's now");
+    }
+
+    #[test]
+    fn a_store_of_no_session_has_no_kept_window_after_the_change() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("webtiger.sqlite");
+        let mut store = Store::open(&path).unwrap();
+        store.default_space(MINE, Timestamp(1)).unwrap();
+        drop(store);
+        let old = Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
+        old.execute_batch("PRAGMA user_version = 23;").unwrap();
+        drop(old);
+        let store = Store::open(&path).unwrap();
+        assert_eq!(store.kept_windows().unwrap(), []);
+    }
+
+    #[test]
     fn tabs_are_saved_and_read_back_in_order_with_the_one_in_front() {
         let mut store = Store::open_in_memory().unwrap();
         let space = store.default_space(MINE, Timestamp(1)).unwrap().id;
-        assert_eq!(store.saved_tabs(space).unwrap(), [], "a new store has none");
+        assert_eq!(
+            store.saved_tabs(1, space).unwrap(),
+            [],
+            "a new store has none"
+        );
 
-        store.save_tabs(space, &three()).unwrap();
+        store.save_tabs(1, space, &three()).unwrap();
 
-        assert_eq!(store.saved_tabs(space).unwrap(), three());
+        assert_eq!(store.saved_tabs(1, space).unwrap(), three());
     }
 
     #[test]
     fn saving_again_replaces_what_was_saved() {
         let mut store = Store::open_in_memory().unwrap();
         let space = store.default_space(MINE, Timestamp(1)).unwrap().id;
-        store.save_tabs(space, &three()).unwrap();
+        store.save_tabs(1, space, &three()).unwrap();
 
         // Fewer, in another order, another one in front.
         let fewer = vec![
             tab("https://example.org/a", "Another Place", false),
             tab("https://example.com/", "Example Domain", true),
         ];
-        store.save_tabs(space, &fewer).unwrap();
-        assert_eq!(store.saved_tabs(space).unwrap(), fewer);
+        store.save_tabs(1, space, &fewer).unwrap();
+        assert_eq!(store.saved_tabs(1, space).unwrap(), fewer);
 
-        store.save_tabs(space, &[]).unwrap();
-        assert_eq!(store.saved_tabs(space).unwrap(), []);
+        store.save_tabs(1, space, &[]).unwrap();
+        assert_eq!(store.saved_tabs(1, space).unwrap(), []);
     }
 
     #[test]
@@ -274,18 +505,18 @@ mod tests {
             )
             .unwrap();
         let other = SpaceId(u64::try_from(store.connection.last_insert_rowid()).unwrap());
-        store.save_tabs(space, &three()).unwrap();
+        store.save_tabs(1, space, &three()).unwrap();
         store
-            .save_tabs(other, &[tab("https://work.example.com/", "Work", true)])
+            .save_tabs(1, other, &[tab("https://work.example.com/", "Work", true)])
             .unwrap();
 
-        store.save_tabs(space, &[]).unwrap();
+        store.save_tabs(1, space, &[]).unwrap();
 
-        assert_eq!(store.saved_tabs(space).unwrap(), []);
-        assert_eq!(store.saved_tabs(other).unwrap().len(), 1);
+        assert_eq!(store.saved_tabs(1, space).unwrap(), []);
+        assert_eq!(store.saved_tabs(1, other).unwrap().len(), 1);
         // A Space the store does not have can have no tabs.
         assert_eq!(
-            store.save_tabs(SpaceId(9_999), &three()).unwrap_err(),
+            store.save_tabs(1, SpaceId(9_999), &three()).unwrap_err(),
             StoreError::Query
         );
     }
@@ -296,12 +527,12 @@ mod tests {
         let path = folder.path().join("webtiger.sqlite");
         let mut store = Store::open(&path).unwrap();
         let space = store.default_space(MINE, Timestamp(1)).unwrap().id;
-        store.save_tabs(space, &three()).unwrap();
+        store.save_tabs(1, space, &three()).unwrap();
         // Dropped without a word, as a crash leaves it.
         drop(store);
 
         let store = Store::open(&path).unwrap();
-        assert_eq!(store.saved_tabs(space).unwrap(), three());
+        assert_eq!(store.saved_tabs(1, space).unwrap(), three());
     }
 
     #[test]
@@ -322,6 +553,7 @@ mod tests {
             .unwrap();
         drop(store);
         let old = Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
         old.execute_batch(
             "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; DROP TABLE node; ALTER TABLE tab DROP COLUMN site_group; ALTER TABLE tab DROP COLUMN site_home; ALTER TABLE tab DROP COLUMN site_name; DROP TABLE journal; ALTER TABLE space DROP COLUMN colour; DROP TABLE setting; DROP TABLE site_permission; DROP TABLE download; DROP TABLE site_setting; DROP TABLE tab; PRAGMA user_version = 2;",
         )
@@ -331,8 +563,8 @@ mod tests {
         let mut store = Store::open(&path).unwrap();
 
         assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);
-        store.save_tabs(made.id, &three()).unwrap();
-        assert_eq!(store.saved_tabs(made.id).unwrap(), three());
+        store.save_tabs(1, made.id, &three()).unwrap();
+        assert_eq!(store.saved_tabs(1, made.id).unwrap(), three());
         let history = store.visits(made.login_set, "", None, 10).unwrap();
         assert_eq!(history.visits.len(), 1, "what was visited is still there");
     }
@@ -347,9 +579,9 @@ mod tests {
         tabs[0].name = "Mail".to_owned();
         tabs[0].url = "https://example.com/inbox/7".to_owned();
 
-        store.save_tabs(space, &tabs).unwrap();
+        store.save_tabs(1, space, &tabs).unwrap();
 
-        let read = store.saved_tabs(space).unwrap();
+        let read = store.saved_tabs(1, space).unwrap();
         assert_eq!(read, tabs);
         assert_eq!(
             read.iter()
@@ -367,9 +599,10 @@ mod tests {
         // tab's home away: what 033 left.
         let mut store = Store::open(&path).unwrap();
         let made = store.default_space(MINE, Timestamp(1)).unwrap();
-        store.save_tabs(made.id, &three()).unwrap();
+        store.save_tabs(1, made.id, &three()).unwrap();
         drop(store);
         let old = Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
         old.execute_batch("ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; DROP TABLE node; ALTER TABLE tab DROP COLUMN site_group; ALTER TABLE tab DROP COLUMN site_home; ALTER TABLE tab DROP COLUMN site_name; PRAGMA user_version = 9;")
             .unwrap();
         drop(old);
@@ -378,7 +611,7 @@ mod tests {
 
         assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);
         assert_eq!(
-            store.saved_tabs(made.id).unwrap(),
+            store.saved_tabs(1, made.id).unwrap(),
             three(),
             "the tabs it had are still there, and none is a Site"
         );
@@ -386,8 +619,8 @@ mod tests {
         let mut tabs = three();
         tabs[1].home = "https://example.org/".to_owned();
         tabs[1].name = "Another Place".to_owned();
-        store.save_tabs(made.id, &tabs).unwrap();
-        assert_eq!(store.saved_tabs(made.id).unwrap(), tabs);
+        store.save_tabs(1, made.id, &tabs).unwrap();
+        assert_eq!(store.saved_tabs(1, made.id).unwrap(), tabs);
     }
 
     #[test]
@@ -397,7 +630,7 @@ mod tests {
         let mut store = Store::open(&path).unwrap();
         let space = store.default_space(MINE, Timestamp(1)).unwrap().id;
         assert_eq!(
-            store.saved_groups(space).unwrap(),
+            store.saved_groups(1, space).unwrap(),
             [],
             "a new store has none"
         );
@@ -412,16 +645,16 @@ mod tests {
         tabs[0].name = "Example".to_owned();
         tabs[0].group = 2;
 
-        store.save_groups(space, &groups).unwrap();
-        store.save_tabs(space, &tabs).unwrap();
-        assert_eq!(store.saved_groups(space).unwrap(), groups);
-        assert_eq!(store.saved_tabs(space).unwrap()[0].group, 2);
+        store.save_groups(1, space, &groups).unwrap();
+        store.save_tabs(1, space, &tabs).unwrap();
+        assert_eq!(store.saved_groups(1, space).unwrap(), groups);
+        assert_eq!(store.saved_tabs(1, space).unwrap()[0].group, 2);
         // Saved again, they are replaced as a whole.
         store
-            .save_groups(space, std::slice::from_ref(&groups[1]))
+            .save_groups(1, space, std::slice::from_ref(&groups[1]))
             .unwrap();
         assert_eq!(
-            store.saved_groups(space).unwrap(),
+            store.saved_groups(1, space).unwrap(),
             [group("House", "", true)]
         );
         drop(store);
@@ -429,10 +662,10 @@ mod tests {
         // After a restart, as they were.
         let store = Store::open(&path).unwrap();
         assert_eq!(
-            store.saved_groups(space).unwrap(),
+            store.saved_groups(1, space).unwrap(),
             [group("House", "", true)]
         );
-        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+        assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
     }
 
     #[test]
@@ -446,9 +679,10 @@ mod tests {
         let mut tabs = three();
         tabs[0].home = "https://example.com/".to_owned();
         tabs[0].name = "Example".to_owned();
-        store.save_tabs(made.id, &tabs).unwrap();
+        store.save_tabs(1, made.id, &tabs).unwrap();
         drop(store);
         let old = Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
         old.execute_batch(
             "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; DROP TABLE node; \
              ALTER TABLE tab DROP COLUMN site_group; PRAGMA user_version = 10;",
@@ -459,9 +693,9 @@ mod tests {
         let mut store = Store::open(&path).unwrap();
 
         assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);
-        assert_eq!(store.saved_groups(made.id).unwrap(), []);
+        assert_eq!(store.saved_groups(1, made.id).unwrap(), []);
         assert_eq!(
-            store.saved_tabs(made.id).unwrap(),
+            store.saved_tabs(1, made.id).unwrap(),
             tabs,
             "its tabs and its Site are as they were, in no Group"
         );
@@ -472,9 +706,9 @@ mod tests {
             shut: false,
         };
         store
-            .save_groups(made.id, std::slice::from_ref(&group))
+            .save_groups(1, made.id, std::slice::from_ref(&group))
             .unwrap();
-        assert_eq!(store.saved_groups(made.id).unwrap(), [group]);
+        assert_eq!(store.saved_groups(1, made.id).unwrap(), [group]);
     }
 
     #[test]
@@ -489,13 +723,13 @@ mod tests {
         tabs[0].favourite = true;
         tabs[1].home = "https://example.org/".to_owned();
         tabs[1].name = "Another".to_owned();
-        store.save_tabs(space, &tabs).unwrap();
-        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+        store.save_tabs(1, space, &tabs).unwrap();
+        assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
         drop(store);
 
         // After a restart, as they were: the one that is, and the one that is not.
         let store = Store::open(&path).unwrap();
-        let kept = store.saved_tabs(space).unwrap();
+        let kept = store.saved_tabs(1, space).unwrap();
         assert_eq!(
             kept.iter().map(|tab| tab.favourite).collect::<Vec<_>>(),
             [true, false, false]
@@ -505,6 +739,7 @@ mod tests {
         // The same store put back to version 11, what 041 left: its tabs and Sites are
         // as they were, and none is a Favourite.
         let old = Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
         old.execute_batch(
             "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; PRAGMA user_version = 11;",
         )
@@ -513,11 +748,11 @@ mod tests {
         let mut store = Store::open(&path).unwrap();
         assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);
         tabs[0].favourite = false;
-        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+        assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
         // And one can be kept in it now.
         tabs[1].favourite = true;
-        store.save_tabs(space, &tabs).unwrap();
-        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+        store.save_tabs(1, space, &tabs).unwrap();
+        assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
     }
 
     #[test]
@@ -531,17 +766,18 @@ mod tests {
         let mut tabs = three();
         (tabs[0].split, tabs[0].split_place, tabs[0].split_share) = (1, 1, 650);
         (tabs[1].split, tabs[1].split_place, tabs[1].split_share) = (1, 2, 350);
-        store.save_tabs(space, &tabs).unwrap();
+        store.save_tabs(1, space, &tabs).unwrap();
         drop(store);
 
         // After a restart, as they were.
         let store = Store::open(&path).unwrap();
-        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+        assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
         drop(store);
 
         // The same store put back to version 22, what 091 left: its splits
         // are as they were, and no tab of them has a share.
         let old = Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
         old.execute_batch("ALTER TABLE tab DROP COLUMN split_share; PRAGMA user_version = 22;")
             .unwrap();
         drop(old);
@@ -550,11 +786,11 @@ mod tests {
         for tab in &mut tabs {
             tab.split_share = 0;
         }
-        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+        assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
         // And a share can be kept in it now.
         (tabs[0].split_share, tabs[1].split_share) = (500, 500);
-        store.save_tabs(space, &tabs).unwrap();
-        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+        store.save_tabs(1, space, &tabs).unwrap();
+        assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
     }
 
     #[test]
@@ -568,13 +804,13 @@ mod tests {
         let mut tabs = three();
         (tabs[0].split, tabs[0].split_place) = (1, 2);
         (tabs[2].split, tabs[2].split_place) = (1, 1);
-        store.save_tabs(space, &tabs).unwrap();
-        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+        store.save_tabs(1, space, &tabs).unwrap();
+        assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
         drop(store);
 
         // After a restart, as they were.
         let store = Store::open(&path).unwrap();
-        let kept = store.saved_tabs(space).unwrap();
+        let kept = store.saved_tabs(1, space).unwrap();
         assert_eq!(
             kept.iter()
                 .map(|tab| (tab.split, tab.split_place))
@@ -586,6 +822,7 @@ mod tests {
         // The same store put back to version 19, what 081 left: its tabs are
         // as they were, and none is of a split.
         let old = Connection::open(&path).unwrap();
+        crate::schema::undo_24(&old);
         old.execute_batch(
             "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; PRAGMA user_version = 19;",
         )
@@ -596,11 +833,11 @@ mod tests {
         for tab in &mut tabs {
             (tab.split, tab.split_place) = (0, 0);
         }
-        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+        assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
         // And a split can be kept in it now.
         (tabs[1].split, tabs[1].split_place) = (1, 1);
         (tabs[2].split, tabs[2].split_place) = (1, 2);
-        store.save_tabs(space, &tabs).unwrap();
-        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+        store.save_tabs(1, space, &tabs).unwrap();
+        assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
     }
 }

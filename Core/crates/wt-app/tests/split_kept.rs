@@ -220,14 +220,14 @@ fn what_a_meddled_store_says_of_a_split_that_is_none_is_taken_for_none() {
         // order: A story, Mail, Notes, Board.
         let mut store = Store::open(&folder.path().join("webtiger.sqlite")).unwrap();
         let space = wt_core::SpaceId(space);
-        let mut tabs = store.saved_tabs(space).unwrap();
+        let mut tabs = store.saved_tabs(1, space).unwrap();
         assert_eq!(tabs.len(), 5);
         (tabs[0].split, tabs[0].split_place) = (7, 2);
         (tabs[1].split, tabs[1].split_place) = (7, 4);
         (tabs[2].split, tabs[2].split_place) = (3, 1);
         (tabs[3].split, tabs[3].split_place) = (7, 1);
         (tabs[4].split, tabs[4].split_place) = (7, 3);
-        store.save_tabs(space, &tabs).unwrap();
+        store.save_tabs(1, space, &tabs).unwrap();
         drop(store);
 
         // One tab is no split. Of four, the first three as they are drawn

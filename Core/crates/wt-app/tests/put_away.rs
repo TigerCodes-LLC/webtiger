@@ -337,7 +337,7 @@ fn a_space_with_a_page_alive_or_a_state_awaited_is_not_put_away() {
 }
 
 #[test]
-fn the_space_a_window_shows_and_another_windows_spaces_are_not_put_away() {
+fn the_space_a_window_shows_is_not_put_away_and_a_second_window_is_kept_as_the_first() {
     run(async {
         let folder = tempfile::tempdir().unwrap();
         let mut shell = live(folder.path());
@@ -356,9 +356,10 @@ fn the_space_a_window_shows_and_another_windows_spaces_are_not_put_away() {
         assert_eq!(ids(&shell.window(subscription)), ids(&shown));
         assert!(!shell.window(subscription).undo_arrangement.is_empty());
 
-        // A second window is not the one the session keeps (009): nothing keeps its rows
-        // but the model, and they are not put away. It shows Work, then the first Space,
-        // with nothing of its Work alive; and Work again, which is as it left it.
+        // A second window is kept too (096), and its Spaces are put away as the first's
+        // are. It shows Work, then the first Space, with nothing of its Work alive: its
+        // Work is put away. Shown again, Work is as it left it, made again from what the
+        // window keeps: the same tabs, by other numbers.
         let (second, second_tab, second_subscription) = shell.open_window().await;
         show(&mut shell, second, space).await;
         let work_tab = shell.window(second_subscription).tab.unwrap().tab_id;
@@ -368,8 +369,13 @@ fn the_space_a_window_shows_and_another_windows_spaces_are_not_put_away() {
         sleep_others(&mut shell, second).await;
         show(&mut shell, second, space).await;
         shell.settle().await;
-        assert_eq!(ids(&shell.window(second_subscription)), ids(&its_work));
-        assert_eq!(told(&shell.window(second_subscription)).2, "shop");
+        let again = shell.window(second_subscription);
+        assert_eq!(told(&again).0, told(&its_work).0, "as it left it");
+        assert!(
+            ids(&again).is_disjoint(&ids(&its_work)),
+            "made again, by other numbers"
+        );
+        assert_eq!(told(&again).2, "shop");
         let _ = second_tab;
         // And the first window, which shows Work all this while, has its row still: another
         // tab is opened in it, beside the ones it had.

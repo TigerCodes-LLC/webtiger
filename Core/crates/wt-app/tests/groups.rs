@@ -974,9 +974,10 @@ fn a_site_whose_group_the_store_has_lost_is_a_site_in_no_group() {
         // tabs were not: a Site still says it is in the second.
         let mut store = Store::open(&folder.path().join("webtiger.sqlite")).unwrap();
         let space = store.spaces().unwrap()[0].id;
-        assert_eq!(store.saved_tabs(space).unwrap()[2].group, 2);
+        assert_eq!(store.saved_tabs(1, space).unwrap()[2].group, 2);
         store
             .save_groups(
+                1,
                 space,
                 &[SavedGroup {
                     name: "Work".to_owned(),
