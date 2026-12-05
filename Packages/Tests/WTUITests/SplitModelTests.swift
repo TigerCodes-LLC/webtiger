@@ -280,8 +280,9 @@ final class SplitModelTests: XCTestCase {
         let (model, core) = model()
         await model.open()
         await tell(model, core, snapshot())
+        // (The pages beside the one in use have commands of their own: 094.)
         func offered() -> [String] {
-            model.barCommands().map(\.name).filter { $0.hasPrefix("split.") }
+            model.barCommands().map(\.name).filter { $0 == "split.open" || $0 == "split.close" }
         }
         // A narrow window (a phone's) is offered neither.
         model.widthForPages = 400

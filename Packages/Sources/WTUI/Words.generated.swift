@@ -2408,10 +2408,20 @@ enum Words {
     /// Said to a screen reader as the value of the line between two pages side by side: how the width is shared between them, in hundredths, the first page as they are drawn first. For example 60 to 40.
     static let splitDividerShares = Word(key: "split.divider.shares")
 
+    /// Page on the Left
+    ///
+    /// Command (in the Mac's View menu, and in the list under the address field as a command is typed), while the window shows pages side by side: the page drawn on the left of the one in use becomes the one in use, and what is typed next goes to it. Left as the pages are drawn, whichever way the language reads.
+    static let splitLeft = Word(key: "split.left")
+
     /// Split View
     ///
     /// Command (in the Mac's View menu, and in the list under the address field as a command is typed), in a window wide enough for two pages: an empty tab opens beside the page in front, and the window shows the two side by side, each a tab of its own. Typed while two pages are side by side, in a window wide enough for three, it gives them a third.
     static let splitOpen = Word(key: "split.open")
+
+    /// Page on the Right
+    ///
+    /// The same command for the page drawn on the right of the one in use.
+    static let splitRight = Word(key: "split.right")
 
     /// In Split View
     ///
@@ -3128,7 +3138,9 @@ extension Word {
         "split.divider",
         "split.divider.between",
         "split.divider.shares",
+        "split.left",
         "split.open",
+        "split.right",
         "split.said",
         "suggestions.command",
         "suggestions.list",

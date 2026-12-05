@@ -272,6 +272,7 @@ private struct Command: View {
 
     private struct ViewItems: View {
         let window: WindowCommands?
+        @Environment(\.layoutDirection) private var direction
 
         var body: some View {
             let model = window?.model
@@ -288,14 +289,26 @@ private struct Command: View {
             Command(model?.layout == .sidebar ? Words.layoutTop : Words.layoutSide, "s", [.control, .command], enabled: model != nil) {
                 model?.switchLayout()
             }
-            // Two pages side by side (084): one command with two names. Grey where there
-            // is no room for two, and no split to end.
-            Button {
+            // Two pages side by side (084): one command with two names, and ⌘\ (094). Grey
+            // where there is no room for two, and no split to end.
+            Command(
+                model?.isSplit == true ? Words.splitClose : Words.splitOpen, "\\",
+                enabled: model?.isSplit == true || model?.canOpenSplit == true
+            ) {
                 model?.openOrCloseSplit()
-            } label: {
-                Text(model?.isSplit == true ? Words.splitClose : Words.splitOpen)
             }
-            .disabled(model?.isSplit != true && model?.canOpenSplit != true)
+            // The page on the left of the one in use, and the page on the right, as they are
+            // drawn (094): ⌥⌘← and ⌥⌘→. Grey where there is none: at either end, and where no
+            // split is shown.
+            let rightToLeft = direction == .rightToLeft
+            let left = model?.tabBeside(.left, rightToLeft: rightToLeft) != nil
+            let right = model?.tabBeside(.right, rightToLeft: rightToLeft) != nil
+            Command(Words.splitLeft, .leftArrow, [.option, .command], enabled: left) {
+                model?.usePageBeside(.left, rightToLeft: rightToLeft)
+            }
+            Command(Words.splitRight, .rightArrow, [.option, .command], enabled: right) {
+                model?.usePageBeside(.right, rightToLeft: rightToLeft)
+            }
             Divider()
         }
     }
@@ -329,6 +342,7 @@ private struct Command: View {
 /// without Shift (a menu item has one key). On an iPad with a keyboard, every key is here.
 struct KeysNobodySees: View {
     let window: WindowCommands
+    @Environment(\.layoutDirection) private var direction
 
     var body: some View {
         Group {
@@ -362,6 +376,21 @@ struct KeysNobodySees: View {
                 // that has room for a sidebar.
                 Command(Words.layoutSide, "s", [.control, .command], enabled: window.model.hasRoomForSidebar) {
                     window.model.switchLayout()
+                }
+                // ⌘\ makes a split of the tab in front, or ends the split it is of; ⌥⌘← and
+                // ⌥⌘→ make the page on the left or on the right the one in use (094).
+                let model = window.model
+                let rightToLeft = direction == .rightToLeft
+                let left = model.tabBeside(.left, rightToLeft: rightToLeft) != nil
+                let right = model.tabBeside(.right, rightToLeft: rightToLeft) != nil
+                Command(model.isSplit ? Words.splitClose : Words.splitOpen, "\\", enabled: model.isSplit || model.canOpenSplit) {
+                    model.openOrCloseSplit()
+                }
+                Command(Words.splitLeft, .leftArrow, [.option, .command], enabled: left) {
+                    model.usePageBeside(.left, rightToLeft: rightToLeft)
+                }
+                Command(Words.splitRight, .rightArrow, [.option, .command], enabled: right) {
+                    model.usePageBeside(.right, rightToLeft: rightToLeft)
                 }
                 Command(Words.findOpen, "f", enabled: true) { window.find() }
                 Command(Words.findNext, "g", enabled: true) { window.model.findNext() }

@@ -100,8 +100,9 @@ class KeysTest {
             assertNull("$key with Shift", keyCommand(key, ctrl = false, shift = true, alt = false, meta = false))
             // With the system's own key held, the key is the system's.
             assertNull("$key with Meta", keyCommand(key, ctrl = true, shift = false, alt = false, meta = true))
-            // Control and Alt together is how some keyboards type a third letter on a key.
-            assertNull("$key with Control and Alt", keyCommand(key, ctrl = true, shift = false, alt = true, meta = false))
+            // Control and Alt together is how some keyboards type a third letter on a key. (With
+            // an arrow they type nothing, and are split view's: 094.)
+            if (key != Key.DirectionLeft) assertNull("$key with Control and Alt", keyCommand(key, ctrl = true, shift = false, alt = true, meta = false))
         }
         // Editing's keys stay the field's and the page's.
         for (key in listOf(Key.A, Key.C, Key.V, Key.X, Key.Z)) assertNull("$key", withCtrl(key))

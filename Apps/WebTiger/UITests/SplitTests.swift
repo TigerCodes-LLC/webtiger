@@ -1,8 +1,9 @@
 // Split view (084) in the app, in fake mode, with the real core and the real engine: two pages
 // side by side in one window, each a tab of its own; a press in a page makes it the one the
 // window's bars act on, and is the page's all the same; and the split is ended, and brought
-// back, with both tabs kept. On a Mac, the line between two pages is dragged (092), and a split
-// of two is given a third page (093). A phone's window is offered no split.
+// back, with both tabs kept. On a Mac, the line between two pages is dragged (092), a split of
+// two is given a third page (093), and the keys for split view are pressed (094). A phone's
+// window is offered no split.
 #if !os(macOS)
     import UIKit
 #endif
@@ -286,6 +287,72 @@ final class SplitTests: AppTestCase {
             expect(dividers.element(boundBy: 0), toShare: 0.499, "333 to 334 of a thousand, made a thousand")
             expect(app.textFields["address-field"], toShow: "http://127.0.0.1:\(site.port)/landed")
             XCTAssertFalse(found.exists, "the closed page is gone")
+        }
+
+        /// Whether an item of the app's menu bar can be chosen now. The menu is closed again.
+        private func canChoose(_ words: String, in menu: String, of app: XCUIApplication, line: UInt = #line) -> Bool {
+            let title = app.menuBars.menuBarItems[menu]
+            title.click()
+            let item = title.menuItems[words]
+            XCTAssertTrue(item.waitForExistence(timeout: 30), "\(menu) has \(words)", line: line)
+            let enabled = item.isEnabled
+            app.typeKey(.escape, modifierFlags: [])
+            return enabled
+        }
+
+        /// Keys for split view (094): ⌘\ makes a split of the tab in front; ⌥⌘← makes the page
+        /// on the left the one in use, and ⌥⌘→ the page on the right, as the View menu's items
+        /// do, each grey where there is no such page, and neither going round at an end; ⌘\
+        /// ends the split, and makes one again.
+        func testThePagesBesideAreUsedByKeyAndASplitIsMadeAndEndedByKey() {
+            let app = launch(start: site.url("/links"))
+            XCTAssertTrue(app.webViews.links["a link in words"].waitForExistence(timeout: 30), "the page loaded")
+            let field = app.textFields["address-field"]
+            let tabs = app.windows.element(boundBy: 0).buttons.matching(identifier: "tab")
+            let (left, right) = ("Page on the Left", "Page on the Right")
+            XCTAssertFalse(canChoose(left, in: "View", of: app), "no split, no page on the left")
+            XCTAssertFalse(canChoose(right, in: "View", of: app), "nor on the right")
+
+            // ⌘\: an empty tab beside the page, in use, with the keyboard in its address field.
+            app.typeKey("\\", modifierFlags: .command)
+            XCTAssertTrue(app.staticTexts["empty-tab"].waitForExistence(timeout: 30), "an empty tab is beside the page")
+            expect(tabs, toCount: 2, "two tabs")
+            field.typeText(site.url("/find") + "\n")
+            XCTAssertTrue(words("haystack", in: app).waitForExistence(timeout: 30), "the second page loaded")
+            expect(pages: 2, in: app, "two pages in the window")
+            expect(field, toShow: "http://127.0.0.1:\(site.port)/find")
+            XCTAssertTrue(canChoose(left, in: "View", of: app), "the first page is on the left of the second")
+            XCTAssertFalse(canChoose(right, in: "View", of: app), "and nothing is on its right")
+            let asked = site.requests.count
+
+            // ⌥⌘←: the page on the left is the one in use, the address field its own. Again, at
+            // the left end: nothing, and it does not go round to the right.
+            app.typeKey(.leftArrow, modifierFlags: [.option, .command])
+            expect(field, toShow: "http://127.0.0.1:\(site.port)/links")
+            XCTAssertFalse(canChoose(left, in: "View", of: app), "nothing is on the left of the first page")
+            XCTAssertTrue(canChoose(right, in: "View", of: app), "the second page is on its right")
+            app.typeKey(.leftArrow, modifierFlags: [.option, .command])
+            usleep(1_000_000)
+            expect(field, toShow: "http://127.0.0.1:\(site.port)/links")
+            // ⌥⌘→: the page on the right again.
+            app.typeKey(.rightArrow, modifierFlags: [.option, .command])
+            expect(field, toShow: "http://127.0.0.1:\(site.port)/find")
+            expect(pages: 2, in: app, "still two pages")
+            XCTAssertEqual(site.requests.count, asked, "going from page to page loads nothing")
+
+            // ⌘\ ends the split: the page in use alone, both tabs kept, neither of a split.
+            app.typeKey("\\", modifierFlags: .command)
+            expect(pages: 1, in: app, "one page in the window")
+            expect(tabs, toCount: 2, "both tabs are kept")
+            expect(tabs.element(boundBy: 0), toSay: "", "the first is of no split")
+            expect(tabs.element(boundBy: 1), toSay: "", "nor is the second")
+            expect(field, toShow: "http://127.0.0.1:\(site.port)/find")
+            XCTAssertFalse(canChoose(left, in: "View", of: app), "no split, no page on the left")
+            // And makes one again, of the tab in front and an empty tab beside it.
+            app.typeKey("\\", modifierFlags: .command)
+            XCTAssertTrue(app.staticTexts["empty-tab"].waitForExistence(timeout: 30), "an empty tab is beside the page again")
+            expect(tabs, toCount: 3, "three tabs")
+            XCTAssertTrue(canChoose(left, in: "View", of: app), "the page there was is on the left of the empty tab")
         }
     #endif
 

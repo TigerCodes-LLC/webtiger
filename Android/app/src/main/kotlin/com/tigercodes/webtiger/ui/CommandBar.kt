@@ -58,6 +58,11 @@ internal fun BrowserModel.barCommands(): List<BarCommand> {
     // ended where there is one.
     if (canOpenSplit) commands += BarCommand("split.open", R.string.split_open, ::openSplit)
     if (isSplit) commands += BarCommand("split.close", R.string.split_close, ::closeSplit)
+    // The page on the left of the one in use, and on the right, as they are drawn (094): each
+    // where there is one.
+    val rightToLeft = windowDoes.rightToLeft
+    if (tabBeside(PageSide.LEFT, rightToLeft) != null) commands += BarCommand("split.left", R.string.split_left) { usePageBeside(PageSide.LEFT, rightToLeft) }
+    if (tabBeside(PageSide.RIGHT, rightToLeft) != null) commands += BarCommand("split.right", R.string.split_right) { usePageBeside(PageSide.RIGHT, rightToLeft) }
     if (hasPage) commands += BarCommand("page.find", R.string.find_open, ::openFind)
     if (zoom != null) commands += BarCommand("page.zoom", R.string.zoom_open, ::openZoom)
     windowDoes.showHistory?.let { show -> commands += BarCommand("history.show", R.string.history_open, show) }

@@ -121,3 +121,29 @@ extension BrowserModel {
         }
     }
 }
+
+/// A side of the page in use, as the pages are drawn (094 D3).
+enum PageSide {
+    case left
+    case right
+}
+
+extension BrowserModel {
+    /// The tab whose page is drawn on that side of the one in use, in a split that is shown
+    /// (094 D5); none at either end, which does not go round to the other (D4). Left is as
+    /// the pages are drawn (D3): in a window whose language reads from the right they are
+    /// drawn from the right, the first page rightmost.
+    func tabBeside(_ side: PageSide, rightToLeft: Bool) -> UInt64? {
+        guard showsSplit, let here = panes.firstIndex(where: { $0.tabID == tab.tabID }) else { return nil }
+        let after = (side == .right) != rightToLeft
+        let there = after ? here + 1 : here - 1
+        return panes.indices.contains(there) ? panes[there].tabID : nil
+    }
+
+    /// Makes the page drawn on that side of the one in use the one in use (094), as a press
+    /// in it does: the core is asked to bring its tab in front. Nothing where there is none.
+    func usePageBeside(_ side: PageSide, rightToLeft: Bool) {
+        guard let beside = tabBeside(side, rightToLeft: rightToLeft) else { return }
+        activate(beside)
+    }
+}

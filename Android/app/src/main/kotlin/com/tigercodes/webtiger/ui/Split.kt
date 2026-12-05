@@ -130,6 +130,34 @@ internal fun BrowserModel.hasRoom(pages: Int): Boolean {
 internal val BrowserModel.showsSplit: Boolean
     get() = isSplit && hasRoom(panes.size)
 
+/** A side of the page in use, as the pages are drawn (094 D3). */
+internal enum class PageSide {
+    LEFT,
+    RIGHT,
+}
+
+/**
+ * The tab whose page is drawn on that side of the one in use, in a split that is shown (094 D5);
+ * none at either end, which does not go round to the other (D4). Left is as the pages are drawn
+ * (D3): in a window whose language reads from the right they are drawn from the right, the first
+ * page rightmost.
+ */
+internal fun BrowserModel.tabBeside(side: PageSide, rightToLeft: Boolean): Long? {
+    if (!showsSplit) return null
+    val here = panes.indexOfFirst { it.tab_id == tab.tab_id }
+    if (here < 0) return null
+    val after = (side == PageSide.RIGHT) != rightToLeft
+    return panes.getOrNull(if (after) here + 1 else here - 1)?.tab_id
+}
+
+/**
+ * Makes the page drawn on that side of the one in use the one in use (094), as a tap in it does:
+ * the core is asked to bring its tab in front. Nothing where there is none.
+ */
+internal fun BrowserModel.usePageBeside(side: PageSide, rightToLeft: Boolean) {
+    tabBeside(side, rightToLeft)?.let { activate(it) }
+}
+
 /**
  * "Split View" has something to do: the tab in front is of no split, or of a split of fewer
  * pages than the most (093 D1), and there is room for a page more.

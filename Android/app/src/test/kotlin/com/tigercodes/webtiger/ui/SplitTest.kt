@@ -253,7 +253,8 @@ class SplitTest {
             val model = BrowserModel(unconfinedSession(core))
             model.open()
             core.emit(said(), subscription = 3)
-            fun offered() = model.barCommands().map { it.name }.filter { it.startsWith("split.") }
+            // (The pages beside the one in use have commands of their own: 094.)
+            fun offered() = model.barCommands().map { it.name }.filter { it == "split.open" || it == "split.close" }
             // A narrow window (a phone's) is offered neither.
             model.widthForPagesDp = 400f
             assertEquals(emptyList<String>(), offered())

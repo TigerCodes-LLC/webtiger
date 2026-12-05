@@ -5773,6 +5773,18 @@
         }
       }
     },
+    "split.left": {
+      "comment": "Command (in the Mac's View menu, and in the list under the address field as a command is typed), while the window shows pages side by side: the page drawn on the left of the one in use becomes the one in use, and what is typed next goes to it. Left as the pages are drawn, whichever way the language reads.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page on the Left"
+          }
+        }
+      }
+    },
     "split.open": {
       "comment": "Command (in the Mac's View menu, and in the list under the address field as a command is typed), in a window wide enough for two pages: an empty tab opens beside the page in front, and the window shows the two side by side, each a tab of its own. Typed while two pages are side by side, in a window wide enough for three, it gives them a third.",
       "extractionState": "manual",
@@ -5781,6 +5793,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Split View"
+          }
+        }
+      }
+    },
+    "split.right": {
+      "comment": "The same command for the page drawn on the right of the one in use.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page on the Right"
           }
         }
       }

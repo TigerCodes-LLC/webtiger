@@ -101,6 +101,19 @@ extension BrowserModel {
         if isSplit {
             commands.append(BarCommand(name: "split.close", words: Words.splitClose) { [weak self] in self?.closeSplit() })
         }
+        // The page on the left of the one in use, and on the right, as they are drawn (094):
+        // each where there is one.
+        let rightToLeft = windowDoes.rightToLeft
+        if tabBeside(.left, rightToLeft: rightToLeft) != nil {
+            commands.append(BarCommand(name: "split.left", words: Words.splitLeft) { [weak self] in
+                self?.usePageBeside(.left, rightToLeft: rightToLeft)
+            })
+        }
+        if tabBeside(.right, rightToLeft: rightToLeft) != nil {
+            commands.append(BarCommand(name: "split.right", words: Words.splitRight) { [weak self] in
+                self?.usePageBeside(.right, rightToLeft: rightToLeft)
+            })
+        }
         if hasPage, let find = windowDoes.find {
             commands.append(BarCommand(name: "page.find", words: Words.findOpen) { [weak self] in
                 self?.openFind()

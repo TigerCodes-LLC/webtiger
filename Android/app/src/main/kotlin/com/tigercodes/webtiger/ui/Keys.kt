@@ -60,6 +60,15 @@ internal sealed interface KeyCommand {
 
     /** The tabs down the side, or back along the top (043). */
     data object SwitchLayout : KeyCommand
+
+    /** "Split View", or "Close Split" where the tab in front is of a split (094). */
+    data object SplitView : KeyCommand
+
+    /** The page on the left of the one in use, as the pages are drawn (094). */
+    data object PageLeft : KeyCommand
+
+    /** The page on the right of the one in use, as the pages are drawn (094). */
+    data object PageRight : KeyCommand
 }
 
 /** The keys that are the tab at a place: Ctrl+1 is the first. */
@@ -78,6 +87,15 @@ internal fun keyCommand(key: Key, ctrl: Boolean, shift: Boolean, alt: Boolean, m
                 Key.DirectionRight -> KeyCommand.Forward
                 // Alt+Home is a browser's key for its home page: here, the Site's own (039).
                 Key.MoveHome -> KeyCommand.SiteHome
+                else -> null
+            }
+        // Ctrl and Alt with an arrow: the page on the left or on the right of the one in use
+        // (094). With a letter they are left alone: on many keyboards they are the key that
+        // types a third letter. With an arrow they type nothing.
+        ctrl && alt && !shift ->
+            when (key) {
+                Key.DirectionLeft -> KeyCommand.PageLeft
+                Key.DirectionRight -> KeyCommand.PageRight
                 else -> null
             }
         !ctrl || alt -> null
@@ -106,6 +124,8 @@ internal fun keyCommand(key: Key, ctrl: Boolean, shift: Boolean, alt: Boolean, m
                 Key.Equals, Key.Plus, Key.NumPadAdd -> KeyCommand.ZoomIn
                 Key.Minus, Key.NumPadSubtract -> KeyCommand.ZoomOut
                 Key.Zero -> KeyCommand.ZoomReset
+                // A split of the tab in front, or its end (094).
+                Key.Backslash -> KeyCommand.SplitView
                 else -> PLACES.indexOf(key).takeIf { it >= 0 }?.let { KeyCommand.TabAt(it + 1) }
             }
     }
@@ -164,5 +184,8 @@ internal fun BrowserModel.perform(command: KeyCommand, openLocation: () -> Unit,
         KeyCommand.ZoomOut -> zoom(ZoomChange.ZOOM_CHANGE_OUT)
         KeyCommand.ZoomReset -> zoom(ZoomChange.ZOOM_CHANGE_RESET)
         KeyCommand.SwitchLayout -> switchLayout()
+        KeyCommand.SplitView -> if (isSplit) closeSplit() else openSplit()
+        KeyCommand.PageLeft -> usePageBeside(PageSide.LEFT, windowDoes.rightToLeft)
+        KeyCommand.PageRight -> usePageBeside(PageSide.RIGHT, windowDoes.rightToLeft)
     }
 }
