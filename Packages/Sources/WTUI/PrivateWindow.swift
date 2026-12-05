@@ -9,6 +9,9 @@ public extension BrowserWindowView {
     /// The name of the scene whose windows are private ones, on a Mac: what New Private
     /// Window opens.
     static let privateWindows = "private"
+    /// The name of the scene whose windows are ordinary ones: what New Window opens, and what
+    /// is opened for each window kept when the app last ran (096).
+    static let browserWindows = "browser"
 }
 
 /// The chip of a private window, where an ordinary window's names its Space: the word, on a

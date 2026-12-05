@@ -15,7 +15,7 @@ struct WebTigerApp: App {
     #endif
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: BrowserWindowView.browserWindows) {
             switch launch.outcome {
             case let .started(session):
                 #if os(macOS)

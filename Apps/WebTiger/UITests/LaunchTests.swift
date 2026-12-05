@@ -369,6 +369,9 @@ final class LaunchTests: AppTestCase {
         continueAfterFailure = true
         let app = XCUIApplication()
         app.launchEnvironment["WEBTIGER_CATALOGUE"] = "1"
+        // From the one window the app opens by itself, as every other run of the suite: what the
+        // system kept of the run before is not this test's (096 §9).
+        app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Design Catalogue"].waitForExistence(timeout: 30), "the catalogue opened")
         XCTAssertTrue(app.staticTexts["Colours"].exists)

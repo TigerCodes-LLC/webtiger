@@ -183,6 +183,11 @@ public final class BrowserModel {
         }
     }
 
+    /// How many windows kept when the app last ran (096) this window is to open now: the first
+    /// window of a run opens one for each that waits still a moment after it opened. Nought once
+    /// it has.
+    public internal(set) var keptToOpen = 0
+
     /// Opens the window in the core. Call once, when the view appears.
     public func open() async {
         guard window == nil else { return }
@@ -197,6 +202,7 @@ public final class BrowserModel {
         if !opensPrivate {
             openWhatWaited()
         }
+        await openWaitingWindows(window?.keptToOpen ?? 0)
     }
 
     public func close() {

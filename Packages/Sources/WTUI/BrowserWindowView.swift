@@ -139,6 +139,7 @@ public struct BrowserWindowView: View {
         .focusedSceneValue(\.windowCommands, commands)
         .modifier(OffersWindowCommands(model: model, findFocused: $findFocused, showingHistory: $showingHistory))
         .task { await model.open() }
+        .modifier(OpensKeptWindows(model: model))
         .onDisappear {
             if closesWithItsView {
                 model.close()

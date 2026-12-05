@@ -20,6 +20,13 @@ public final class BrowserSession {
     /// theirs.
     private var opening = 0
     private var unclaimed: [UInt64: WTWindowSnapshot] = [:]
+    /// Whether the first window of the run that is not private has opened (096): it is told
+    /// that windows kept when the app last ran wait, to open one for each that waits still a
+    /// moment later; no window after it is.
+    private var keptAskedFor = false
+    /// How many kept windows wait, as the core said it last, as a window opened: each window
+    /// the system put back has one as it opens.
+    private var keptWaiting = 0
     private var listening: Task<Void, Never>?
     /// Where the import page has its file from (085): the system's picker in the app started
     /// for real; in fake mode, and in a test, what a suite gave it, or nothing.
@@ -290,7 +297,25 @@ public final class BrowserSession {
         if let first = unclaimed.removeValue(forKey: subscribed.subscriptionID) {
             update(first)
         }
-        return OpenedWindow(windowID: opened.windowID, tabID: opened.tabID, subscriptionID: subscribed.subscriptionID)
+        // The kept windows that wait (096) are the first window's to open, once a run.
+        var keptToOpen = 0
+        if !asPrivate {
+            keptWaiting = Int(opened.keptWaiting)
+            if !keptAskedFor {
+                keptAskedFor = true
+                keptToOpen = keptWaiting
+            }
+        }
+        return OpenedWindow(
+            windowID: opened.windowID, tabID: opened.tabID, subscriptionID: subscribed.subscriptionID, keptToOpen: keptToOpen
+        )
+    }
+
+    /// How many kept windows wait still (096), now that the windows the system put back have
+    /// opened: the first window opens one for each. None waits once it is asked.
+    func keptStillWaiting() -> Int {
+        defer { keptWaiting = 0 }
+        return keptWaiting
     }
 
     func closeWindow(_ window: OpenedWindow) {
@@ -314,4 +339,7 @@ struct OpenedWindow: Equatable {
     let windowID: UInt64
     let tabID: UInt64
     let subscriptionID: UInt64
+    /// How many kept windows the window is to open (096): those that wait, for the first
+    /// window of a run; nought for any other.
+    var keptToOpen = 0
 }
