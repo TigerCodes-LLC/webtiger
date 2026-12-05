@@ -732,7 +732,7 @@ The request engine and fast path; lists and the daily bundle; the WebKit compile
 
 Split view; Android postures and continuity; multi-window and drag and drop; iPad windows; the Duo on both displays and in every pose; Windows snap layouts, touch and pen. Runs alongside W6, which touches a different shell.
 
-**Where W5 stands (2026-11-30).** Split view's core is built ([084](084-split-view.md)): which tabs of a row are shown side by side, which is in use, what becomes of a split when a tab is closed, sleeps, is tidied or comes back, undo, and a split kept across a quit (contract 1.73; the store's version 20). The Mac and the iPad draw one (two pages side by side where each has 320 points, a frame round the one in use, a press in a page that makes it the one in use, "Split View" and "Close Split" in the command bar and the Mac's View menu); a phone is offered none. Android draws the same, a tap in a page making it the one in use; at a tablet's width it is drawn on the JVM, and ran once by hand on an emulator told it is that wide. The line between the two pages is dragged ([092](092-a-divider-that-moves.md), contract 1.82): how the width is shared is the split's, and is kept. A split of two is given a third page where the window has room for three ([093](093-three-pages.md), contract 1.83), each line between two pages dragged on its own. What is left of split view is what was put off: dragging a tab to a side, a key, foldables. (W4 is as far as it goes without the owner's word: which public lists Guard ships, and the rest of page fixes.)
+**Where W5 stands (2026-12-05).** Split view's core is built ([084](084-split-view.md)): which tabs of a row are shown side by side, which is in use, what becomes of a split when a tab is closed, sleeps, is tidied or comes back, undo, and a split kept across a quit (contract 1.73; the store's version 20). The Mac and the iPad draw one (two pages side by side where each has 320 points, a frame round the one in use, a press in a page that makes it the one in use, "Split View" and "Close Split" in the command bar and the Mac's View menu); a phone is offered none. Android draws the same, a tap in a page making it the one in use; at a tablet's width it is drawn on the JVM, and ran once by hand on an emulator told it is that wide. The line between the two pages is dragged ([092](092-a-divider-that-moves.md), contract 1.82): how the width is shared is the split's, and is kept. A split of two is given a third page where the window has room for three ([093](093-three-pages.md), contract 1.83), each line between two pages dragged on its own. What is left of split view is what was put off: keys (designed: [094](094-keys-for-split-view.md)), dragging a tab to a side, foldables. (W4 is as far as it goes without the owner's word: which public lists Guard ships, and the rest of page fixes.)
 
 ### W6 — Chromium on the Mac (large)
 
@@ -1312,6 +1312,15 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 7. Each line moves only the two pages either side of it; a double-click on either puts every page back to an even share.
 8. A screen reader tells the lines apart by the pages they are between, and hears the two shares either side of each.
 9. The Mac's View menu keeps its one item; a third page is asked for from the command bar.
+
+**Keys for split view** ([094](094-keys-for-split-view.md) §6, put on 2026-12-05; designed, and nothing of it built):
+
+1. ⌘\ (Ctrl+\ on Android) for "Split View" and "Close Split".
+2. ⌥⌘← and ⌥⌘→ (Ctrl+Alt+Left and Ctrl+Alt+Right on Android) for the page on the left and on the right.
+3. Left and right as the pages are drawn, whichever way the language reads.
+4. No going round at the ends.
+5. The keys for the pages beside act on a split that is shown.
+6. No key for an even share each, a third page, or a line.
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
