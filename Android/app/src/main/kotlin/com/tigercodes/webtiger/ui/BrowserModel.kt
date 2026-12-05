@@ -58,6 +58,7 @@ import com.tigercodes.webtiger.core.v1.SetFavourite
 import com.tigercodes.webtiger.core.v1.SetGuard
 import com.tigercodes.webtiger.core.v1.SetLayout
 import com.tigercodes.webtiger.core.v1.SetSpaceTidying
+import com.tigercodes.webtiger.core.v1.SetSplitShares
 import com.tigercodes.webtiger.core.v1.SpaceSummary
 import com.tigercodes.webtiger.core.v1.SplitTab
 import com.tigercodes.webtiger.core.v1.SubmitAddress
@@ -74,6 +75,7 @@ import com.tigercodes.webtiger.core.v1.ZoomChange
 import com.tigercodes.webtiger.core.v1.ZoomPage
 import com.tigercodes.webtiger.core.v1.ZoomView
 import com.tigercodes.webtiger.webview.Pressed
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
@@ -328,6 +330,21 @@ class BrowserModel(
         val front = frontTabId ?: return
         session.send(Request(end_split = EndSplit(tab_id = front)))
     }
+
+    /**
+     * Asks the core to share the width between the pages of the split the tab in front is of as
+     * these widths share it (092): the widths the pages were left at, in dp, in the order they
+     * are drawn; or any shares at all. The core makes them its shares, within its bounds; the
+     * window draws what it then says.
+     */
+    fun shareSplit(widths: List<Float>) {
+        if (!isSplit || widths.size != panes.size) return
+        val front = frontTabId ?: return
+        session.send(Request(set_split_shares = SetSplitShares(tab_id = front, shares = widths.map { it.roundToInt().coerceAtLeast(0) })))
+    }
+
+    /** Puts the line between the pages back in the middle (092 D3): an even share for each page. */
+    fun evenSplit() = shareSplit(panes.map { 1f })
 
     val isLoading: Boolean get() = tab.load_state == LoadState.LOAD_STATE_LOADING
 

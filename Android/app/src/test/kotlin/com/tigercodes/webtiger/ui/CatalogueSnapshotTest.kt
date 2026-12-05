@@ -295,6 +295,18 @@ class CatalogueSnapshotTest {
     @Test @Config(qualifiers = "w720dp-h320dp-night-xhdpi")
     fun aWideWindowInTheDarkTheme() = wideWindow("dark")
 
+    /** A window wide enough for each of two pages to have its share (092), the line between them moved. */
+    private fun twoPagesShared(theme: String) {
+        show { CatalogueWindow(CatalogueState.SPLIT_SHARED, Modifier.fillMaxSize()) }
+        verify("window-split-shared-wide-$theme")
+    }
+
+    @Test @Config(qualifiers = "w1000dp-h560dp-notnight-xhdpi")
+    fun twoPagesSharingTheWidthInTheLightTheme() = twoPagesShared("light")
+
+    @Test @Config(qualifiers = "w1000dp-h560dp-night-xhdpi")
+    fun twoPagesSharingTheWidthInTheDarkTheme() = twoPagesShared("dark")
+
     /** A window wide enough for two pages side by side (084), and tall enough to be no short one. */
     private fun twoPages(theme: String) {
         var state by mutableStateOf(CatalogueState.SPLIT)

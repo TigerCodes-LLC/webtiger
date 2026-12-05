@@ -134,6 +134,69 @@ final class SplitTests: AppTestCase {
         endTheSplitAndBringItBack(in: app, loaded: asked + 1)
     }
 
+    #if os(macOS)
+        /// The first page's share of the width, as the line between the pages says it to a
+        /// screen reader: a slider's fraction.
+        private func share(of divider: XCUIElement) -> Double? {
+            (divider.value as? NSNumber)?.doubleValue ?? (divider.value as? String).flatMap(Double.init)
+        }
+
+        /// Waits for the line between the pages to say this share of the width for the first.
+        private func expect(_ divider: XCUIElement, toShare wanted: Double, _ what: String, line: UInt = #line) {
+            let deadline = Date().addingTimeInterval(30)
+            while share(of: divider).map({ abs($0 - wanted) > 0.001 }) ?? true, Date() < deadline {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            }
+            XCTAssertEqual(share(of: divider) ?? -1, wanted, accuracy: 0.001, "\(what): \(String(describing: divider.value))", line: line)
+        }
+
+        /// The line between two pages (092): dragged to the right, the first page is wider and
+        /// the second narrower, and the line says so, as the core then says it; double-clicked,
+        /// half and half again. Nothing is loaded for any of it.
+        func testTheLineBetweenTwoPagesIsDraggedAndDoubleClickedBackToTheMiddle() {
+            let app = launch(start: site.url("/links"))
+            XCTAssertTrue(app.webViews.links["a link in words"].waitForExistence(timeout: 30), "the page loaded")
+            let field = app.textFields["address-field"]
+            press(command("Split View", afterTyping: "split v", in: app))
+            XCTAssertTrue(app.staticTexts["empty-tab"].waitForExistence(timeout: 30), "an empty tab is beside the page")
+            field.typeText(site.url("/find") + "\n")
+            XCTAssertTrue(words("haystack", in: app).waitForExistence(timeout: 30), "the second page loaded")
+            expect(pages: 2, in: app, "two pages in the window")
+
+            // To a screen reader the line is a slider, named, at half the width.
+            let divider = app.sliders["split-divider"]
+            XCTAssertTrue(divider.waitForExistence(timeout: 30), "the line between the pages, a slider")
+            XCTAssertEqual(divider.label, "Divider between the pages")
+            expect(divider, toShare: 0.5, "half and half")
+            let pages = app.webViews
+            let wide = app.windows.firstMatch.frame.width
+            let before = pages.element(boundBy: 0).frame.width
+            XCTAssertEqual(before, pages.element(boundBy: 1).frame.width, accuracy: 2, "half and half, in a window \(wide) wide")
+            audit(app, "two pages and the line between them")
+            let asked = site.requests.count
+
+            // Dragged to the right: the first page is wider, the second narrower, and the line
+            // says so, as the core says it now.
+            // (On a Mac the pointer drags with a click held; a press held is a touch screen's.)
+            let start = divider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let end = start.withOffset(CGVector(dx: 60, dy: 0))
+            start.click(forDuration: 0.5, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+            let deadline = Date().addingTimeInterval(30)
+            while (share(of: divider) ?? 0.5) <= 0.501, Date() < deadline {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            }
+            XCTAssertGreaterThan(share(of: divider) ?? 0, 0.5, "the first page has the larger share: \(String(describing: divider.value))")
+            XCTAssertGreaterThan(pages.element(boundBy: 0).frame.width, before + 20, "the first page is wider, in a window \(wide) wide")
+            XCTAssertLessThan(pages.element(boundBy: 1).frame.width, before - 20, "and the second narrower")
+
+            // Double-clicked: half and half again.
+            divider.doubleClick()
+            expect(divider, toShare: 0.5, "double-clicked, half and half")
+            XCTAssertEqual(pages.element(boundBy: 0).frame.width, pages.element(boundBy: 1).frame.width, accuracy: 2)
+            XCTAssertEqual(site.requests.count, asked, "moving the line loads nothing")
+        }
+    #endif
+
     /// The window shows two pages, the one at `/landed` in use and the one at `/find` beside
     /// it: the split is ended, brought back, and ended again by closing a tab.
     private func endTheSplitAndBringItBack(in app: XCUIApplication, loaded: Int) {

@@ -7,8 +7,10 @@ enum CatalogueSplit {
     /// would say it: the two in the row, each marked as of the split, and the two pages in
     /// the order they are drawn. `new`: as "Split View" leaves a window, the page there was
     /// first, and the tab in front an empty one beside it. Otherwise the tab in front first,
-    /// and beside it a tab whose page is on its way and has nothing to draw yet.
-    static func arrange(_ window: inout WTWindowSnapshot, front: WTTabSummary, new: Bool) {
+    /// and beside it a tab whose page is on its way and has nothing to draw yet. `shares`, in
+    /// thousandths, as the pages are drawn: how the width is shared between them (092), or
+    /// none, as a core before 1.82 says, for half and half.
+    static func arrange(_ window: inout WTWindowSnapshot, front: WTTabSummary, new: Bool, shares: [UInt32] = []) {
         var inUse = front
         inUse.splitID = 1
         var other = WTTabSummary()
@@ -38,5 +40,8 @@ enum CatalogueSplit {
 
         window.tabs = new ? [other, inUse, news] : [inUse, other, news]
         window.panes = new ? [shownOther, shownInUse] : [shownInUse, shownOther]
+        for (place, share) in shares.enumerated() where place < window.panes.count {
+            window.panes[place].share = share
+        }
     }
 }

@@ -1273,6 +1273,18 @@
         }
       }
     },
+    "catalogue.state.split_shared": {
+      "comment": "Design catalogue: a state of the window.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two pages, the divider moved"
+          }
+        }
+      }
+    },
     "catalogue.state.suggestions": {
       "comment": "Design catalogue: a state of the window.",
       "extractionState": "manual",
@@ -5709,6 +5721,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Close Split"
+          }
+        }
+      }
+    },
+    "split.divider": {
+      "comment": "Said to a screen reader of the line between two pages side by side: it can be dragged, and moved a step at a time, to share the width between them.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Divider between the pages"
+          }
+        }
+      }
+    },
+    "split.divider.shares": {
+      "comment": "Said to a screen reader as the value of the line between two pages side by side: how the width is shared between them, in hundredths, the first page as they are drawn first. For example 60 to 40.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d to %2$d"
           }
         }
       }

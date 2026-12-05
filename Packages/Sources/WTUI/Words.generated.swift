@@ -533,6 +533,11 @@ enum Words {
     /// Design catalogue: a state of the window.
     static let catalogueStateSplitNew = Word(key: "catalogue.state.split_new")
 
+    /// Two pages, the divider moved
+    ///
+    /// Design catalogue: a state of the window.
+    static let catalogueStateSplitShared = Word(key: "catalogue.state.split_shared")
+
     /// Places offered as an address is typed
     ///
     /// Design catalogue: a state of the window.
@@ -2383,6 +2388,16 @@ enum Words {
     /// The same command while the window shows two pages side by side: they are tabs by themselves again, and the window shows the one that was in use. No tab is closed.
     static let splitClose = Word(key: "split.close")
 
+    /// Divider between the pages
+    ///
+    /// Said to a screen reader of the line between two pages side by side: it can be dragged, and moved a step at a time, to share the width between them.
+    static let splitDivider = Word(key: "split.divider")
+
+    /// %1$d to %2$d
+    ///
+    /// Said to a screen reader as the value of the line between two pages side by side: how the width is shared between them, in hundredths, the first page as they are drawn first. For example 60 to 40.
+    static let splitDividerShares = Word(key: "split.divider.shares")
+
     /// Split View
     ///
     /// Command (in the Mac's View menu, and in the list under the address field as a command is typed), in a window wide enough for two pages: an empty tab opens beside the page in front, and the window shows the two side by side, each a tab of its own.
@@ -2728,6 +2743,7 @@ extension Word {
         "catalogue.state.spaces_rename",
         "catalogue.state.split",
         "catalogue.state.split_new",
+        "catalogue.state.split_shared",
         "catalogue.state.suggestions",
         "catalogue.state.switcher",
         "catalogue.state.tabs",
@@ -3098,6 +3114,8 @@ extension Word {
         "spaces.shown",
         "spaces.title",
         "split.close",
+        "split.divider",
+        "split.divider.shares",
         "split.open",
         "split.said",
         "suggestions.command",

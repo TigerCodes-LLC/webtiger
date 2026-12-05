@@ -28,6 +28,7 @@ enum CatalogueState: String, CaseIterable, Identifiable {
     case sidebar
     case split
     case splitNew = "split-new"
+    case splitShared = "split-shared"
     case find
     case findNone = "find-none"
     case suggestions
@@ -66,6 +67,7 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         case .sidebar: Words.catalogueStateSidebar
         case .split: Words.catalogueStateSplit
         case .splitNew: Words.catalogueStateSplitNew
+        case .splitShared: Words.catalogueStateSplitShared
         case .groups: Words.catalogueStateGroups
         case .find: Words.catalogueStateFind
         case .findNone: Words.catalogueStateFindNone
@@ -84,7 +86,7 @@ enum CatalogueState: String, CaseIterable, Identifiable {
     /// The state is of a wide window: one with room for a sidebar (043), or for two pages
     /// side by side (084).
     var isWide: Bool {
-        self == .sidebar || self == .split || self == .splitNew
+        self == .sidebar || self == .split || self == .splitNew || self == .splitShared
     }
 
     /// The window's zoom bar is open in this state.
@@ -239,8 +241,9 @@ enum CatalogueState: String, CaseIterable, Identifiable {
             window.tab.title = "Wiki"
             window.tab.kept = true
             window.layout = .sidebar
-        case .split:
-            // Two pages side by side (084): the one in use, and one with nothing to draw yet.
+        case .split, .splitShared:
+            // Two pages side by side (084): the one in use, and one with nothing to draw yet;
+            // and the same with the line between them moved (092).
             page(&window, url: "https://notes.example.com/", display: "notes.example.com", security: .secure)
             window.tab.title = "Notes"
         case .splitNew:
@@ -347,8 +350,8 @@ enum CatalogueState: String, CaseIterable, Identifiable {
             window.groups = CatalogueGroups.groups
             window.tabs = CatalogueGroups.sidebar(front: front)
         }
-        if self == .split || self == .splitNew {
-            CatalogueSplit.arrange(&window, front: front, new: self == .splitNew)
+        if self == .split || self == .splitNew || self == .splitShared {
+            CatalogueSplit.arrange(&window, front: front, new: self == .splitNew, shares: self == .splitShared ? [650, 350] : [])
         }
         if self == .tabs {
             window.tabs = [

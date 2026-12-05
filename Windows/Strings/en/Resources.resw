@@ -111,6 +111,7 @@
   <data name="catalogue_state_spaces_rename" xml:space="preserve"><value>Editing a Space</value><comment>Design catalogue: a state of the list of Spaces.</comment></data>
   <data name="catalogue_state_split" xml:space="preserve"><value>Two pages side by side</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_split_new" xml:space="preserve"><value>A split just made</value><comment>Design catalogue: a state of the window.</comment></data>
+  <data name="catalogue_state_split_shared" xml:space="preserve"><value>Two pages, the divider moved</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_suggestions" xml:space="preserve"><value>Places offered as an address is typed</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_switcher" xml:space="preserve"><value>The phone’s switcher</value><comment>Design catalogue: the sheet that lists every tab of the row, in a narrow window.</comment></data>
   <data name="catalogue_state_tabs" xml:space="preserve"><value>Several tabs</value><comment>Design catalogue: a state of the window.</comment></data>
@@ -481,6 +482,8 @@
   <data name="spaces_shown" xml:space="preserve"><value>Shown</value><comment>Said of the Space the window shows now, in the list of Spaces.</comment></data>
   <data name="spaces_title" xml:space="preserve"><value>Spaces</value><comment>Heading of the list of Spaces.</comment></data>
   <data name="split_close" xml:space="preserve"><value>Close Split</value><comment>The same command while the window shows two pages side by side: they are tabs by themselves again, and the window shows the one that was in use. No tab is closed.</comment></data>
+  <data name="split_divider" xml:space="preserve"><value>Divider between the pages</value><comment>Said to a screen reader of the line between two pages side by side: it can be dragged, and moved a step at a time, to share the width between them.</comment></data>
+  <data name="split_divider_shares" xml:space="preserve"><value>{0} to {1}</value><comment>Said to a screen reader as the value of the line between two pages side by side: how the width is shared between them, in hundredths, the first page as they are drawn first. For example 60 to 40.</comment></data>
   <data name="split_open" xml:space="preserve"><value>Split View</value><comment>Command (in the Mac&apos;s View menu, and in the list under the address field as a command is typed), in a window wide enough for two pages: an empty tab opens beside the page in front, and the window shows the two side by side, each a tab of its own.</comment></data>
   <data name="split_said" xml:space="preserve"><value>In Split View</value><comment>Said of a tab whose page is shown side by side with another tab&apos;s, to a screen reader, with the tab&apos;s name: the tab has a small mark of two panes after its name.</comment></data>
   <data name="suggestions_command" xml:space="preserve"><value>Command</value><comment>At the end of a row of that list which is a command of the window&apos;s, found by its words: choosing the row does it.</comment></data>

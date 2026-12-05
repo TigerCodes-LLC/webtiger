@@ -21,6 +21,9 @@ final class CatalogueSnapshotTests: XCTestCase {
     /// page beside it, and tall enough for every row. And for the window that shows two
     /// pages side by side (084): wide enough for two.
     private static let wideWindowSize = CGSize(width: 720, height: 480)
+    /// For the window whose two pages share the width otherwise than half and half (092): wide
+    /// enough for each page to have its share, and not only the narrowest a page is drawn.
+    private static let widerWindowSize = CGSize(width: 1000, height: 480)
     /// For a page over the window that is longer than any window's picture.
     private static let pageSize = CGSize(width: 480, height: 700)
     /// For the list of Spaces and the page that makes one, with the icons to choose among
@@ -63,7 +66,8 @@ final class CatalogueSnapshotTests: XCTestCase {
         for state in CatalogueState.allCases {
             let tall = Self.tallStates.contains(state) ? Self.tallWindowSize : Self.windowSize
             let usual = Self.pageStates.contains(state) ? Self.pageSize : tall
-            let size = state.isWide ? Self.wideWindowSize : usual
+            let wide = state == .splitShared ? Self.widerWindowSize : Self.wideWindowSize
+            let size = state.isWide ? wide : usual
             await verify(CatalogueWindow(state: state), size: size, named: "window-\(state.rawValue)")
         }
     }

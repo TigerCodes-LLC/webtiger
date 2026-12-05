@@ -214,6 +214,8 @@
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_split_new">A split just made</string>
     <!-- Design catalogue: a state of the window. -->
+    <string name="catalogue_state_split_shared">Two pages, the divider moved</string>
+    <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_suggestions">Places offered as an address is typed</string>
     <!-- Design catalogue: the sheet that lists every tab of the row, in a narrow window. -->
     <string name="catalogue_state_switcher">The phone’s switcher</string>
@@ -953,6 +955,10 @@
     <string name="spaces_title">Spaces</string>
     <!-- The same command while the window shows two pages side by side: they are tabs by themselves again, and the window shows the one that was in use. No tab is closed. -->
     <string name="split_close">Close Split</string>
+    <!-- Said to a screen reader of the line between two pages side by side: it can be dragged, and moved a step at a time, to share the width between them. -->
+    <string name="split_divider">Divider between the pages</string>
+    <!-- Said to a screen reader as the value of the line between two pages side by side: how the width is shared between them, in hundredths, the first page as they are drawn first. For example 60 to 40. -->
+    <string name="split_divider_shares">%1$d to %2$d</string>
     <!-- Command (in the Mac's View menu, and in the list under the address field as a command is typed), in a window wide enough for two pages: an empty tab opens beside the page in front, and the window shows the two side by side, each a tab of its own. -->
     <string name="split_open">Split View</string>
     <!-- Said of a tab whose page is shown side by side with another tab's, to a screen reader, with the tab's name: the tab has a small mark of two panes after its name. -->

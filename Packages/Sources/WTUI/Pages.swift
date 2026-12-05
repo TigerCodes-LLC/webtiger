@@ -1,7 +1,8 @@
 // The window's pages (084): the page of the tab in front; and, where the tab in front is of a
-// split and the window has room, the pages of the split side by side, a line between them and
-// a frame round the one in use. A press in a page asks the core to make it the one in use,
-// and is the page's all the same. Which pages there are, and which is in use, are the core's.
+// split and the window has room, the pages of the split side by side, each as wide as its share
+// (092), a line between them that is dragged, and a frame round the one in use. A press in a
+// page asks the core to make it the one in use, and is the page's all the same. Which pages
+// there are, which is in use, and how they share the width, are the core's.
 import SwiftUI
 import WTDesign
 import WTWebKit
@@ -17,9 +18,16 @@ struct Pages: View {
 
     /// How wide the frame round the page in use is, in points (084 D9).
     static let frame: CGFloat = 2
+    /// The name of the place the pages are drawn in: where a drag of the line is measured.
+    static let space = "pages"
+    /// The first page's width while the line between the pages is dragged (092); none while
+    /// it is not, and from when the core says how the width is shared after it.
+    @State private var dragged: CGFloat?
 
     var body: some View {
         let split = model.showsSplit
+        // Every page but the last as wide as its share; the last has what is left (092).
+        let widths = split ? model.pageWidths(in: model.widthForPages, dragged: dragged) : []
         // Each page keeps its place as the one in use changes, and as a split is made of the
         // page there was: its web view is not taken out of the window and put back.
         HStack(spacing: 0) {
@@ -43,8 +51,23 @@ struct Pages: View {
                                 .accessibilityHidden(true)
                         }
                     }
+                    // Its share (092), the frame's room within it.
+                    .frame(width: page.id < widths.count - 1 ? widths[page.id] : nil)
             }
         }
+        // The line between two pages is taken hold of over them (092), a little wider than it.
+        .overlay(alignment: .leading) {
+            if split, widths.count == 2 {
+                SplitDivider(model: model, dragged: $dragged, space: Self.space)
+                    .offset(x: widths[0] + BrowserModel.lineBetweenPages / 2 - SplitDivider.hold / 2)
+            }
+        }
+        .coordinateSpace(.named(Self.space))
+        // The core's word on how the width is shared is drawn from when it comes; and a window
+        // made wider or narrower, or another split, is drawn from the shares.
+        .onChange(of: model.splitShares) { dragged = nil }
+        .onChange(of: model.widthForPages) { dragged = nil }
+        .onChange(of: split) { dragged = nil }
         // The window says how wide its place for pages is: the model says whether two fit.
         .onGeometryChange(for: CGFloat.self) { place in
             place.size.width
