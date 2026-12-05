@@ -572,6 +572,11 @@ pub struct Pane {
     pub title: ::prost::alloc::string::String,
     #[prost(enumeration = "LoadState", tag = "5")]
     pub load_state: i32,
+    /// Since 1.82. The page's share of the width the pages are drawn in (092),
+    /// in thousandths: the shares of a split's pages make a thousand. Nought
+    /// from a core before 1.82, which shares the width evenly.
+    #[prost(uint32, tag = "6")]
+    pub share: u32,
 }
 /// A tab as a strip of tabs shows it: enough to name it, and no more.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2175,6 +2180,24 @@ pub struct SplitMade {
 pub struct EndSplit {
     #[prost(uint64, tag = "1")]
     pub tab_id: u64,
+}
+/// Since 1.82. How the width is shared between the pages of the split a tab is
+/// of (092): one share for each page, in the order they are drawn, in any unit
+/// (the widths a shell drew, in points, will do). The core makes them a
+/// thousand between them, as near as it can to what was asked with each page
+/// at least a fifth of the width, and keeps them with the split and with the
+/// session. Nothing else changes: no page is loaded, and no tab is brought in
+/// front. A split that ends forgets its shares; one made is half and half.
+///
+/// Answered with Ack; or "tab.unknown", "split.none" (the tab is of no split),
+/// or "split.shares" (not one share for each page, or none more than nought).
+/// Refused, the shares are what they were.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetSplitShares {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+    #[prost(uint32, repeated, tag = "2")]
+    pub shares: ::prost::alloc::vec::Vec<u32>,
 }
 /// Since 1.74. Some of an imported file (085): a portable file, as
 /// `webtiger import` writes one, handed over in order, in parts no longer
@@ -3965,7 +3988,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4184,6 +4207,9 @@ pub mod request {
         /// Since 1.81
         #[prost(message, tag = "83")]
         MoveSpace(super::MoveSpace),
+        /// Since 1.82
+        #[prost(message, tag = "84")]
+        SetSplitShares(super::SetSplitShares),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.

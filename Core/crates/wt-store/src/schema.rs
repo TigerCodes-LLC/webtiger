@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use crate::StoreError;
 
 /// The version this build's store is at.
-pub const SCHEMA_VERSION: u32 = 22;
+pub const SCHEMA_VERSION: u32 = 23;
 
 /// The migrations, in order: `MIGRATIONS[n]` takes version `n` to `n + 1`.
 const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
@@ -256,6 +256,10 @@ const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
     "CREATE TABLE login_set_gone (
          id BLOB PRIMARY KEY NOT NULL CHECK (length(id) = 16)
      ) STRICT, WITHOUT ROWID;",
+    // 23 (W5, 092): a divider that moves. A saved tab of a split says its
+    // share of the split's width, in thousandths. Nought, which every tab
+    // there was says, is an even share.
+    "ALTER TABLE tab ADD COLUMN split_share INTEGER NOT NULL DEFAULT 0;",
 ];
 
 pub(crate) fn version(connection: &Connection) -> Result<u32, StoreError> {

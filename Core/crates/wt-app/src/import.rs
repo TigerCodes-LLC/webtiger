@@ -260,6 +260,7 @@ fn site(address: String, written: &str) -> SavedTab {
         state: 0,
         split: 0,
         split_place: 0,
+        split_share: 0,
     }
 }
 
@@ -385,6 +386,7 @@ fn planned(space: &ImportSpace, now: Timestamp, left_out: &mut LeftOut) -> Plann
             state: 0,
             split: 0,
             split_place: 0,
+            split_share: 0,
         });
     }
     // No longer than a row may be (D7): what is past it is left out, the
@@ -412,6 +414,7 @@ fn planned(space: &ImportSpace, now: Timestamp, left_out: &mut LeftOut) -> Plann
         state: 0,
         split: 0,
         split_place: 0,
+        split_share: 0,
     });
     let icon = match &space.icon {
         ImportIcon::Emoji(emoji) => space_icon(emoji).unwrap_or(""),

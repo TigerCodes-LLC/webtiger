@@ -37,6 +37,10 @@ pub struct SavedTab {
     /// Where the tab is drawn in its split, counted from one. Nought for a
     /// tab of none.
     pub split_place: u32,
+    /// The tab's share of its split's width, in thousandths (092). Nought for
+    /// a tab of none, and for one kept before a split had shares: an even
+    /// share.
+    pub split_share: u32,
 }
 
 /// A Group as it is kept between runs (041).
@@ -68,8 +72,8 @@ impl Store {
         {
             let mut insert = transaction
                 .prepare_cached(
-                    "INSERT INTO tab (space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                    "INSERT INTO tab (space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, split_share) \
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
                 )
                 .map_err(|_| StoreError::Query)?;
             for (position, tab) in tabs.iter().enumerate() {
@@ -88,7 +92,8 @@ impl Store {
                         tab.shown_at,
                         tab.state,
                         tab.split,
-                        tab.split_place
+                        tab.split_place,
+                        tab.split_share
                     ])
                     .map_err(|_| StoreError::Query)?;
             }
@@ -105,7 +110,7 @@ impl Store {
         let mut statement = self
             .connection
             .prepare_cached(
-                "SELECT url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place FROM tab \
+                "SELECT url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, split_share FROM tab \
                  WHERE space_id = ?1 ORDER BY position",
             )
             .map_err(|_| StoreError::Query)?;
@@ -123,6 +128,7 @@ impl Store {
                     state: row.get(8)?,
                     split: row.get(9)?,
                     split_place: row.get(10)?,
+                    split_share: row.get(11)?,
                 })
             })
             .and_then(Iterator::collect)
@@ -215,6 +221,7 @@ mod tests {
             state: 0,
             split: 0,
             split_place: 0,
+            split_share: 0,
         }
     }
 
@@ -316,7 +323,7 @@ mod tests {
         drop(store);
         let old = Connection::open(&path).unwrap();
         old.execute_batch(
-            "DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; DROP TABLE node; ALTER TABLE tab DROP COLUMN site_group; ALTER TABLE tab DROP COLUMN site_home; ALTER TABLE tab DROP COLUMN site_name; DROP TABLE journal; ALTER TABLE space DROP COLUMN colour; DROP TABLE setting; DROP TABLE site_permission; DROP TABLE download; DROP TABLE site_setting; DROP TABLE tab; PRAGMA user_version = 2;",
+            "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; DROP TABLE node; ALTER TABLE tab DROP COLUMN site_group; ALTER TABLE tab DROP COLUMN site_home; ALTER TABLE tab DROP COLUMN site_name; DROP TABLE journal; ALTER TABLE space DROP COLUMN colour; DROP TABLE setting; DROP TABLE site_permission; DROP TABLE download; DROP TABLE site_setting; DROP TABLE tab; PRAGMA user_version = 2;",
         )
             .unwrap();
         drop(old);
@@ -363,7 +370,7 @@ mod tests {
         store.save_tabs(made.id, &three()).unwrap();
         drop(store);
         let old = Connection::open(&path).unwrap();
-        old.execute_batch("DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; DROP TABLE node; ALTER TABLE tab DROP COLUMN site_group; ALTER TABLE tab DROP COLUMN site_home; ALTER TABLE tab DROP COLUMN site_name; PRAGMA user_version = 9;")
+        old.execute_batch("ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; DROP TABLE node; ALTER TABLE tab DROP COLUMN site_group; ALTER TABLE tab DROP COLUMN site_home; ALTER TABLE tab DROP COLUMN site_name; PRAGMA user_version = 9;")
             .unwrap();
         drop(old);
 
@@ -443,7 +450,7 @@ mod tests {
         drop(store);
         let old = Connection::open(&path).unwrap();
         old.execute_batch(
-            "DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; DROP TABLE node; \
+            "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; DROP TABLE node; \
              ALTER TABLE tab DROP COLUMN site_group; PRAGMA user_version = 10;",
         )
         .unwrap();
@@ -499,7 +506,7 @@ mod tests {
         // as they were, and none is a Favourite.
         let old = Connection::open(&path).unwrap();
         old.execute_batch(
-            "DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; PRAGMA user_version = 11;",
+            "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; DROP TABLE guard_list; DROP TABLE site_guard; ALTER TABLE tab DROP COLUMN state_id; DROP TABLE tab_state; ALTER TABLE space DROP COLUMN icon; DROP INDEX archive_space; DROP TABLE archive; ALTER TABLE tab DROP COLUMN shown_at; ALTER TABLE space DROP COLUMN tidy_after; DROP TABLE icon; ALTER TABLE tab DROP COLUMN favourite; PRAGMA user_version = 11;",
         )
         .unwrap();
         drop(old);
@@ -509,6 +516,43 @@ mod tests {
         assert_eq!(store.saved_tabs(space).unwrap(), tabs);
         // And one can be kept in it now.
         tabs[1].favourite = true;
+        store.save_tabs(space, &tabs).unwrap();
+        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+    }
+
+    #[test]
+    fn a_tab_of_a_split_keeps_its_share_and_a_store_from_before_has_none() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("webtiger.sqlite");
+        let mut store = Store::open(&path).unwrap();
+        let space = store.default_space(MINE, Timestamp(1)).unwrap().id;
+        // The first and the second are shown together (084), and share the
+        // width 650 to 350 (092).
+        let mut tabs = three();
+        (tabs[0].split, tabs[0].split_place, tabs[0].split_share) = (1, 1, 650);
+        (tabs[1].split, tabs[1].split_place, tabs[1].split_share) = (1, 2, 350);
+        store.save_tabs(space, &tabs).unwrap();
+        drop(store);
+
+        // After a restart, as they were.
+        let store = Store::open(&path).unwrap();
+        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+        drop(store);
+
+        // The same store put back to version 22, what 091 left: its splits
+        // are as they were, and no tab of them has a share.
+        let old = Connection::open(&path).unwrap();
+        old.execute_batch("ALTER TABLE tab DROP COLUMN split_share; PRAGMA user_version = 22;")
+            .unwrap();
+        drop(old);
+        let mut store = Store::open(&path).unwrap();
+        assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);
+        for tab in &mut tabs {
+            tab.split_share = 0;
+        }
+        assert_eq!(store.saved_tabs(space).unwrap(), tabs);
+        // And a share can be kept in it now.
+        (tabs[0].split_share, tabs[1].split_share) = (500, 500);
         store.save_tabs(space, &tabs).unwrap();
         assert_eq!(store.saved_tabs(space).unwrap(), tabs);
     }
@@ -543,7 +587,7 @@ mod tests {
         // as they were, and none is of a split.
         let old = Connection::open(&path).unwrap();
         old.execute_batch(
-            "DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; PRAGMA user_version = 19;",
+            "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; ALTER TABLE tab DROP COLUMN split_place; ALTER TABLE tab DROP COLUMN split; PRAGMA user_version = 19;",
         )
         .unwrap();
         drop(old);

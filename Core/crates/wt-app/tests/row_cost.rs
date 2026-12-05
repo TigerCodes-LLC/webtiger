@@ -44,6 +44,7 @@ fn row(rows: usize) -> Vec<SavedTab> {
                 state: 0,
                 split: 0,
                 split_place: 0,
+                split_share: 0,
                 url,
             }
         })

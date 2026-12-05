@@ -1208,6 +1208,11 @@ public nonisolated struct WTPane: Sendable {
 
   public var loadState: WTLoadState = .unspecified
 
+  /// Since 1.82. The page's share of the width the pages are drawn in (092),
+  /// in thousandths: the shares of a split's pages make a thousand. Nought
+  /// from a core before 1.82, which shares the width evenly.
+  public var share: UInt32 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3687,6 +3692,31 @@ public nonisolated struct WTEndSplit: Sendable {
   public init() {}
 }
 
+/// Since 1.82. How the width is shared between the pages of the split a tab is
+/// of (092): one share for each page, in the order they are drawn, in any unit
+/// (the widths a shell drew, in points, will do). The core makes them a
+/// thousand between them, as near as it can to what was asked with each page
+/// at least a fifth of the width, and keeps them with the split and with the
+/// session. Nothing else changes: no page is loaded, and no tab is brought in
+/// front. A split that ends forgets its shares; one made is half and half.
+///
+/// Answered with Ack; or "tab.unknown", "split.none" (the tab is of no split),
+/// or "split.shares" (not one share for each page, or none more than nought).
+/// Refused, the shares are what they were.
+public nonisolated struct WTSetSplitShares: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
+
+  public var shares: [UInt32] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// Since 1.74. Some of an imported file (085): a portable file, as
 /// `webtiger import` writes one, handed over in order, in parts no longer
 /// than a message may be; and that this part is its end. Answered with Ack
@@ -5063,7 +5093,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 nonisolated extension WTPane: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Pane"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{3}web_view_id\0\u{1}address\0\u{1}title\0\u{3}load_state\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{3}web_view_id\0\u{1}address\0\u{1}title\0\u{3}load_state\0\u{1}share\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5076,6 +5106,7 @@ nonisolated extension WTPane: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       case 3: try { try decoder.decodeSingularMessageField(value: &self._address) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.title) }()
       case 5: try { try decoder.decodeSingularEnumField(value: &self.loadState) }()
+      case 6: try { try decoder.decodeSingularUInt32Field(value: &self.share) }()
       default: break
       }
     }
@@ -5101,6 +5132,9 @@ nonisolated extension WTPane: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     if self.loadState != .unspecified {
       try visitor.visitSingularEnumField(value: self.loadState, fieldNumber: 5)
     }
+    if self.share != 0 {
+      try visitor.visitSingularUInt32Field(value: self.share, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -5110,6 +5144,7 @@ nonisolated extension WTPane: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     if lhs._address != rhs._address {return false}
     if lhs.title != rhs.title {return false}
     if lhs.loadState != rhs.loadState {return false}
+    if lhs.share != rhs.share {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -9011,6 +9046,41 @@ nonisolated extension WTEndSplit: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
   public static func ==(lhs: WTEndSplit, rhs: WTEndSplit) -> Bool {
     if lhs.tabID != rhs.tabID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTSetSplitShares: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SetSplitShares"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{1}shares\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      case 2: try { try decoder.decodeRepeatedUInt32Field(value: &self.shares) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    if !self.shares.isEmpty {
+      try visitor.visitPackedUInt32Field(value: self.shares, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTSetSplitShares, rhs: WTSetSplitShares) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.shares != rhs.shares {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

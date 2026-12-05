@@ -383,6 +383,10 @@ message Pane {
   // The page's title. Empty: the shell shows the address's host.
   string title = 4 [(wt.redact) = true];
   LoadState load_state = 5;
+  // Since 1.82. The page's share of the width the pages are drawn in (092),
+  // in thousandths: the shares of a split's pages make a thousand. Nought
+  // from a core before 1.82, which shares the width evenly.
+  uint32 share = 6;
 }
 
 // A tab as a strip of tabs shows it: enough to name it, and no more.
@@ -1682,6 +1686,22 @@ message SplitMade {
 // "tab.unknown", or "split.none" (the tab is of no split).
 message EndSplit {
   uint64 tab_id = 1;
+}
+
+// Since 1.82. How the width is shared between the pages of the split a tab is
+// of (092): one share for each page, in the order they are drawn, in any unit
+// (the widths a shell drew, in points, will do). The core makes them a
+// thousand between them, as near as it can to what was asked with each page
+// at least a fifth of the width, and keeps them with the split and with the
+// session. Nothing else changes: no page is loaded, and no tab is brought in
+// front. A split that ends forgets its shares; one made is half and half.
+//
+// Answered with Ack; or "tab.unknown", "split.none" (the tab is of no split),
+// or "split.shares" (not one share for each page, or none more than nought).
+// Refused, the shares are what they were.
+message SetSplitShares {
+  uint64 tab_id = 1;
+  repeated uint32 shares = 2;
 }
 
 // Since 1.74. Some of an imported file (085): a portable file, as

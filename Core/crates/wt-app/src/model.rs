@@ -656,6 +656,7 @@ impl Tab {
                 state: 0,
                 split: 0,
                 split_place: 0,
+                split_share: 0,
             };
         }
         let url = self
@@ -677,6 +678,7 @@ impl Tab {
                 state: 0,
                 split: 0,
                 split_place: 0,
+                split_share: 0,
             };
         }
         let kept = self
@@ -706,6 +708,7 @@ impl Tab {
             state: self.kept.unwrap_or(0),
             split: 0,
             split_place: 0,
+            split_share: 0,
         }
     }
 
@@ -1202,10 +1205,59 @@ struct Split {
     /// can draw them as one.
     id: u64,
     tabs: Vec<TabId>,
+    /// Each page's share of the width (092), in thousandths, in the order
+    /// of `tabs`: a thousand between them, each at least the least share.
+    shares: Vec<u32>,
 }
 
 /// The most pages a split shows (084 D2).
 const MOST_SHOWN_TOGETHER: usize = 2;
+
+/// The least share of the width a page of a split has (092 D2): a fifth,
+/// in thousandths.
+const LEAST_SHARE: u32 = 200;
+
+/// The shares, in thousandths, that the shares asked for come to (092): a
+/// thousand between them, as near as can be to what was asked, and none less
+/// than the least share (where so many pages leave room for it). `None` for
+/// none, and for none above nought.
+fn shares_of(asked: &[u32]) -> Option<Vec<u32>> {
+    let count = u32::try_from(asked.len()).ok().filter(|count| *count > 0)?;
+    let total: u64 = asked.iter().map(|share| u64::from(*share)).sum();
+    if total == 0 {
+        return None;
+    }
+    let least = LEAST_SHARE.min(1000 / count);
+    let most = 1000 - least * (count - 1);
+    let mut shares: Vec<u32> = asked
+        .iter()
+        .map(|share| {
+            let near = (u64::from(*share) * 1000 + total / 2) / total;
+            u32::try_from(near).unwrap_or(most).clamp(least, most)
+        })
+        .collect();
+    // What rounding and the bounds leave over is taken from the pages, or
+    // given to them, from the last, each within its bounds.
+    let mut over = i64::from(shares.iter().sum::<u32>()) - 1000;
+    for share in shares.iter_mut().rev() {
+        if over > 0 {
+            let taken = over.min(i64::from(*share - least));
+            *share -= u32::try_from(taken).unwrap_or(0);
+            over -= taken;
+        } else if over < 0 {
+            let given = over.abs().min(i64::from(most - *share));
+            *share += u32::try_from(given).unwrap_or(0);
+            over += given;
+        }
+    }
+    Some(shares)
+}
+
+/// The shares of so many pages, each as wide as the others (092): what a
+/// split is made with.
+fn even_shares(count: usize) -> Vec<u32> {
+    shares_of(&vec![1; count]).unwrap_or_default()
+}
 
 /// The split a tab is of, in its row.
 fn split_of(row: &Row, id: TabId) -> Option<&Split> {
@@ -1220,7 +1272,8 @@ fn shown_together(row: &Row) -> Vec<TabId> {
 
 /// Takes a tab out of the split it is of. A split left with one tab is no
 /// split, and ends. The tab it was shown beside. (A split is of two: when
-/// one may be of more, which of the others that is, is to be said.)
+/// one may be of more, which of the others that is, is to be said; and how
+/// the pages that are left share the width, 092.)
 fn leave_split(row: &mut Row, id: TabId) -> Option<TabId> {
     let place = row
         .splits
@@ -1705,23 +1758,28 @@ impl State {
         // tabs that said the same split, in the order each said it is drawn
         // in. What is no split (a store that was meddled with) is none: one
         // tab by itself; and of more tabs than a split shows, the first.
-        let mut together: BTreeMap<u32, Vec<(u32, TabId)>> = BTreeMap::new();
+        let mut together: BTreeMap<u32, Vec<(u32, TabId, u32)>> = BTreeMap::new();
         for (saved, id) in kept.iter().zip(&tabs) {
             if saved.split != 0 {
-                together
-                    .entry(saved.split)
-                    .or_default()
-                    .push((saved.split_place, *id));
+                together.entry(saved.split).or_default().push((
+                    saved.split_place,
+                    *id,
+                    saved.split_share,
+                ));
             }
         }
         let mut splits = Vec::new();
         for mut shown in together.into_values() {
-            shown.sort_by_key(|(place, _)| *place);
+            shown.sort_by_key(|(place, _, _)| *place);
             shown.truncate(MOST_SHOWN_TOGETHER);
             if shown.len() > 1 {
+                let kept_shares: Vec<u32> = shown.iter().map(|(_, _, share)| *share).collect();
                 splits.push(Split {
                     id: self.ids.mint(),
-                    tabs: shown.into_iter().map(|(_, id)| id).collect(),
+                    tabs: shown.iter().map(|(_, id, _)| *id).collect(),
+                    // As they were kept (092); a split kept before a split had
+                    // shares says none, and is half and half.
+                    shares: shares_of(&kept_shares).unwrap_or_else(|| even_shares(shown.len())),
                 });
             }
         }
@@ -2557,16 +2615,18 @@ impl State {
         } in listed
         {
             // The split each tab is of (084), by its place among the row's,
-            // and the tab's place in it: each counted from one.
-            let together: BTreeMap<TabId, (u32, u32)> = row_splits
+            // and the tab's place in it: each counted from one; and its share
+            // of the split's width (092).
+            let together: BTreeMap<TabId, (u32, u32, u32)> = row_splits
                 .iter()
                 .zip(1_u32..)
                 .flat_map(|(split, number)| {
                     split
                         .tabs
                         .iter()
+                        .zip(split.shares.iter().copied().chain(std::iter::repeat(0)))
                         .zip(1_u32..)
-                        .map(move |(tab, place)| (*tab, (number, place)))
+                        .map(move |((tab, share), place)| (*tab, (number, place, share)))
                 })
                 .collect();
             let tabs: Vec<SavedTab> = ids
@@ -2581,7 +2641,8 @@ impl State {
                         .and_then(|place| u32::try_from(place + 1).ok())
                         .unwrap_or(0);
                     saved.favourite = tab.favourite;
-                    (saved.split, saved.split_place) = together.get(&id).copied().unwrap_or((0, 0));
+                    (saved.split, saved.split_place, saved.split_share) =
+                        together.get(&id).copied().unwrap_or((0, 0, 0));
                     Some(saved)
                 })
                 .collect();
@@ -3704,6 +3765,8 @@ impl State {
         row.splits.push(Split {
             id,
             tabs: vec![tab_id, beside],
+            // Half and half (092).
+            shares: even_shares(2),
         });
         row.front = front;
         self.dirty.insert(window);
@@ -3728,6 +3791,40 @@ impl State {
             .ok_or("split.none")?;
         row.splits.remove(place);
         self.dirty.insert(window);
+        Ok(())
+    }
+
+    /// Sets how the width is shared between the pages of the split a tab is
+    /// of (092): the shares asked for, one for each page in the order they
+    /// are drawn, in any unit, made a thousand between them and each at
+    /// least the least share. The code to refuse with: for a tab there is
+    /// none of, one that is of no split, and shares that are not one for
+    /// each page or are none above nought. Refused, nothing changes.
+    pub(crate) fn set_split_shares(
+        &mut self,
+        tab_id: TabId,
+        asked: &[u32],
+    ) -> Result<(), &'static str> {
+        let tab = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
+        let (window, space) = (tab.window, tab.space);
+        let row = self
+            .windows
+            .get_mut(&window)
+            .and_then(|found| found.rows.get_mut(&space))
+            .ok_or("tab.unknown")?;
+        let split = row
+            .splits
+            .iter_mut()
+            .find(|split| split.tabs.contains(&tab_id))
+            .ok_or("split.none")?;
+        if asked.len() != split.tabs.len() {
+            return Err("split.shares");
+        }
+        let shares = shares_of(asked).ok_or("split.shares")?;
+        if split.shares != shares {
+            split.shares = shares;
+            self.dirty.insert(window);
+        }
         Ok(())
     }
 
@@ -5208,10 +5305,13 @@ impl State {
         // The pages shown side by side (084), when the tab in front is of a
         // split: each as the window would say it were it the one in use.
         let together = shown_together(row);
+        // And each one's share of the width (092).
+        let shares = split_of(row, row.front).map_or_else(Vec::new, |split| split.shares.clone());
         let panes: Vec<Pane> = if together.len() > 1 {
             together
                 .iter()
-                .filter_map(|id| {
+                .zip(shares.into_iter().chain(std::iter::repeat(0)))
+                .filter_map(|(id, share)| {
                     let shown = self.page_view(*id, self.tabs.get(id)?);
                     Some(Pane {
                         tab_id: shown.tab_id,
@@ -5219,6 +5319,7 @@ impl State {
                         address: shown.address,
                         title: shown.title,
                         load_state: shown.load_state,
+                        share,
                     })
                 })
                 .collect()
@@ -5323,5 +5424,28 @@ impl State {
 
     pub(crate) fn take_closed(&mut self) -> Vec<WindowId> {
         std::mem::take(&mut self.closed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The shares of more pages than a split shows now (084 D2): what is
+    /// short of a thousand after rounding is given to the pages from the last,
+    /// and what is over taken; none has less than the least share.
+    #[test]
+    fn the_shares_of_more_pages_come_to_a_thousand_too() {
+        assert_eq!(shares_of(&[1, 1, 1]), Some(vec![333, 333, 334]));
+        assert_eq!(even_shares(3), [333, 333, 334]);
+        assert_eq!(shares_of(&[1, 1, 1, 1]), Some(vec![250, 250, 250, 250]));
+        // Of three, one asked for nearly all: the others have the least.
+        assert_eq!(shares_of(&[98, 1, 1]), Some(vec![600, 200, 200]));
+        // So many pages that a fifth each is more than there is: as much
+        // each as there is.
+        assert_eq!(even_shares(6).iter().sum::<u32>(), 1000);
+        assert!(even_shares(6).iter().all(|share| *share >= 166));
+        assert_eq!(shares_of(&[]), None);
+        assert_eq!(shares_of(&[0, 0, 0]), None);
     }
 }

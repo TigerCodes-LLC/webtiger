@@ -248,7 +248,7 @@ mod tests {
         // and none.
         let old = Connection::open(&path).unwrap();
         old.execute_batch(
-            "DROP TABLE login_set_gone; DROP TABLE link_rule; PRAGMA user_version = 20;",
+            "ALTER TABLE tab DROP COLUMN split_share; DROP TABLE login_set_gone; DROP TABLE link_rule; PRAGMA user_version = 20;",
         )
         .unwrap();
         drop(old);

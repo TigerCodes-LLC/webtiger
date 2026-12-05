@@ -35,6 +35,7 @@ fn site(space: usize, number: usize, group: u32, favourite: bool) -> SavedTab {
         state: 0,
         split: 0,
         split_place: 0,
+        split_share: 0,
         url,
     }
 }
@@ -58,6 +59,7 @@ fn tab(space: usize, number: usize) -> SavedTab {
         state: 0,
         split: 0,
         split_place: 0,
+        split_share: 0,
     }
 }
 

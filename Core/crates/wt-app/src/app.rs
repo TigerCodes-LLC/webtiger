@@ -20,8 +20,8 @@ use wt_proto::v1::{
     HistoryEntry, HistoryPage, KeepTab, LetGoSite, LinkOpenRequested, LoginSet, MakeGroup,
     MoveGroup, MoveTab, MoveToGroup, NavigationCommand, OfferedCommand, OpenAddress, OpenOutside,
     OpenTab, OpenWindow, OutsideLinkRequested, QueryHistory, RemoveGroup, RowPart, RowStep,
-    SearchRequested, SearchWords, SecureFirstRequested, SendSiteHome, SetFavourite, SplitMade,
-    SplitTab, StepTab, SubmitAddress, SuggestAddresses, TabCommand, TabOpened, Undo,
+    SearchRequested, SearchWords, SecureFirstRequested, SendSiteHome, SetFavourite, SetSplitShares,
+    SplitMade, SplitTab, StepTab, SubmitAddress, SuggestAddresses, TabCommand, TabOpened, Undo,
     UndoArrangement, WebViewCommand, WebViewCreate, WebViewDestroy, WebViewFind, WebViewLoad,
     WebViewRestore, WebViewSetZoom, WindowOpened, WindowSnapshot, ZoomChange, ZoomPage,
     engine_event, forget_history, host_request, move_tab, request, response, step_tab,
@@ -287,6 +287,7 @@ impl App {
             request::Kind::ActivateTab(activate) => self.activate_tab(&activate),
             request::Kind::SplitTab(split) => self.split_tab(&split),
             request::Kind::EndSplit(end) => answer(self.end_split(&end)),
+            request::Kind::SetSplitShares(set) => answer(self.set_split_shares(&set)),
             request::Kind::ReadImport(read) => answer(self.read_import(&read)),
             request::Kind::ApplyImport(_) => answer(self.apply_import()),
             request::Kind::ForgetImport(_) => answer(Ok(self.forget_import())),
@@ -930,6 +931,7 @@ impl App {
             state: 0,
             split: 0,
             split_place: 0,
+            split_share: 0,
         };
         let reopened = self
             .state
@@ -1319,6 +1321,23 @@ impl App {
         state
             .arranging(row, "split.ended", |state| state.end_split(tab))
             .map_err(|code| AppError::new(code).field("tab_id"))?;
+        Ok(response::Kind::Ack(Ack {}))
+    }
+
+    /// Sets how the width is shared between the pages of the split a tab is
+    /// of (092). Nothing else changes, and nothing is asked of the shell.
+    fn set_split_shares(&self, set: &SetSplitShares) -> Result<response::Kind, AppError> {
+        self.state
+            .borrow_mut()
+            .set_split_shares(TabId(set.tab_id), &set.shares)
+            .map_err(|code| {
+                let field = if code == "split.shares" {
+                    "shares"
+                } else {
+                    "tab_id"
+                };
+                AppError::new(code).field(field)
+            })?;
         Ok(response::Kind::Ack(Ack {}))
     }
 
