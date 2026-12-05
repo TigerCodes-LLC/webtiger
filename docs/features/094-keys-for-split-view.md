@@ -98,4 +98,4 @@ Nothing new: the core is asked to bring a tab in front (`ActivateTab`), to make 
 - [ ] The owner's word on §6.
 - [x] Apple's shell (step 1).
 - [x] Android's shell (step 2).
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-05: `lint`, `core` (1152, and the strings tool's 24), `unit` (633 on the Mac), `build`, the Mac's UI suite (96), `ios` (610 on the iPhone simulator), the iPhone's UI suite (83), `android` (754 and 43 on the JVM) and `android-device` (273 on the emulator).
