@@ -1678,6 +1678,22 @@ message SplitTab {
   uint64 beside_tab_id = 2;
 }
 
+// Since 1.84. A tab put beside the pages the tab in front is shown with
+// (095): a tab of the row let go at a side of them. Of no split, the two
+// are made one, the tab put beside first or last, half and half; of a split
+// of two, the tab is its third page, first or last, and the split is shared
+// evenly anew. The tab put beside comes in front, and an undo takes it out
+// of the split as it takes a split made. Answered with SplitMade; or
+// "tab.unknown" (its field says which), "split.same_tab" (the tab in front
+// itself), "split.another_row", "split.full" (the split has three pages)
+// and "split.already" (the tab to be put beside is of a split), as SplitTab
+// is.
+message PutBeside {
+  uint64 tab_id = 1;
+  uint64 front_tab_id = 2;
+  bool first = 3;
+}
+
 // Since 1.73. The split that was made, and the tab that is in front: the
 // one in use.
 message SplitMade {

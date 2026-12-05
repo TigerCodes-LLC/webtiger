@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed, not built.** |
+| **Status** | **Being built: the core is (step 1); Apple's shell is next.** |
 | **Phase** | W5 of [000](000-master-plan.md) §9, split view's: "dragging a tab to a side", put off by [084](084-split-view.md) ("Dragging a tab to a side of the window, and dropping a link on one: each shell's own, and W5's later work on drag and drop") |
 | **Contract** | 1.84: a tab put beside the pages the tab in front is shown with, first or last (§4) |
 | **Builds on** | [084](084-split-view.md): pages side by side. [092](092-a-divider-that-moves.md) and [093](093-three-pages.md): how the width is shared, and three pages. [045](045-moving-in-the-row.md) §5b: a tab dragged on the Mac, what the drag carries, and where it may be dropped. [044](044-undo-for-the-tree.md): what is done to the row is undone. [094](094-keys-for-split-view.md) D3: left and right as the pages are drawn |
@@ -71,9 +71,12 @@ A page that comes into sight and is asleep is woken, as for any split (084).
 // (095): a tab of the row let go at a side of them. Of no split, the two
 // are made one, the tab put beside first or last, half and half; of a split
 // of two, the tab is its third page, first or last, and the split is shared
-// evenly anew. The tab put beside comes in front. Answered with SplitMade;
-// or "tab.unknown" (its field says which), "split.same_tab",
-// "split.another_row", "split.full" and "split.already", as SplitTab is.
+// evenly anew. The tab put beside comes in front, and an undo takes it out
+// of the split as it takes a split made. Answered with SplitMade; or
+// "tab.unknown" (its field says which), "split.same_tab" (the tab in front
+// itself), "split.another_row", "split.full" (the split has three pages)
+// and "split.already" (the tab to be put beside is of a split), as SplitTab
+// is.
 message PutBeside {
   uint64 tab_id = 1;
   uint64 front_tab_id = 2;
@@ -105,9 +108,11 @@ Nothing new is kept: a split is kept as it is (084), whichever way it was made.
 
 ## 7. Tests
 
-- **The core** (`Core/crates/wt-app/tests/`, through the contract against the scripted engine): a tab put beside a tab of no split, first and last, half and half, and in front; beside a split of two, first and last, the split shared evenly anew; refused for a tab there is none of (each field), the tab in front itself, a tab of another row, a split of three, and a tab of a split, each changing nothing; undone and done again; kept across a quit; in a private window.
+- **The core** (`Core/crates/wt-app/tests/put_beside.rs`, seven, through the contract against the scripted engine): a tab put beside a tab of no split, first and last, half and half, in front, and nothing loaded for it; beside a split of two, first and last, the split the one it was and shared evenly anew, and last after the last page where the page in use is the first; refused for a tab there is none of (each field), the tab in front itself, a tab of another row, a tab of a split, and a split of three, each changing nothing; a tab put beside that is asleep woken, and no other; undone, of no split and of a split of two, whose shares come back as they were; kept across a quit; in a private window.
 - **Apple's shell,** against a scripted core: which tabs are offered a band and where the window has room; which end each band is, from the left and from the right; what is asked of the core.
 - **The app** (on the Mac, with the real core and WebKit): a tab dragged from the row to the band on the right of the page: two pages, the one dragged on the right and in use (the address field is its own); another dragged to the band on the left: three pages, it first; let go in the middle of the page: nothing; undone.
+
+**The core changed on purpose:** twenty-six changes to the model's part and the dispatcher's (each refusal left out, or said as another; a split of three let through, or a fourth page given; the split looked for being the tab put beside's and not the tab in front's; in a split of two, first or last put second, or the two swapped; in a new split, the two swapped, the tab always first, or the width not shared half and half; a third page keeping the shares there were, or made a split of its own; the tab in front left in front; the answer naming the tab that was in front, by the model or by the dispatcher, or no split; a tab in front there is none of not refused by its field, or by the other; nothing kept to undo, or undone as another thing; and a tab that is asleep not woken), against these tests: all caught.
 
 ## 8. What is not verified
 
@@ -116,6 +121,6 @@ Written as it is built.
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The core (step 1).
+- [x] The core (step 1).
 - [ ] Apple's shell, on the Mac (step 2).
 - [ ] The gate.

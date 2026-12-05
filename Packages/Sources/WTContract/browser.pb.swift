@@ -3665,6 +3665,32 @@ public nonisolated struct WTSplitTab: Sendable {
   public init() {}
 }
 
+/// Since 1.84. A tab put beside the pages the tab in front is shown with
+/// (095): a tab of the row let go at a side of them. Of no split, the two
+/// are made one, the tab put beside first or last, half and half; of a split
+/// of two, the tab is its third page, first or last, and the split is shared
+/// evenly anew. The tab put beside comes in front, and an undo takes it out
+/// of the split as it takes a split made. Answered with SplitMade; or
+/// "tab.unknown" (its field says which), "split.same_tab" (the tab in front
+/// itself), "split.another_row", "split.full" (the split has three pages)
+/// and "split.already" (the tab to be put beside is of a split), as SplitTab
+/// is.
+public nonisolated struct WTPutBeside: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
+
+  public var frontTabID: UInt64 = 0
+
+  public var first: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// Since 1.73. The split that was made, and the tab that is in front: the
 /// one in use.
 public nonisolated struct WTSplitMade: Sendable {
@@ -8985,6 +9011,46 @@ nonisolated extension WTSplitTab: SwiftProtobuf.Message, SwiftProtobuf._MessageI
   public static func ==(lhs: WTSplitTab, rhs: WTSplitTab) -> Bool {
     if lhs.tabID != rhs.tabID {return false}
     if lhs.besideTabID != rhs.besideTabID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTPutBeside: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PutBeside"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{3}front_tab_id\0\u{1}first\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.frontTabID) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.first) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    if self.frontTabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.frontTabID, fieldNumber: 2)
+    }
+    if self.first != false {
+      try visitor.visitSingularBoolField(value: self.first, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTPutBeside, rhs: WTPutBeside) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.frontTabID != rhs.frontTabID {return false}
+    if lhs.first != rhs.first {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

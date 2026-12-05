@@ -2168,6 +2168,25 @@ pub struct SplitTab {
     #[prost(uint64, tag = "2")]
     pub beside_tab_id: u64,
 }
+/// Since 1.84. A tab put beside the pages the tab in front is shown with
+/// (095): a tab of the row let go at a side of them. Of no split, the two
+/// are made one, the tab put beside first or last, half and half; of a split
+/// of two, the tab is its third page, first or last, and the split is shared
+/// evenly anew. The tab put beside comes in front, and an undo takes it out
+/// of the split as it takes a split made. Answered with SplitMade; or
+/// "tab.unknown" (its field says which), "split.same_tab" (the tab in front
+/// itself), "split.another_row", "split.full" (the split has three pages)
+/// and "split.already" (the tab to be put beside is of a split), as SplitTab
+/// is.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PutBeside {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+    #[prost(uint64, tag = "2")]
+    pub front_tab_id: u64,
+    #[prost(bool, tag = "3")]
+    pub first: bool,
+}
 /// Since 1.73. The split that was made, and the tab that is in front: the
 /// one in use.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3992,7 +4011,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4214,6 +4233,9 @@ pub mod request {
         /// Since 1.82
         #[prost(message, tag = "84")]
         SetSplitShares(super::SetSplitShares),
+        /// Since 1.84
+        #[prost(message, tag = "85")]
+        PutBeside(super::PutBeside),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.

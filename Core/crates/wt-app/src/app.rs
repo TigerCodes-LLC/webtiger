@@ -19,12 +19,12 @@ use wt_proto::v1::{
     CloseWindow, EndSplit, EngineEvent, EngineKind, FindInPage, ForgetHistory, GroupMade,
     HistoryEntry, HistoryPage, KeepTab, LetGoSite, LinkOpenRequested, LoginSet, MakeGroup,
     MoveGroup, MoveTab, MoveToGroup, NavigationCommand, OfferedCommand, OpenAddress, OpenOutside,
-    OpenTab, OpenWindow, OutsideLinkRequested, QueryHistory, RemoveGroup, RowPart, RowStep,
-    SearchRequested, SearchWords, SecureFirstRequested, SendSiteHome, SetFavourite, SetSplitShares,
-    SplitMade, SplitTab, StepTab, SubmitAddress, SuggestAddresses, TabCommand, TabOpened, Undo,
-    UndoArrangement, WebViewCommand, WebViewCreate, WebViewDestroy, WebViewFind, WebViewLoad,
-    WebViewRestore, WebViewSetZoom, WindowOpened, WindowSnapshot, ZoomChange, ZoomPage,
-    engine_event, forget_history, host_request, move_tab, request, response, step_tab,
+    OpenTab, OpenWindow, OutsideLinkRequested, PutBeside, QueryHistory, RemoveGroup, RowPart,
+    RowStep, SearchRequested, SearchWords, SecureFirstRequested, SendSiteHome, SetFavourite,
+    SetSplitShares, SplitMade, SplitTab, StepTab, SubmitAddress, SuggestAddresses, TabCommand,
+    TabOpened, Undo, UndoArrangement, WebViewCommand, WebViewCreate, WebViewDestroy, WebViewFind,
+    WebViewLoad, WebViewRestore, WebViewSetZoom, WindowOpened, WindowSnapshot, ZoomChange,
+    ZoomPage, engine_event, forget_history, host_request, move_tab, request, response, step_tab,
 };
 use wt_store::{ClosedTab, MAX_SUGGESTIONS, SavedTab, Space, Store};
 
@@ -286,6 +286,7 @@ impl App {
             }
             request::Kind::ActivateTab(activate) => self.activate_tab(&activate),
             request::Kind::SplitTab(split) => self.split_tab(&split),
+            request::Kind::PutBeside(put) => self.put_beside(&put),
             request::Kind::EndSplit(end) => answer(self.end_split(&end)),
             request::Kind::SetSplitShares(set) => answer(self.set_split_shares(&set)),
             request::Kind::ReadImport(read) => answer(self.read_import(&read)),
@@ -1300,6 +1301,44 @@ impl App {
         };
         // What has come into sight may be asleep (009): it is woken. The
         // split is made whatever becomes of a page.
+        let waking = self.wake();
+        Box::pin(async move {
+            for loading in waking {
+                let _ = loading.await;
+            }
+            Ok(response::Kind::SplitMade(SplitMade {
+                split_id,
+                tab_id: front.get(),
+            }))
+        })
+    }
+
+    /// Puts a tab beside the pages the tab in front is shown with (095): a
+    /// tab let go at a side of them. What becomes of the split, and that the
+    /// tab put beside is in front, are the model's.
+    fn put_beside(&self, put: &PutBeside) -> AppFuture {
+        let tab = TabId(put.tab_id);
+        let front = TabId(put.front_tab_id);
+        let made = {
+            let mut state = self.state.borrow_mut();
+            if state.window_of(tab).is_none() {
+                return refuse(AppError::new("tab.unknown").field("tab_id"));
+            }
+            if state.window_of(front).is_none() {
+                return refuse(AppError::new("tab.unknown").field("front_tab_id"));
+            }
+            // A split made so is a thing done to arrange the row (044), as
+            // any: an undo takes the tab out of it.
+            let row = state.row_of_tab(front);
+            state.arranging(row, "split.made", |state| {
+                state.put_beside(tab, front, put.first)
+            })
+        };
+        let (split_id, front) = match made {
+            Ok(made) => made,
+            Err(code) => return refuse(AppError::new(code).field("tab_id")),
+        };
+        // What has come into sight may be asleep (009): it is woken.
         let waking = self.wake();
         Box::pin(async move {
             for loading in waking {

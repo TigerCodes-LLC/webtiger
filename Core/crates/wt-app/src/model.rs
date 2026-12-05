@@ -3820,6 +3820,77 @@ impl State {
         Ok((id, front))
     }
 
+    /// Puts a tab beside the pages a tab is shown with (095), first or last
+    /// of them. Of no split, the two are made one, half and half; of a split
+    /// of two, the tab is its third page, and the split is shared evenly
+    /// anew (093 D3). The tab put beside is in front. The split's number,
+    /// and the tab in front; or the code to refuse with, as for a split made
+    /// with a tab named: for the tab in front itself, two tabs of different
+    /// rows, a split of three (093 D1), and a tab to be put beside that is
+    /// of a split already.
+    pub(crate) fn put_beside(
+        &mut self,
+        tab_id: TabId,
+        front_id: TabId,
+        first: bool,
+    ) -> Result<(u64, TabId), &'static str> {
+        if tab_id == front_id {
+            return Err("split.same_tab");
+        }
+        let front = self.tabs.get(&front_id).ok_or("tab.unknown")?;
+        let (window, space) = (front.window, front.space);
+        let put = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
+        if (put.window, put.space) != (window, space) {
+            return Err("split.another_row");
+        }
+        let row = self
+            .windows
+            .get_mut(&window)
+            .and_then(|found| found.rows.get_mut(&space))
+            .ok_or("tab.unknown")?;
+        let joined = row
+            .splits
+            .iter()
+            .position(|split| split.tabs.contains(&front_id));
+        if joined
+            .and_then(|place| row.splits.get(place))
+            .is_some_and(|split| split.tabs.len() >= MOST_SHOWN_TOGETHER)
+        {
+            return Err("split.full");
+        }
+        if split_of(row, tab_id).is_some() {
+            return Err("split.already");
+        }
+        let id = match joined.and_then(|place| row.splits.get_mut(place)) {
+            // First or last, and the split shared evenly anew: the split it
+            // was.
+            Some(split) => {
+                let at = if first { 0 } else { split.tabs.len() };
+                split.tabs.insert(at, tab_id);
+                split.shares = even_shares(split.tabs.len());
+                split.id
+            }
+            None => {
+                let id = self.ids.mint();
+                let tabs = if first {
+                    vec![tab_id, front_id]
+                } else {
+                    vec![front_id, tab_id]
+                };
+                row.splits.push(Split {
+                    id,
+                    tabs,
+                    // Half and half (092).
+                    shares: even_shares(2),
+                });
+                id
+            }
+        };
+        row.front = tab_id;
+        self.dirty.insert(window);
+        Ok((id, tab_id))
+    }
+
     /// Ends the split a tab is of (084): its tabs stay in the row, each by
     /// itself, and the tab in front stays in front. The code to refuse
     /// with: for a tab there is none of, and one that is of no split.
