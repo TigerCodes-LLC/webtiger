@@ -140,6 +140,8 @@ The store (schema 16): `tab_state(id, engine, state)`, and `tab.state_id`: a sav
 
 **By hand, once, on Android** (2026-11-24, the emulator, the app started for real and not in fake mode, its data cleared before and after; the test site served from the Mac and reached as the emulator's own loopback). A tab was sent to the site's first page and then to its second; a second tab was opened and sent to a third page; the app was ended without a word (`am force-stop`) and started again. Both tabs were back, the second in front at its page. The first tab, pressed, woke at the second page; Back then showed the first page, the one before the quit, and Forward the second again. Before this, Back did nothing there. Where the page was scrolled to was not looked at by hand: the adapter's suite holds it.
 
+**A test that read too soon** (2026-12-04, gate 113). The adapter's test that a state does not carry its login set waited for the page made from the state to finish loading, and then read its title once. For a page made from a state, WebKit says the load has finished before it says the title: the reports ran in that order in all of five runs of the test alone, each with the title still empty at the moment of "finished". The test had passed while its polling looked after both had come; in a gate, on a busy machine, it looked between them and read nothing. It now waits for the answer as well as the load, as the suite's other tests that read a title do. Nothing of the adapter changed.
+
 ## 8. What is not verified
 
 - **The choices of §6** are the recommendations, not the owner's word. D6 was not in the design that was put: it was added while the core was built.

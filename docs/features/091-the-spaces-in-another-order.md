@@ -118,4 +118,4 @@ The first Space moved towards the start stays the first, and the last moved towa
 - [ ] The owner's word on §6.
 - [x] The core (step 1): contract 1.81.
 - [x] The shells (step 2): Apple's and Android's.
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-04, in two parts (`lint` and `core` in gate 113; from `unit` on in gate 113b, once an adapter test's wait was mended, [051](051-a-tabs-kept-state.md) §7): `lint`, `core` (1134, and the strings tool's 24), `unit` (621 on the Mac), `build`, the Mac's UI suite (93), `ios` (598 on the iPhone simulator), the iPhone's UI suite (83), `android` (732 and 43 on the JVM) and `android-device` (273 on the emulator).
