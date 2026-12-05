@@ -1,0 +1,104 @@
+# 096 — Every window kept across a quit (W5, multi-window)
+
+| | |
+|---|---|
+| **Status** | **Designed, not built.** |
+| **Phase** | W5 of [000](000-master-plan.md) §9: "multi-window and drag and drop". The session is one window's ([009](009-session-restore.md): "A window opened beside it starts with one empty tab and is not kept"), and moving a tab to another window ([045](045-moving-in-the-row.md) §2: "To another window, or another Space: with several windows side by side") would lose it at the next quit. This comes first |
+| **Contract** | 1.85: how many kept windows wait to be opened (§4) |
+| **Store** | 24: a kept window's place in the tabs and Groups kept, and a table of kept windows (§5) |
+| **Builds on** | [009](009-session-restore.md): the session, written as it changes. [024](024-several-spaces.md): the Space a window shows (D7: "When several windows are kept, each will need its own row, and that is the migration to make then"). [037](037-private-windows.md): a private window keeps nothing. [041](041-groups.md), [042](042-favourites.md), [084](084-split-view.md): what a row keeps. [061](061-a-space-put-away.md): a Space put away, from the window that keeps the session alone |
+| **Last updated** | 2026-12-05 |
+
+## 1. User story
+
+I work in two windows: one for a project, one for the rest. I quit, and start again: both windows are there, each with its tabs, as I left them.
+
+## 2. What is in it, and what is not
+
+**In:**
+
+- **Every window that is not private is kept,** as the session's one window is now: the tabs of every Space it has shown, in order, the one in front of each, its Groups and splits, and the Space it shows. Written as it changes, as now (009 §3).
+- **At a start, they come back:** the first window opened has the first kept window's rows, the second the second's, in the order they were opened.
+- **A shell that has several windows (the Mac) opens one for each kept window,** told by the core how many wait.
+- **Closing a window:** see §3.3.
+
+**Not in, each with why:**
+
+- **Where a window was on the screen, and how big:** the system's, and not the core's to keep yet. Kept windows open where the system puts a new one (D4).
+- **Moving a tab to another window,** and dragging one there: next, now that a window's tabs are kept wherever they are.
+- **A phone, the iPad, Android:** one window at a time (037). A store of theirs has one kept window, as now; nothing changes on them but the store.
+- **A private window:** keeps nothing (037).
+- **"Reopen Closed Window":** a window closed while another is open closes its tabs, as a second window's do now (§3.3, D2). Bringing it back is later.
+- **Windows:** not started.
+
+## 3. The rule
+
+### 3.1 What is kept
+
+For **each window that is not private**, what the session keeps of its one window now (009, 024, 041, 042, 084, 092): of every Space the window has shown, its tabs in order with the one in front, its Groups, its splits and their shares; and the Space the window shows. The windows are kept **in the order they were opened** in the run.
+
+Written as it changes, in one transaction for every window: what the store has is what the person last saw (009 §3).
+
+### 3.2 What comes back
+
+- **The first window opened after a start has the first kept window's rows,** with the Space it showed; the second window opened, the second's; and so on. Their tabs come back asleep, the one in front loaded as the window opens, as now (009 §4).
+- **The window is told how many kept windows still wait** for a window (§4). The Mac opens one for each (D3). A system with one window at a time opens none.
+- **A window opened when every kept window has one** is a new window, as a second window is now: one empty tab, in the Space the first window shows (024).
+
+### 3.3 Closing a window
+
+- **The last window open keeps its tabs,** as the session's window does now: they come back in the next window opened, in this run or the next (009 §3: "closing the window is not closing its tabs").
+- **A window closed while another is open closes its tabs,** as a second window's are closed now, and is no longer kept (D2). What closing a tab does to what it kept (051, the states asleep) is done.
+- **Quitting closes no window:** every window open is kept.
+
+### 3.4 What the window that keeps the session did alone
+
+Putting a Space away (061) is done to the rows of the window that keeps the session. **It is done to every kept window's rows** (D5): a Space put away from one window is put away from that window only. (Tidying, 049, is done to every window's rows already.)
+
+## 4. The contract
+
+**1.85:** `WindowOpened` gains `uint32 kept_waiting = 3`: the kept windows of the last run that no window has opened yet, at the time of the answer. Nought once every one has a window, and always in fake mode, which keeps nothing.
+
+Nothing is asked of a shell that does not open several windows: it does as now.
+
+## 5. The store
+
+**Version 24.** The tables of the kept tabs (`tab`, 009) and of the kept Groups (`node`, 041) gain the window a row is of: its place among the kept windows, counted from one, as part of each table's key. A table of the kept windows says, for each, the Space it shows; which Space the one window showed, until now a setting (024 D7), becomes the first's.
+
+**What is there now becomes the first kept window's:** the session as it is, with the Space it shows. Nothing is lost by the migration, and a store of version 23 opened by this one has one kept window.
+
+## 6. In what order
+
+1. **The core and the store:** every window kept; the migration; what comes back; closing; a Space put away from every kept window; `kept_waiting`.
+2. **The Mac:** a window opened for each that waits; the system no longer puts browser windows back itself.
+3. **The gate.**
+
+## 7. Decisions
+
+**All of these are recommendations.** The first column is the recommendation.
+
+| # | Recommendation | Why | Other ways |
+|---|---|---|---|
+| D1 | Every window that is not private is kept, with every Space it has shown | What the one window keeps now, for each; a person's windows are as much theirs as their tabs | Only the window in front; only the Space each shows |
+| D2 | A window closed while another is open closes its tabs; the last window open keeps its tabs, as now | As other browsers do, and as a second window is now: closing a window is closing it. The last is kept so that closing it and opening another, as a Mac lets one do, loses nothing (009) | Every closed window kept, to come back when a window is next opened: a new window would then never be empty |
+| D3 | The Mac opens a window for each kept window, and the system no longer puts browser windows back itself | One that decides how many windows there are: two would open some twice | The system puts windows back and the core hands each a kept window, the Mac opening any left over: the two race |
+| D4 | Where a window was and how big is not kept | The system's; a kept window opens where a new one does | The core keeps each window's frame, which the Mac puts back |
+| D5 | A Space is put away from every kept window's rows | Each kept window's rows cost what the session window's do, and are kept as theirs are | Only the first window's, as now |
+| D6 | Kept windows come back in the order they were opened | What a person did; the first window is the one the others were opened beside | The order they were last in front |
+
+## 8. Tests
+
+- **The core** (`Core/crates/wt-app/tests/`, through the contract, over a store on disk started twice): two windows, each with tabs in two Spaces, a Group, a split and a tab in front, come back in order with all of it, the second window told none waits and the first that one does; a third window opened is new; a window closed while another is open is not kept, and its states are dropped; the last closed is kept; a private window is never kept; quitting keeps every open window; a Space put away from one window only; in fake mode, none waits.
+- **The store** (`Core/crates/wt-store`): the migration from 23 keeps the session as the first window's, with the Space it showed; the tables round-trip several windows.
+- **The Mac** (with the real core and WebKit, on a profile, across a quit): two windows, each with a page, come back as two windows after the app is quit and started again, each with its page; a window closed while the other is open does not come back.
+
+## 9. What is not verified
+
+Written as it is built.
+
+## 10. Done checklist
+
+- [ ] The owner's word on §7.
+- [ ] The core and the store (step 1).
+- [ ] The Mac (step 2).
+- [ ] The gate.

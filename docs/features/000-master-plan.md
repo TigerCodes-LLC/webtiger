@@ -732,7 +732,7 @@ The request engine and fast path; lists and the daily bundle; the WebKit compile
 
 Split view; Android postures and continuity; multi-window and drag and drop; iPad windows; the Duo on both displays and in every pose; Windows snap layouts, touch and pen. Runs alongside W6, which touches a different shell.
 
-**Where W5 stands (2026-12-05).** Split view's core is built ([084](084-split-view.md)): which tabs of a row are shown side by side, which is in use, what becomes of a split when a tab is closed, sleeps, is tidied or comes back, undo, and a split kept across a quit (contract 1.73; the store's version 20). The Mac and the iPad draw one (two pages side by side where each has 320 points, a frame round the one in use, a press in a page that makes it the one in use, "Split View" and "Close Split" in the command bar and the Mac's View menu); a phone is offered none. Android draws the same, a tap in a page making it the one in use; at a tablet's width it is drawn on the JVM, and ran once by hand on an emulator told it is that wide. The line between the two pages is dragged ([092](092-a-divider-that-moves.md), contract 1.82): how the width is shared is the split's, and is kept. A split of two is given a third page where the window has room for three ([093](093-three-pages.md), contract 1.83), each line between two pages dragged on its own. Split view has keys ([094](094-keys-for-split-view.md)): ⌘\ for "Split View" and "Close Split", and ⌥⌘← and ⌥⌘→ for the page on either side of the one in use (Ctrl+\, and Ctrl+Alt with an arrow, on Android). On a Mac a tab of the row let go along either side of the page is put beside it, at that side ([095](095-a-tab-dragged-beside.md), contract 1.84). What is left of split view is what was put off: a tab dragged to a side on a touch screen, which waits for dragging there; foldables. (W4 is as far as it goes without the owner's word: which public lists Guard ships, and the rest of page fixes.)
+**Where W5 stands (2026-12-05).** Split view's core is built ([084](084-split-view.md)): which tabs of a row are shown side by side, which is in use, what becomes of a split when a tab is closed, sleeps, is tidied or comes back, undo, and a split kept across a quit (contract 1.73; the store's version 20). The Mac and the iPad draw one (two pages side by side where each has 320 points, a frame round the one in use, a press in a page that makes it the one in use, "Split View" and "Close Split" in the command bar and the Mac's View menu); a phone is offered none. Android draws the same, a tap in a page making it the one in use; at a tablet's width it is drawn on the JVM, and ran once by hand on an emulator told it is that wide. The line between the two pages is dragged ([092](092-a-divider-that-moves.md), contract 1.82): how the width is shared is the split's, and is kept. A split of two is given a third page where the window has room for three ([093](093-three-pages.md), contract 1.83), each line between two pages dragged on its own. Split view has keys ([094](094-keys-for-split-view.md)): ⌘\ for "Split View" and "Close Split", and ⌥⌘← and ⌥⌘→ for the page on either side of the one in use (Ctrl+\, and Ctrl+Alt with an arrow, on Android). On a Mac a tab of the row let go along either side of the page is put beside it, at that side ([095](095-a-tab-dragged-beside.md), contract 1.84). What is left of split view is what was put off: a tab dragged to a side on a touch screen, which waits for dragging there; foldables. Of several windows: every window kept across a quit is designed ([096](096-every-window-kept.md)), before a tab can be moved from one to another. (W4 is as far as it goes without the owner's word: which public lists Guard ships, and the rest of page fixes.)
 
 ### W6 — Chromium on the Mac (large)
 
@@ -1331,6 +1331,15 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 5. Undone as a split made: "Undo Split View".
 6. Left and right as the pages are drawn.
 7. The Mac first; touch screens with their dragging.
+
+**Every window kept** ([096](096-every-window-kept.md) §7, put on 2026-12-05; designed, and nothing of it built):
+
+1. Every window that is not private is kept, with every Space it has shown.
+2. A window closed while another is open closes its tabs; the last window open keeps its tabs, as now.
+3. The Mac opens a window for each kept window, and the system no longer puts browser windows back itself.
+4. Where a window was and how big is not kept.
+5. A Space is put away from every kept window's rows.
+6. Kept windows come back in the order they were opened.
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
