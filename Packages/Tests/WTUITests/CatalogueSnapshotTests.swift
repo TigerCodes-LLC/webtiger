@@ -24,6 +24,9 @@ final class CatalogueSnapshotTests: XCTestCase {
     /// For the window whose two pages share the width otherwise than half and half (092): wide
     /// enough for each page to have its share, and not only the narrowest a page is drawn.
     private static let widerWindowSize = CGSize(width: 1000, height: 480)
+    /// For the window with three pages side by side (093), each with a share of its own: as
+    /// wide as the widest iPad, near enough, where each page is wider than the narrowest.
+    private static let widestWindowSize = CGSize(width: 1400, height: 480)
     /// For a page over the window that is longer than any window's picture.
     private static let pageSize = CGSize(width: 480, height: 700)
     /// For the list of Spaces and the page that makes one, with the icons to choose among
@@ -66,10 +69,24 @@ final class CatalogueSnapshotTests: XCTestCase {
         for state in CatalogueState.allCases {
             let tall = Self.tallStates.contains(state) ? Self.tallWindowSize : Self.windowSize
             let usual = Self.pageStates.contains(state) ? Self.pageSize : tall
-            let wide = state == .splitShared ? Self.widerWindowSize : Self.wideWindowSize
+            let wide = state == .splitThree ? Self.widestWindowSize : state == .splitShared ? Self.widerWindowSize : Self.wideWindowSize
             let size = state.isWide ? wide : usual
             await verify(CatalogueWindow(state: state), size: size, named: "window-\(state.rawValue)")
         }
+    }
+
+    /// The state of three pages (093) is what a core would say of three. The pictures' own
+    /// check lets a frame and a line move over pages with nothing on them (a hundredth of a
+    /// picture may differ): a state of two pages passed for it. So what the window is told is
+    /// checked here.
+    func testTheStateOfThreePagesIsThreePagesWithTheirShares() {
+        let said = CatalogueState.splitThree.snapshot
+        XCTAssertEqual(said.panes.map(\.share), [450, 300, 250])
+        XCTAssertEqual(Set(said.panes.map(\.tabID)).count, 3, "three tabs")
+        XCTAssertEqual(said.panes.first?.tabID, said.tab.tabID, "the page in use first")
+        let ofTheSplit = said.tabs.filter { $0.splitID == 1 }.map(\.tabID)
+        XCTAssertEqual(ofTheSplit, said.panes.map(\.tabID), "each of the three of the split, in the row")
+        XCTAssertTrue(CatalogueState.splitThree.isWide)
     }
 
     func testEveryStateOfTheHistoryList() async throws {

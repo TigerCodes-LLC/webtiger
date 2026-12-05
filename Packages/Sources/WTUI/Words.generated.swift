@@ -538,6 +538,11 @@ enum Words {
     /// Design catalogue: a state of the window.
     static let catalogueStateSplitShared = Word(key: "catalogue.state.split_shared")
 
+    /// Three pages side by side
+    ///
+    /// Design catalogue: a state of the window.
+    static let catalogueStateSplitThree = Word(key: "catalogue.state.split_three")
+
     /// Places offered as an address is typed
     ///
     /// Design catalogue: a state of the window.
@@ -2393,6 +2398,11 @@ enum Words {
     /// Said to a screen reader of the line between two pages side by side: it can be dragged, and moved a step at a time, to share the width between them.
     static let splitDivider = Word(key: "split.divider")
 
+    /// Divider between pages %1$d and %2$d
+    ///
+    /// Said to a screen reader of a line between two of three pages side by side: which two pages it is between, counted in the order they are drawn. It can be dragged, and moved a step at a time, to share the width between those two. For example: Divider between pages 2 and 3.
+    static let splitDividerBetween = Word(key: "split.divider.between")
+
     /// %1$d to %2$d
     ///
     /// Said to a screen reader as the value of the line between two pages side by side: how the width is shared between them, in hundredths, the first page as they are drawn first. For example 60 to 40.
@@ -2400,7 +2410,7 @@ enum Words {
 
     /// Split View
     ///
-    /// Command (in the Mac's View menu, and in the list under the address field as a command is typed), in a window wide enough for two pages: an empty tab opens beside the page in front, and the window shows the two side by side, each a tab of its own.
+    /// Command (in the Mac's View menu, and in the list under the address field as a command is typed), in a window wide enough for two pages: an empty tab opens beside the page in front, and the window shows the two side by side, each a tab of its own. Typed while two pages are side by side, in a window wide enough for three, it gives them a third.
     static let splitOpen = Word(key: "split.open")
 
     /// In Split View
@@ -2744,6 +2754,7 @@ extension Word {
         "catalogue.state.split",
         "catalogue.state.split_new",
         "catalogue.state.split_shared",
+        "catalogue.state.split_three",
         "catalogue.state.suggestions",
         "catalogue.state.switcher",
         "catalogue.state.tabs",
@@ -3115,6 +3126,7 @@ extension Word {
         "spaces.title",
         "split.close",
         "split.divider",
+        "split.divider.between",
         "split.divider.shares",
         "split.open",
         "split.said",

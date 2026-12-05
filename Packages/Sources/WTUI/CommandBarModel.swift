@@ -93,7 +93,8 @@ extension BrowserModel {
                 name: showsSidebar ? "layout.top" : "layout.side", words: showsSidebar ? Words.layoutTop : Words.layoutSide
             ) { [weak self] in self?.switchLayout() })
         }
-        // Two pages side by side (084): made where there is room, ended where there is one.
+        // Pages side by side (084): a split made, or given a third page (093), where there is
+        // room; ended where there is one.
         if canOpenSplit {
             commands.append(BarCommand(name: "split.open", words: Words.splitOpen) { [weak self] in self?.openSplit() })
         }

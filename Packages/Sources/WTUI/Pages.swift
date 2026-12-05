@@ -1,8 +1,8 @@
 // The window's pages (084): the page of the tab in front; and, where the tab in front is of a
-// split and the window has room, the pages of the split side by side, each as wide as its share
-// (092), a line between them that is dragged, and a frame round the one in use. A press in a
-// page asks the core to make it the one in use, and is the page's all the same. Which pages
-// there are, which is in use, and how they share the width, are the core's.
+// split and the window has room, the pages of the split side by side, two or three (093), each
+// as wide as its share (092), a line between each two that is dragged, and a frame round the one
+// in use. A press in a page asks the core to make it the one in use, and is the page's all the
+// same. Which pages there are, which is in use, and how they share the width, are the core's.
 import SwiftUI
 import WTDesign
 import WTWebKit
@@ -20,9 +20,9 @@ struct Pages: View {
     static let frame: CGFloat = 2
     /// The name of the place the pages are drawn in: where a drag of the line is measured.
     static let space = "pages"
-    /// The first page's width while the line between the pages is dragged (092); none while
-    /// it is not, and from when the core says how the width is shared after it.
-    @State private var dragged: CGFloat?
+    /// The line between two pages that is being dragged, and where (092, 093); none while none
+    /// is, and from when the core says how the width is shared after it.
+    @State private var dragged: SplitDrag?
 
     var body: some View {
         let split = model.showsSplit
@@ -55,11 +55,14 @@ struct Pages: View {
                     .frame(width: page.id < widths.count - 1 ? widths[page.id] : nil)
             }
         }
-        // The line between two pages is taken hold of over them (092), a little wider than it.
+        // Each line between two pages is taken hold of over them (092, 093), a little wider
+        // than it.
         .overlay(alignment: .leading) {
-            if split, widths.count == 2 {
-                SplitDivider(model: model, dragged: $dragged, space: Self.space)
-                    .offset(x: widths[0] + BrowserModel.lineBetweenPages / 2 - SplitDivider.hold / 2)
+            if split, widths.count > 1 {
+                ForEach(0 ..< widths.count - 1, id: \.self) { line in
+                    SplitDivider(model: model, line: line, dragged: $dragged, space: Self.space)
+                        .offset(x: BrowserModel.splitLine(line, in: widths) - SplitDivider.hold / 2)
+                }
             }
         }
         .coordinateSpace(.named(Self.space))

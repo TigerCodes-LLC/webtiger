@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **Status** | **Designed, not built.** |
+| **Status** | **Built, on every system that is built here.** "Split View", asked again of a split of two in a window with room for three, gives it a third page after the page in use; the three are drawn side by side with a line between each two, each dragged on its own and named for the pages it is between; a page that leaves a split of three leaves two, which share the width as they shared it. |
 | **Phase** | W5 of [000](000-master-plan.md) §9, split view's: "three pages", put off by [084](084-split-view.md) D2 ("two first; the model allows more"). The plan's §6.2: "two pages side by side, three on a wide window" |
-| **Contract** | To come (§4): a split of two given a third page |
+| **Contract** | **1.83** (§4): a split of two given a third page. Nothing else of the contract or the store changes |
 | **Builds on** | [084](084-split-view.md): two pages of a row shown side by side, where each has 320 points. [092](092-a-divider-that-moves.md): the line between them dragged, and how the width is shared kept with the split |
-| **Last updated** | 2026-12-04 |
+| **Last updated** | 2026-12-05 |
 
 ## 1. User story
 
@@ -64,7 +64,7 @@ Giving a split a third page is undone as making a split is (044): the split is a
 
 ## 4. The contract
 
-To come, within v1:
+1.83, within v1:
 
 - **`SplitTab`**: `tab_id` may be of a split of two. The tab put beside it (the one named, or an empty tab opened for it) is the split's third page, drawn after `tab_id`, and the split is shared evenly anew. Refused with `split.full` where the split has three pages; `split.already` is then said only of a `beside_tab_id` that is of a split.
 - **Nothing else:** a snapshot says three pages as it says two (`panes`, each with its share); the store keeps three as it keeps two (`tab.split`, `tab.split_place`, `tab.split_share`), and a split of three that was kept comes back as three.
@@ -74,6 +74,14 @@ To come, within v1:
 1. **The core:** a third page, its place and its shares; a page that leaves a split of three; which page comes in front; undo; the request.
 2. **The shells:** the Mac and the iPad ("Split View" for a third page, three pages drawn, two lines, a screen reader's names); Android (the same, at a tablet's width).
 3. **The gate.**
+
+## 5a. The shells, as built
+
+- **Where "Split View" is offered.** In the command bar of a split of two where the window has room for three pages of 320 points and the two lines between them (962), as it is offered for a second page where there is room for two; never for a split of three. The Mac's View menu keeps its one item, "Split View" or "Close Split" (D9). The window draws a split of three where it has room for three, and the page in use alone where it has not (D6); nothing is ended.
+- **The widths.** Each page as wide as its share, none narrower than 320 points (dp) nor than a fifth of the width. A page that would be is drawn at that, and the width it takes is given up by the pages from the last, as many as have any to give: of 500, 300 and 200 in a window 1,100 wide, 458, 320 and 320.
+- **The lines.** One between each two pages, each taken hold of over them as the one line of two pages is (092: 9 points on Apple's systems, 24 dp on Android). A line dragged moves the two pages either side of it, within the same bounds, and no other (D7); the core is asked once, when it is let go. A double-click (a double tap) on either line asks for an even share each.
+- **A screen reader.** Each line is a slider (092 D5), named for the pages it is between where there are three ("Divider between pages 1 and 2", "Divider between pages 2 and 3"; of two, "Divider between the pages", as before: D8). Its value is the two shares either side of it in hundredths ("45 to 30"), and it is where the pages before it end. Stepped, a twentieth of the width a step, it asks for its two pages to share what they had between them so, the third page as it was; stepped past the next line, all of the two goes to the one before it, and past the line before, to the one after it, and the core keeps each page to its bounds.
+- **The catalogue:** a state of three pages side by side ("Three pages side by side"), the page in use and two out of use sharing the width 450, 300 and 250.
 
 ## 6. Decisions
 
@@ -93,20 +101,30 @@ To come, within v1:
 
 ## 7. Tests
 
-With each step:
+**The core** (`Core/crates/wt-app/tests/split_three.rs`, nine, through the contract against the scripted engine): "Split View" asked of a tab of a split of two gives it a third page after the page in use, in front, a third each (333, 333 and 334), in a private window too; a tab of the row put beside instead; a fourth page refused (`split.full`) and a tab of another split (`split.already`), each changing nothing; a page that leaves a split of three (closed, moved to another Space, a Site closed) leaves two sharing as they shared (of 500, 300 and 200 with the middle one closed, 714 and 286); the page in use leaving brings the page after it, or the one before where it was the last; a tab chosen while typing in the empty third page takes its place; undo takes the third page away and brings the shares back, and the empty tab stays; a split of three kept across a quit; and all three pages of a split that is shown in sight, none asleep for being out of use. The older tests of splits now refuse `split.already` only of a tab to be put beside, and the test of a store meddled with cuts a split of four to three.
 
-- **The core** (through the contract against the scripted engine): "Split View" asked of a tab of a split of two gives it a third page after the page in use, in front, shared evenly; a tab of the row put beside instead; a fourth page refused (`split.full`), and a tab of another split (`split.already`); a page that leaves (closed, moved to another Space, a Site closed) leaves two, sharing as they shared; the page in use leaving brings the page after it, or the one before it; a tab chosen while typing in the empty third page; undo takes the third page away and brings the shares back; a split of three kept across a quit; all three in sight, and none asleep for being out of use; a private window's split of three.
-- **The shells,** against scripted cores: "Split View" offered for a split of two where there is room for three, and not without room, nor for a split of three; three pages drawn as wide as their shares, within their bounds; a line dragged changes its two pages only; a double-click asks for an even share each; what a screen reader is told of each line.
-- **Pictures:** a split of three, on every system, light and dark.
-- **The app** (on the Mac, with the real core and WebKit): a split made, then "Split View" again from the command bar: three pages side by side; a line dragged; Apple's audit.
+**The core changed on purpose** (17 changes to how many pages a split has, where the third goes and how it is shared, a page that leaves, which comes in front, and what is refused, each against the tests of splits): all caught.
+
+**Apple's shell** (`Packages/Tests/WTUITests/SplitDividerTests.swift`, three more, and `SplitModelTests.swift`, one more, against a scripted core, on the Mac and on the iPhone simulator): three pages drawn as wide as their shares, none narrower than 320 points or a fifth of the width, the width given up from the last page that has some, and where each line is drawn; a dragged line moving its two pages only, within their bounds; what a line asks when a screen reader steps it, within its two pages and past either neighbour, and a double-click; each line's name and the two shares it says; "Split View" offered for a split of two where there is room for three, and not without it, nor for a split of three, by the model and in the command bar. And one in `CatalogueSnapshotTests.swift`: the catalogue's state of three pages is what a core would say of three.
+
+**Android's shell** (`Android/app/src/test/…/ui/SplitDividerTest.kt`, three more, `SplitTest.kt`, one more, and `CatalogueSnapshotTest.kt`, three more, the window drawn over a scripted core at a large tablet's width): three pages drawn as wide as their shares and within their bounds, each line where its pages meet; the second line dragged, the first page as it was, and then the first, the third as it was; each line's name, shares and place to a screen reader, and what each asks when it is stepped and tapped twice; "Split View" offered for a third page where there is room for three; the catalogue's state of three pages, and its pictures.
+
+**Pictures:** three pages side by side, sharing the width 450, 300 and 250, on every system, light and dark, in a window 1,400 points (dp) wide; on Android also at a phone's width, where the page in use is shown alone. The pictures of two pages are as they were. Every new one was looked at.
+
+**The app** (`Apps/WebTiger/UITests/SplitTests.swift`, one more, on the Mac, with the real core and WebKit): a split made from the command bar and its second page loaded; "Split View" again from the command bar: an empty third page after the page in use, in use, its tab of the split, and an address typed there loads in it; two lines, "Divider between pages 1 and 2" and "Divider between pages 2 and 3", at a third and two thirds, each where its pages meet; Apple's audit passes; the second line dragged to the left: the second page narrower and the third wider, as the core then says, the first page and its line as they were; the first line double-clicked: a third each again; nothing loaded for any of it; and the middle page closed: two pages and one line, "Divider between the pages", at 499 thousandths, as the two shared. The older split tests pass.
+
+**The shells changed on purpose:** 20 changes to Apple's model and drawing, against the package's tests on the Mac: 19 caught. The one that was not drew the catalogue's state of three pages as two, which the pictures' tolerance does not see (a frame and a line moved over pages with nothing on them); the check of the state was written for it, and catches it. Six more that only the app can show (one line drawn of the two, both lines put where the first is, a drag of the second line that moves the first, a double-click that asks nothing, a line with no name, and a line that says it is where the first is), against the Mac's UI test: all six caught. 25 changes to Android's model, drawing, gestures and what each line says, against the JVM's tests: all caught; there too the state of three drawn as two was caught by the check of the state, and not by the pictures. Writing the changes showed what the tests did not yet hold, and tests were written for it before the changes ran: a line stepped past its neighbour, either way; the width given up by the last page that has some; where each line is drawn; and, on Android, a drag of the second line that starts from the first page's width, which pages as wide as each other hide.
 
 ## 8. What is not verified
 
-Written as it is built.
+- **A finger on either line,** on an iPad or an Android tablet: the iPad is outside the gate, and the Android emulator here is a phone, which shows no split. Android's lines are tested on the JVM at a tablet's width; Apple's touch screens share the Mac's code, which is tested on the Mac.
+- **A screen reader stepping a line:** what a step asks is tested in each shell's model, and on Android through the line's own semantics; on Apple's systems a step comes to the model through the system's own slider, which no test here steps. Nobody has listened to the lines with VoiceOver or TalkBack.
+- **A split of three on an iPad:** nothing here has drawn one there; the iPad is outside the gate, and its window shares the Mac's code.
+- **Windows:** not started.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The core (step 1).
-- [ ] The shells (step 2).
+- [x] The core (step 1): contract 1.83; no change to the store.
+- [x] The shells (step 2): Apple's and Android's.
 - [ ] The gate.

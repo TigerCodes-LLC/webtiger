@@ -315,8 +315,9 @@ class BrowserModel(
     }
 
     /**
-     * Asks the core for a split of the tab in front and an empty tab beside it (084 D6).
-     * Which tab that is, and that it is in front, are the core's.
+     * Asks the core for a split of the tab in front and an empty tab beside it (084 D6); of a tab
+     * of a split of two, for a third page (093 D2). Which tab that is, where it is drawn, and that
+     * it is in front, are the core's.
      */
     fun openSplit() {
         if (!canOpenSplit) return
@@ -343,7 +344,7 @@ class BrowserModel(
         session.send(Request(set_split_shares = SetSplitShares(tab_id = front, shares = widths.map { it.roundToInt().coerceAtLeast(0) })))
     }
 
-    /** Puts the line between the pages back in the middle (092 D3): an even share for each page. */
+    /** Puts every line between the pages back where it was made (092 D3, 093 D7): an even share for each page. */
     fun evenSplit() = shareSplit(panes.map { 1f })
 
     val isLoading: Boolean get() = tab.load_state == LoadState.LOAD_STATE_LOADING

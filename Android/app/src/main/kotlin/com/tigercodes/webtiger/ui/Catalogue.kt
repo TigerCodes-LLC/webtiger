@@ -119,6 +119,7 @@ internal enum class CatalogueState(@StringRes val title: Int) {
     SPLIT(R.string.catalogue_state_split),
     SPLIT_NEW(R.string.catalogue_state_split_new),
     SPLIT_SHARED(R.string.catalogue_state_split_shared),
+    SPLIT_THREE(R.string.catalogue_state_split_three),
     FIND(R.string.catalogue_state_find),
     FIND_NONE(R.string.catalogue_state_find_none),
     SUGGESTIONS(R.string.catalogue_state_suggestions),
@@ -239,8 +240,8 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                     // and beside the page there was, in use, as "Split View" leaves a window (084).
                     EMPTY, SEARCH_QUESTION, SEARCH_CHANGE, SPLIT_NEW -> TabView(tab_id = 2, load_state = LoadState.LOAD_STATE_IDLE)
                     // Two pages side by side (084): the one in use, and one with nothing to draw
-                    // yet. In a window with no room for two, the page in use alone.
-                    SPLIT, SPLIT_SHARED -> page("https://notes.example.com/", "notes.example.com").copy(title = "Notes")
+                    // yet; or three (093). In a window with no room for them, the page in use alone.
+                    SPLIT, SPLIT_SHARED, SPLIT_THREE -> page("https://notes.example.com/", "notes.example.com").copy(title = "Notes")
                     // An address the person sent the tab to, on its way: the mark beside it waits
                     // for the page (029).
                     LOADING ->
@@ -402,13 +403,13 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                     // As a core would list it: the open Group's Site, which is in front;
                     // none of the shut Group's; and a tab.
                     listOf(front.copy(group_id = 30), TabSummary(tab_id = 22, title = "News", host = "news.example.com"))
-                } else if (this == SPLIT || this == SPLIT_SHARED) {
+                } else if (this == SPLIT || this == SPLIT_SHARED || this == SPLIT_THREE) {
                     // The tab in front and, beside it, a tab whose page is on its way; and a tab
-                    // of no split.
+                    // of no split, or, of three pages (093), of the split too.
                     listOf(
                         front.copy(split_id = 1),
                         TabSummary(tab_id = 40, title = "Example Domain", host = "example.com", loading = true, split_id = 1),
-                        TabSummary(tab_id = 41, title = "News", host = "news.example.com"),
+                        TabSummary(tab_id = 41, title = "News", host = "news.example.com", split_id = if (this == SPLIT_THREE) 1 else 0),
                     )
                 } else if (this == SPLIT_NEW) {
                     // The page there was, the empty tab in front beside it, and a tab of no split.
@@ -439,14 +440,22 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, groups = CatalogueGroups.groups, layout = Layout.LAYOUT_SIDEBAR, row_tabs = rowTabs)
             } else if (this == GROUPS) {
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, groups = CatalogueGroups.groups, row_tabs = rowTabs)
-            } else if (this == SPLIT || this == SPLIT_SHARED) {
+            } else if (this == SPLIT || this == SPLIT_SHARED || this == SPLIT_THREE) {
                 // The pages in the order they are drawn: the one in use, then the one on its
                 // way, which has no web view yet; and, the line between them moved (092),
-                // sharing the width 650 to 350.
-                val shares = if (this == SPLIT_SHARED) 650 to 350 else 0 to 0
-                val inUse = Pane(tab_id = tab.tab_id, web_view_id = tab.web_view_id, title = tab.title, address = tab.address, load_state = tab.load_state, share = shares.first)
-                val coming = Pane(tab_id = 40, title = "Example Domain", address = AddressView(host = "example.com"), load_state = LoadState.LOAD_STATE_LOADING, share = shares.second)
-                WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, panes = listOf(inUse, coming), row_tabs = rowTabs)
+                // sharing the width 650 to 350. Of three (093), after them a page out of use,
+                // the three sharing the width 450, 300 and 250.
+                val shares =
+                    when (this) {
+                        SPLIT_SHARED -> listOf(650, 350, 0)
+                        SPLIT_THREE -> listOf(450, 300, 250)
+                        else -> listOf(0, 0, 0)
+                    }
+                val inUse = Pane(tab_id = tab.tab_id, web_view_id = tab.web_view_id, title = tab.title, address = tab.address, load_state = tab.load_state, share = shares[0])
+                val coming = Pane(tab_id = 40, title = "Example Domain", address = AddressView(host = "example.com"), load_state = LoadState.LOAD_STATE_LOADING, share = shares[1])
+                val beyond = Pane(tab_id = 41, title = "News", address = AddressView(host = "news.example.com"), load_state = LoadState.LOAD_STATE_IDLE, share = shares[2])
+                val panes = if (this == SPLIT_THREE) listOf(inUse, coming, beyond) else listOf(inUse, coming)
+                WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, panes = panes, row_tabs = rowTabs)
             } else if (this == SPLIT_NEW) {
                 // The page there was, with its web view, and the empty tab in use.
                 val there = Pane(tab_id = 40, web_view_id = 5, title = "Notes", address = AddressView(host = "notes.example.com"), load_state = LoadState.LOAD_STATE_IDLE)

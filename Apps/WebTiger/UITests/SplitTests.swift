@@ -1,7 +1,8 @@
 // Split view (084) in the app, in fake mode, with the real core and the real engine: two pages
 // side by side in one window, each a tab of its own; a press in a page makes it the one the
 // window's bars act on, and is the page's all the same; and the split is ended, and brought
-// back, with both tabs kept. A phone's window is offered no split.
+// back, with both tabs kept. On a Mac, the line between two pages is dragged (092), and a split
+// of two is given a third page (093). A phone's window is offered no split.
 #if !os(macOS)
     import UIKit
 #endif
@@ -194,6 +195,97 @@ final class SplitTests: AppTestCase {
             expect(divider, toShare: 0.5, "double-clicked, half and half")
             XCTAssertEqual(pages.element(boundBy: 0).frame.width, pages.element(boundBy: 1).frame.width, accuracy: 2)
             XCTAssertEqual(site.requests.count, asked, "moving the line loads nothing")
+        }
+
+        /// Three pages (093): "Split View" asked again of a split of two, from the command bar,
+        /// gives it a third page after the page in use. Each line says which pages it is between
+        /// and moves only those two; a double-click on either gives each page a third again;
+        /// and the middle page closed leaves two, sharing the width as they shared it.
+        /// A split of the page at `/links` and the one at `/find`; then "Split View" asked again,
+        /// from the command bar: an empty tab after the page in use, in use, with the keyboard
+        /// in its address field, and its tab of the split (093). `/landed` is loaded in it. The
+        /// words of the page at `/find`.
+        private func threePages(in app: XCUIApplication) -> XCUIElement {
+            XCTAssertTrue(app.webViews.links["a link in words"].waitForExistence(timeout: 30), "the page loaded")
+            let field = app.textFields["address-field"]
+            press(command("Split View", afterTyping: "split v", in: app))
+            XCTAssertTrue(app.staticTexts["empty-tab"].waitForExistence(timeout: 30), "an empty tab is beside the page")
+            field.typeText(site.url("/find") + "\n")
+            let found = words("haystack", in: app)
+            XCTAssertTrue(found.waitForExistence(timeout: 30), "the second page loaded")
+            expect(pages: 2, in: app, "two pages in the window")
+
+            press(command("Split View", afterTyping: "split v", in: app))
+            let empty = app.staticTexts["empty-tab"]
+            XCTAssertTrue(empty.waitForExistence(timeout: 30), "an empty third page")
+            let tabs = app.windows.element(boundBy: 0).buttons.matching(identifier: "tab")
+            expect(tabs, toCount: 3, "three tabs")
+            expect(tabs.element(boundBy: 2), toSay: "In Split View", "the third tab is of the split")
+            XCTAssertLessThan(found.frame.maxX, empty.frame.minX, "after the page that was in use")
+            field.typeText(site.url("/landed") + "\n")
+            expect(field, toShow: "http://127.0.0.1:\(site.port)/landed")
+            expect(pages: 3, in: app, "three pages in the window")
+            return found
+        }
+
+        func testASplitOfTwoIsGivenAThirdPageAndEachLineMovesItsTwoPagesOnly() {
+            let app = launch(start: site.url("/links"))
+            let found = threePages(in: app)
+
+            // Two lines, each named by the pages it is between, a third of the width apart.
+            let dividers = app.sliders.matching(identifier: "split-divider")
+            expect(dividers, toCount: 2, "a line between each two pages")
+            let first = dividers.element(boundBy: 0)
+            let second = dividers.element(boundBy: 1)
+            XCTAssertEqual(first.label, "Divider between pages 1 and 2")
+            XCTAssertEqual(second.label, "Divider between pages 2 and 3")
+            expect(first, toShare: 0.333, "a third each")
+            expect(second, toShare: 0.666, "a third each")
+            let pages = app.webViews
+            let wide = app.windows.firstMatch.frame.width
+            let before = (0 ..< 3).map { pages.element(boundBy: $0).frame.width }
+            XCTAssertEqual(before[0], before[1], accuracy: 2, "a third each, in a window \(wide) wide")
+            XCTAssertEqual(before[1], before[2], accuracy: 2, "a third each, in a window \(wide) wide")
+            // Each line is where its two pages meet.
+            for (line, divider) in [first, second].enumerated() {
+                let meet = (pages.element(boundBy: line).frame.maxX + pages.element(boundBy: line + 1).frame.minX) / 2
+                XCTAssertEqual(divider.frame.midX, meet, accuracy: 2, "line \(line + 1) between its pages")
+            }
+            audit(app, "three pages and the lines between them")
+            let asked = site.requests.count
+
+            // The second line dragged to the left: the second page is narrower and the third
+            // wider, as the core says it now; the first page and its line are as they were.
+            let start = second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let end = start.withOffset(CGVector(dx: -30, dy: 0))
+            start.click(forDuration: 0.5, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+            let deadline = Date().addingTimeInterval(30)
+            while (share(of: second) ?? 0.666) >= 0.665, Date() < deadline {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            }
+            XCTAssertLessThan(share(of: second) ?? 1, 0.665, "the second line moved: \(String(describing: second.value))")
+            XCTAssertEqual(share(of: first) ?? -1, 0.333, accuracy: 0.001, "the first line is where it was")
+            XCTAssertEqual(pages.element(boundBy: 0).frame.width, before[0], accuracy: 2, "the first page is as it was")
+            XCTAssertLessThan(pages.element(boundBy: 1).frame.width, before[1] - 15, "the second page is narrower")
+            XCTAssertGreaterThan(pages.element(boundBy: 2).frame.width, before[2] + 15, "the third page is wider")
+
+            // The first line double-clicked: a third each again.
+            first.doubleClick()
+            expect(second, toShare: 0.666, "double-clicked, a third each")
+            expect(first, toShare: 0.333, "double-clicked, a third each")
+            XCTAssertEqual(site.requests.count, asked, "moving the lines loads nothing")
+
+            // The middle page closed: two are left, sharing the width as they shared it, with
+            // the one line between them.
+            let tabs = app.windows.element(boundBy: 0).buttons.matching(identifier: "tab")
+            press(app.windows.element(boundBy: 0).buttons.matching(identifier: "close-tab").element(boundBy: 1))
+            expect(tabs, toCount: 2, "two tabs are left")
+            expect(pages: 2, in: app, "two pages in the window")
+            expect(dividers, toCount: 1, "one line")
+            XCTAssertEqual(dividers.element(boundBy: 0).label, "Divider between the pages")
+            expect(dividers.element(boundBy: 0), toShare: 0.499, "333 to 334 of a thousand, made a thousand")
+            expect(app.textFields["address-field"], toShow: "http://127.0.0.1:\(site.port)/landed")
+            XCTAssertFalse(found.exists, "the closed page is gone")
         }
     #endif
 

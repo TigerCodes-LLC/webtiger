@@ -1,7 +1,8 @@
 // A divider that moves (092): the window drawn by Compose on Robolectric's Android, over a
 // scripted core. How wide the pages are drawn from the shares the core says, within their
-// bounds; what the line asks of the core when it is dragged, tapped twice, or moved by a screen
-// reader; what a screen reader is told of it; and where there is no line.
+// bounds; what a line asks of the core when it is dragged, tapped twice, or moved by a screen
+// reader; what a screen reader is told of it; and where there is no line. Of two pages, and of
+// three (093), with a line between each two.
 package com.tigercodes.webtiger.ui
 
 import androidx.compose.ui.semantics.SemanticsActions
@@ -68,6 +69,13 @@ class SplitDividerTest {
         return WindowSnapshot(window_id = 1, tab = front, tabs = panes.map { TabSummary(tab_id = it.tab_id, title = it.title, split_id = 1) }, panes = panes)
     }
 
+    /** The window as the core says it: tab 2 in front and, after it, tabs 7 and 8, the three sharing the width as said (093). */
+    private fun saidOfThree(first: Int, second: Int, third: Int): WindowSnapshot {
+        val two = said(first, second)
+        val panes = two.panes + Pane(tab_id = 8, web_view_id = 10, title = "Third", load_state = LoadState.LOAD_STATE_IDLE, share = third)
+        return two.copy(tabs = panes.map { TabSummary(tab_id = it.tab_id, title = it.title, split_id = 1) }, panes = panes)
+    }
+
     private fun show(snapshot: WindowSnapshot) {
         compose.setContent { WebTigerTheme { BrowserWindow(session, model) } }
         compose.waitForIdle()
@@ -103,14 +111,98 @@ class SplitDividerTest {
 
         // No page narrower than 320 dp where it is drawn, and none narrower than a fifth of the width.
         tell(said(800, 200))
-        assertEquals(listOf(379f, 320f), compose.runOnIdle { model.pageWidthsDp(700f) })
+        assertEquals(listOf(379f, 320f), compose.runOnIdle { model.pageWidthsDp(700f) }, 0.01f)
+        tell(said(200, 800))
+        assertEquals(listOf(320f, 379f), compose.runOnIdle { model.pageWidthsDp(700f) }, 0.01f)
         tell(said(950, 50))
-        assertEquals(listOf(1600f, 400f), compose.runOnIdle { model.pageWidthsDp(2001f) })
+        assertEquals(listOf(1600f, 400f), compose.runOnIdle { model.pageWidthsDp(2001f) }, 0.01f)
         // While the line is dragged, where the finger puts it, within the same bounds.
         tell(said(500, 500))
-        assertEquals(listOf(610f, 390f), compose.runOnIdle { model.pageWidthsDp(1001f, 610f) })
-        assertEquals(listOf(320f, 680f), compose.runOnIdle { model.pageWidthsDp(1001f, 100f) })
-        assertEquals(listOf(680f, 320f), compose.runOnIdle { model.pageWidthsDp(1001f, 990f) })
+        assertEquals(listOf(610f, 390f), compose.runOnIdle { model.pageWidthsDp(1001f, SplitDrag(0, 610f)) }, 0.01f)
+        assertEquals(listOf(320f, 680f), compose.runOnIdle { model.pageWidthsDp(1001f, SplitDrag(0, 100f)) }, 0.01f)
+        assertEquals(listOf(680f, 320f), compose.runOnIdle { model.pageWidthsDp(1001f, SplitDrag(0, 990f)) }, 0.01f)
+        // There is no line after the second page.
+        assertEquals(listOf(500f, 500f), compose.runOnIdle { model.pageWidthsDp(1001f, SplitDrag(1, 610f)) }, 0.01f)
+        assertEquals(500.5f, splitLineDp(0, listOf(500f, 500f)), 0.001f)
+    }
+
+    @Test
+    @Config(qualifiers = WIDER)
+    fun threePagesAreDrawnAsWideAsTheirSharesAndALineDraggedMovesOnlyThePagesEitherSideOfIt() {
+        show(saidOfThree(333, 333, 334))
+        val room = roomDp() - LINE_BETWEEN_PAGES_DP
+        assertEquals(listOf(room * 0.333f, room * 0.333f, room * 0.334f), widthsDp(), 1f)
+        // Each line is where its two pages meet.
+        val boxes = compose.onAllNodes(hasTestTag("page-box") or hasTestTag("page-frame")).fetchSemanticsNodes().sortedBy { it.boundsInRoot.left }
+        val lines = compose.onAllNodesWithTag("split-divider").fetchSemanticsNodes()
+        assertEquals(2, lines.size)
+        for (line in 0..1) {
+            val meet = (boxes[line].boundsInRoot.right + boxes[line + 1].boundsInRoot.left) / 2
+            assertEquals("line ${line + 1} between its pages", meet, lines[line].boundsInRoot.center.x, compose.density.density)
+        }
+
+        // As the core says, in a place 1,400 dp wide and the two lines' dp.
+        tell(saidOfThree(450, 300, 250))
+        assertEquals(listOf(630f, 420f, 350f), compose.runOnIdle { model.pageWidthsDp(1402f) }, 0.01f)
+        // The lines are drawn after the pages before them, and the lines between those.
+        assertEquals(listOf(630.5f, 1051.5f), listOf(0, 1).map { splitLineDp(it, listOf(630f, 420f, 350f)) }, 0.001f)
+        // In a thousand, the second and third would be narrower than a page is drawn: each is
+        // 320, and the first gives up the width.
+        assertEquals(listOf(358f, 320f, 320f), compose.runOnIdle { model.pageWidthsDp(1000f) }, 0.01f)
+        // Where the first and the last would be narrower than a page is drawn, each is 320, and
+        // the page in the middle gives up the width.
+        tell(saidOfThree(200, 600, 200))
+        assertEquals(listOf(320f, 760f, 320f), compose.runOnIdle { model.pageWidthsDp(1402f) }, 0.01f)
+        // The width is given up from the last page that has some to give: the second, then the
+        // first.
+        tell(saidOfThree(500, 300, 200))
+        assertEquals(listOf(458f, 320f, 320f), compose.runOnIdle { model.pageWidthsDp(1100f) }, 0.01f)
+        // A core before 1.82 says no shares: an even share each.
+        tell(saidOfThree(0, 0, 0))
+        assertEquals(listOf(1400f / 3, 1400f / 3, 1400f / 3), compose.runOnIdle { model.pageWidthsDp(1402f) }, 0.01f)
+
+        // A line dragged moves the two pages either side of it, within their bounds, and the
+        // third is as it was.
+        tell(saidOfThree(450, 300, 250))
+        assertEquals(listOf(630f, 400f, 370f), compose.runOnIdle { model.pageWidthsDp(1402f, SplitDrag(1, 400f)) }, 0.01f)
+        assertEquals(listOf(630f, 450f, 320f), compose.runOnIdle { model.pageWidthsDp(1402f, SplitDrag(1, 900f)) }, 0.01f)
+        assertEquals(listOf(700f, 350f, 350f), compose.runOnIdle { model.pageWidthsDp(1402f, SplitDrag(0, 700f)) }, 0.01f)
+        assertEquals(listOf(320f, 730f, 350f), compose.runOnIdle { model.pageWidthsDp(1402f, SplitDrag(0, 0f)) }, 0.01f)
+        // There is no third line, and none before the first.
+        assertEquals(listOf(630f, 420f, 350f), compose.runOnIdle { model.pageWidthsDp(1402f, SplitDrag(2, 700f)) }, 0.01f)
+        assertEquals(listOf(630f, 420f, 350f), compose.runOnIdle { model.pageWidthsDp(1402f, SplitDrag(-1, 700f)) }, 0.01f)
+    }
+
+    @Test
+    @Config(qualifiers = WIDER)
+    fun theSecondOfTwoLinesIsDraggedAndTheFirstPageIsAsItWas() {
+        // Three pages, each wider than the narrowest, and no two as wide.
+        show(saidOfThree(280, 400, 320))
+        val room = roomDp() - LINE_BETWEEN_PAGES_DP
+        val lines = compose.onAllNodesWithTag("split-divider")
+        lines.assertCountEquals(2)
+
+        lines[1].performTouchInput { swipeRight(startX = centerX, endX = centerX + 60f * density) }
+        compose.waitForIdle()
+
+        // Once, when it was let go: the first page as it was, the second wider than it was and
+        // the third narrower, by as much.
+        val shares = asked().single().substringAfter(": ").split(" ").map { it.toInt() }
+        assertEquals("$shares", 3, shares.size)
+        assertEquals("the first page as it was: $shares", room * 0.28f, shares[0].toFloat(), 1.5f)
+        assertTrue("the second wider: $shares", shares[1] > room * 0.4f + 20)
+        assertEquals("by as much as the third is narrower: $shares", shares[1] - room * 0.4f, room * 0.32f - shares[2], 2f)
+        assertEquals("the widths drawn, which are the room: $shares", room, shares.sum().toFloat(), 2f)
+
+        // The core says its shares, made a thousand. Then the first line: the first page wider,
+        // the second narrower, and the third as it was.
+        tell(saidOfThree(280, 443, 277))
+        lines[0].performTouchInput { swipeRight(startX = centerX, endX = centerX + 40f * density) }
+        compose.waitForIdle()
+        assertEquals(2, asked().size)
+        val after = asked().last().substringAfter(": ").split(" ").map { it.toInt() }
+        assertTrue("$after", after[0] > room * 0.28f + 15 && after[1] < room * 0.443f - 15)
+        assertEquals("the third page as it was: $after", room * 0.277f, after[2].toFloat(), 1f)
     }
 
     @Test
@@ -165,6 +257,47 @@ class SplitDividerTest {
         val even = compose.onNodeWithTag("split-divider").fetchSemanticsNode().config
         assertEquals("50 to 50", even[SemanticsProperties.StateDescription])
         assertEquals(0.5f, even[SemanticsProperties.ProgressBarRangeInfo].current, 0.001f)
+    }
+
+    @Test
+    @Config(qualifiers = WIDER)
+    fun eachLineOfThreePagesIsNamedByThePagesItIsBetweenAndMovesThoseTwo() {
+        show(saidOfThree(450, 300, 250))
+        val lines = compose.onAllNodesWithTag("split-divider")
+        lines.assertCountEquals(2)
+        val first = lines[0].fetchSemanticsNode().config
+        val second = lines[1].fetchSemanticsNode().config
+        assertEquals(listOf("Divider between pages 1 and 2"), first[SemanticsProperties.ContentDescription])
+        assertEquals(listOf("Divider between pages 2 and 3"), second[SemanticsProperties.ContentDescription])
+        assertEquals("45 to 30", first[SemanticsProperties.StateDescription])
+        assertEquals("30 to 25", second[SemanticsProperties.StateDescription])
+        // Each is where the pages before it end.
+        assertEquals(0.45f, first[SemanticsProperties.ProgressBarRangeInfo].current, 0.001f)
+        assertEquals(0.75f, second[SemanticsProperties.ProgressBarRangeInfo].current, 0.001f)
+
+        // Moved, as a screen reader moves a slider: the two pages either side of it share what
+        // they had between them as it says, and the other is as it was; past the next line, all
+        // of the two to the one before it, past the line before, all of the two to the one after
+        // it, and the core keeps the bounds.
+        lines[1].performSemanticsAction(SemanticsActions.SetProgress) { it(0.8f) }
+        lines[0].performSemanticsAction(SemanticsActions.SetProgress) { it(0.4f) }
+        lines[1].performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+        lines[0].performSemanticsAction(SemanticsActions.SetProgress) { it(0.9f) }
+        lines[1].performSemanticsAction(SemanticsActions.SetProgress) { it(0.3f) }
+        // Tapped twice, either line: an even share for each of the three.
+        lines[0].performTouchInput { doubleClick() }
+        assertEquals(listOf("2: 450 350 200", "2: 400 350 250", "2: 450 550 0", "2: 750 0 250", "2: 450 0 550", "2: 1 1 1"), asked())
+
+        // Each rounded alone, a third each would be said as 33, 33 and 33: the last is what is
+        // left of a hundred.
+        tell(saidOfThree(333, 333, 334))
+        assertEquals("33 to 34", compose.onAllNodesWithTag("split-divider")[1].fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        // There is no line where there is no page after it, and none is asked for.
+        compose.runOnIdle {
+            model.moveSplitLine(2, 0.5f)
+            model.moveSplitLine(-1, 0.5f)
+        }
+        assertEquals(6, asked().size)
     }
 
     @Test

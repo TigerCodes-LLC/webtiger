@@ -1285,6 +1285,18 @@
         }
       }
     },
+    "catalogue.state.split_three": {
+      "comment": "Design catalogue: a state of the window.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three pages side by side"
+          }
+        }
+      }
+    },
     "catalogue.state.suggestions": {
       "comment": "Design catalogue: a state of the window.",
       "extractionState": "manual",
@@ -5737,6 +5749,18 @@
         }
       }
     },
+    "split.divider.between": {
+      "comment": "Said to a screen reader of a line between two of three pages side by side: which two pages it is between, counted in the order they are drawn. It can be dragged, and moved a step at a time, to share the width between those two. For example: Divider between pages 2 and 3.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Divider between pages %1$d and %2$d"
+          }
+        }
+      }
+    },
     "split.divider.shares": {
       "comment": "Said to a screen reader as the value of the line between two pages side by side: how the width is shared between them, in hundredths, the first page as they are drawn first. For example 60 to 40.",
       "extractionState": "manual",
@@ -5750,7 +5774,7 @@
       }
     },
     "split.open": {
-      "comment": "Command (in the Mac's View menu, and in the list under the address field as a command is typed), in a window wide enough for two pages: an empty tab opens beside the page in front, and the window shows the two side by side, each a tab of its own.",
+      "comment": "Command (in the Mac's View menu, and in the list under the address field as a command is typed), in a window wide enough for two pages: an empty tab opens beside the page in front, and the window shows the two side by side, each a tab of its own. Typed while two pages are side by side, in a window wide enough for three, it gives them a third.",
       "extractionState": "manual",
       "localizations": {
         "en": {

@@ -307,6 +307,32 @@ class CatalogueSnapshotTest {
     @Test @Config(qualifiers = "w1000dp-h560dp-night-xhdpi")
     fun twoPagesSharingTheWidthInTheDarkTheme() = twoPagesShared("dark")
 
+    /**
+     * The state of three pages (093) is what a core would say of three. The pictures' own check
+     * lets a frame and a line move over pages with nothing on them: a state of two pages passed
+     * for it. So what the window is told is checked here.
+     */
+    @Test
+    fun theStateOfThreePagesIsThreePagesWithTheirShares() {
+        val said = CatalogueState.SPLIT_THREE.snapshot
+        assertEquals(listOf(450, 300, 250), said.panes.map { it.share })
+        assertEquals("three tabs", 3, said.panes.map { it.tab_id }.toSet().size)
+        assertEquals("the page in use first", said.tab?.tab_id, said.panes.first().tab_id)
+        assertEquals("each of the three of the split, in the row", said.panes.map { it.tab_id }, said.tabs.filter { it.split_id == 1L }.map { it.tab_id })
+    }
+
+    /** A window as wide as the widest tablet, near enough, for three pages side by side (093), each with a share of its own. */
+    private fun threePages(theme: String) {
+        show { CatalogueWindow(CatalogueState.SPLIT_THREE, Modifier.fillMaxSize()) }
+        verify("window-split-three-wide-$theme")
+    }
+
+    @Test @Config(qualifiers = "w1400dp-h560dp-notnight-xhdpi")
+    fun threePagesInTheLightTheme() = threePages("light")
+
+    @Test @Config(qualifiers = "w1400dp-h560dp-night-xhdpi")
+    fun threePagesInTheDarkTheme() = threePages("dark")
+
     /** A window wide enough for two pages side by side (084), and tall enough to be no short one. */
     private fun twoPages(theme: String) {
         var state by mutableStateOf(CatalogueState.SPLIT)

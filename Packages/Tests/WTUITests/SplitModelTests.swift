@@ -232,8 +232,9 @@ final class SplitModelTests: XCTestCase {
         XCTAssertEqual(asked(core), ["split 2 beside 0"])
         model.isShort = false
 
-        // The tab in front is of a split: there is none to make, and the one there is can
-        // be ended, room or no room. The one command with two names does the one there is.
+        // The tab in front is of a split of two, in a window with no room for three: there is
+        // no page to give it (093), and the split there is can be ended, room or no room. The
+        // one command with two names does the one there is.
         await tell(model, core, snapshot([pane(2, webView: 4), pane(7, webView: 9)]))
         XCTAssertFalse(model.canOpenSplit)
         model.openSplit()
@@ -247,6 +248,32 @@ final class SplitModelTests: XCTestCase {
         await tell(model, core, snapshot())
         model.openOrCloseSplit()
         XCTAssertEqual(asked(core), ["split 2 beside 0", "end 2", "end 2", "split 2 beside 0"])
+    }
+
+    func testSplitViewGivesASplitOfTwoAThirdPageWhereThereIsRoomForThreeAndAskedOfThreeDoesNothing() async {
+        let (model, core) = model()
+        await model.open()
+        await tell(model, core, snapshot([pane(2, webView: 4), pane(7, webView: 9)]))
+        // Room for three pages of 320 points and the two lines between them: "Split View"
+        // asks the core for a third page beside the tab in front, as it asks for a second.
+        model.widthForPages = 961
+        XCTAssertFalse(model.canOpenSplit, "no room for three")
+        model.openSplit()
+        model.widthForPages = 962
+        XCTAssertTrue(model.canOpenSplit, "room for three")
+        model.openSplit()
+        XCTAssertEqual(asked(core), ["split 2 beside 0"])
+        // The menu's one item ends the split all the same (093 D9).
+        model.openOrCloseSplit()
+        XCTAssertEqual(asked(core), ["split 2 beside 0", "end 2"])
+
+        // Three are the most: a split of three is given no fourth, however wide the window.
+        await tell(model, core, snapshot([pane(2, webView: 4), pane(7, webView: 9), pane(8, webView: 10)]))
+        model.widthForPages = 4000
+        XCTAssertFalse(model.canOpenSplit, "three are the most")
+        model.openSplit()
+        XCTAssertEqual(asked(core), ["split 2 beside 0", "end 2"])
+        XCTAssertEqual(BrowserModel.mostPages, 3)
     }
 
     func testTheCommandBarOffersSplitViewWhereThereIsRoomAndCloseSplitWhereThereIsASplit() async {
@@ -266,14 +293,22 @@ final class SplitModelTests: XCTestCase {
         open?.action()
         XCTAssertEqual(asked(core), ["split 2 beside 0"])
 
+        // A split of two, in a window with room for three: a third page (093), and the end.
         await tell(model, core, snapshot([pane(2, webView: 4), pane(7, webView: 9)]))
-        XCTAssertEqual(offered(), ["split.close"])
+        XCTAssertEqual(offered(), ["split.open", "split.close"])
         let close = model.barCommands().first { $0.name == "split.close" }
         XCTAssertEqual(close?.words, Words.splitClose)
         close?.action()
         XCTAssertEqual(asked(core), ["split 2 beside 0", "end 2"])
+        // With room for two and not three, the end only.
+        model.widthForPages = 961
+        XCTAssertEqual(offered(), ["split.close"])
         // Made narrow, the window draws one page, and the split can still be ended.
         model.widthForPages = 400
+        XCTAssertEqual(offered(), ["split.close"])
+        // A split of three is offered its end, and no fourth page.
+        await tell(model, core, snapshot([pane(2, webView: 4), pane(7, webView: 9), pane(8, webView: 10)]))
+        model.widthForPages = 4000
         XCTAssertEqual(offered(), ["split.close"])
     }
 

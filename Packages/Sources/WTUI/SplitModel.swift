@@ -56,14 +56,16 @@ public extension BrowserModel {
         isSplit && hasRoom(forPages: panes.count)
     }
 
-    /// "Split View" has something to do: there is room for two pages, and the tab in front
-    /// is of no split.
+    /// "Split View" has something to do: the tab in front is of no split, or of a split of
+    /// fewer pages than the most (093 D1), and there is room for a page more.
     var canOpenSplit: Bool {
-        windowID != nil && !isSplit && hasRoom(forPages: 2)
+        let pages = isSplit ? panes.count : 1
+        return windowID != nil && pages < Self.mostPages && hasRoom(forPages: pages + 1)
     }
 
-    /// Asks the core for a split of the tab in front and an empty tab beside it (084 D6).
-    /// Which tab that is, and that it is in front, are the core's.
+    /// Asks the core for a split of the tab in front and an empty tab beside it (084 D6); of
+    /// a tab of a split of two, for a third page (093 D2). Which tab that is, where it is
+    /// drawn, and that it is in front, are the core's.
     func openSplit() {
         guard canOpenSplit, let frontTabID else { return }
         var split = WTSplitTab()
@@ -94,6 +96,9 @@ extension BrowserModel {
     /// The narrowest a page is drawn beside another, in points (084 D12): the width of the
     /// narrowest phone, which pages are made to fit.
     static let narrowestPage: CGFloat = 320
+    /// The most pages a split shows (093 D1): the core's bound, past which "Split View" is
+    /// not offered.
+    static let mostPages = 3
     /// The line between two pages, in points.
     static let lineBetweenPages: CGFloat = 1
 

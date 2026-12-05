@@ -1,10 +1,10 @@
 // Split view (084), the window's part: which pages the window draws side by side, whether it
-// has room for them, and the pages themselves, each as wide as its share (092), a line between
-// them that is dragged, and a frame round the one in use. Which tabs are shown together, which
-// of them is in use, and how they share the width, are the core's: the window says how much
-// room it has, and draws what it is told. A tap in a page asks the core to make it the one in
-// use, and is the page's all the same. A line that is dragged is drawn under the finger, and
-// the core is asked once, when it is let go.
+// has room for them, and the pages themselves, two or three (093), each as wide as its share
+// (092), a line between each two that is dragged, and a frame round the one in use. Which tabs
+// are shown together, which of them is in use, and how they share the width, are the core's:
+// the window says how much room it has, and draws what it is told. A tap in a page asks the core
+// to make it the one in use, and is the page's all the same. A line that is dragged is drawn
+// under the finger, and the core is asked once, when it is let go.
 package com.tigercodes.webtiger.ui
 
 import androidx.compose.foundation.background
@@ -70,6 +70,16 @@ internal const val LEAST_SHARE = 200f
 /** How wide the place to take hold of the line between two pages is, in dp: as wide as a finger needs, over the pages. */
 internal const val DIVIDER_HOLD_DP = 24f
 
+/** The most pages a split shows (093 D1): the core's bound, past which "Split View" is not offered. */
+internal const val MOST_PAGES = 3
+
+/**
+ * A line between two pages while it is dragged (092): which line it is, counted from nought in
+ * the order the pages are drawn (093), and the width the finger has given the page before it, in
+ * dp.
+ */
+internal data class SplitDrag(val line: Int, val widthDp: Float)
+
 /** What stands in a page's place. */
 internal enum class PageDrawn {
     /** Its web view. */
@@ -120,33 +130,77 @@ internal fun BrowserModel.hasRoom(pages: Int): Boolean {
 internal val BrowserModel.showsSplit: Boolean
     get() = isSplit && hasRoom(panes.size)
 
-/** "Split View" has something to do: there is room for two pages, and the tab in front is of no split. */
+/**
+ * "Split View" has something to do: the tab in front is of no split, or of a split of fewer
+ * pages than the most (093 D1), and there is room for a page more.
+ */
 internal val BrowserModel.canOpenSplit: Boolean
-    get() = windowId != null && !isSplit && hasRoom(2)
+    get() {
+        val pages = if (isSplit) panes.size else 1
+        return windowId != null && pages < MOST_PAGES && hasRoom(pages + 1)
+    }
 
 /** Each page's share of the width, in thousandths, as the core says it (092); a core before 1.82 says none, and each page has an even share. */
 internal val BrowserModel.splitShares: List<Int>
     get() = if (panes.any { it.share > 0 }) panes.map { it.share } else panes.map { 1000 / panes.size.coerceAtLeast(1) }
 
 /**
- * The widths the pages are drawn at, side by side, in a place this many dp wide (092): each its
- * share, none narrower than the narrowest page (084 D12), and none narrower than the core's least
- * share. `draggedDp`, while the line is being dragged, is the first page's width where the finger
- * puts it.
+ * The widths the pages are drawn at, side by side, in a place this many dp wide (092, 093): each
+ * its share, none narrower than the narrowest page (084 D12) nor than the core's least share. A
+ * page that would be is drawn at that, and the width it takes is given up by the pages from the
+ * last. `dragged`, while a line is dragged, is the width the finger has given the page before it:
+ * the two pages either side of the line share what they had between them so, within the same
+ * bounds, and the others are as they were.
  */
-internal fun BrowserModel.pageWidthsDp(widthDp: Float, draggedDp: Float? = null): List<Float> {
-    val count = panes.size
-    if (count != 2) {
-        val room = (widthDp - LINE_BETWEEN_PAGES_DP * (count - 1).coerceAtLeast(0)).coerceAtLeast(0f)
-        return List(count.coerceAtLeast(1)) { room / count.coerceAtLeast(1) }
-    }
-    val room = (widthDp - LINE_BETWEEN_PAGES_DP).coerceAtLeast(0f)
-    val shares = splitShares
-    val total = (shares[0] + shares[1]).toFloat()
-    val wanted = draggedDp ?: if (total > 0) room * shares[0] / total else room / 2
+internal fun BrowserModel.pageWidthsDp(widthDp: Float, dragged: SplitDrag? = null): List<Float> {
+    val count = panes.size.coerceAtLeast(1)
+    val room = (widthDp - LINE_BETWEEN_PAGES_DP * (count - 1)).coerceAtLeast(0f)
+    val shares = splitShares.map { it.toFloat() }
+    val total = shares.sum()
+    if (count < 2 || shares.size != count || total <= 0f) return List(count) { room / count }
     val least = maxOf(NARROWEST_PAGE_DP, room * LEAST_SHARE / 1000)
-    val first = wanted.coerceIn(least, maxOf(least, room - least))
-    return listOf(first, room - first)
+    val widths = shares.map { maxOf(room * it / total, least) }.toMutableList()
+    var over = widths.sum() - room
+    for (page in widths.indices.reversed()) {
+        if (over <= 0f) break
+        val taken = minOf(over, (widths[page] - least).coerceAtLeast(0f))
+        widths[page] -= taken
+        over -= taken
+    }
+    if (dragged != null && dragged.line >= 0 && dragged.line + 1 < count) {
+        val page = dragged.line
+        val pair = widths[page] + widths[page + 1]
+        val first = dragged.widthDp.coerceIn(least, maxOf(least, pair - least))
+        widths[page] = first
+        widths[page + 1] = pair - first
+    }
+    return widths
+}
+
+/**
+ * Where the middle of a line between two pages is, in dp from the left of the place the pages
+ * are drawn in, when they are drawn this wide: after the pages before it and the lines between
+ * them (093).
+ */
+internal fun splitLineDp(line: Int, widthsDp: List<Float>): Float = widthsDp.take(line + 1).sum() + LINE_BETWEEN_PAGES_DP * (line + 0.5f)
+
+/** Where a line between two pages is across the width, as a fraction of it, as a screen reader is told it: the shares of the pages before it, as they are said (093). */
+internal fun BrowserModel.splitLinePlace(line: Int): Float = splitSaid.take(line + 1).sum() / 100f
+
+/**
+ * Moves a line between two pages to a place across the width, a fraction of it, as a screen
+ * reader steps it (092 D5, 093 D7): the two pages either side of it share what they had between
+ * them as the line leaves it, and the others are as they were. It is asked of the core, which
+ * keeps each page to its bounds.
+ */
+internal fun BrowserModel.moveSplitLine(line: Int, fraction: Float) {
+    val asked = splitShares.map { it.toFloat() }.toMutableList()
+    if (line < 0 || line + 1 >= asked.size) return
+    val before = asked.take(line).sum()
+    val pair = asked[line] + asked[line + 1]
+    asked[line] = (fraction * 1000 - before).coerceIn(0f, pair)
+    asked[line + 1] = pair - asked[line]
+    shareSplit(asked)
 }
 
 /** The shares as a screen reader is told them: each page's, in hundredths, as they are drawn, the last what is left of a hundred, so that they make the whole as they are said. */
@@ -191,12 +245,13 @@ internal fun Pages(session: BrowserSession, model: BrowserModel, modifier: Modif
     val short = LocalConfiguration.current.screenHeightDp < SHORT_WINDOW_DP
     SideEffect { model.isShort = short }
     val split = model.showsSplit
-    // The first page's width while the line between the pages is dragged (092); none while it
-    // is not, and from when the core says how the width is shared after it.
-    var draggedDp by remember { mutableStateOf<Float?>(null) }
-    LaunchedEffect(model.splitShares, model.widthForPagesDp, split) { draggedDp = null }
+    // The line between two pages that is being dragged, and the width the finger has given the
+    // page before it (092, 093); none while none is, and from when the core says how the width
+    // is shared after it.
+    var dragged by remember { mutableStateOf<SplitDrag?>(null) }
+    LaunchedEffect(model.splitShares, model.widthForPagesDp, split) { dragged = null }
     // Every page but the last as wide as its share; the last has what is left.
-    val widths = if (split) model.pageWidthsDp(model.widthForPagesDp, draggedDp) else emptyList()
+    val widths = if (split) model.pageWidthsDp(model.widthForPagesDp, dragged) else emptyList()
     Box(modifier = modifier.onSizeChanged { size -> model.widthForPagesDp = with(density) { size.width.toDp().value } }) {
         Row(modifier = Modifier.fillMaxSize()) {
             for (page in model.pagesShown) {
@@ -220,45 +275,48 @@ internal fun Pages(session: BrowserSession, model: BrowserModel, modifier: Modif
                 }
             }
         }
-        // The line between two pages is taken hold of over them, a little wider than it.
-        if (split && widths.size == 2) {
-            SplitDivider(model, firstDp = widths[0], onDragged = { draggedDp = it })
+        // Each line between two pages is taken hold of over them, a little wider than it.
+        if (split) {
+            for (line in 0 until widths.size - 1) {
+                key(line) { SplitDivider(model, line, widths, onDragged = { dragged = it }) }
+            }
         }
     }
 }
 
 /**
- * The line between two pages (092), where it is dragged, tapped twice, and moved a step at a time
- * by a screen reader: a place wider than the line, over the pages. `firstDp` is the first page's
- * width as drawn; `onDragged` is told it while the line is dragged, and none when a drag is
- * given up.
+ * A line between two pages (092), where it is dragged, tapped twice, and moved a step at a time by
+ * a screen reader: a place wider than the line, over the pages. `line` is which, counted from
+ * nought (093); `widthsDp` are the pages' widths as drawn; `onDragged` is told where the line is
+ * while it is dragged, and none when a drag is given up.
  */
 @Composable
-private fun SplitDivider(model: BrowserModel, firstDp: Float, onDragged: (Float?) -> Unit) {
+private fun SplitDivider(model: BrowserModel, line: Int, widthsDp: List<Float>, onDragged: (SplitDrag?) -> Unit) {
     val said = model.splitSaid
-    val words = stringResource(R.string.split_divider)
-    val shares = if (said.size == 2) stringResource(R.string.split_divider_shares, said[0], said[1]) else ""
-    val first by rememberUpdatedState(firstDp)
+    // Named by the pages it is between, where there are three (093 D8).
+    val words = if (model.panes.size > 2) stringResource(R.string.split_divider_between, line + 1, line + 2) else stringResource(R.string.split_divider)
+    val shares = if (line + 1 < said.size) stringResource(R.string.split_divider_shares, said[line], said[line + 1]) else ""
+    val before by rememberUpdatedState(widthsDp.getOrElse(line) { 0f })
     Box(
         modifier =
             Modifier
-                .offset(x = (firstDp + LINE_BETWEEN_PAGES_DP / 2 - DIVIDER_HOLD_DP / 2).dp)
+                .offset(x = (splitLineDp(line, widthsDp) - DIVIDER_HOLD_DP / 2).dp)
                 .width(DIVIDER_HOLD_DP.dp)
                 .fillMaxHeight()
-                .pointerInput(model) {
+                .pointerInput(model, line) {
                     var at = 0f
                     detectHorizontalDragGestures(
-                        onDragStart = { at = first },
+                        onDragStart = { at = before },
                         onDragEnd = {
-                            val widths = model.pageWidthsDp(model.widthForPagesDp, at)
-                            onDragged(widths.first())
-                            model.shareSplit(widths)
+                            val letGo = SplitDrag(line, at)
+                            onDragged(letGo)
+                            model.shareSplit(model.pageWidthsDp(model.widthForPagesDp, letGo))
                         },
                         onDragCancel = { onDragged(null) },
                     ) { change, amount ->
                         change.consume()
                         at += amount.toDp().value
-                        onDragged(at)
+                        onDragged(SplitDrag(line, at))
                     }
                 }.pointerInput(model) {
                     detectTapGestures(onDoubleTap = {
@@ -267,13 +325,14 @@ private fun SplitDivider(model: BrowserModel, firstDp: Float, onDragged: (Float?
                     })
                 }
                 // One thing a screen reader moves: a twentieth at a time, as it steps a slider
-                // whose range has no steps of its own (092 D5).
+                // whose range has no steps of its own (092 D5); where it is, the shares of the
+                // pages before it, and how the width is shared either side of it (093).
                 .semantics {
                     contentDescription = words
                     stateDescription = shares
-                    progressBarRangeInfo = ProgressBarRangeInfo((said.firstOrNull() ?: 50) / 100f, 0f..1f)
+                    progressBarRangeInfo = ProgressBarRangeInfo(model.splitLinePlace(line), 0f..1f)
                     setProgress { fraction ->
-                        model.shareSplit(listOf(fraction * 1000, (1 - fraction) * 1000))
+                        model.moveSplitLine(line, fraction)
                         true
                     }
                 }.testTag("split-divider"),

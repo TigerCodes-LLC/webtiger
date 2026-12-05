@@ -29,6 +29,7 @@ enum CatalogueState: String, CaseIterable, Identifiable {
     case split
     case splitNew = "split-new"
     case splitShared = "split-shared"
+    case splitThree = "split-three"
     case find
     case findNone = "find-none"
     case suggestions
@@ -68,6 +69,7 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         case .split: Words.catalogueStateSplit
         case .splitNew: Words.catalogueStateSplitNew
         case .splitShared: Words.catalogueStateSplitShared
+        case .splitThree: Words.catalogueStateSplitThree
         case .groups: Words.catalogueStateGroups
         case .find: Words.catalogueStateFind
         case .findNone: Words.catalogueStateFindNone
@@ -83,10 +85,15 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The state is of a wide window: one with room for a sidebar (043), or for two pages
-    /// side by side (084).
+    /// The state is of a wide window: one with room for a sidebar (043), or for pages side by
+    /// side (084).
     var isWide: Bool {
-        self == .sidebar || self == .split || self == .splitNew || self == .splitShared
+        self == .sidebar || isSplit
+    }
+
+    /// The state is of a window that shows pages side by side: two (084, 092), or three (093).
+    var isSplit: Bool {
+        self == .split || self == .splitNew || self == .splitShared || self == .splitThree
     }
 
     /// The window's zoom bar is open in this state.
@@ -241,9 +248,10 @@ enum CatalogueState: String, CaseIterable, Identifiable {
             window.tab.title = "Wiki"
             window.tab.kept = true
             window.layout = .sidebar
-        case .split, .splitShared:
+        case .split, .splitShared, .splitThree:
             // Two pages side by side (084): the one in use, and one with nothing to draw yet;
-            // and the same with the line between them moved (092).
+            // the same with the line between them moved (092); and three, with a page beside
+            // them that is out of use (093).
             page(&window, url: "https://notes.example.com/", display: "notes.example.com", security: .secure)
             window.tab.title = "Notes"
         case .splitNew:
@@ -350,8 +358,9 @@ enum CatalogueState: String, CaseIterable, Identifiable {
             window.groups = CatalogueGroups.groups
             window.tabs = CatalogueGroups.sidebar(front: front)
         }
-        if self == .split || self == .splitNew || self == .splitShared {
-            CatalogueSplit.arrange(&window, front: front, new: self == .splitNew, shares: self == .splitShared ? [650, 350] : [])
+        if isSplit {
+            let shares: [UInt32] = self == .splitShared ? [650, 350] : self == .splitThree ? [450, 300, 250] : []
+            CatalogueSplit.arrange(&window, front: front, new: self == .splitNew, third: self == .splitThree, shares: shares)
         }
         if self == .tabs {
             window.tabs = [

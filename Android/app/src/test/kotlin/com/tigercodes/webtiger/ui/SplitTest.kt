@@ -233,8 +233,8 @@ class SplitTest {
             assertEquals(listOf("split 2 beside 0"), asked(core))
             model.isShort = false
 
-            // The tab in front is of a split: there is none to make, and the one there is can
-            // be ended, room or no room.
+            // The tab in front is of a split of two, in a window with no room for three: there is
+            // no page to give it (093), and the split there is can be ended, room or no room.
             core.emit(said(listOf(pane(2, 4), pane(7, 9))), subscription = 3)
             assertFalse(model.canOpenSplit)
             model.openSplit()
@@ -264,15 +264,49 @@ class SplitTest {
             open.action()
             assertEquals(listOf("split 2 beside 0"), asked(core))
 
+            // A split of two, in a window with room for three: a third page (093), and the end.
             core.emit(said(listOf(pane(2, 4), pane(7, 9))), subscription = 3)
-            assertEquals(listOf("split.close"), offered())
+            assertEquals(listOf("split.open", "split.close"), offered())
             val close = model.barCommands().first { it.name == "split.close" }
             assertEquals(R.string.split_close, close.words)
             close.action()
             assertEquals(listOf("split 2 beside 0", "end 2"), asked(core))
+            // With room for two and not three, the end only.
+            model.widthForPagesDp = 961f
+            assertEquals(listOf("split.close"), offered())
             // Made narrow, the window draws one page, and the split can still be ended.
             model.widthForPagesDp = 400f
             assertEquals(listOf("split.close"), offered())
+            // A split of three is offered its end, and no fourth page.
+            core.emit(said(listOf(pane(2, 4), pane(7, 9), pane(8, 10))), subscription = 3)
+            model.widthForPagesDp = 4000f
+            assertEquals(listOf("split.close"), offered())
+        }
+
+    @Test
+    fun splitViewGivesASplitOfTwoAThirdPageWhereThereIsRoomForThreeAndAskedOfThreeDoesNothing() =
+        runTest {
+            val core = ScriptedCore(::windowScript)
+            val model = BrowserModel(unconfinedSession(core))
+            model.open()
+            core.emit(said(listOf(pane(2, 4), pane(7, 9))), subscription = 3)
+            // Room for three pages of 320 dp and the two lines between them: "Split View" asks
+            // the core for a third page beside the tab in front, as it asks for a second.
+            model.widthForPagesDp = 961f
+            assertFalse("no room for three", model.canOpenSplit)
+            model.openSplit()
+            model.widthForPagesDp = 962f
+            assertTrue("room for three", model.canOpenSplit)
+            model.openSplit()
+            assertEquals(listOf("split 2 beside 0"), asked(core))
+
+            // Three are the most: a split of three is given no fourth, however wide the window.
+            core.emit(said(listOf(pane(2, 4), pane(7, 9), pane(8, 10))), subscription = 3)
+            model.widthForPagesDp = 4000f
+            assertFalse("three are the most", model.canOpenSplit)
+            model.openSplit()
+            assertEquals(listOf("split 2 beside 0"), asked(core))
+            assertEquals(3, MOST_PAGES)
         }
 
     /** A link's menu (018) is the shell's own here: it is of whichever page the window shows was pressed in, and of no other. */
