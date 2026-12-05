@@ -1192,7 +1192,7 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 
 1. A split is tabs of the row shown together, each still a tab (and not one thing in the row with pages inside it, as Arc has it).
 2. Two first; the model allows more.
-3. Half and half: no divider that moves.
+3. Half and half: no divider that moves. *(Since built otherwise: the line is dragged, [092](092-a-divider-that-moves.md); its own choices are below.)*
 4. A link opened in a new tab from a split takes the window, as from any tab.
 5. A phone shows no split, and offers none; a narrow window shows the page in use.
 6. "Split View" opens an empty tab beside the tab in front.

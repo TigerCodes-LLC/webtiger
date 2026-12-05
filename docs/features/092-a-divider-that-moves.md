@@ -126,4 +126,4 @@ Nothing but the widths: no page is loaded, no tab is brought in front, and the p
 - [ ] The owner's word on §6.
 - [x] The core (step 1): contract 1.82, the store's version 23.
 - [x] The shells (step 2): Apple's and Android's.
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-04: `lint`, `core` (1143, and the strings tool's 24), `unit` (625 on the Mac), `build`, the Mac's UI suite (94), `ios` (602 on the iPhone simulator), the iPhone's UI suite (83), `android` (741 and 43 on the JVM) and `android-device` (273 on the emulator).
