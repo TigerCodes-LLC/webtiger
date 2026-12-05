@@ -1292,6 +1292,15 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 5. No undo: the other press undoes it.
 6. One order for the app, the same in every window.
 
+**A divider that moves** ([092](092-a-divider-that-moves.md) §6, put on 2026-12-04; designed, and nothing of it built):
+
+1. The share is the split's, and is kept with the session; a split made anew is half and half.
+2. Each page at least a fifth of the width (the core), and at least 320 points where it is drawn (the shell).
+3. A double-click on the line puts it back in the middle.
+4. The core is asked once, when the line is let go.
+5. A screen reader moves the line a twentieth at a time, and hears the two shares.
+6. No undo.
+
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
 1. The count is of requests refused for the page a tab shows, since its own document was asked for; in the panel; asked, and not pushed.
