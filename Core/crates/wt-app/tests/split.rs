@@ -307,19 +307,15 @@ fn what_is_no_split_is_refused_and_changes_nothing() {
             code(ask_split(&mut shell, news, other).await),
             refused("split.another_row", "tab_id")
         );
-        // A tab that is of a split already, on either side, or with an empty
-        // tab to be opened: two pages are the most (D2), and no tab is
-        // opened for a split that is not made.
-        assert_eq!(
-            code(ask_split(&mut shell, mail, news).await),
-            refused("split.already", "tab_id")
-        );
+        // A tab to be put beside that is of a split already: it is shown
+        // with its own. (A tab of a split of two gives its split a third
+        // page: 093.)
         assert_eq!(
             code(ask_split(&mut shell, news, board).await),
             refused("split.already", "tab_id")
         );
         assert_eq!(
-            code(ask_split(&mut shell, board, 0).await),
+            code(ask_split(&mut shell, story, mail).await),
             refused("split.already", "tab_id")
         );
         // Ending the split of a tab there is none of, and of a tab of none.

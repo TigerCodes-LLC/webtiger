@@ -3643,10 +3643,14 @@ public nonisolated struct WTFetchedEnd: Sendable {
 /// are shown side by side whenever either is in front, the other drawn after
 /// the tab. With `beside_tab_id` 0 an empty tab is opened after the tab,
 /// among the tabs that are no Sites, and is the one in front. With a tab
-/// named, `tab_id` comes in front. Answered with SplitMade; or "tab.unknown"
-/// (its field says which), "split.same_tab" (a tab beside itself),
-/// "split.another_row" (two tabs of different rows), "split.already" (either
-/// is of a split: two pages are the most).
+/// named, `tab_id` comes in front. Since 1.83 (093) a tab of a split of two
+/// gives its split a third page so: drawn after the tab, the split shared
+/// evenly anew, and the split's number the one it had. Answered with
+/// SplitMade; or "tab.unknown" (its field says which), "split.same_tab" (a
+/// tab beside itself), "split.another_row" (two tabs of different rows),
+/// "split.full" (the tab's split has three pages: three are the most),
+/// "split.already" (the tab to be put beside is of a split; before 1.83,
+/// either).
 public nonisolated struct WTSplitTab: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

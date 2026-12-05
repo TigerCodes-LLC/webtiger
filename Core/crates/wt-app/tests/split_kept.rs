@@ -21,6 +21,7 @@ const MAIL: &str = "https://mail.example.com/";
 const BOARD: &str = "https://board.example.com/";
 const NEWS: &str = "https://news.example.com/";
 const STORY: &str = "https://news.example.com/story";
+const NOTES: &str = "https://notes.example.com/";
 
 /// The app, started over the store in a folder: dropping it and starting
 /// another there is a quit, or a crash, and a start.
@@ -30,6 +31,7 @@ fn start(folder: &Path) -> FakeShell {
     shell.engine.page(BOARD, "Board");
     shell.engine.page(NEWS, "News");
     shell.engine.page(STORY, "A story");
+    shell.engine.page(NOTES, "Notes");
     shell
 }
 
@@ -209,30 +211,33 @@ fn what_a_meddled_store_says_of_a_split_that_is_none_is_taken_for_none() {
         let folder = tempfile::tempdir().unwrap();
         let mut shell = start(folder.path());
         let (subscription, _) = four_tabs(&mut shell).await;
+        let window = shell.window(subscription).window_id;
+        shell.open_tab(window, NOTES).await;
         let space = shell.window(subscription).space_id;
         drop(shell);
 
-        // A split of one tab; and one of three, of which the places say the
-        // order: A story, Mail, Board.
+        // A split of one tab; and one of four, of which the places say the
+        // order: A story, Mail, Notes, Board.
         let mut store = Store::open(&folder.path().join("webtiger.sqlite")).unwrap();
         let space = wt_core::SpaceId(space);
         let mut tabs = store.saved_tabs(space).unwrap();
-        assert_eq!(tabs.len(), 4);
+        assert_eq!(tabs.len(), 5);
         (tabs[0].split, tabs[0].split_place) = (7, 2);
-        (tabs[1].split, tabs[1].split_place) = (7, 3);
+        (tabs[1].split, tabs[1].split_place) = (7, 4);
         (tabs[2].split, tabs[2].split_place) = (3, 1);
         (tabs[3].split, tabs[3].split_place) = (7, 1);
+        (tabs[4].split, tabs[4].split_place) = (7, 3);
         store.save_tabs(space, &tabs).unwrap();
         drop(store);
 
-        // One tab is no split. Of three, the first two as they are drawn
-        // are one: two pages are the most.
+        // One tab is no split. Of four, the first three as they are drawn
+        // are one: three pages are the most (093).
         let mut shell = start(folder.path());
         let (_, _, subscription) = shell.open_window().await;
         assert_eq!(
             row(&shell, subscription),
-            ["Mail |a", "Board z", "News z", "A story |a"]
+            ["Mail |a", "Board z", "News z", "A story |a", "Notes |a"]
         );
-        assert_eq!(panes(&shell, subscription), ["A story *", "Mail"]);
+        assert_eq!(panes(&shell, subscription), ["A story", "Mail", "Notes *"]);
     });
 }

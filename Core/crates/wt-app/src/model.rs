@@ -1210,8 +1210,9 @@ struct Split {
     shares: Vec<u32>,
 }
 
-/// The most pages a split shows (084 D2).
-const MOST_SHOWN_TOGETHER: usize = 2;
+/// The most pages a split shows: three, on a wide window (093 D1; two
+/// first, 084 D2).
+const MOST_SHOWN_TOGETHER: usize = 3;
 
 /// The least share of the width a page of a split has (092 D2): a fifth,
 /// in thousandths.
@@ -1271,19 +1272,38 @@ fn shown_together(row: &Row) -> Vec<TabId> {
 }
 
 /// Takes a tab out of the split it is of. A split left with one tab is no
-/// split, and ends. The tab it was shown beside. (A split is of two: when
-/// one may be of more, which of the others that is, is to be said; and how
-/// the pages that are left share the width, 092.)
+/// split, and ends; one left with two goes on, the two sharing the width as
+/// they shared it between them (093 D4). The tab that comes in front when
+/// the one that left was in use: the page drawn after it, or, where it was
+/// the last, the one before it (093 D5; of two, the other: 084 D7).
 fn leave_split(row: &mut Row, id: TabId) -> Option<TabId> {
     let place = row
         .splits
         .iter()
         .position(|split| split.tabs.contains(&id))?;
     let split = row.splits.get_mut(place)?;
-    split.tabs.retain(|tab| *tab != id);
-    let beside = split.tabs.first().copied();
+    let page = split.tabs.iter().position(|tab| *tab == id)?;
+    split.tabs.remove(page);
+    if page < split.shares.len() {
+        split.shares.remove(page);
+    }
+    let beside = split
+        .tabs
+        .get(page)
+        .or_else(|| {
+            page.checked_sub(1)
+                .and_then(|before| split.tabs.get(before))
+        })
+        .copied();
     if split.tabs.len() < 2 {
         row.splits.remove(place);
+    } else {
+        let kept = if split.shares.len() == split.tabs.len() {
+            shares_of(&split.shares)
+        } else {
+            None
+        };
+        split.shares = kept.unwrap_or_else(|| even_shares(split.tabs.len()));
     }
     beside
 }
@@ -3707,16 +3727,16 @@ impl State {
         self.dirty.insert(window);
     }
 
-    /// Brings a tab in front in its row: among its Space's tabs in its
-    /// window. Whether there is such a tab.
     /// Makes a split (084) of a tab and another of its row, which is drawn
     /// after it: `beside`, or an empty tab opened after the tab, among the
-    /// tabs that are no Sites. The split's number, and the tab that is in
-    /// front: the tab, when another was put beside it; the empty one, when
-    /// one was opened. Or the code to refuse with: for a tab there is none
-    /// of, a tab beside itself, two tabs of different rows, and a tab that
-    /// is of a split already (two pages are the most, D2). What is refused
-    /// opens no tab.
+    /// tabs that are no Sites. A tab of a split of two gives its split a
+    /// third page so (093), drawn after the tab, and the split is shared
+    /// evenly anew. The split's number, and the tab that is in front: the
+    /// tab, when another was put beside it; the empty one, when one was
+    /// opened. Or the code to refuse with: for a tab there is none of, a tab
+    /// beside itself, two tabs of different rows, a tab of a split of three
+    /// (three are the most, 093 D1), and a tab to be put beside that is of a
+    /// split already. What is refused opens no tab.
     pub(crate) fn split_tab(
         &mut self,
         tab_id: TabId,
@@ -3738,9 +3758,19 @@ impl State {
             .get_mut(&window)
             .and_then(|found| found.rows.get_mut(&space))
             .ok_or("tab.unknown")?;
-        if split_of(row, tab_id).is_some()
-            || beside.is_some_and(|beside| split_of(row, beside).is_some())
+        // A split of two may be given a third page (093): three are the
+        // most, and a tab put beside one is of no split.
+        let joined = row
+            .splits
+            .iter()
+            .position(|split| split.tabs.contains(&tab_id));
+        if joined
+            .and_then(|place| row.splits.get(place))
+            .is_some_and(|split| split.tabs.len() >= MOST_SHOWN_TOGETHER)
         {
+            return Err("split.full");
+        }
+        if beside.is_some_and(|beside| split_of(row, beside).is_some()) {
             return Err("split.already");
         }
         let (beside, front) = match beside {
@@ -3761,13 +3791,30 @@ impl State {
                 (fresh, fresh)
             }
         };
-        let id = self.ids.mint();
-        row.splits.push(Split {
-            id,
-            tabs: vec![tab_id, beside],
-            // Half and half (092).
-            shares: even_shares(2),
-        });
+        let id = match joined.and_then(|place| row.splits.get_mut(place)) {
+            // After the tab, and the split shared evenly anew (093 D2, D3):
+            // the split it was.
+            Some(split) => {
+                let after = split
+                    .tabs
+                    .iter()
+                    .position(|id| *id == tab_id)
+                    .map_or(split.tabs.len(), |at| at + 1);
+                split.tabs.insert(after, beside);
+                split.shares = even_shares(split.tabs.len());
+                split.id
+            }
+            None => {
+                let id = self.ids.mint();
+                row.splits.push(Split {
+                    id,
+                    tabs: vec![tab_id, beside],
+                    // Half and half (092).
+                    shares: even_shares(2),
+                });
+                id
+            }
+        };
         row.front = front;
         self.dirty.insert(window);
         Ok((id, front))
@@ -3858,6 +3905,8 @@ impl State {
         }
     }
 
+    /// Brings a tab in front in its row: among its Space's tabs in its
+    /// window. Whether there is such a tab.
     pub(crate) fn activate_tab(&mut self, tab_id: TabId) -> bool {
         let Some(tab) = self.tabs.get(&tab_id) else {
             return false;
