@@ -25,7 +25,7 @@ I am writing in one page from what another says. I do not want two windows to ke
 
 **Not in, each with where it goes:**
 
-- **Three pages** on a wide window: the model is made for more than two, and two are built first (D2).
+- **Three pages** on a wide window: the model is made for more than two, and two are built first (D2); since designed: [093](093-three-pages.md).
 - **A divider that moves:** half and half first (D3); since built: [092](092-a-divider-that-moves.md).
 - **Dragging a tab to a side of the window, and dropping a link on one:** each shell's own, and W5's later work on drag and drop.
 - **A phone:** there is no room. A phone's window shows no split, and offers none (D5).
