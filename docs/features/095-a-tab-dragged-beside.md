@@ -138,4 +138,4 @@ Nothing new is kept: a split is kept as it is (084), whichever way it was made.
 - [ ] The owner's word on §6.
 - [x] The core (step 1).
 - [x] Apple's shell, on the Mac (step 2).
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-05: `lint`, `core` (1159, and the strings tool's 24), `unit` (637 on the Mac), `build`, the Mac's UI suite (98), `ios` (613 on the iPhone simulator), the iPhone's UI suite (83), `android` (754 and 43 on the JVM) and `android-device` (273 on the emulator).
