@@ -27,7 +27,7 @@ I am writing in one page from what another says. I do not want two windows to ke
 
 - **Three pages** on a wide window: the model is made for more than two, and two are built first (D2); since built: [093](093-three-pages.md).
 - **A divider that moves:** half and half first (D3); since built: [092](092-a-divider-that-moves.md).
-- **Dragging a tab to a side of the window, and dropping a link on one:** each shell's own, and W5's later work on drag and drop. (A tab dragged to a side since designed: [095](095-a-tab-dragged-beside.md).)
+- **Dragging a tab to a side of the window, and dropping a link on one:** each shell's own, and W5's later work on drag and drop. (A tab dragged to a side since built, on a Mac: [095](095-a-tab-dragged-beside.md).)
 - **A phone:** there is no room. A phone's window shows no split, and offers none (D5).
 - **Foldables' postures** (the divider on the hinge): W5, after this.
 - **A split of Sites and what a Site's home means in one:** a tab of a Site can be in a split as any tab can; nothing of a Site changes.

@@ -2,7 +2,8 @@
 // split and the window has room, the pages of the split side by side, two or three (093), each
 // as wide as its share (092), a line between each two that is dragged, and a frame round the one
 // in use. A press in a page asks the core to make it the one in use, and is the page's all the
-// same. Which pages there are, which is in use, and how they share the width, are the core's.
+// same; on a Mac, a tab of the row let go along either side of them is put beside them (095).
+// Which pages there are, which is in use, and how they share the width, are the core's.
 import SwiftUI
 import WTDesign
 import WTWebKit
@@ -65,6 +66,8 @@ struct Pages: View {
                 }
             }
         }
+        // A tab of the row let go along either side of the pages is put beside them (095).
+        .takesTabsAtItsSides(in: model)
         .coordinateSpace(.named(Self.space))
         // The core's word on how the width is shared is drawn from when it comes; and a window
         // made wider or narrower, or another split, is drawn from the shares.

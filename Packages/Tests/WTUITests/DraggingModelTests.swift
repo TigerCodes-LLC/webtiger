@@ -1,5 +1,7 @@
 // Dragging in the row (045 §5b), against a scripted core: what the window asks of the core
-// when a tab or a Group is dropped at a place, and the places that take nothing.
+// when a tab or a Group is dropped at a place, and the places that take nothing. On a Mac, what a
+// drag holds where SwiftUI did not ask for it anew (095 §8), and that a drag is over once the
+// button is up.
 import WTContract
 import WTCoreClient
 @testable import WTUI
@@ -101,4 +103,48 @@ final class DraggingModelTests: XCTestCase {
         XCTAssertTrue(model.takes(.group(31), at: .group(30)))
         XCTAssertTrue(model.takes(.group(30), at: .endOfSites))
     }
+
+    #if os(macOS)
+        /// Waits for the drag that goes on to be over: no button is held in a test.
+        private func waitForTheDragToBeOver() async {
+            for _ in 0 ..< 100 {
+                if !RowDragging.drag.goesOn {
+                    break
+                }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+
+        func testADragHoldsTheThingWhosePlaceItBeganOverAndIsOverOnceTheButtonIsUp() async {
+            await waitForTheDragToBeOver()
+            RowDragging.held = RowDragging.Held(window: 1, item: .tab(9))
+
+            // Begun over a tab's place: it holds that tab, and goes on.
+            RowDragging.began(over: .tab(5), in: 1)
+            XCTAssertEqual(RowDragging.held, RowDragging.Held(window: 1, item: .tab(5)))
+            XCTAssertTrue(RowDragging.drag.goesOn)
+            // A place it comes over while it goes on does not change what it holds.
+            RowDragging.began(over: .tab(6), in: 1)
+            XCTAssertEqual(RowDragging.held, RowDragging.Held(window: 1, item: .tab(5)), "the place it began over")
+
+            // The button is up: a moment later the drag is over, and not at once.
+            XCTAssertTrue(RowDragging.drag.goesOn, "not at once: a drop is done as the button is let go")
+            await waitForTheDragToBeOver()
+            XCTAssertFalse(RowDragging.drag.goesOn, "over, once the button is up")
+
+            // Begun over a Group's chip: it holds the Group. Over the end of a part, which is no
+            // thing, nothing is known to begin; nor in no window.
+            RowDragging.began(over: .group(30), in: 1)
+            XCTAssertEqual(RowDragging.held, RowDragging.Held(window: 1, item: .group(30)))
+            await waitForTheDragToBeOver()
+            for place in [RowPlace.endOfTabs, .endOfSites, .endOfFavourites] {
+                RowDragging.began(over: place, in: 1)
+                XCTAssertFalse(RowDragging.drag.goesOn, "\(place) is no thing")
+            }
+            RowDragging.began(over: .tab(5), in: nil)
+            XCTAssertFalse(RowDragging.drag.goesOn, "no window")
+            XCTAssertEqual(RowDragging.held, RowDragging.Held(window: 1, item: .group(30)), "what was held, still")
+            RowDragging.held = nil
+        }
+    #endif
 }

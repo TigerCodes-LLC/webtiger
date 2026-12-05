@@ -147,3 +147,41 @@ extension BrowserModel {
         activate(beside)
     }
 }
+
+extension BrowserModel {
+    /// Whether a tab let go at a side of the place for pages would be put beside the pages
+    /// there (095 §3.2): a tab of the row that is not the tab in front and is of no split (D4),
+    /// where "Split View" has something to do: the split the tab in front is of, if any, has
+    /// fewer pages than the most, and the window has room for one more. Elsewhere no band is
+    /// offered, and nothing is dropped.
+    func canPutBeside(_ tabID: UInt64) -> Bool {
+        guard canOpenSplit, tabID != frontTabID, let put = tabs.first(where: { $0.tabID == tabID }) else { return false }
+        return put.splitID == 0
+    }
+
+    /// The band of the place for pages a point is in, by how far it is from the place's left
+    /// (095 D1): a quarter of the width along either side; none in the half between.
+    func band(at x: CGFloat) -> PageSide? {
+        let quarter = widthForPages / 4
+        guard quarter > 0 else { return nil }
+        if x < quarter {
+            return .left
+        }
+        return x > widthForPages - quarter ? .right : nil
+    }
+
+    /// A tab let go in the band on that side of the pages, as they are drawn (095 D6): the core
+    /// is asked to put it beside the pages of the tab in front, first or last of them. What
+    /// becomes of the split, and that the tab is then the one in use, are the core's. Nothing
+    /// is asked for a tab that would not be taken.
+    func putBeside(_ tabID: UInt64, at side: PageSide, rightToLeft: Bool) {
+        guard canPutBeside(tabID), let frontTabID else { return }
+        var put = WTPutBeside()
+        put.tabID = tabID
+        put.frontTabID = frontTabID
+        // The first page is drawn at the left; where the language reads from the right, at
+        // the right.
+        put.first = (side == .left) != rightToLeft
+        send(.putBeside(put))
+    }
+}

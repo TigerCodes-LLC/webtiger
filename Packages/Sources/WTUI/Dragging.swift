@@ -2,8 +2,17 @@
 // takes it. What a drag carries out of the window is nothing: the thing's name stays in the
 // app, and the system is handed a kind only this app knows, for this app alone.
 //
+// What a drag holds is the thing picked up; or, where SwiftUI does not ask for it anew, the thing
+// whose place the drag began over. SwiftUI hands on again what it was given for a drag that was
+// let go where nothing took it, without asking for it: the thing last picked up may be another
+// (found by test, 095 §8).
+//
 // On a Mac, with a pointer. On a touch screen nothing is dragged yet: there these do nothing
 // (045 §9).
+#if os(macOS)
+    import AppKit
+#endif
+import Observation
 import SwiftUI
 import UniformTypeIdentifiers
 import WTDesign
@@ -12,11 +21,23 @@ import WTDesign
 @MainActor
 enum RowDragging {
     /// The thing, and the window whose row it is of: it is dropped in that row or nowhere.
-    struct Held {
+    struct Held: Equatable {
         let window: UInt64
         let item: RowItem
     }
 
+    /// Whether a drag of the row goes on, where a view can watch it: from when it begins until
+    /// the button is let go. While it does, the place for pages listens for it (095).
+    @MainActor
+    @Observable
+    final class Drag {
+        fileprivate(set) var goesOn = false
+    }
+
+    static let drag = Drag()
+
+    /// The thing a drag holds, as far as is known while it goes on: the thing picked up, or,
+    /// where SwiftUI did not ask for it anew, the thing whose place the drag began over.
     static var held: Held?
 
     /// The kind of thing a drag is, to the system: one only this app knows.
@@ -31,6 +52,52 @@ enum RowDragging {
         }
         return carried
     }
+
+    /// A drag of the row begins over a place: the thing dragged is the thing of that place, a
+    /// tab or a Group, for a drag begins over the thing dragged. Asked as each place is told of
+    /// a drag; it counts only where the drag is not known to go on already.
+    static func began(over place: RowPlace, in window: UInt64?) {
+        guard !drag.goesOn, let window else { return }
+        switch place {
+        case let .tab(id): held = Held(window: window, item: .tab(id))
+        case let .group(id): held = Held(window: window, item: .group(id))
+        case .endOfFavourites, .endOfSites, .endOfTabs: return
+        }
+        began()
+    }
+
+    /// A drag of the row has begun, or goes on: it is watched until the button is let go.
+    static func began() {
+        guard !drag.goesOn else { return }
+        drag.goesOn = true
+        watchTheButton()
+    }
+
+    #if os(macOS)
+        /// How often the button is looked at while a drag goes on, in milliseconds; and how many
+        /// looks it is up for before the drag is over. A drop is done as the button is let go,
+        /// and the place for pages must still be listening when it is: so not at the first look.
+        private static let look = 50
+        private static let looksUp = 4
+
+        /// Nothing tells the thing dragged that its drag is over, wherever it was let go and
+        /// whatever took it: so the button is looked at.
+        private static func watchTheButton() {
+            Task {
+                var up = 0
+                while drag.goesOn {
+                    try? await Task.sleep(for: .milliseconds(look))
+                    up = NSEvent.pressedMouseButtons & 1 == 0 ? up + 1 : 0
+                    if up >= looksUp {
+                        drag.goesOn = false
+                    }
+                }
+            }
+        }
+    #else
+        /// On a touch screen nothing is dragged yet (045 §9).
+        private static func watchTheButton() {}
+    #endif
 }
 
 // Where these go, and why they hide what they are (found by test, 045 §8; not understood):
@@ -48,6 +115,7 @@ extension View {
         #if os(macOS)
             AnyView(onDrag {
                 RowDragging.held = model.windowID.map { RowDragging.Held(window: $0, item: item) }
+                RowDragging.began()
                 return RowDragging.carried()
             })
         #else
@@ -115,7 +183,10 @@ enum RowDropMark {
         }
 
         func validateDrop(info _: DropInfo) -> Bool {
-            taken != nil
+            // A drag begins over the thing dragged, which is a place: so it is known what a drag
+            // holds, and that one goes on, even where SwiftUI did not ask for the thing anew.
+            RowDragging.began(over: place, in: model.windowID)
+            return taken != nil
         }
 
         func dropEntered(info _: DropInfo) {

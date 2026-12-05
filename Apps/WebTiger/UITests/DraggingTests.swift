@@ -2,7 +2,8 @@
 // engine. A tab is picked up and dropped: on another tab, and is then just before it; on "New
 // Tab", and is the last of the tabs; on a Group's chip, and is a Site of that Group. On a Mac,
 // with the tabs down the side: on the line under the Groups, and is a Site in no Group; and a
-// Group dropped on another is before it. What a drop did is undone as any move is. Nothing is
+// Group dropped on another is before it. What a drop did is undone as any move is. A tab dragged
+// again, after it and another were let go where nothing took them, is the one moved. Nothing is
 // loaded by any of it.
 //
 // On a Mac, where a thing is dragged with the pointer. On a touch screen nothing is dragged
@@ -120,6 +121,28 @@ import XCTest
             drag(chips.element(boundBy: 1), onto: chips.element(boundBy: 0))
             expect(chips, toBe: ["Play", "Work"], "the Group dropped on the first is before it")
             XCTAssertEqual(self.site.requests.count, asked, "none of it loaded anything")
+        }
+
+        /// A tab let go where nothing takes it, and then another: the first, dragged again, is
+        /// the one moved. SwiftUI hands on again what it was given for the first drag without
+        /// asking for it anew, and the app once moved the other tab (found by test, 095 §8).
+        func testATabDraggedAgainAfterTwoLetGoOnNothingIsTheOneMoved() {
+            let app = twoTabs()
+            let field = app.textFields["address-field"]
+            let tabs = app.windows.element(boundBy: 0).buttons.matching(identifier: "tab")
+            expect(tabs, toBe: ["Landed", "who=none"], "two tabs")
+            let asked = site.requests.count
+
+            // Each let go on the address field, which takes no tab: nothing moves.
+            drag(tabs.element(boundBy: 0), onto: field)
+            drag(tabs.element(boundBy: 1), onto: field)
+            expect(tabs, toBe: ["Landed", "who=none"], "let go on nothing, nothing moved")
+            expect(field, toShow: "http://127.0.0.1:\(site.port)/whoami")
+
+            // The first, dropped on "New Tab": it is the last, and the other is where it was.
+            drag(tabs.element(boundBy: 0), onto: app.buttons["new-tab"])
+            expect(tabs, toBe: ["who=none", "Landed"], "the tab dragged is the one moved")
+            XCTAssertEqual(site.requests.count, asked, "none of it loaded anything")
         }
 
         /// A thing that can be dragged still says what it is now. Found by these tests: with
