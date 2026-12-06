@@ -553,6 +553,14 @@ public nonisolated struct WTOpenWindow: Sendable {
   /// visits. It has no Space to switch, and never comes back with the session.
   public var privateWindow: Bool = false
 
+  /// Since 1.86. A tab of another window (097), moved to this one as it
+  /// opens: its only tab, in front, showing the tab's Space, with its page as
+  /// it was. The window is a new one, and takes no kept window that waits
+  /// (096). The window the tab left shows what closing it would have left.
+  /// Refused as MoveTabToWindow is, its field "moved_tab_id"; and with
+  /// private_window, "tab.private".
+  public var movedTabID: UInt64 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2696,6 +2704,78 @@ public nonisolated struct WTMoveTabToSpace: Sendable {
   public init() {}
 }
 
+/// Since 1.86. A tab moved to another window (097): to the row of the Space
+/// that window shows, at the place named, as MoveTab puts a tab in its own row
+/// and makes it what the place makes it; with no place named, at the end of
+/// its own part. A place that would make it what it cannot be (a Favourite
+/// too many, a Site with no page) leaves it at the end of its own part.
+///
+/// What goes with it is as for MoveTabToSpace: where the two rows' Spaces
+/// have the same logins its page, alive; where they have other logins its web
+/// view is destroyed, and it loads the address it showed anew, as the tab in
+/// front there. A Site keeps its home and its name, and is in no Group and no
+/// Favourite but where the place makes it one. A tab shown beside another leaves that showing. It is
+/// the tab in front where it arrives; the row it left shows what closing it
+/// would have left. Nothing of it is undone.
+///
+/// Answered with Ack; also for the window the tab is in already, which
+/// changes nothing. Refused with "tab.unknown", "window.unknown",
+/// "tab.private" (a private window's tab, or a move into a private window),
+/// "move.other_row" (the tab named as the place is not of that row) and
+/// "group.unknown": nothing has changed.
+public nonisolated struct WTMoveTabToWindow: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
+
+  public var windowID: UInt64 = 0
+
+  public var to: WTMoveTabToWindow.OneOf_To? = nil
+
+  /// Just before this tab of the window's row, as one of its part.
+  public var beforeTabID: UInt64 {
+    get {
+      if case .beforeTabID(let v)? = to {return v}
+      return 0
+    }
+    set {to = .beforeTabID(newValue)}
+  }
+
+  /// The end of a part of the window's row.
+  public var endOf: WTRowPart {
+    get {
+      if case .endOf(let v)? = to {return v}
+      return .unspecified
+    }
+    set {to = .endOf(newValue)}
+  }
+
+  /// The end of a Group of the window's row.
+  public var endOfGroupID: UInt64 {
+    get {
+      if case .endOfGroupID(let v)? = to {return v}
+      return 0
+    }
+    set {to = .endOfGroupID(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum OneOf_To: Equatable, Sendable {
+    /// Just before this tab of the window's row, as one of its part.
+    case beforeTabID(UInt64)
+    /// The end of a part of the window's row.
+    case endOf(WTRowPart)
+    /// The end of a Group of the window's row.
+    case endOfGroupID(UInt64)
+
+  }
+
+  public init() {}
+}
+
 /// Since 1.20. The person goes on past a certificate that is not trusted
 /// (026), in a tab whose view says it may be (`certificate_passable`). The
 /// core has the shell let that certificate through, for that host and port,
@@ -4023,7 +4103,7 @@ nonisolated extension WTLinkRuleHow: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension WTOpenWindow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".OpenWindow"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}private_window\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}private_window\0\u{3}moved_tab_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4032,6 +4112,7 @@ nonisolated extension WTOpenWindow: SwiftProtobuf.Message, SwiftProtobuf._Messag
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularBoolField(value: &self.privateWindow) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.movedTabID) }()
       default: break
       }
     }
@@ -4041,11 +4122,15 @@ nonisolated extension WTOpenWindow: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if self.privateWindow != false {
       try visitor.visitSingularBoolField(value: self.privateWindow, fieldNumber: 1)
     }
+    if self.movedTabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.movedTabID, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: WTOpenWindow, rhs: WTOpenWindow) -> Bool {
     if lhs.privateWindow != rhs.privateWindow {return false}
+    if lhs.movedTabID != rhs.movedTabID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -7467,6 +7552,85 @@ nonisolated extension WTMoveTabToSpace: SwiftProtobuf.Message, SwiftProtobuf._Me
   public static func ==(lhs: WTMoveTabToSpace, rhs: WTMoveTabToSpace) -> Bool {
     if lhs.tabID != rhs.tabID {return false}
     if lhs.spaceID != rhs.spaceID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTMoveTabToWindow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MoveTabToWindow"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{3}window_id\0\u{3}before_tab_id\0\u{3}end_of\0\u{3}end_of_group_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.windowID) }()
+      case 3: try {
+        var v: UInt64?
+        try decoder.decodeSingularUInt64Field(value: &v)
+        if let v = v {
+          if self.to != nil {try decoder.handleConflictingOneOf()}
+          self.to = .beforeTabID(v)
+        }
+      }()
+      case 4: try {
+        var v: WTRowPart?
+        try decoder.decodeSingularEnumField(value: &v)
+        if let v = v {
+          if self.to != nil {try decoder.handleConflictingOneOf()}
+          self.to = .endOf(v)
+        }
+      }()
+      case 5: try {
+        var v: UInt64?
+        try decoder.decodeSingularUInt64Field(value: &v)
+        if let v = v {
+          if self.to != nil {try decoder.handleConflictingOneOf()}
+          self.to = .endOfGroupID(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    if self.windowID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.windowID, fieldNumber: 2)
+    }
+    switch self.to {
+    case .beforeTabID?: try {
+      guard case .beforeTabID(let v)? = self.to else { preconditionFailure() }
+      try visitor.visitSingularUInt64Field(value: v, fieldNumber: 3)
+    }()
+    case .endOf?: try {
+      guard case .endOf(let v)? = self.to else { preconditionFailure() }
+      try visitor.visitSingularEnumField(value: v, fieldNumber: 4)
+    }()
+    case .endOfGroupID?: try {
+      guard case .endOfGroupID(let v)? = self.to else { preconditionFailure() }
+      try visitor.visitSingularUInt64Field(value: v, fieldNumber: 5)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTMoveTabToWindow, rhs: WTMoveTabToWindow) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.windowID != rhs.windowID {return false}
+    if lhs.to != rhs.to {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

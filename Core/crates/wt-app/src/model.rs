@@ -3047,6 +3047,146 @@ impl State {
         Ok(web_view)
     }
 
+    /// Moves a tab to another window (097): to the row of the Space that
+    /// window shows, at `place` where one is named, as a move in that row
+    /// puts it (045), and otherwise at the end of its own part. What goes
+    /// with it is as for a tab moved to another Space (090): with the same
+    /// logins its page, alive; with other logins nothing of its page, and it
+    /// is asleep at the address it showed. It is the tab in front where it
+    /// arrives; the row it left shows what closing it would have left. The
+    /// web view to destroy, where the logins differ; or the code to refuse
+    /// with, for a tab or a window there is none of, a private window's tab
+    /// or a move into a private window, and a place that is not of that row.
+    pub(crate) fn move_tab_to_window(
+        &mut self,
+        tab_id: TabId,
+        to_window: WindowId,
+        place: Option<MoveTo>,
+    ) -> Result<Option<WebViewId>, &'static str> {
+        let tab = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
+        let from_window = tab.window;
+        if self.is_private_space(tab.space) {
+            return Err("tab.private");
+        }
+        let target = self.windows.get(&to_window).ok_or("window.unknown")?;
+        let to = target.space;
+        if self.is_private_space(to) {
+            return Err("tab.private");
+        }
+        if from_window == to_window {
+            return Ok(None);
+        }
+        let logins = self.logins_of_space(to).ok_or("window.unknown")?;
+        // A place named is of that row: looked at before anything moves.
+        let row = target.rows.get(&to).ok_or("window.unknown")?;
+        match place {
+            Some(MoveTo::Before(other)) if !row.tabs.contains(&other) => {
+                return Err("move.other_row");
+            }
+            Some(MoveTo::EndOfGroup(group)) if !row.groups.iter().any(|one| one.id == group) => {
+                return Err("group.unknown");
+            }
+            _ => {}
+        }
+        let mut tab = self.tabs.remove(&tab_id).ok_or("tab.unknown")?;
+        self.leave_row(tab_id, &tab);
+        let mut web_view = None;
+        if tab.login_set != logins {
+            // Nothing of its page comes: it was another account's.
+            web_view = tab.web_view;
+            if let Some(gone) = web_view {
+                self.web_views.remove(&gone);
+            }
+            // Nor the state that was kept of it (051): the tab has none.
+            self.states_to_drop.extend(tab.kept.take());
+            let mut arrived = tab
+                .asleep_here()
+                .unwrap_or_else(|| Tab::new(to_window, to, tab.engine, logins));
+            arrived.login_set = logins;
+            *tab = arrived;
+        }
+        tab.window = to_window;
+        tab.space = to;
+        // A Group and the Favourites are a row's own (041, 042); and the tab
+        // that opened it is of the window it left.
+        tab.group = None;
+        tab.favourite = false;
+        tab.opener = None;
+        // Its time out of sight (049) begins in the row it is now in.
+        tab.shown_at = None;
+        self.tabs.insert(tab_id, tab);
+        if let Some(row) = self
+            .windows
+            .get_mut(&to_window)
+            .and_then(|found| found.rows.get_mut(&to))
+        {
+            // Where the row's only tab is the empty one that was put there
+            // when its last tab left, the tab takes its place (033).
+            if only_a_stand_in(&self.tabs, row) {
+                for gone in row.tabs.drain(..) {
+                    self.tabs.remove(&gone);
+                }
+            }
+            row.tabs.push(tab_id);
+            arrange(&self.tabs, row);
+            row.front = tab_id;
+        }
+        // Where it was let go, as a move in the row puts it and makes it what
+        // the place makes it; what it cannot be there leaves it where it is.
+        if let Some(place) = place {
+            let _ = self.move_tab(tab_id, place);
+        }
+        self.dirty.insert(from_window);
+        self.dirty.insert(to_window);
+        Ok(web_view)
+    }
+
+    /// Opens a window with a tab of another (097): one more kept window
+    /// (096), and no kept window that waits, which is another window's. It
+    /// shows the tab's Space, and the tab is its only tab and in front, with
+    /// its page as it was: the same logins. Its id, and the tab; or the code
+    /// to refuse with, for a tab there is none of and a private window's tab.
+    pub(crate) fn open_window_with(&mut self, tab_id: TabId) -> Result<WindowId, &'static str> {
+        let tab = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
+        let space = tab.space;
+        if self.is_private_space(space) {
+            return Err("tab.private");
+        }
+        let window = WindowId(self.ids.mint());
+        if let Some(kept) = self.kept.as_mut() {
+            let key = kept
+                .iter()
+                .map(|kept| kept.key)
+                .max()
+                .unwrap_or(0)
+                .saturating_add(1);
+            kept.push(KeptWindow {
+                key,
+                window: Some(window),
+                shown: Some(space),
+                ..KeptWindow::default()
+            });
+        }
+        let row = Row {
+            tabs: Vec::new(),
+            front: tab_id,
+            groups: Vec::new(),
+            arrangements: Vec::new(),
+            splits: Vec::new(),
+        };
+        let layout = self.layout;
+        self.windows.insert(
+            window,
+            Window {
+                space,
+                rows: BTreeMap::from([(space, row)]),
+                layout,
+            },
+        );
+        self.move_tab_to_window(tab_id, window, None)?;
+        Ok(window)
+    }
+
     /// Takes a tab out of the row it is in: one that is closed, or is moved to
     /// another Space (090). It is of the model no more, or not of this row;
     /// what the row then shows in front is what follows.

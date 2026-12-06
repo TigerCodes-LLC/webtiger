@@ -168,6 +168,14 @@ pub struct OpenWindow {
     /// visits. It has no Space to switch, and never comes back with the session.
     #[prost(bool, tag = "1")]
     pub private_window: bool,
+    /// Since 1.86. A tab of another window (097), moved to this one as it
+    /// opens: its only tab, in front, showing the tab's Space, with its page as
+    /// it was. The window is a new one, and takes no kept window that waits
+    /// (096). The window the tab left shows what closing it would have left.
+    /// Refused as MoveTabToWindow is, its field "moved_tab_id"; and with
+    /// private_window, "tab.private".
+    #[prost(uint64, tag = "2")]
+    pub moved_tab_id: u64,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct WindowOpened {
@@ -1545,6 +1553,49 @@ pub struct MoveTabToSpace {
     pub tab_id: u64,
     #[prost(uint64, tag = "2")]
     pub space_id: u64,
+}
+/// Since 1.86. A tab moved to another window (097): to the row of the Space
+/// that window shows, at the place named, as MoveTab puts a tab in its own row
+/// and makes it what the place makes it; with no place named, at the end of
+/// its own part. A place that would make it what it cannot be (a Favourite
+/// too many, a Site with no page) leaves it at the end of its own part.
+///
+/// What goes with it is as for MoveTabToSpace: where the two rows' Spaces
+/// have the same logins its page, alive; where they have other logins its web
+/// view is destroyed, and it loads the address it showed anew, as the tab in
+/// front there. A Site keeps its home and its name, and is in no Group and no
+/// Favourite but where the place makes it one. A tab shown beside another leaves that showing. It is
+/// the tab in front where it arrives; the row it left shows what closing it
+/// would have left. Nothing of it is undone.
+///
+/// Answered with Ack; also for the window the tab is in already, which
+/// changes nothing. Refused with "tab.unknown", "window.unknown",
+/// "tab.private" (a private window's tab, or a move into a private window),
+/// "move.other_row" (the tab named as the place is not of that row) and
+/// "group.unknown": nothing has changed.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MoveTabToWindow {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+    #[prost(uint64, tag = "2")]
+    pub window_id: u64,
+    #[prost(oneof = "move_tab_to_window::To", tags = "3, 4, 5")]
+    pub to: ::core::option::Option<move_tab_to_window::To>,
+}
+/// Nested message and enum types in `MoveTabToWindow`.
+pub mod move_tab_to_window {
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum To {
+        /// Just before this tab of the window's row, as one of its part.
+        #[prost(uint64, tag = "3")]
+        BeforeTabId(u64),
+        /// The end of a part of the window's row.
+        #[prost(enumeration = "super::RowPart", tag = "4")]
+        EndOf(i32),
+        /// The end of a Group of the window's row.
+        #[prost(uint64, tag = "5")]
+        EndOfGroupId(u64),
+    }
 }
 /// Since 1.20. The person goes on past a certificate that is not trusted
 /// (026), in a tab whose view says it may be (`certificate_passable`). The
@@ -4016,7 +4067,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4241,6 +4292,9 @@ pub mod request {
         /// Since 1.84
         #[prost(message, tag = "85")]
         PutBeside(super::PutBeside),
+        /// Since 1.86
+        #[prost(message, tag = "86")]
+        MoveTabToWindow(super::MoveTabToWindow),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.

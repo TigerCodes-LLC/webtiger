@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed, not built.** |
+| **Status** | **Being built: the core is (step 1); the Mac is next.** |
 | **Phase** | W5 of [000](000-master-plan.md) §9: "multi-window and drag and drop". Put off by [045](045-moving-in-the-row.md) §2 ("To another window, or another Space: with several windows side by side") and by [090](090-a-tab-moved-to-another-space.md) ("Moving to another window"); possible since [096](096-every-window-kept.md), which keeps a tab in any window across a quit |
 | **Contract** | 1.86: a tab moved to another window, and a window opened with a tab of another (§4) |
 | **Builds on** | [090](090-a-tab-moved-to-another-space.md): what goes with a tab moved out of its row, and what is left. [045](045-moving-in-the-row.md) §5b: a tab dragged on the Mac, and the places that take it. [096](096-every-window-kept.md): every window kept. [037](037-private-windows.md): a private window's tabs are its own |
@@ -39,7 +39,7 @@ I have two windows open. A tab in one belongs with the work in the other: I drag
 
 ### 3.2 What goes with it
 
-As a tab moved to another Space (090 §3.2), by whether the two rows' Spaces have the same logins: with the same logins its page goes with it, alive, and nothing is loaded again; with other logins its web view is closed, and it is asleep at the address it showed. A **Site** keeps its home and its name, and is in no Group and no Favourite where it arrives. A tab **shown beside another** (084) leaves that showing, as a closed one does.
+As a tab moved to another Space (090 §3.2), by whether the two rows' Spaces have the same logins: with the same logins its page goes with it, alive, and nothing is loaded again; with other logins its web view is closed, and, the tab in front where it arrives (D3), it loads the address it showed anew, under those logins. A **Site** keeps its home and its name, and is in no Group and no Favourite where it arrives. A tab **shown beside another** (084) leaves that showing, as a closed one does.
 
 ### 3.3 Where it lands
 
@@ -84,7 +84,9 @@ What closing it would have left (090 §3.4): the tab it was shown beside, else t
 
 ## 7. Tests
 
-- **The core** (through the contract against the scripted engine, over a store on disk where it matters): a tab moved to another window with the same logins, alive, nothing loaded, where it was let go, in front, and the window it left showing what closing it would; with other logins, asleep at its address, its web view closed; a Site, a Site of a Group and a Favourite, and a tab of a split; to a new window, its only tab, showing its Space; refused for a tab there is none of, a window there is none of, a private window's tab and a move into a private window, each changing nothing; kept across a quit in the window it went to.
+- **The core** (`Core/crates/wt-app/tests/window_move.rs`, six, through the contract against the scripted engine, over a store on disk where it matters): a tab moved to another window with the same logins, alive, nothing loaded, at the end of the tabs there or before the tab it was let go on, in front, and the window it left showing what closing it would; moved to the window it is in, nothing; with other logins, its web view closed and its address loaded anew, after the empty tab of a Space new to that window (as 090's row); a Site of a Group arrives a Site of no Group; a tab of a split leaves the showing, and the other is by itself; let go at the end of the Sites, a Site there; refused for a tab there is none of, a window there is none of, a private window's tab, a move into a private window, a place that is no tab of that row and a Group there is none of, each changing nothing; a window opened with a tab of another, alone, in front, showing its Space, its page as it was, and refused for a tab there is none of, a private window opened so and a private window's tab; kept across a quit in the window it went to, and a window opened with a tab, kept as any.
+
+**The core changed on purpose:** fifteen changes to the model, the handler and the window opened (a private window's tab moved, or a tab moved into one; a move to its own window moving it; a place of another row, or a Group there is none of, taken; its page brought with other logins; its Group kept; it arriving behind; the place not heeded, or dropped, or the end of the Sites read as the end of the tabs; a window opened with a tab not kept; a web view left not closed; a private window opened with a tab; and a window asked with a tab opened without it), against these tests: all caught.
 - **Apple's shell,** against a scripted core: "Move Tab to New Window" offered where the window has another tab and is not private, and what it asks; a tab of another window let go on a place of the row, and what is asked.
 - **The app** (on the Mac, with the real core and WebKit): "Move Tab to New Window": two windows, the tab and its page in the new one, the other tab in the first, nothing loaded; a tab dragged from one window's row onto the other's: in it, in front, with its page; neither undone.
 
@@ -95,6 +97,6 @@ Written as it is built.
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The core (step 1).
+- [x] The core (step 1).
 - [ ] The Mac (step 2).
 - [ ] The gate.

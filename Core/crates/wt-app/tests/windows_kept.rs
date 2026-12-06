@@ -46,6 +46,7 @@ async fn open(shell: &mut FakeShell) -> (u64, u64, u64, u32) {
     let response::Kind::WindowOpened(opened) = shell
         .request(request::Kind::OpenWindow(OpenWindow {
             private_window: false,
+            ..OpenWindow::default()
         }))
         .await
     else {

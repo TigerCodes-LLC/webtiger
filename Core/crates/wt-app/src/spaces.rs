@@ -9,14 +9,15 @@ use wt_core::{
     space_colour, space_icon, space_name,
 };
 use wt_proto::v1::{
-    Ack, ColourSpace, CreateSpace, IconSpace, MoveSpace, MoveTabToSpace, RenameSpace, RowStep,
-    SpaceCreated, SpaceSummary, SpacesPage, SwitchSpace, WebViewDestroy, host_request, response,
+    Ack, ColourSpace, CreateSpace, IconSpace, MoveSpace, MoveTabToSpace, MoveTabToWindow,
+    OpenWindow, RenameSpace, RowPart, RowStep, SpaceCreated, SpaceSummary, SpacesPage, SwitchSpace,
+    WebViewDestroy, WindowOpened, host_request, move_tab_to_window, response,
 };
 use wt_store::{Logins, SavedGroup, SavedTab, Space, Store};
 
 use crate::app::{App, AppFuture, refuse};
 use crate::error::AppError;
-use crate::model::KeptWindow;
+use crate::model::{KeptWindow, MoveTo};
 
 /// The session as the store has it: written again only where it differs.
 /// Each by a kept window's key (096).
@@ -414,6 +415,87 @@ impl App {
                 let _ = loading.await;
             }
             Ok(response::Kind::Ack(Ack {}))
+        })
+    }
+
+    /// Moves a tab to another window (097). What it becomes there, what goes
+    /// with it and what is left are the model's.
+    pub(crate) fn move_tab_to_window(&self, moved: &MoveTabToWindow) -> AppFuture {
+        let place = match moved.to {
+            Some(move_tab_to_window::To::BeforeTabId(other)) => Some(MoveTo::Before(TabId(other))),
+            Some(move_tab_to_window::To::EndOfGroupId(group)) => {
+                Some(MoveTo::EndOfGroup(wt_core::GroupId(group)))
+            }
+            Some(move_tab_to_window::To::EndOf(part)) => match RowPart::try_from(part) {
+                Ok(RowPart::Favourites) => Some(MoveTo::EndOfFavourites),
+                Ok(RowPart::Sites) => Some(MoveTo::EndOfSites),
+                Ok(RowPart::Tabs) => Some(MoveTo::EndOfTabs),
+                Ok(RowPart::Unspecified) | Err(_) => None,
+            },
+            None => None,
+        };
+        let done = self.state.borrow_mut().move_tab_to_window(
+            TabId(moved.tab_id),
+            WindowId(moved.window_id),
+            place,
+        );
+        let web_view = match done {
+            Ok(web_view) => web_view,
+            Err(code) => {
+                let field = match code {
+                    "window.unknown" => "window_id",
+                    "move.other_row" => "before_tab_id",
+                    "group.unknown" => "end_of_group_id",
+                    _ => "tab_id",
+                };
+                return refuse(AppError::new(code).field(field));
+            }
+        };
+        self.arrived(web_view, response::Kind::Ack(Ack {}))
+    }
+
+    /// Opens a window with a tab of another (097), and answers as a window
+    /// opened is answered.
+    pub(crate) fn open_window_with(&self, open: &OpenWindow) -> AppFuture {
+        if open.private_window {
+            return refuse(AppError::new("tab.private").field("moved_tab_id"));
+        }
+        let tab = TabId(open.moved_tab_id);
+        let window = match self.state.borrow_mut().open_window_with(tab) {
+            Ok(window) => window,
+            Err(code) => return refuse(AppError::new(code).field("moved_tab_id")),
+        };
+        let kept_waiting = self.state.borrow().kept_waiting();
+        self.arrived(
+            None,
+            response::Kind::WindowOpened(WindowOpened {
+                window_id: window.get(),
+                tab_id: tab.get(),
+                kept_waiting,
+            }),
+        )
+    }
+
+    /// What follows a tab's arriving in another window (097): a web view it
+    /// did not bring is closed, what waited in that page for the person is
+    /// dropped, and a tab that came forward asleep is woken; then `answer`.
+    fn arrived(&self, web_view: Option<wt_core::WebViewId>, answer: response::Kind) -> AppFuture {
+        let destroying = web_view.map(|web_view| {
+            self.host
+                .request(host_request::Kind::WebViewDestroy(WebViewDestroy {
+                    web_view_id: web_view.get(),
+                }))
+        });
+        self.drop_orphaned_downloads();
+        let waking = self.wake();
+        Box::pin(async move {
+            if let Some(destroyed) = destroying {
+                let _ = destroyed.await;
+            }
+            for loading in waking {
+                let _ = loading.await;
+            }
+            Ok(answer)
         })
     }
 

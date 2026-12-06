@@ -318,6 +318,7 @@ impl App {
             request::Kind::DeleteSpace(delete) => self.delete_space(&delete),
             request::Kind::ForgetSpaceData(clear) => self.forget_space_data(&clear),
             request::Kind::MoveTabToSpace(moved) => self.move_tab_to_space(&moved),
+            request::Kind::MoveTabToWindow(moved) => self.move_tab_to_window(&moved),
             request::Kind::MoveSpace(moved) => answer(self.move_space(&moved)),
             request::Kind::ProceedPastCertificate(proceed) => {
                 self.proceed_past_certificate(&proceed)
@@ -1084,6 +1085,11 @@ impl App {
     }
 
     fn open_window(&self, open: &OpenWindow) -> AppFuture {
+        // A window opened with a tab of another (097): its only tab, with
+        // its page as it was. Never a private window.
+        if open.moved_tab_id != 0 {
+            return self.open_window_with(open);
+        }
         // A private window (037) has a login set made now, for it alone: in
         // no store on disk, and in the one in memory for what the window
         // keeps while it is open.

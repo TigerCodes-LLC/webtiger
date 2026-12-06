@@ -21,6 +21,13 @@ message OpenWindow {
   // thrown away with the window, and the core writes nothing of what it
   // visits. It has no Space to switch, and never comes back with the session.
   bool private_window = 1;
+  // Since 1.86. A tab of another window (097), moved to this one as it
+  // opens: its only tab, in front, showing the tab's Space, with its page as
+  // it was. The window is a new one, and takes no kept window that waits
+  // (096). The window the tab left shows what closing it would have left.
+  // Refused as MoveTabToWindow is, its field "moved_tab_id"; and with
+  // private_window, "tab.private".
+  uint64 moved_tab_id = 2;
 }
 
 message WindowOpened {
@@ -1169,6 +1176,38 @@ message MoveSpace {
 message MoveTabToSpace {
   uint64 tab_id = 1;
   uint64 space_id = 2;
+}
+
+// Since 1.86. A tab moved to another window (097): to the row of the Space
+// that window shows, at the place named, as MoveTab puts a tab in its own row
+// and makes it what the place makes it; with no place named, at the end of
+// its own part. A place that would make it what it cannot be (a Favourite
+// too many, a Site with no page) leaves it at the end of its own part.
+//
+// What goes with it is as for MoveTabToSpace: where the two rows' Spaces
+// have the same logins its page, alive; where they have other logins its web
+// view is destroyed, and it loads the address it showed anew, as the tab in
+// front there. A Site keeps its home and its name, and is in no Group and no
+// Favourite but where the place makes it one. A tab shown beside another leaves that showing. It is
+// the tab in front where it arrives; the row it left shows what closing it
+// would have left. Nothing of it is undone.
+//
+// Answered with Ack; also for the window the tab is in already, which
+// changes nothing. Refused with "tab.unknown", "window.unknown",
+// "tab.private" (a private window's tab, or a move into a private window),
+// "move.other_row" (the tab named as the place is not of that row) and
+// "group.unknown": nothing has changed.
+message MoveTabToWindow {
+  uint64 tab_id = 1;
+  uint64 window_id = 2;
+  oneof to {
+    // Just before this tab of the window's row, as one of its part.
+    uint64 before_tab_id = 3;
+    // The end of a part of the window's row.
+    RowPart end_of = 4;
+    // The end of a Group of the window's row.
+    uint64 end_of_group_id = 5;
+  }
 }
 
 // Since 1.20. The person goes on past a certificate that is not trusted

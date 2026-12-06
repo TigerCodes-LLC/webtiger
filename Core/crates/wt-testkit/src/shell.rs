@@ -664,6 +664,7 @@ impl FakeShell {
         let response::Kind::WindowOpened(opened) = self
             .request(request::Kind::OpenWindow(OpenWindow {
                 private_window: private,
+                ..OpenWindow::default()
             }))
             .await
         else {
