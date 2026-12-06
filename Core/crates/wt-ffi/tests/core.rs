@@ -1666,41 +1666,56 @@ fn the_question_whether_guard_is_on_fails_off() {
 
 #[test]
 fn whether_guard_is_on_is_asked_from_many_threads_while_a_switch_is_turned() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
     use wt_proto::v1::GuardSwitch::{Off, On};
     use wt_proto::v1::set_guard::Of;
     let mut shell = TestShell::fake();
     let (_, web_view, _) = a_page_in_a_web_view(&mut shell);
     let handle = shell.handle;
-    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop = Arc::new(AtomicBool::new(false));
+    let asked = Arc::new(AtomicU32::new(0));
     let threads: Vec<_> = (0..8)
         .map(|_| {
-            let stop = std::sync::Arc::clone(&stop);
+            let stop = Arc::clone(&stop);
+            let asked = Arc::clone(&asked);
             std::thread::spawn(move || {
                 // Each answer is on or off: never an error, and never anything else.
                 let (mut on, mut off, mut wrong) = (0_u32, 0_u32, 0_u32);
-                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                while !stop.load(Ordering::Relaxed) {
                     match guard_on(handle, web_view, PAGE) {
                         (0, WT_GUARD_ON) => on += 1,
                         (0, WT_GUARD_OFF) => off += 1,
                         _ => wrong += 1,
                     }
+                    asked.fetch_add(1, Ordering::Relaxed);
                 }
                 (on, off, wrong)
             })
         })
         .collect();
-    for round in 0..50 {
-        let switch = if round % 2 == 0 { Off } else { On };
+    // Fifty turns at least, and on until the threads have asked a hundred
+    // times while it turns, however late a busy machine starts them; the
+    // last turn is to on.
+    let from = asked.load(Ordering::Relaxed);
+    let mut round = 0_u32;
+    while round < 50
+        || asked.load(Ordering::Relaxed).saturating_sub(from) < 100
+        || !round.is_multiple_of(2)
+    {
+        assert!(
+            round < 100_000,
+            "the threads did not ask while the switch turned"
+        );
+        let switch = if round.is_multiple_of(2) { Off } else { On };
         set_guard(&mut shell, Of::Everywhere(true), switch);
+        round += 1;
     }
-    stop.store(true, std::sync::atomic::Ordering::Relaxed);
-    let mut asked = 0;
+    stop.store(true, Ordering::Relaxed);
     for thread in threads {
-        let (on, off, wrong) = thread.join().unwrap();
+        let (_, _, wrong) = thread.join().unwrap();
         assert_eq!(wrong, 0);
-        asked += on + off;
     }
-    assert!(asked > 0);
     // The last switch was on: and so is the answer, to whoever asks now.
     assert_eq!(guard_on(handle, web_view, PAGE), (0, WT_GUARD_ON));
 }
