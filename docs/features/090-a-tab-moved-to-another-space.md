@@ -28,7 +28,7 @@ A link from a friend opened in "Home", and it is about work. I open the tab's me
 - **Moving a whole Group,** or several tabs at once.
 - **Dragging a tab onto a Space.** There is no place to drop it yet: the list of Spaces is a sheet.
 - **A private window:** nothing leaves it for a Space, and nothing of a Space is moved into it.
-- **Moving to another window.** A tab goes to the same window's row of the other Space.
+- **Moving to another window.** A tab goes to the same window's row of the other Space. (Since designed: [097](097-a-tab-moved-to-another-window.md).)
 
 ## 3. The rule
 

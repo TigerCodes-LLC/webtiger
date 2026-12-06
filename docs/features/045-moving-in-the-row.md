@@ -18,7 +18,7 @@ My tabs are in the order I opened them, my Sites in the order I kept them, my Gr
 
 **Not in, each with where it goes:**
 
-- **To another window, or another Space:** with several windows side by side (000 §9, W5).
+- **To another window, or another Space:** with several windows side by side (000 §9, W5). (Since designed: to another Space, [090](090-a-tab-moved-to-another-space.md); to another window, [097](097-a-tab-moved-to-another-window.md).)
 - **A link, or a file, dragged onto the row** to open it: with the tree's other drops, later.
 - **Groups in Groups** ([041](041-groups.md) D1).
 - **The order of Spaces.**
