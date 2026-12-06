@@ -183,6 +183,15 @@ private struct Command: View {
             Command(Words.privateNew, "n", [.command, .shift], enabled: true) { openWindow(id: BrowserWindowView.privateWindows) }
             Command(Words.tabsNew, "t", enabled: window != nil) { window?.model.openTab() }
             Command(Words.toolbarOpenLocation, "l", enabled: window != nil) { window?.openLocation() }
+            // A Preview over the tab in front (100): kept as a tab, ⌘O; or closed, which Esc does
+            // by the panel's own button, as in every panel of the window.
+            Command(Words.previewKeep, "o", enabled: window?.model.preview != nil) { window?.model.keepPreview() }
+            Button {
+                window?.model.closePreview()
+            } label: {
+                Text(Words.previewClose)
+            }
+            .disabled(window?.model.preview == nil)
             Command(Words.tabsReopen, "t", [.command, .shift], enabled: window?.model.canReopenClosedTab == true) {
                 window?.model.reopenClosedTab()
             }
@@ -286,7 +295,7 @@ private struct Command: View {
             let model = window?.model
             let zoom = model?.zoom
             Command(Words.toolbarReload, "r", enabled: model?.hasPage == true) { model?.perform(.reload) }
-            Command(Words.toolbarStop, ".", enabled: model?.isLoading == true) { model?.perform(.stop) }
+            Command(Words.toolbarStop, ".", enabled: model?.pageShownIsLoading == true) { model?.perform(.stop) }
             Divider()
             Command(Words.zoomIn, "+", enabled: zoom?.canZoomIn == true) { model?.zoom(.in) }
             Command(Words.zoomOut, "-", enabled: zoom?.canZoomOut == true) { model?.zoom(.out) }
@@ -326,8 +335,8 @@ private struct Command: View {
 
         var body: some View {
             let model = window?.model
-            Command(Words.toolbarBack, "[", enabled: model?.tab.canGoBack == true) { model?.perform(.back) }
-            Command(Words.toolbarForward, "]", enabled: model?.tab.canGoForward == true) { model?.perform(.forward) }
+            Command(Words.toolbarBack, "[", enabled: model?.pageShown.canGoBack == true) { model?.perform(.back) }
+            Command(Words.toolbarForward, "]", enabled: model?.pageShown.canGoForward == true) { model?.perform(.forward) }
             // A Site that has wandered is sent back to its home (039), by its name; grey, and
             // with no name to say, when the tab in front is not one.
             Command(

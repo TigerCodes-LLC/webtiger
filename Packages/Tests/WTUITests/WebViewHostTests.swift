@@ -262,6 +262,81 @@ final class WebViewHostTests: XCTestCase {
                 await destroy(id, in: places.engine)
             }
         }
+
+        /// A place that goes with the keyboard in its page leaves it to the page in use that the
+        /// window still has (a Preview closed, 100), and never to a page that is not in use; one
+        /// that goes while a field of the window's has the keyboard leaves it there.
+        func testAPlaceThatGoesWithTheKeyboardLeavesItToThePageInUse() async throws {
+            let places = Places()
+            let window = places.window
+            for id: UInt64 in [7, 8, 9] {
+                await make(id, in: places.engine)
+            }
+            // A page out of use comes first in the window: the keyboard is never its.
+            _ = try places.placed(8, inUse: false)
+            let (_, sitePage) = try places.placed(7, inUse: true)
+            XCTAssertTrue(window.makeFirstResponder(sitePage))
+            // A Preview over the Site: its page is in use as it comes, and has the keyboard.
+            let (preview, previewPage) = try places.placed(9, inUse: true)
+            XCTAssertTrue(window.firstResponder === previewPage, "the Preview's page has the keyboard")
+            preview.removeFromSuperview()
+            XCTAssertTrue(window.firstResponder === sitePage, "closed, it leaves the keyboard to the page in use")
+
+            // Again, with a field of the window's given the keyboard meanwhile.
+            window.contentView?.addSubview(preview)
+            XCTAssertTrue(window.firstResponder === previewPage)
+            let field = KeyboardTaker(frame: CGRect(x: 400, y: 0, width: 100, height: 20))
+            window.contentView?.addSubview(field)
+            XCTAssertTrue(window.makeFirstResponder(field))
+            preview.removeFromSuperview()
+            XCTAssertTrue(window.firstResponder === field, "the field has the keyboard still")
+            for id: UInt64 in [7, 8, 9] {
+                await destroy(id, in: places.engine)
+            }
+        }
+
+        /// The keyboard in a page that another takes the place of is the page's that comes
+        /// (another tab chosen), and only then: a Preview kept as a tab (100) has it, whether
+        /// its own place goes before its page is shown in the Site's or after.
+        func testThePageThatComesInAPlaceHasTheKeyboardThePageThatWentHad() async throws {
+            for placeGoesFirst in [true, false] {
+                let places = Places()
+                let window = places.window
+                for id: UInt64 in [7, 8] {
+                    await make(id, in: places.engine)
+                }
+                let (site, sitePage) = try places.placed(7, inUse: true)
+                XCTAssertTrue(window.makeFirstResponder(sitePage))
+                let (preview, previewPage) = try places.placed(8, inUse: true)
+                XCTAssertTrue(window.firstResponder === previewPage)
+                // Kept: its page is shown where the Site's was, and its own place goes.
+                if placeGoesFirst {
+                    preview.removeFromSuperview()
+                    site.show(previewPage)
+                } else {
+                    site.show(previewPage)
+                    preview.removeFromSuperview()
+                }
+                XCTAssertTrue(
+                    window.firstResponder === previewPage,
+                    "kept, its page has the keyboard (its place went first: \(placeGoesFirst))"
+                )
+
+                // Another tab chosen while a field has the keyboard: it is the field's still.
+                let field = KeyboardTaker(frame: CGRect(x: 400, y: 0, width: 100, height: 20))
+                window.contentView?.addSubview(field)
+                XCTAssertTrue(window.makeFirstResponder(field))
+                site.show(sitePage)
+                XCTAssertTrue(window.firstResponder === field, "a field's keyboard is not taken")
+                // And while no view has it: it is nobody's still.
+                XCTAssertTrue(window.makeFirstResponder(nil))
+                site.show(previewPage)
+                XCTAssertTrue(window.firstResponder === window, "the keyboard is taken from nobody")
+                for id: UInt64 in [7, 8] {
+                    await destroy(id, in: places.engine)
+                }
+            }
+        }
     #endif
 
     func testAWindowThatDidNotLookAgainShowedNothing() async {

@@ -14,7 +14,7 @@ public struct CatalogueView: View {
                     .accessibilityAddTraits(.isHeader)
                 CatalogueTokens()
                 heading(Words.catalogueStates)
-                ForEach(CatalogueState.allCases) { state in
+                ForEach(CatalogueState.shown) { state in
                     VStack(alignment: .leading, spacing: Tokens.Space.s) {
                         Text(state.title)
                             .font(.headline)

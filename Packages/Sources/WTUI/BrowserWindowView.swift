@@ -119,6 +119,12 @@ public struct BrowserWindowView: View {
                 progress
                 // The page of the tab in front, or the pages of its split (084).
                 Pages(model: model, engine: session.engine)
+                    // A Preview over the page (100): what a link pressed in a Site opened.
+                    .overlay {
+                        if let preview = model.preview {
+                            PreviewPanel(model: model, engine: session.engine, preview: preview)
+                        }
+                    }
                     // What is offered for what is typed (011): under the toolbar, over the page.
                     .overlay(alignment: .top) {
                         if !model.suggestions.isEmpty {
@@ -277,15 +283,15 @@ public struct BrowserWindowView: View {
         .padding(.vertical, Tokens.Space.xs)
     }
 
-    /// Back, forward, and reload or stop.
+    /// Back, forward, and reload or stop: of the Preview while one is shown (100).
     @ViewBuilder private var navigationButtons: some View {
-        toolbarButton(Words.toolbarBack, symbol: "chevron.backward", identifier: "back", enabled: model.tab.canGoBack) {
+        toolbarButton(Words.toolbarBack, symbol: "chevron.backward", identifier: "back", enabled: model.pageShown.canGoBack) {
             model.perform(.back)
         }
-        toolbarButton(Words.toolbarForward, symbol: "chevron.forward", identifier: "forward", enabled: model.tab.canGoForward) {
+        toolbarButton(Words.toolbarForward, symbol: "chevron.forward", identifier: "forward", enabled: model.pageShown.canGoForward) {
             model.perform(.forward)
         }
-        if model.isLoading {
+        if model.pageShownIsLoading {
             toolbarButton(Words.toolbarStop, symbol: "xmark", identifier: "stop", enabled: true) { model.perform(.stop) }
         } else {
             toolbarButton(Words.toolbarReload, symbol: "arrow.clockwise", identifier: "reload", enabled: model.hasPage) {

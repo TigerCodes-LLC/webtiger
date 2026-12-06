@@ -22,6 +22,7 @@ enum CatalogueState: String, CaseIterable, Identifiable {
     case history
     case tabs
     case sites
+    case preview
     case doing
     case favourites
     case groups
@@ -46,6 +47,16 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         rawValue
     }
 
+    /// The states this system's window has: a Preview (100) is the Mac's until the iPad's
+    /// panel and the iPhone's sheet are drawn.
+    static var shown: [CatalogueState] {
+        #if os(macOS)
+            allCases
+        #else
+            allCases.filter { $0 != .preview }
+        #endif
+    }
+
     /// The state's name in the catalogue.
     var title: Word {
         switch self {
@@ -63,6 +74,7 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         case .history: Words.catalogueStateHistory
         case .tabs: Words.catalogueStateTabs
         case .sites: Words.catalogueStateSites
+        case .preview: Words.catalogueStatePreview
         case .doing: Words.catalogueStateDoing
         case .favourites: Words.catalogueStateFavourites
         case .sidebar: Words.catalogueStateSidebar
@@ -219,6 +231,20 @@ enum CatalogueState: String, CaseIterable, Identifiable {
             page(&window, url: "https://mail.example.com/", display: "mail.example.com", security: .secure)
             window.tab.title = "Mail"
             window.tab.kept = true
+        case .preview:
+            // A link pressed in a Site that leads to another site (100): its page over the
+            // Site, on its way.
+            page(&window, url: "https://mail.example.com/", display: "mail.example.com", security: .secure)
+            window.tab.title = "Mail"
+            window.tab.kept = true
+            window.preview.tabID = 40
+            window.preview.webViewID = 41
+            window.preview.title = "Your order has shipped"
+            window.preview.address.url = "https://shop.example.net/orders/1234"
+            window.preview.address.display = "shop.example.net/orders/1234"
+            window.preview.address.security = .secure
+            window.preview.loadState = .loading
+            window.preview.progress = 0.6
         case .doing:
             // Marks for what a tab is doing (058): the tab in front is in a call (the camera
             // and sound: the camera's mark); beside it one with a long name that plays a

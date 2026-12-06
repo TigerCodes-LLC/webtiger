@@ -66,7 +66,7 @@ final class CatalogueSnapshotTests: XCTestCase {
 
     func testEveryStateOfTheWindow() async throws {
         try skipWithoutPictures()
-        for state in CatalogueState.allCases {
+        for state in CatalogueState.shown {
             let tall = Self.tallStates.contains(state) ? Self.tallWindowSize : Self.windowSize
             let usual = Self.pageStates.contains(state) ? Self.pageSize : tall
             let wide = state == .splitThree ? Self.widestWindowSize : state == .splitShared ? Self.widerWindowSize : Self.wideWindowSize

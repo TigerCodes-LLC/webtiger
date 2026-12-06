@@ -7,30 +7,23 @@ import SwiftUI
 import WTDesign
 
 public extension BrowserModel {
-    /// What the tab in front asks: the core's. `nil` when it asks nothing; and for a prompt
-    /// this build has no words for, which is not put before a person as two buttons and no
-    /// question: its page waits.
+    /// What the page shown asks: the tab in front's, or the Preview's over it (100). The
+    /// core's. `nil` when it asks nothing; and for a prompt this build has no words for,
+    /// which is not put before a person as two buttons and no question: its page waits.
     var prompt: WTPromptView? {
-        guard tab.hasPrompt else { return nil }
-        switch tab.prompt.kind {
-        case .download: return tab.prompt
-        case let .permission(permission): return PromptBar.wanted(permission).isEmpty ? nil : tab.prompt
-        // What a page says or asks (016): a later contract's kind has no bar here.
-        case let .dialog(dialog): return [.alert, .confirm, .prompt].contains(dialog.kind) ? tab.prompt : nil
-        // A server that asks who is there (017).
-        case .signIn: return tab.prompt
-        default: return nil
-        }
+        Self.prompt(of: pageShown)
     }
 
-    /// The page waits for an answer to what it said or asked (016): its script has stopped
-    /// until the person answers, and with it everything else its process does.
+    /// The page of the tab in front waits for an answer to what it said or asked (016): its
+    /// script has stopped until the person answers, and with it everything else its process
+    /// does. So it does behind a Preview, whose questions are the ones shown meanwhile.
     var pageWaits: Bool {
-        if case .dialog? = prompt?.kind {
-            true
-        } else {
-            false
-        }
+        Self.waits(tab)
+    }
+
+    /// The same of the Preview's page (100).
+    var previewWaits: Bool {
+        preview.map(Self.waits) ?? false
     }
 
     /// The person's answer to the prompt the tab shows. What it lets the page do, what is
@@ -40,15 +33,40 @@ public extension BrowserModel {
     /// page's messages. For a server that asks who is there (017), `text` is the name and
     /// `secret` the password: they are sent, and kept nowhere here.
     func answerPrompt(allow: Bool, text: String = "", silence: Bool = false, secret: String = "") {
-        guard let frontTabID, let prompt else { return }
+        guard let shown = pageShownTabID, let prompt else { return }
         var answer = WTAnswerPrompt()
-        answer.tabID = frontTabID
+        answer.tabID = shown
         answer.promptID = prompt.promptID
         answer.allow = allow
         answer.text = text
         answer.silence = silence
         answer.secret = secret
         send(.answerPrompt(answer))
+    }
+}
+
+extension BrowserModel {
+    /// What `page` asks that this build has words for.
+    static func prompt(of page: WTTabView) -> WTPromptView? {
+        guard page.hasPrompt else { return nil }
+        switch page.prompt.kind {
+        case .download: return page.prompt
+        case let .permission(permission): return PromptBar.wanted(permission).isEmpty ? nil : page.prompt
+        // What a page says or asks (016): a later contract's kind has no bar here.
+        case let .dialog(dialog): return [.alert, .confirm, .prompt].contains(dialog.kind) ? page.prompt : nil
+        // A server that asks who is there (017).
+        case .signIn: return page.prompt
+        default: return nil
+        }
+    }
+
+    /// Whether `page` waits for an answer to what it said or asked (016).
+    static func waits(_ page: WTTabView) -> Bool {
+        if case .dialog? = prompt(of: page)?.kind {
+            true
+        } else {
+            false
+        }
     }
 }
 

@@ -11,6 +11,8 @@ import WTCoreClient
 public final class BrowserModel {
     /// The tab in front, as the core last published it. The window's controls act on it.
     public private(set) var tab = WTTabView()
+    /// The Preview over the tab in front (100), as the core last published it: none mostly.
+    public private(set) var preview: WTTabView?
     /// Every tab of the window, in the order they are shown.
     public private(set) var tabs: [WTTabSummary] = []
     /// The Groups of the row the window shows (041), in their order.
@@ -232,10 +234,12 @@ public final class BrowserModel {
         send(.submitAddress(submit))
     }
 
+    /// A page's command: for the tab in front, or for the Preview over it, whose page is the
+    /// one shown (100).
     public func perform(_ command: WTNavigationCommand) {
-        guard let frontTabID else { return }
+        guard let tabID = pageShownTabID else { return }
         var tabCommand = WTTabCommand()
-        tabCommand.tabID = frontTabID
+        tabCommand.tabID = tabID
         tabCommand.command = command
         send(.tabCommand(tabCommand))
     }
@@ -350,10 +354,11 @@ public final class BrowserModel {
     /// the bar (004).
     public private(set) var isZooming = false
 
-    /// What the page of the tab in front is zoomed to: the core's word for it, with whether
-    /// there is a level above and one below. `nil` while there is no page that can be zoomed.
+    /// What the page shown (the tab in front's, or a Preview's over it, 100) is zoomed to: the
+    /// core's word for it, with whether there is a level above and one below. `nil` while
+    /// there is no page that can be zoomed.
     public var zoom: WTZoomView? {
-        tab.hasZoom ? tab.zoom : nil
+        pageShown.hasZoom ? pageShown.zoom : nil
     }
 
     /// Opens the zoom bar, in place of the find bar: one bar at a time. There is nothing to
@@ -368,12 +373,12 @@ public final class BrowserModel {
         isZooming = false
     }
 
-    /// Asks the core to make the page of the tab in front bigger or smaller, or to put it
-    /// back. Which level that is, and which other tabs have it, is the core's.
+    /// Asks the core to make the page shown bigger or smaller, or to put it back. Which level
+    /// that is, and which other tabs have it, is the core's.
     public func zoom(_ change: WTZoomChange) {
-        guard let frontTabID, zoom != nil else { return }
+        guard let shown = pageShownTabID, zoom != nil else { return }
         var ask = WTZoomPage()
-        ask.tabID = frontTabID
+        ask.tabID = shown
         ask.change = change
         send(.zoomPage(ask))
     }
@@ -391,8 +396,8 @@ public final class BrowserModel {
         }
     }
 
-    /// The tab the find is in: where it must be stopped when the bar closes or another tab
-    /// comes in front.
+    /// The tab the find is in: where it must be stopped when the bar closes or another page
+    /// is shown.
     private var findingTabID: UInt64?
 
     /// What the find bar says of what was found.
@@ -405,12 +410,13 @@ public final class BrowserModel {
         case match(Int, of: Int)
     }
 
-    /// What the core says was found of what is now in the bar. The model keeps no count of
-    /// its own.
+    /// What the core says was found of what is now in the bar, in the page shown (a Preview's,
+    /// 100). The model keeps no count of its own.
     public var findOutcome: FindOutcome {
-        guard isFinding, tab.hasFind, tab.find.answered, tab.find.text == findText else { return .nothing }
-        guard tab.find.found else { return .notFound }
-        return tab.find.counted ? .match(Int(tab.find.current), of: Int(tab.find.matches)) : .nothing
+        let page = pageShown
+        guard isFinding, page.hasFind, page.find.answered, page.find.text == findText else { return .nothing }
+        guard page.find.found else { return .notFound }
+        return page.find.counted ? .match(Int(page.find.current), of: Int(page.find.matches)) : .nothing
     }
 
     /// Opens the find bar, in place of the zoom bar: one bar at a time. There is nothing to
@@ -438,13 +444,13 @@ public final class BrowserModel {
     }
 
     private func look(backwards: Bool) {
-        guard isFinding, hasPage, let frontTabID else { return }
+        guard isFinding, hasPage, let shown = pageShownTabID else { return }
         var find = WTFindInPage()
-        find.tabID = frontTabID
+        find.tabID = shown
         find.text = findText
         find.backwards = backwards
         // Empty text is "stop": the tab then has no find to stop later.
-        findingTabID = findText.isEmpty ? nil : frontTabID
+        findingTabID = findText.isEmpty ? nil : shown
         send(.findInPage(find))
     }
 
@@ -530,14 +536,18 @@ public final class BrowserModel {
         // window's first snapshot names its first tab, and is no switch: what was typed before
         // it arrived stays.)
         let switched = tab.tabID != 0 && snapshot.tab.tabID != tab.tabID
-        if switched {
-            // The find was in the tab that was in front: it stops there, and the bar closes.
+        // The find was in the page that was shown: where another is (another tab in front, a
+        // Preview come or gone, 100), it stops there, and the bar closes.
+        if switched || (preview?.tabID ?? 0) != (snapshot.hasPreview ? snapshot.preview.tabID : 0) {
             closeFind()
+        }
+        if switched {
             // What was offered was offered for what was typed for that tab.
             putSuggestionsAway()
         }
         keepWarning(for: snapshot.tab, switched: switched)
         tab = snapshot.tab
+        preview = snapshot.hasPreview ? snapshot.preview : nil
         showPicture(of: snapshot.tab)
         tabs = snapshot.tabs
         panes = snapshot.panes
@@ -554,9 +564,9 @@ public final class BrowserModel {
         undoKind = snapshot.undo
         undoArrangementKind = snapshot.undoArrangement
         isPrivate = opensPrivate || snapshot.privateWindow
-        // The zoom bar is the window's, and says the level of the page in front: with no page
+        // The zoom bar is the window's, and says the level of the page shown: with no page
         // there that can be zoomed, it has nothing to say.
-        if isZooming, !tab.hasZoom {
+        if isZooming, !pageShown.hasZoom {
             isZooming = false
         }
         // A field with the keyboard still follows the page until something is typed in it: one
@@ -575,17 +585,6 @@ public final class BrowserModel {
     /// The window's id in the core, once it has opened: what its history is asked by (008).
     public var windowID: UInt64? {
         window?.windowID
-    }
-
-    /// Sends the tab in front to an address the app has, as if it had been typed: a visit
-    /// chosen from history.
-    public func load(_ address: String) {
-        guard let frontTabID else { return }
-        isEditingAddress = false
-        var submit = WTSubmitAddress()
-        submit.tabID = frontTabID
-        submit.text = address
-        send(.submitAddress(submit))
     }
 
     func send(_ request: WTRequest.OneOf_Kind) {

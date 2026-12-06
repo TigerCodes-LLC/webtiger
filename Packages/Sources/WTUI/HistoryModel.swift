@@ -91,3 +91,16 @@ public final class HistoryModel {
         }
     }
 }
+
+public extension BrowserModel {
+    /// Sends the tab in front to an address the app has, as if it had been typed: a visit
+    /// chosen from history.
+    func load(_ address: String) {
+        guard let frontTabID else { return }
+        isEditingAddress = false
+        var submit = WTSubmitAddress()
+        submit.tabID = frontTabID
+        submit.text = address
+        send(.submitAddress(submit))
+    }
+}

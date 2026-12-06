@@ -961,6 +961,18 @@
         }
       }
     },
+    "catalogue.state.preview": {
+      "comment": "Design catalogue: a state of the window.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Preview over a Site"
+          }
+        }
+      }
+    },
     "catalogue.state.prompt": {
       "comment": "Design catalogue: a state of the window.",
       "extractionState": "manual",
@@ -4329,6 +4341,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Permissions"
+          }
+        }
+      }
+    },
+    "preview.close": {
+      "comment": "Command (Escape on a Mac) and button of a Preview (100): the page over the Site is closed, and the Site is as it was. Also what a screen reader says of the dimmed Site behind it, which a press closes it by.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close Preview"
+          }
+        }
+      }
+    },
+    "preview.keep": {
+      "comment": "Command (Command-O on a Mac) and button of a Preview, the page a link in a Site opened over the Site (100): the page is kept as a tab of its own, in front, as it is.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open as Tab"
+          }
+        }
+      }
+    },
+    "preview.label": {
+      "comment": "What a screen reader calls the panel that shows a page over a Site, opened by a link pressed in the Site (100).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview"
           }
         }
       }
