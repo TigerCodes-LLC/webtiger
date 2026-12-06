@@ -48,7 +48,7 @@ It prints what it found and what it left out, as counts. It never prints an addr
 - **Boosts made in Arc's visual editor (Boosts 2.0).** Their content is not in Arc's folder. It sits in a database cache elsewhere on the machine, in a format that needs its own reader. Tracked as the first follow-up (§9).
 - **Easels and Notes.** Their content is on Arc's servers. The sidebar has only their names; the summary counts them.
 - **Split views.** The tabs are kept, in order, where the split was. The split itself is not (WebTiger's split view is W5).
-- **Cookies, passwords, history, extensions.** These are Chromium profile data, and the general Chromium importer's job in W7.
+- **Cookies, passwords, history, extensions.** These are Chromium profile data, and the general Chromium importer's job in W7. (Its bookmarks since designed: [098](098-importing-from-chromium-browsers.md).)
 
 ## 5. How Arc's sidebar file is read
 

@@ -744,7 +744,7 @@ The pack: download, verification, updates, removal, the minimum-safe-version rul
 
 Preview; the Quick window; link rules; picture-in-picture and media controls; print and PDF; share in and out; default-browser flows; Shortcuts and App Intents, jump lists, Android shortcuts; Spotlight for Sites; the importers for Chrome, Safari, Firefox and Edge.
 
-**Where W7 stands (2026-12-01).** Link rules are begun ahead of the rest ([087](087-link-rules.md)): a file written from Arc has them, and until there are rules here the import ([085](085-an-imported-file-becomes-spaces.md)) can only count them. A rule sends an address that comes from another app to a Space; an engine chosen by a rule waits for W6, and the Quick window is not built. The core's part is built (contract 1.76, the store's version 21): the rules are kept, said, added and taken away, and an address from outside opens in the Space of the first rule that means it. The Mac, the iPad, the iPhone and Android have the page for rules, from a command in the command bar: the rules as sentences, one added and one taken away. A file's rules that name one of its Spaces are kept when the file is imported (contract 1.77). A real link from another app, with a rule, has been tried by hand on Android's emulator and on no Apple system. Nothing else of W7 is begun.
+**Where W7 stands (2026-12-01).** Link rules are begun ahead of the rest ([087](087-link-rules.md)): a file written from Arc has them, and until there are rules here the import ([085](085-an-imported-file-becomes-spaces.md)) can only count them. A rule sends an address that comes from another app to a Space; an engine chosen by a rule waits for W6, and the Quick window is not built. The core's part is built (contract 1.76, the store's version 21): the rules are kept, said, added and taken away, and an address from outside opens in the Space of the first rule that means it. The Mac, the iPad, the iPhone and Android have the page for rules, from a command in the command bar: the rules as sentences, one added and one taken away. A file's rules that name one of its Spaces are kept when the file is imported (contract 1.77). A real link from another app, with a rule, has been tried by hand on Android's emulator and on no Apple system. The importer for Chrome, Edge and Brave, their bookmarks, is designed ([098](098-importing-from-chromium-browsers.md)). Nothing else of W7 is begun.
 
 ### W8 — Plugins (large)
 
@@ -1350,6 +1350,18 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 5. A window left with no tab has an empty one, as 090's row does.
 6. No undo.
 7. The Mac first.
+
+**Importing from Chrome, Edge and Brave** ([098](098-importing-from-chromium-browsers.md) §6, put on 2026-12-05; designed, and nothing of it built):
+
+1. Each profile a Space with its own logins.
+2. The bookmarks bar the Space's Sites, its folders Groups.
+3. The other and the mobile bookmarks a Group each.
+4. Bookmarks only: no passwords, cookies, history or open tabs.
+5. One reader for Chrome, Edge and Brave.
+6. The command line first, as 002 did; a page in the app later.
+7. A profile's bookmarks kept in the browser's account after its own, in each part.
+8. Bookmarks the browser keeps encrypted are not read, and said.
+9. A profile with no bookmarks is no Space, and counted.
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
