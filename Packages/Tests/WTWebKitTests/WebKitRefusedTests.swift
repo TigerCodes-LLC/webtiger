@@ -86,6 +86,10 @@ final class WebKitRefusedTests: RuleListTestCase {
         await create(1)
         let page = site.url("/kinds")
         _ = await load(1, page)
+        // The page is let finish first. A load is answered at once, and the page commits when
+        // the engine gets to it: on the iPhone's simulator that has been three seconds later,
+        // and until then nothing at all has been asked about, its own document included.
+        await wait(1, "the page to finish") { self.finished($0) }
         let asked = await askedOfThings(in: 1, expecting: 0)
         XCTAssertEqual(asked, [])
         XCTAssertEqual(documentsAsked(in: 1).map(\.url), [page])
