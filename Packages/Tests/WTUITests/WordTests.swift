@@ -18,7 +18,9 @@ final class WordTests: XCTestCase {
     }
 
     /// A key made while the app runs: answered for when the catalogue has it, and not
-    /// otherwise, so that no key's own text is ever shown for words.
+    /// otherwise, so that no key's own text is ever shown for words. On the main actor, where the
+    /// failed page asks for its words.
+    @MainActor
     func testAKeyMadeAtRunTimeIsAStringOnlyWhenTheCatalogueHasIt() {
         XCTAssertEqual(Word(named: "error.net.dns")?.string(), Words.errorNetDns.string())
         XCTAssertNil(Word(named: "error.net.no_such_code"))
