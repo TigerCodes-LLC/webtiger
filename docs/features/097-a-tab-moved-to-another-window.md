@@ -108,4 +108,4 @@ What closing it would have left (090 §3.4): the tab it was shown beside, else t
 - [ ] The owner's word on §6.
 - [x] The core (step 1).
 - [x] The Mac (step 2), but for dragging between windows (§8).
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-05: `lint`, `core` (1172, and the strings tool's 24), `unit` (641 on the Mac), `build`, the Mac's UI suite (100), `ios` (617 on the iPhone simulator), the iPhone's UI suite (83), `android` (754 and 43 on the JVM) and `android-device` (273 on the emulator).
