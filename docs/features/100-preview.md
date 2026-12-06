@@ -114,6 +114,7 @@ Known now: Android's WebView says that a navigation followed a press, but not wh
 
 - [ ] The owner's word on §6.
 - [x] The core (step 1): the rule and the fast path's question, the Preview as a tab of the core's own, kept, closed and come back; contract 1.88.
+- [x] The gate over the core: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-06: `lint`, `core` (1231, and the strings tool's 24), `unit` (641 on the Mac), `build`, the Mac's UI suite (101), `ios` (617 on the iPhone simulator), the iPhone's UI suite (84), `android` (755 and 43 on the JVM) and `android-device` (273 on the emulator).
 - [ ] The Mac (step 2).
 - [ ] The iPad and the iPhone (step 3).
 - [ ] Android (step 4).
