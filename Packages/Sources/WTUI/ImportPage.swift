@@ -24,6 +24,9 @@ struct ImportPage: View {
     let done: () -> Void
     /// The system's picker is open.
     @State private var picking = false
+    /// The kinds of file the picker offers: a portable file, which is text, and a file of
+    /// bookmarks another browser exported, which is HTML (099).
+    static let kinds: [UTType] = [.json, .plainText, .html]
 
     init(core: any CoreClient, source: ImportSource, done: @escaping () -> Void) {
         _model = State(initialValue: ImportModel(core: core))
@@ -35,7 +38,7 @@ struct ImportPage: View {
         ImportView(model: model, choose: choose, done: done)
             // The system's own picker, for a file of text. It is a dialog of the system's:
             // only the app itself, started for real, shows it.
-            .fileImporter(isPresented: $picking, allowedContentTypes: [.json, .plainText]) { chosen in
+            .fileImporter(isPresented: $picking, allowedContentTypes: Self.kinds) { chosen in
                 guard case let .success(file) = chosen else { return }
                 switch Chosen(file) {
                 case let .file(data): model.read(data)

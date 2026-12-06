@@ -361,8 +361,8 @@
     <string name="error_net_tls_untrusted">This device doesn’t trust this site’s certificate.</string>
     <!-- The process drawing the page died. -->
     <string name="error_page_renderer_gone">The page stopped unexpectedly.</string>
-    <!-- Why a file could not be imported, on the import page: the file is not in WebTiger's import format. 'webtiger import' is a command; it is not translated. -->
-    <string name="error_portable_malformed">This is not a file that “webtiger import” wrote.</string>
+    <!-- Why a file could not be imported, on the import page: the file is neither in WebTiger's import format nor a file of bookmarks a browser exported. 'webtiger import' is a command; it is not translated. -->
+    <string name="error_portable_malformed">This is neither a file that “webtiger import” wrote nor a file of bookmarks.</string>
     <!-- Why a file could not be imported, on the import page. -->
     <string name="error_portable_newer">This file was written by a newer WebTiger. Update WebTiger to import it.</string>
     <!-- Why a file could not be imported, on the import page: the file is some other program's. -->
@@ -531,8 +531,8 @@
     <string name="history_search">Search history</string>
     <!-- Title of the list of pages visited. -->
     <string name="history_title">History</string>
-    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, before a file is chosen. 'webtiger import' is a command a person types in a terminal; it is not translated. -->
-    <string name="import_about">Choose the file that “webtiger import” wrote. You will see what is in it before anything is added.</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, before a file is chosen. 'webtiger import' is a command a person types in a terminal; it is not translated. A file of bookmarks is the file a browser writes when it is told to export its bookmarks. -->
+    <string name="import_about">Choose the file that “webtiger import” wrote, or a file of bookmarks another browser exported. You will see what is in it before anything is added.</string>
     <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the Spaces are made. They are in the list of Spaces. -->
     <string name="import_added">Spaces added: %d</string>
     <!-- Button the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: adds the Spaces. -->
@@ -599,6 +599,8 @@
     <string name="import_reading">Reading the file…</string>
     <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Arc is a browser's name, not translated. -->
     <string name="import_source_arc">From Arc</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the file is one a browser wrote when it was told to export its bookmarks, which does not say which browser. -->
+    <string name="import_source_bookmarks">From a file of bookmarks</string>
     <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Brave is a browser's name, not translated. -->
     <string name="import_source_brave">From Brave</string>
     <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Chrome is a browser's name, not translated. -->

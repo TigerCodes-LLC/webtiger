@@ -3863,7 +3863,8 @@ public nonisolated struct WTImportRead: Sendable {
   // methods supported on all messages.
 
   /// The app the file says it came from, when that is a plain word
-  /// ("arc"); empty otherwise.
+  /// ("arc"); empty otherwise. Since 1.87, "bookmarks" for a file of
+  /// bookmarks another browser exported (099), which says no app.
   public var source: String = String()
 
   /// The name each Space that would be made would have, in order. Empty for

@@ -292,8 +292,15 @@ internal fun importSourceWords(said: ImportRead): Int? =
         "chrome" -> R.string.import_source_chrome
         "edge" -> R.string.import_source_edge
         "brave" -> R.string.import_source_brave
+        "bookmarks" -> R.string.import_source_bookmarks
         else -> null
     }
+
+/**
+ * The kinds of file the system's picker offers: a portable file, which is text, and a file of bookmarks another browser
+ * exported, which is HTML (099).
+ */
+internal val importKinds = arrayOf("application/json", "text/plain", "text/html")
 
 /** The words for a code a file was refused with: its own, or those for a file that could not be read. Never the code's text. */
 @StringRes
@@ -369,7 +376,7 @@ internal fun ImportPage(session: BrowserSession, source: ImportSource, onDone: (
         model,
         onChoose = {
             when (source) {
-                ImportSource.Picker -> picker.launch(arrayOf("application/json", "text/plain"))
+                ImportSource.Picker -> picker.launch(importKinds)
                 is ImportSource.Given -> source.file?.let(model::read) ?: model.couldNotRead()
             }
         },

@@ -3,8 +3,8 @@
 // test may put on the screen: the page says what it holds before anything is made, "Import"
 // adds its Spaces, and each is in the list of Spaces with its row asleep until something of
 // it is chosen; the tab the file says was put away is in its Space's Archive (086), and the
-// file's rule for that Space is among the link rules (087). A file that is none is refused in
-// words.
+// file's rule for that Space is among the link rules (087). A file of bookmarks another browser
+// exported becomes a Space of its own (099). A file that is none is refused in words.
 import XCTest
 
 @MainActor
@@ -28,6 +28,30 @@ final class ImportTests: AppTestCase {
          "link_rules":[{"match":"contains","pattern":"meet","target":"quick_window"},
                        {"match":"equals","pattern":"example.com/board","target":"space","space":0}],
          "archive":[{"title":"Old page",\(page("/sized")),"archived_at":1722643200000,"space":0}]}
+        """
+    }
+
+    /// A file of bookmarks as a browser exports it (099): its bar marked, with a bookmark
+    /// and a folder of one; a bookmark in no folder, and one whose address is a script. Its
+    /// addresses are the test site's.
+    private var bookmarks: String {
+        """
+        <!DOCTYPE NETSCAPE-Bookmark-file-1>
+        <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+        <TITLE>Bookmarks</TITLE>
+        <H1>Bookmarks</H1>
+        <DL><p>
+            <DT><H3 ADD_DATE="1655526400" PERSONAL_TOOLBAR_FOLDER="true">Bookmarks bar</H3>
+            <DL><p>
+                <DT><A HREF="\(site.url("/landed"))" ADD_DATE="1655526400">Landing</A>
+                <DT><H3 ADD_DATE="1655526400">Clients</H3>
+                <DL><p>
+                    <DT><A HREF="\(site.url("/find"))" ADD_DATE="1655526400">Finding</A>
+                </DL><p>
+            </DL><p>
+            <DT><A HREF="\(site.url("/links"))" ADD_DATE="1655526400">Linking</A>
+            <DT><A HREF="javascript:alert(1)" ADD_DATE="1655526400">Script</A>
+        </DL><p>
         """
     }
 
@@ -165,6 +189,50 @@ final class ImportTests: AppTestCase {
         #endif
     }
 
+    func testAFileOfBookmarksAnotherBrowserExportedIsShownAndBecomesASpace() {
+        let app = launch(start: site.url("/"), importFile: bookmarks)
+        XCTAssertTrue(pageShows("Home", in: app), "the page loaded")
+        let chip = app.buttons["space-chip"]
+        let tabs = app.windows.element(boundBy: 0).buttons.matching(identifier: "tab")
+
+        // What it holds is said before anything is made: that it is a file of bookmarks,
+        // its one Space, named by the file, and the counts: the bar's folder and the
+        // bookmarks in no folder each a Group.
+        openImport(in: app)
+        press(app.buttons["import-choose"])
+        XCTAssertEqual(text("import-source", in: app), "From a file of bookmarks")
+        XCTAssertEqual(texts("import-space", in: app), ["Bookmarks"])
+        XCTAssertEqual(text("import-count-spaces", in: app), "Spaces: 1")
+        XCTAssertEqual(text("import-count-groups", in: app), "Groups: 2")
+        XCTAssertEqual(text("import-count-sites", in: app), "Sites: 3")
+        XCTAssertEqual(texts("import-left-out", in: app), ["Sites and tabs whose address is not a web address: 1"])
+        audit(app, "what a file of bookmarks holds")
+
+        // "Import": its Space is added, and nothing is loaded.
+        let asked = site.requests.count
+        press(app.buttons["import-apply"])
+        XCTAssertEqual(text("import-added", in: app), "Spaces added: 1")
+        press(app.buttons["import-done"])
+        XCTAssertTrue(app.buttons["import-done"].waitForNonExistence(timeout: 30), "the page is put away")
+
+        // Shown, it opens on an empty tab: the bar's bookmark a Site, asleep, and each Group
+        // shut, its Site out of the way.
+        press(chip)
+        let made = app.buttons["space-2"]
+        XCTAssertTrue(made.waitForExistence(timeout: 30), "the file's Space is in the list")
+        press(made)
+        XCTAssertTrue(app.staticTexts["empty-tab"].waitForExistence(timeout: 30), "it opens on an empty tab")
+        let says = NSPredicate(format: "label == %@", "Space: Bookmarks")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: says, object: chip)], timeout: 30), .completed)
+        expect(tabs, toCount: 2, "the bar's bookmark, and the empty tab")
+        expect(tabs.element(boundBy: 0), toSay: "Site, Asleep", "the bar's bookmark is a Site, asleep")
+        let groups = app.descendants(matching: .any).matching(identifier: "group")
+        expect(groups, toCount: 2, "the bar's folder, and the bookmarks in no folder")
+        expect(groups.element(boundBy: 0), toSay: "Group, shut, Sites: 1", "shut")
+        expect(groups.element(boundBy: 1), toSay: "Group, shut, Sites: 1", "shut")
+        XCTAssertEqual(site.requests.count, asked, "neither adding the Space nor showing it loaded anything")
+    }
+
     func testAFileWithNoSpaceInItHasNothingToImport() {
         let empty = "{\"format\":\"webtiger.portable\",\"version\":1,\"source\":{\"app\":\"arc\"},\"login_sets\":[],\"spaces\":[]}"
         let app = launch(start: site.url("/"), importFile: empty)
@@ -184,7 +252,7 @@ final class ImportTests: AppTestCase {
         XCTAssertTrue(pageShows("Home", in: app), "the page loaded")
         openImport(in: app)
         press(app.buttons["import-choose"])
-        XCTAssertEqual(text("import-refusal", in: app), "This is not a file that “webtiger import” wrote.")
+        XCTAssertEqual(text("import-refusal", in: app), "This is neither a file that “webtiger import” wrote nor a file of bookmarks.")
         XCTAssertTrue(app.buttons["import-choose"].exists, "another file can be chosen")
         XCTAssertFalse(app.buttons["import-apply"].exists, "and there is nothing to import")
         audit(app, "a file that was refused")

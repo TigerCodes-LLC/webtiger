@@ -2162,13 +2162,13 @@
       }
     },
     "error.portable.malformed": {
-      "comment": "Why a file could not be imported, on the import page: the file is not in WebTiger's import format. 'webtiger import' is a command; it is not translated.",
+      "comment": "Why a file could not be imported, on the import page: the file is neither in WebTiger's import format nor a file of bookmarks a browser exported. 'webtiger import' is a command; it is not translated.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is not a file that “webtiger import” wrote."
+            "value": "This is neither a file that “webtiger import” wrote nor a file of bookmarks."
           }
         }
       }
@@ -3182,13 +3182,13 @@
       }
     },
     "import.about": {
-      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, before a file is chosen. 'webtiger import' is a command a person types in a terminal; it is not translated.",
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, before a file is chosen. 'webtiger import' is a command a person types in a terminal; it is not translated. A file of bookmarks is the file a browser writes when it is told to export its bookmarks.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose the file that “webtiger import” wrote. You will see what is in it before anything is added."
+            "value": "Choose the file that “webtiger import” wrote, or a file of bookmarks another browser exported. You will see what is in it before anything is added."
           }
         }
       }
@@ -3585,6 +3585,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "From Arc"
+          }
+        }
+      }
+    },
+    "import.source.bookmarks": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the file is one a browser wrote when it was told to export its bookmarks, which does not say which browser.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From a file of bookmarks"
           }
         }
       }

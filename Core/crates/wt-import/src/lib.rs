@@ -8,6 +8,7 @@
 //! [`ImportError`] carry counts and codes only.
 
 pub mod arc;
+pub mod bookmarks;
 pub mod chromium;
 pub mod portable;
 

@@ -49,6 +49,10 @@ Arc stops working on 22 December 2026. `webtiger import arc` reads Arc's data fo
 
 `webtiger import chrome` (or `edge`, or `brave`) reads the browser's profiles from its data folder and writes their bookmarks to one file that WebTiger will read: each profile a Space with logins of its own, its bookmarks bar its Sites, and its folders their Groups. It reads the profiles' names and bookmarks and nothing else (no passwords, cookies or history), and changes nothing in the browser's folder. See [`docs/features/098-importing-from-chromium-browsers.md`](docs/features/098-importing-from-chromium-browsers.md).
 
+## Coming from Firefox, or another browser?
+
+Export your bookmarks from it to a file (in Firefox, "Export Bookmarks to HTML…"; in Chrome, Edge or Brave, "Export bookmarks"), and choose that file on WebTiger's import page: it becomes one Space with logins of its own, the bookmarks toolbar its Sites and the other folders its Groups. Nothing of the browser's own folder is read. Safari's export is said to write the same kind of file, but none has been tried yet. See [`docs/features/099-a-file-of-bookmarks.md`](docs/features/099-a-file-of-bookmarks.md).
+
 ## Contributing, security, licence
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to propose a change. Contributions are accepted under the Developer Certificate of Origin.

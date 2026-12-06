@@ -479,6 +479,9 @@ class ImportModelTest {
         assertEquals(R.string.import_source_chrome, importSourceWords(said().copy(source = "chrome")))
         assertEquals(R.string.import_source_edge, importSourceWords(said().copy(source = "edge")))
         assertEquals(R.string.import_source_brave, importSourceWords(said().copy(source = "brave")))
+        assertEquals(R.string.import_source_bookmarks, importSourceWords(said().copy(source = "bookmarks")))
+        // The picker offers a portable file and a file of bookmarks (099).
+        assertEquals(listOf("application/json", "text/plain", "text/html"), importKinds.toList())
         assertNull(importSourceWords(said().copy(source = "another")))
         assertNull(importSourceWords(said().copy(source = "")))
     }

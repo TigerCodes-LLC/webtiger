@@ -1122,6 +1122,69 @@ class ThroughTheCoreTest {
         }
 
     /**
+     * A file of bookmarks another browser exported (099), through the real core: the core knows
+     * it by its first line and says what it holds, one Space named by the file, the bookmarks of
+     * its bar the Space's Sites and every folder a Group; and makes that Space when told, with
+     * logins of its own. Shown, it opens on an empty tab, its bar's bookmark asleep.
+     */
+    @Test
+    fun aFileOfBookmarksIsReadByTheRealCoreAndMadeOneSpace() =
+        runBlocking {
+            val running = session()
+            val model = BrowserModel(running)
+            onMain { model.open() }
+            await("the window's first snapshot") { model.tab.tab_id != 0L }
+            val file =
+                """
+                <!DOCTYPE NETSCAPE-Bookmark-file-1>
+                <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+                <TITLE>Bookmarks</TITLE>
+                <H1>Bookmarks</H1>
+                <DL><p>
+                    <DT><H3 PERSONAL_TOOLBAR_FOLDER="true">Bookmarks bar</H3>
+                    <DL><p>
+                        <DT><A HREF="https://example.com/landed">Landing</A>
+                        <DT><H3>Clients</H3>
+                        <DL><p>
+                            <DT><A HREF="https://example.com/find">Finding</A>
+                        </DL><p>
+                    </DL><p>
+                    <DT><A HREF="https://example.com/links">Linking</A>
+                    <DT><A HREF="javascript:alert(1)">Script</A>
+                </DL><p>
+                """.trimIndent()
+            val page = ImportModel(running)
+            onMain { page.read(file.toByteArray()) }
+            await("what the file holds") { page.read != null }
+            onMain {
+                val said = page.read!!
+                assertEquals("bookmarks", said.source)
+                assertEquals(listOf("Bookmarks"), said.space_names)
+                assertEquals(listOf(2, 3, 0, 0), listOf(said.groups, said.sites, said.favourites, said.tabs))
+                assertEquals(listOf("import.addresses_refused" to 1L), said.left_out.map { it.code to it.count })
+                assertTrue(page.canImport)
+            }
+
+            onMain { page.apply() }
+            await("the Space made") { page.step is ImportModel.Step.Made }
+            onMain { assertEquals(ImportModel.Step.Made(1), page.step) }
+            val spaces = running.core.request(Request(query_spaces = QuerySpaces())).spaces_page!!.spaces
+            assertEquals(listOf("Bookmarks"), spaces.drop(1).map { it.name })
+            assertNotEquals("with logins of its own", spaces[0].logins, spaces[1].logins)
+
+            // Shown, it opens on an empty tab: the bar's bookmark is asleep, the Groups are
+            // shut, and no page is made for anything of it.
+            val made = pages.made.size
+            onMain { model.showSpace(spaces[1].space_id) }
+            await("the imported Space shown") { model.spaceName == "Bookmarks" }
+            onMain {
+                assertEquals(listOf(true, false), model.tabs.map { it.asleep })
+                assertEquals("the tab in front is an empty one", 0L, model.tab.web_view_id)
+                assertEquals(made, pages.made.size)
+            }
+        }
+
+    /**
      * Fake mode's list (063), through the real core: a launch that has one has the core open
      * each address by itself, in its turn, in a new tab in front, as a link from another app
      * is opened. The shell asked for none of them.

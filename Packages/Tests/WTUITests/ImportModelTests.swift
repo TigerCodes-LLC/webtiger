@@ -2,6 +2,7 @@
 // in parts, in order; what the core says of it is what the page shows; the core is asked to
 // make the Spaces, and told when the page is done with a file; and what the core says was left
 // out is said in the shell's own words.
+import UniformTypeIdentifiers
 import WTContract
 import WTCoreClient
 @testable import WTUI
@@ -183,7 +184,10 @@ final class ImportModelTests: XCTestCase {
             ImportModel.words(for: "portable.newer", english),
             "This file was written by a newer WebTiger. Update WebTiger to import it."
         )
-        XCTAssertEqual(ImportModel.words(for: "portable.malformed", english), "This is not a file that “webtiger import” wrote.")
+        XCTAssertEqual(
+            ImportModel.words(for: "portable.malformed", english),
+            "This is neither a file that “webtiger import” wrote nor a file of bookmarks."
+        )
         XCTAssertEqual(ImportModel.words(for: "portable.wrong_format", english), "This is not a file that “webtiger import” wrote.")
         XCTAssertEqual(ImportModel.words(for: "import.too_large", english), "The file is too large to import.")
         XCTAssertEqual(ImportModel.words(for: "import.no_room", english), "There is no room for more Spaces.")
@@ -416,6 +420,11 @@ final class ImportModelTests: XCTestCase {
             other.source = app
             XCTAssertEqual(ImportModel.source(other)?.string(english), words)
         }
+        // A file of bookmarks another browser exported, which says no app (099).
+        other.source = "bookmarks"
+        XCTAssertEqual(ImportModel.source(other)?.string(english), "From a file of bookmarks")
+        // The picker offers a portable file and a file of bookmarks.
+        XCTAssertEqual(ImportPage.kinds, [.json, .plainText, .html])
         other.source = "another"
         XCTAssertNil(ImportModel.source(other))
         other.source = ""

@@ -233,7 +233,7 @@ internal class AppImportTest {
         openImport()
         press("import-choose")
         awaitTag("import-refusal")
-        assertEquals(listOf("This is not a file that “webtiger import” wrote."), texts("import-refusal"))
+        assertEquals(listOf("This is neither a file that “webtiger import” wrote nor a file of bookmarks."), texts("import-refusal"))
         assertTrue("another can be chosen", exists("import-choose"))
         assertFalse(exists("import-apply"))
         press("import-cancel")

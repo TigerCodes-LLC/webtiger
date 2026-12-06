@@ -1,17 +1,23 @@
 //! The reader of an imported file (085): a portable file's bytes (002 §6),
-//! as what the app makes Spaces of. The file's JSON is read here and nowhere
-//! else in the core's library; what a Space of it becomes is the app's rule.
+//! or a file of bookmarks another browser exported (099), as what the app
+//! makes Spaces of. Either file is read here and nowhere else in the core's
+//! library; what a Space of it becomes is the app's rule.
 
 use wt_app::{
     ImportArchived, ImportFile, ImportIcon, ImportNode, ImportRule, ImportSpace, ImportTab,
 };
-use wt_import::{Icon, Match, Node, Portable, PortableError, Target};
+use wt_import::{Icon, Match, Node, Portable, PortableError, Target, bookmarks};
 
-/// What a portable file says, or the code it is refused with: no text, not
-/// this format, or one written by a later WebTiger.
+/// What a file says, or the code it is refused with: no text, not this
+/// format, or one written by a later WebTiger. A file of bookmarks is known
+/// by its first line; any other is read as a portable file.
 pub(crate) fn read(bytes: &[u8]) -> Result<ImportFile, &'static str> {
     let text = std::str::from_utf8(bytes).map_err(|_| PortableError::Malformed.code())?;
-    let file = Portable::from_json(text).map_err(PortableError::code)?;
+    let file = if bookmarks::is_bookmarks_file(text) {
+        bookmarks::read(text)
+    } else {
+        Portable::from_json(text).map_err(PortableError::code)?
+    };
     Ok(ImportFile {
         source: file.source.app,
         spaces: file.spaces.into_iter().map(space).collect(),
@@ -190,6 +196,57 @@ mod tests {
                 ("chat", true, None),
                 ("docs", false, None),
             ]
+        );
+    }
+
+    #[test]
+    fn a_file_of_bookmarks_is_read_as_one_and_says_so() {
+        let text = "\u{feff}<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n\
+            <DT><H3 PERSONAL_TOOLBAR_FOLDER=\"true\">Bookmarks bar</H3>\n<DL><p>\n\
+            <DT><A HREF=\"https://mail.example.com/\">Mail</A>\n</DL><p>\n\
+            <DT><A HREF=\"https://news.example.com/\">News</A>\n</DL><p>\n";
+        let read = read(text.as_bytes()).unwrap();
+        assert_eq!(read.source, "bookmarks");
+        assert_eq!(read.spaces.len(), 1);
+        let space = &read.spaces[0];
+        assert_eq!(space.name, "Bookmarks");
+        assert_eq!(space.logins, "bookmarks");
+        assert_eq!(
+            space.sites,
+            [
+                ImportNode::Site {
+                    title: "Mail".to_owned(),
+                    address: "https://mail.example.com/".to_owned(),
+                },
+                ImportNode::Group {
+                    name: "Bookmarks".to_owned(),
+                    children: vec![ImportNode::Site {
+                        title: "News".to_owned(),
+                        address: "https://news.example.com/".to_owned(),
+                    }],
+                },
+            ]
+        );
+        assert!(read.link_rules.is_empty() && read.archive.is_empty() && read.notes.is_empty());
+        assert_eq!(read.tweaks, 0);
+    }
+
+    #[test]
+    fn a_file_that_is_neither_or_no_text_is_refused_and_a_portable_file_is_read_as_before() {
+        assert_eq!(
+            read(b"<!DOCTYPE html>\n<DL><DT><A HREF=\"https://a.example.com/\">A</A>").err(),
+            Some("portable.malformed")
+        );
+        assert_eq!(
+            read(b"\xff\xfe<!DOCTYPE NETSCAPE-Bookmark-file-1>").err(),
+            Some("portable.malformed"),
+            "not UTF-8"
+        );
+        assert_eq!(
+            read(Portable::new("arc").to_json().as_bytes())
+                .unwrap()
+                .source,
+            "arc"
         );
     }
 }

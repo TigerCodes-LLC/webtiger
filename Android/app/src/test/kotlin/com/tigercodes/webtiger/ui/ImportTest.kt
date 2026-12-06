@@ -214,7 +214,7 @@ class ImportTest {
         show()
         open()
         press("import-choose")
-        compose.onNodeWithTag("import-refusal").assertTextEquals("This is not a file that “webtiger import” wrote.")
+        compose.onNodeWithTag("import-refusal").assertTextEquals("This is neither a file that “webtiger import” wrote nor a file of bookmarks.")
         assertTrue("another can be chosen", exists("import-choose"))
         assertFalse(exists("import-apply"))
         // The next is one the core takes: why the last was not is said no more.

@@ -903,9 +903,9 @@ enum Words {
     /// The process drawing the page died.
     static let errorPageRendererGone = Word(key: "error.page.renderer_gone")
 
-    /// This is not a file that “webtiger import” wrote.
+    /// This is neither a file that “webtiger import” wrote nor a file of bookmarks.
     ///
-    /// Why a file could not be imported, on the import page: the file is not in WebTiger's import format. 'webtiger import' is a command; it is not translated.
+    /// Why a file could not be imported, on the import page: the file is neither in WebTiger's import format nor a file of bookmarks a browser exported. 'webtiger import' is a command; it is not translated.
     static let errorPortableMalformed = Word(key: "error.portable.malformed")
 
     /// This file was written by a newer WebTiger. Update WebTiger to import it.
@@ -1328,9 +1328,9 @@ enum Words {
     /// Title of the list of pages visited.
     static let historyTitle = Word(key: "history.title")
 
-    /// Choose the file that “webtiger import” wrote. You will see what is in it before anything is added.
+    /// Choose the file that “webtiger import” wrote, or a file of bookmarks another browser exported. You will see what is in it before anything is added.
     ///
-    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, before a file is chosen. 'webtiger import' is a command a person types in a terminal; it is not translated.
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, before a file is chosen. 'webtiger import' is a command a person types in a terminal; it is not translated. A file of bookmarks is the file a browser writes when it is told to export its bookmarks.
     static let importAbout = Word(key: "import.about")
 
     /// Spaces added: %d
@@ -1497,6 +1497,11 @@ enum Words {
     ///
     /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Arc is a browser's name, not translated.
     static let importSourceArc = Word(key: "import.source.arc")
+
+    /// From a file of bookmarks
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the file is one a browser wrote when it was told to export its bookmarks, which does not say which browser.
+    static let importSourceBookmarks = Word(key: "import.source.bookmarks")
 
     /// From Brave
     ///
@@ -2976,6 +2981,7 @@ extension Word {
         "import.none",
         "import.reading",
         "import.source.arc",
+        "import.source.bookmarks",
         "import.source.brave",
         "import.source.chrome",
         "import.source.edge",
