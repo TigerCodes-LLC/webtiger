@@ -3589,6 +3589,42 @@
         }
       }
     },
+    "import.source.brave": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Brave is a browser's name, not translated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Brave"
+          }
+        }
+      }
+    },
+    "import.source.chrome": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Chrome is a browser's name, not translated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Chrome"
+          }
+        }
+      }
+    },
+    "import.source.edge": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Edge is a browser's name, not translated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Edge"
+          }
+        }
+      }
+    },
     "import.title": {
       "comment": "Heading of the import page.",
       "extractionState": "manual",

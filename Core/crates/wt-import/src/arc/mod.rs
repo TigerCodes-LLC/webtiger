@@ -5,7 +5,7 @@
 //! history.
 
 mod extras;
-mod json;
+pub(crate) mod json;
 mod sidebar;
 
 use std::path::{Path, PathBuf};

@@ -1498,6 +1498,21 @@ enum Words {
     /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Arc is a browser's name, not translated.
     static let importSourceArc = Word(key: "import.source.arc")
 
+    /// From Brave
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Brave is a browser's name, not translated.
+    static let importSourceBrave = Word(key: "import.source.brave")
+
+    /// From Chrome
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Chrome is a browser's name, not translated.
+    static let importSourceChrome = Word(key: "import.source.chrome")
+
+    /// From Edge
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Edge is a browser's name, not translated.
+    static let importSourceEdge = Word(key: "import.source.edge")
+
     /// Import
     ///
     /// Heading of the import page.
@@ -2961,6 +2976,9 @@ extension Word {
         "import.none",
         "import.reading",
         "import.source.arc",
+        "import.source.brave",
+        "import.source.chrome",
+        "import.source.edge",
         "import.title",
         "import.unnamed",
         "in_the_clear.proceed",

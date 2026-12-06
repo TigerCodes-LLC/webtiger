@@ -1,9 +1,10 @@
 //! `webtiger`: the command line.
 //!
-//! W0 has one command, `webtiger import arc` (002). A command line is a
-//! shell like any other: the core's crates give it codes and counts, and the
-//! words are here. It prints counts and the paths it was given, and never an
-//! address or a title from the data it reads.
+//! Its commands import another browser's data: `webtiger import arc` (002),
+//! and `webtiger import chrome`, `edge` and `brave` (098). A command line is
+//! a shell like any other: the core's crates give it codes and counts, and
+//! the words are here. It prints counts and the paths it was given, and
+//! never an address or a title from the data it reads.
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -11,6 +12,7 @@ use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
 use wt_import::arc::{Options, default_folder, import};
+use wt_import::chromium::{self, Browser};
 use wt_import::{Portable, Summary};
 
 /// The file `import arc` writes when `--out` is not given.
@@ -36,6 +38,25 @@ enum Command {
 enum Source {
     /// Arc: Spaces, folders, pinned tabs, Favorites, link rules, legacy Boosts
     Arc(ArcArgs),
+    /// Chrome: each profile's bookmarks
+    Chrome(ChromiumArgs),
+    /// Edge: each profile's bookmarks
+    Edge(ChromiumArgs),
+    /// Brave: each profile's bookmarks
+    Brave(ChromiumArgs),
+}
+
+#[derive(Args)]
+struct ChromiumArgs {
+    /// The browser's data folder, or a copy of it [default: where it keeps it on this machine]
+    #[arg(long, value_name = "FOLDER")]
+    from: Option<PathBuf>,
+    /// The file to write [default: webtiger-<browser>-import.json]
+    #[arg(long, value_name = "FILE")]
+    out: Option<PathBuf>,
+    /// Replace the output file if it exists
+    #[arg(long)]
+    force: bool,
 }
 
 #[derive(Args)]
@@ -66,6 +87,15 @@ fn main() -> ExitCode {
         Command::Import {
             source: Source::Arc(args),
         } => import_arc(&args),
+        Command::Import {
+            source: Source::Chrome(args),
+        } => import_chromium(Browser::Chrome, &args),
+        Command::Import {
+            source: Source::Edge(args),
+        } => import_chromium(Browser::Edge, &args),
+        Command::Import {
+            source: Source::Brave(args),
+        } => import_chromium(Browser::Brave, &args),
     };
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
@@ -122,6 +152,40 @@ fn import_arc(args: &ArcArgs) -> Result<(), Failure> {
         code: "import.output_unwritable",
     })?;
     report(&folder, &out, &file.summary());
+    Ok(())
+}
+
+fn import_chromium(browser: Browser, args: &ChromiumArgs) -> Result<(), Failure> {
+    let title = browser_title(browser);
+    let folder = match &args.from {
+        Some(folder) => folder.clone(),
+        None => browser.default_folder().ok_or_else(|| Failure {
+            words: format!(
+                "{title}'s data folder was not found on this machine; name it with --from"
+            ),
+            code: "chromium.folder_missing",
+        })?,
+    };
+    let out = args
+        .out
+        .clone()
+        .unwrap_or_else(|| PathBuf::from(format!("webtiger-{}-import.json", browser.name())));
+    // Checked before reading, so an import is not made only to be refused.
+    if out.exists() && !args.force {
+        return Err(Failure {
+            words: format!("{} exists; pass --force to replace it", out.display()),
+            code: "import.output_exists",
+        });
+    }
+    let file = chromium::import(browser, &folder).map_err(|error| Failure {
+        words: chromium_error_words(error.code()).to_owned(),
+        code: error.code(),
+    })?;
+    write_private(&out, &file, args.force).map_err(|()| Failure {
+        words: format!("{} could not be written", out.display()),
+        code: "import.output_unwritable",
+    })?;
+    report_chromium(title, &folder, &out, &file.summary());
     Ok(())
 }
 
@@ -191,6 +255,65 @@ fn report(folder: &Path, out: &Path, summary: &Summary) {
     }
 }
 
+fn report_chromium(title: &str, folder: &Path, out: &Path, summary: &Summary) {
+    let mut lines = vec![
+        format!("Read {title}'s data in {}", folder.display()),
+        format!(
+            "  {}",
+            counted(
+                summary.spaces,
+                "profile, a Space with logins of its own",
+                "profiles, each a Space with logins of its own"
+            )
+        ),
+        format!(
+            "  {}, {}",
+            counted(summary.groups, "folder", "folders"),
+            counted(summary.sites, "bookmark", "bookmarks")
+        ),
+    ];
+    if !summary.notes.is_empty() {
+        lines.push("Left out or changed:".to_owned());
+        for (code, count) in &summary.notes {
+            lines.push(format!("  {count} × {}", note_words(code)));
+        }
+    }
+    lines.push(
+        "Not read: passwords, cookies, history and open tabs \
+         (docs/features/098-importing-from-chromium-browsers.md)."
+            .to_owned(),
+    );
+    lines.push(format!(
+        "Wrote {}. It holds your addresses and titles: keep it somewhere private.",
+        out.display()
+    ));
+    let mut stdout = std::io::stdout().lock();
+    for line in lines {
+        // Not println!: it panics when stdout is a closed pipe.
+        let _ = writeln!(stdout, "{line}");
+    }
+}
+
+fn browser_title(browser: Browser) -> &'static str {
+    match browser {
+        Browser::Chrome => "Chrome",
+        Browser::Edge => "Edge",
+        Browser::Brave => "Brave",
+    }
+}
+
+fn chromium_error_words(code: &str) -> &'static str {
+    match code {
+        "chromium.folder_missing" => "there is no such folder",
+        "chromium.no_bookmarks" => "no profile in the folder has bookmarks that can be read",
+        "chromium.bookmarks_encrypted" => {
+            "the browser keeps its bookmarks encrypted, with a key the system keeps for you, and \
+             this importer does not read them"
+        }
+        _ => "the import failed",
+    }
+}
+
 fn counted(count: usize, one: &str, many: &str) -> String {
     format!("{count} {}", if count == 1 { one } else { many })
 }
@@ -232,6 +355,26 @@ fn note_words(code: &str) -> &str {
         "arc.boost_unreadable" => "Boost that could not be read",
         "arc.boost_empty" => "Boost with nothing in it",
         "arc.boost_file_too_large" => "Boost file over 1 MB",
+        "chromium.address_not_web" => {
+            "bookmark WebTiger cannot open (the browser's own pages, local files, scripts)"
+        }
+        "chromium.row_unknown" => "bookmark row of a kind this importer does not know",
+        "chromium.too_deep" => "folder nested deeper than 32 levels",
+        "chromium.bookmarks_unreadable" => "profile whose bookmarks could not be read",
+        "chromium.bookmarks_too_large" => {
+            "profile whose bookmarks file is larger than any should be"
+        }
+        "chromium.local_state_unreadable" => "list of profiles that could not be read",
+        "chromium.preferences_unreadable" => "profile whose name could not be read",
+        "chromium.bookmarks_encrypted" => {
+            "set of a profile's bookmarks the browser keeps encrypted, not read (its key is one \
+             the system keeps for you)"
+        }
+        "chromium.plain_copy_older" => {
+            "set of a profile's bookmarks read from a plain copy older than the encrypted one: \
+             what came after it is not in it"
+        }
+        "chromium.profile_empty" => "profile with no bookmarks to read, which is no Space",
         other => other,
     }
 }

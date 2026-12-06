@@ -599,6 +599,12 @@
     <string name="import_reading">Reading the file…</string>
     <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Arc is a browser's name, not translated. -->
     <string name="import_source_arc">From Arc</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Brave is a browser's name, not translated. -->
+    <string name="import_source_brave">From Brave</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Chrome is a browser's name, not translated. -->
+    <string name="import_source_chrome">From Chrome</string>
+    <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Edge is a browser's name, not translated. -->
+    <string name="import_source_edge">From Edge</string>
     <!-- Heading of the import page. -->
     <string name="import_title">Import</string>
     <!-- On the page that takes in a file another browser's importer wrote and makes it into Spaces, in the list of the Spaces a file would add: one that has no name in the file. -->

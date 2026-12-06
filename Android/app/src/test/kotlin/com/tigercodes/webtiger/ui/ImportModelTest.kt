@@ -476,6 +476,9 @@ class ImportModelTest {
             importCounts(said()),
         )
         assertEquals(R.string.import_source_arc, importSourceWords(said()))
+        assertEquals(R.string.import_source_chrome, importSourceWords(said().copy(source = "chrome")))
+        assertEquals(R.string.import_source_edge, importSourceWords(said().copy(source = "edge")))
+        assertEquals(R.string.import_source_brave, importSourceWords(said().copy(source = "brave")))
         assertNull(importSourceWords(said().copy(source = "another")))
         assertNull(importSourceWords(said().copy(source = "")))
     }

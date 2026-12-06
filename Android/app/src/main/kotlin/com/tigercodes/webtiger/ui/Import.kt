@@ -286,7 +286,14 @@ internal fun importCounts(said: ImportRead): List<ImportCount> =
 
 /** The words that say where a file came from, when the shell has them for that app. */
 @StringRes
-internal fun importSourceWords(said: ImportRead): Int? = if (said.source == "arc") R.string.import_source_arc else null
+internal fun importSourceWords(said: ImportRead): Int? =
+    when (said.source) {
+        "arc" -> R.string.import_source_arc
+        "chrome" -> R.string.import_source_chrome
+        "edge" -> R.string.import_source_edge
+        "brave" -> R.string.import_source_brave
+        else -> null
+    }
 
 /** The words for a code a file was refused with: its own, or those for a file that could not be read. Never the code's text. */
 @StringRes

@@ -1,0 +1,85 @@
+{
+  "format": "webtiger.portable",
+  "version": 1,
+  "source": {
+    "app": "chrome"
+  },
+  "login_sets": [
+    {
+      "key": "profile-1",
+      "name": "Personal"
+    },
+    {
+      "key": "profile-2",
+      "name": "Work"
+    }
+  ],
+  "spaces": [
+    {
+      "name": "Personal",
+      "login_set": "profile-1",
+      "sites": [
+        {
+          "kind": "site",
+          "title": "Example Mail",
+          "address": "https://mail.example.com/",
+          "added_at": 1655526400000
+        },
+        {
+          "kind": "group",
+          "name": "Reading",
+          "children": [
+            {
+              "kind": "site",
+              "title": "Quiet wiki",
+              "address": "https://wiki.example.org/",
+              "added_at": 1655526400000
+            }
+          ]
+        },
+        {
+          "kind": "group",
+          "name": "Other bookmarks",
+          "children": [
+            {
+              "kind": "site",
+              "title": "Handbook",
+              "address": "https://handbook.example.net/",
+              "added_at": 1655526400000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Work",
+      "login_set": "profile-2",
+      "sites": [
+        {
+          "kind": "site",
+          "title": "Board",
+          "address": "https://board.example.com/",
+          "added_at": 1655526400000
+        },
+        {
+          "kind": "group",
+          "name": "Mobile bookmarks",
+          "children": [
+            {
+              "kind": "site",
+              "title": "News",
+              "address": "https://news.example.com/",
+              "added_at": 1655526400000
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "code": "chromium.address_not_web",
+      "count": 1
+    }
+  ]
+}

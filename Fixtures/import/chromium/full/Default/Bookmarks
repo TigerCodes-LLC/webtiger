@@ -1,0 +1,52 @@
+{
+  "roots": {
+    "bookmark_bar": {
+      "type": "folder",
+      "name": "Bookmarks bar",
+      "children": [
+        {
+          "type": "url",
+          "name": "Example Mail",
+          "url": "https://mail.example.com/",
+          "date_added": "13300000000000000"
+        },
+        {
+          "type": "folder",
+          "name": "Reading",
+          "children": [
+            {
+              "type": "url",
+              "name": "Quiet wiki",
+              "url": "https://wiki.example.org/",
+              "date_added": "13300000000000000"
+            },
+            {
+              "type": "url",
+              "name": "Settings",
+              "url": "chrome://settings/",
+              "date_added": "13300000000000000"
+            }
+          ]
+        }
+      ]
+    },
+    "other": {
+      "type": "folder",
+      "name": "Other bookmarks",
+      "children": [
+        {
+          "type": "url",
+          "name": "Handbook",
+          "url": "https://handbook.example.net/",
+          "date_added": "13300000000000000"
+        }
+      ]
+    },
+    "synced": {
+      "type": "folder",
+      "name": "Mobile bookmarks",
+      "children": []
+    }
+  },
+  "version": 1
+}

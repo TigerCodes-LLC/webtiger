@@ -1,0 +1,34 @@
+{
+  "roots": {
+    "bookmark_bar": {
+      "type": "folder",
+      "name": "Bookmarks bar",
+      "children": [
+        {
+          "type": "url",
+          "name": "Board",
+          "url": "https://board.example.com/",
+          "date_added": "13300000000000000"
+        }
+      ]
+    },
+    "other": {
+      "type": "folder",
+      "name": "Other bookmarks",
+      "children": []
+    },
+    "synced": {
+      "type": "folder",
+      "name": "Mobile bookmarks",
+      "children": [
+        {
+          "type": "url",
+          "name": "News",
+          "url": "https://news.example.com/",
+          "date_added": "13300000000000000"
+        }
+      ]
+    }
+  },
+  "version": 1
+}

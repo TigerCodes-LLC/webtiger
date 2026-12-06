@@ -45,6 +45,10 @@ Tools/test.sh all           # every check
 
 Arc stops working on 22 December 2026. `webtiger import arc` reads Arc's data folder and writes your Spaces, folders, pinned tabs, Favorites and link rules to one file that WebTiger will read. See [`docs/features/002-arc-import.md`](docs/features/002-arc-import.md). **Keep a copy of your Arc folder** whether or not you use this: `~/Library/Application Support/Arc` on a Mac.
 
+## Coming from Chrome, Edge or Brave?
+
+`webtiger import chrome` (or `edge`, or `brave`) reads the browser's profiles from its data folder and writes their bookmarks to one file that WebTiger will read: each profile a Space with logins of its own, its bookmarks bar its Sites, and its folders their Groups. It reads the profiles' names and bookmarks and nothing else (no passwords, cookies or history), and changes nothing in the browser's folder. See [`docs/features/098-importing-from-chromium-browsers.md`](docs/features/098-importing-from-chromium-browsers.md).
+
 ## Contributing, security, licence
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to propose a change. Contributions are accepted under the Developer Certificate of Origin.
