@@ -1,7 +1,7 @@
 // A window's Preview (100), against a scripted core: the window says it as the core last did;
 // sends the page's commands, its zoom, its find and the answer to its question to it while it
-// is shown, and to the tab in front otherwise; and asks the core to keep it or to close it, for
-// the window, only while there is one.
+// is shown, and to the tab in front otherwise; draws it as a sheet where it has no room for a
+// panel; and asks the core to keep it or to close it, for the window, only while there is one.
 import WTContract
 import WTCoreClient
 @testable import WTUI
@@ -219,6 +219,23 @@ final class PreviewModelTests: XCTestCase {
         XCTAssertEqual(model.prompt?.promptID, 4)
         XCTAssertFalse(model.previewWaits)
         XCTAssertTrue(model.pageWaits)
+    }
+
+    func testThePreviewIsASheetWhereTheWindowHasNoRoomForAPanel() async {
+        let (session, core) = session()
+        let model = BrowserModel(session: session)
+        await model.open()
+        // A phone's window, or an iPad's narrow one: no room for a sidebar, nor for a panel.
+        model.hasRoomForSidebar = false
+        core.emit(snapshot(preview: false), subscription: 3)
+        await settle { model.hasPage }
+        XCTAssertFalse(model.previewIsASheet, "no Preview, no sheet")
+        core.emit(snapshot(preview: true), subscription: 3)
+        await settle { model.preview != nil }
+        XCTAssertTrue(model.previewIsASheet, "a Preview in a narrow window is a sheet")
+        // The window made wide: the Preview is a panel.
+        model.hasRoomForSidebar = true
+        XCTAssertFalse(model.previewIsASheet, "a wide window draws a panel")
     }
 
     func testKeepingAndClosingAreAskedForTheWindowOnlyWhileThereIsAPreview() async {

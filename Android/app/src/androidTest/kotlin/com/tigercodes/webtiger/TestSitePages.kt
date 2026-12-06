@@ -936,6 +936,16 @@ internal object TestSitePages {
                 authorization = "",
             ),
             TestSitePage(
+                path = "/a-link-that-says",
+                status = "200 OK",
+                type = "text/html",
+                headers = listOf(listOf(TestSitePiece.Text("Cache-Control: no-store"))),
+                body = listOf(TestSitePiece.Text("<!doctype html><title>A link to a page that says something</title><h1>A link to a page that says something</h1><p><a id=\"says\" href=\"/says?now=alert\">a link to another site whose page says something</a></p>\n<script>\ndocument.getElementById('says').href = 'http://"), TestSitePiece.Query("at", or = "localhost"), TestSitePiece.Text(":' + location.port + '/says?now=alert';\n</script>")),
+                bytes = "",
+                delayMilliseconds = 0,
+                authorization = "",
+            ),
+            TestSitePage(
                 path = "/boxed",
                 status = "200 OK",
                 type = "text/html",

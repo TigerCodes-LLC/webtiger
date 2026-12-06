@@ -47,16 +47,6 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         rawValue
     }
 
-    /// The states this system's window has: a Preview (100) is the Mac's until the iPad's
-    /// panel and the iPhone's sheet are drawn.
-    static var shown: [CatalogueState] {
-        #if os(macOS)
-            allCases
-        #else
-            allCases.filter { $0 != .preview }
-        #endif
-    }
-
     /// The state's name in the catalogue.
     var title: Word {
         switch self {
@@ -97,10 +87,24 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The state is of a wide window: one with room for a sidebar (043), or for pages side by
-    /// side (084).
+    /// The state is of a wide window: one with room for a sidebar (043), for pages side by
+    /// side (084), or for a Preview's panel (100; a phone's sheet is drawn by itself).
     var isWide: Bool {
-        self == .sidebar || isSplit
+        self == .sidebar || self == .preview || isSplit
+    }
+
+    /// The Preview the catalogue shows (100): a shop's page for an order, on its way.
+    static var aPreview: WTTabView {
+        var preview = WTTabView()
+        preview.tabID = 40
+        preview.webViewID = 41
+        preview.title = "Your order has shipped"
+        preview.address.url = "https://shop.example.net/orders/1234"
+        preview.address.display = "shop.example.net/orders/1234"
+        preview.address.security = .secure
+        preview.loadState = .loading
+        preview.progress = 0.6
+        return preview
     }
 
     /// The state is of a window that shows pages side by side: two (084, 092), or three (093).
@@ -237,14 +241,7 @@ enum CatalogueState: String, CaseIterable, Identifiable {
             page(&window, url: "https://mail.example.com/", display: "mail.example.com", security: .secure)
             window.tab.title = "Mail"
             window.tab.kept = true
-            window.preview.tabID = 40
-            window.preview.webViewID = 41
-            window.preview.title = "Your order has shipped"
-            window.preview.address.url = "https://shop.example.net/orders/1234"
-            window.preview.address.display = "shop.example.net/orders/1234"
-            window.preview.address.security = .secure
-            window.preview.loadState = .loading
-            window.preview.progress = 0.6
+            window.preview = Self.aPreview
         case .doing:
             // Marks for what a tab is doing (058): the tab in front is in a call (the camera
             // and sound: the camera's mark); beside it one with a long name that plays a

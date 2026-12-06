@@ -22,6 +22,13 @@ public extension BrowserModel {
         pageShown.loadState == .loading
     }
 
+    /// The Preview is a sheet over the window (D7): on a phone, and in an iPad's narrow window,
+    /// which have no room for a panel, as they have none for a sidebar (043). The sheet asks
+    /// what the Preview's page asks, and the window's own bar, under it, asks nothing meanwhile.
+    var previewIsASheet: Bool {
+        preview != nil && !hasRoomForSidebar
+    }
+
     /// Keeps the window's Preview as a tab of its row, in front, as it is (100).
     func keepPreview() {
         guard preview != nil, let windowID else { return }

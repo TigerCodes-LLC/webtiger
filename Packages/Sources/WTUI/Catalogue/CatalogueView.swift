@@ -2,6 +2,7 @@
 // designer opens it (`WEBTIGER_CATALOGUE=1`); the snapshot tests draw the same views.
 public import SwiftUI
 import WTDesign
+import WTWebKit
 
 public struct CatalogueView: View {
     public init() {}
@@ -14,7 +15,7 @@ public struct CatalogueView: View {
                     .accessibilityAddTraits(.isHeader)
                 CatalogueTokens()
                 heading(Words.catalogueStates)
-                ForEach(CatalogueState.shown) { state in
+                ForEach(CatalogueState.allCases) { state in
                     VStack(alignment: .leading, spacing: Tokens.Space.s) {
                         Text(state.title)
                             .font(.headline)
@@ -24,6 +25,16 @@ public struct CatalogueView: View {
                             .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile).strokeBorder(Tokens.Palette.hairline))
                     }
                 }
+                #if !os(macOS)
+                    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+                        Text(Words.catalogueStatePreviewSheet)
+                            .font(.headline)
+                        CataloguePreviewSheet()
+                            .frame(height: CatalogueWindow.height)
+                            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tile))
+                            .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile).strokeBorder(Tokens.Palette.hairline))
+                    }
+                #endif
                 ForEach(CatalogueHistory.allCases) { state in
                     VStack(alignment: .leading, spacing: Tokens.Space.s) {
                         Text(state.title)
@@ -230,6 +241,19 @@ struct CatalogueWindow: View {
             } else {
                 content
             }
+        }
+    }
+#endif
+
+#if !os(macOS)
+    /// A Preview as a phone shows it (100): the sheet's page and what is said of it, drawn by
+    /// itself, as a sheet is no part of a picture of the window. There is no page in it.
+    struct CataloguePreviewSheet: View {
+        @State private var engine = WebKitEngine()
+
+        var body: some View {
+            PreviewPage(preview: CatalogueState.aPreview, engine: engine, pageWaits: false, asks: EmptyView()) {} close: {}
+                .background(.background)
         }
     }
 #endif

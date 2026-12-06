@@ -408,6 +408,11 @@ enum Words {
     /// Design catalogue: a state of the window.
     static let catalogueStatePreview = Word(key: "catalogue.state.preview")
 
+    /// A Preview, as a phone shows it
+    ///
+    /// Design catalogue: the sheet in which a phone shows a Preview, the page a link in a Site opened (100).
+    static let catalogueStatePreviewSheet = Word(key: "catalogue.state.preview_sheet")
+
     /// A page asks to use the camera and the microphone
     ///
     /// Design catalogue: a state of the window.
@@ -1815,17 +1820,17 @@ enum Words {
 
     /// Close Preview
     ///
-    /// Command (Escape on a Mac) and button of a Preview (100): the page over the Site is closed, and the Site is as it was. Also what a screen reader says of the dimmed Site behind it, which a press closes it by.
+    /// Command (Escape, on a Mac and with a keyboard) and button of a Preview (100): the page over the Site is closed, and the Site is as it was. Also what a screen reader says of the dimmed Site behind the panel, which a press closes it by.
     static let previewClose = Word(key: "preview.close")
 
     /// Open as Tab
     ///
-    /// Command (Command-O on a Mac) and button of a Preview, the page a link in a Site opened over the Site (100): the page is kept as a tab of its own, in front, as it is.
+    /// Command (Command-O, on a Mac and with a keyboard) and button of a Preview, the page a link in a Site opened over the Site (100): the page is kept as a tab of its own, in front, as it is.
     static let previewKeep = Word(key: "preview.keep")
 
     /// Preview
     ///
-    /// What a screen reader calls the panel that shows a page over a Site, opened by a link pressed in the Site (100).
+    /// What a screen reader calls the panel, or on a phone the sheet, that shows a page over a Site, opened by a link pressed in the Site (100).
     static let previewLabel = Word(key: "preview.label")
 
     /// Back to %@
@@ -2783,6 +2788,7 @@ extension Word {
         "catalogue.state.picture_link_menu",
         "catalogue.state.picture_menu",
         "catalogue.state.preview",
+        "catalogue.state.preview_sheet",
         "catalogue.state.prompt",
         "catalogue.state.prompt_alert",
         "catalogue.state.prompt_confirm",

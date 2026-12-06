@@ -377,6 +377,9 @@ struct KeysNobodySees: View {
             #if !os(macOS)
                 Command(Words.tabsNew, "t", enabled: true) { window.model.openTab() }
                 Command(Words.toolbarOpenLocation, "l", enabled: true) { window.openLocation() }
+                // ⌘O keeps a Preview as a tab (100), on an iPad with a keyboard; Esc closes it
+                // by its own button.
+                Command(Words.previewKeep, "o", enabled: window.model.preview != nil) { window.model.keepPreview() }
                 // ⇧⌘T, as in every browser: the tab that was last closed comes back (033).
                 Command(Words.tabsReopen, "t", [.command, .shift], enabled: window.model.canReopenClosedTab) {
                     window.model.reopenClosedTab()

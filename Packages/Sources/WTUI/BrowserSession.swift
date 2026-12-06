@@ -45,11 +45,9 @@ public final class BrowserSession {
         self.engine = engine
         self.preview = preview
         engine.linkMenu = .words(copyingTo: clipboard, cleanedBy: core)
-        #if os(macOS)
-            // A Site's link to another site opens a Preview over it (100): on the Mac first,
-            // whose panel is drawn; the iPad's and the iPhone's are to come.
-            engine.drawsPreviews = true
-        #endif
+        // A Site's link to another site opens a Preview over it (100): a panel where the
+        // window is wide, a sheet on a phone.
+        engine.drawsPreviews = true
         engine.attach(core)
         let events = core.events
         listening = Task { [weak self] in

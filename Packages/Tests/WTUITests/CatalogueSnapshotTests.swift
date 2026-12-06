@@ -66,7 +66,7 @@ final class CatalogueSnapshotTests: XCTestCase {
 
     func testEveryStateOfTheWindow() async throws {
         try skipWithoutPictures()
-        for state in CatalogueState.shown {
+        for state in CatalogueState.allCases {
             let tall = Self.tallStates.contains(state) ? Self.tallWindowSize : Self.windowSize
             let usual = Self.pageStates.contains(state) ? Self.pageSize : tall
             let wide = state == .splitThree ? Self.widestWindowSize : state == .splitShared ? Self.widerWindowSize : Self.wideWindowSize
@@ -88,6 +88,15 @@ final class CatalogueSnapshotTests: XCTestCase {
         XCTAssertEqual(ofTheSplit, said.panes.map(\.tabID), "each of the three of the split, in the row")
         XCTAssertTrue(CatalogueState.splitThree.isWide)
     }
+
+    #if !os(macOS)
+        /// A Preview as a phone shows it (100): a sheet is no part of a picture of the window,
+        /// and is drawn by itself.
+        func testThePreviewAsAPhoneShowsIt() async throws {
+            try skipWithoutPictures()
+            await verify(CataloguePreviewSheet(), size: Self.windowSize, named: "preview-sheet")
+        }
+    #endif
 
     func testEveryStateOfTheHistoryList() async throws {
         try skipWithoutPictures()

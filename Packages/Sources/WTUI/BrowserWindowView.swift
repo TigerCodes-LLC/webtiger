@@ -104,8 +104,9 @@ public struct BrowserWindowView: View {
                     toolbar
                 }
                 // What the tab asks the person (014): in the tab, under the toolbar, and not
-                // over the window. It takes the keyboard from nothing by appearing.
-                if let asked = model.prompt {
+                // over the window. It takes the keyboard from nothing by appearing. (A Preview
+                // that is a sheet asks in the sheet, 100.)
+                if let asked = model.prompt, !model.previewIsASheet {
                     PromptBar(prompt: asked) { model.answerPrompt(allow: $0, text: $1, silence: $2, secret: $3) }
                         // Each prompt is a bar of its own: a field starts from what its page offers.
                         .id(asked.promptID)
@@ -119,12 +120,9 @@ public struct BrowserWindowView: View {
                 progress
                 // The page of the tab in front, or the pages of its split (084).
                 Pages(model: model, engine: session.engine)
-                    // A Preview over the page (100): what a link pressed in a Site opened.
-                    .overlay {
-                        if let preview = model.preview {
-                            PreviewPanel(model: model, engine: session.engine, preview: preview)
-                        }
-                    }
+                    // A Preview over the page (100): what a link pressed in a Site opened, as a
+                    // panel where the window is wide and a sheet where it is not.
+                    .modifier(PreviewOver(model: model, engine: session.engine))
                     // What is offered for what is typed (011): under the toolbar, over the page.
                     .overlay(alignment: .top) {
                         if !model.suggestions.isEmpty {

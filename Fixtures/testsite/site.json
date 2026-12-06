@@ -1037,6 +1037,17 @@
       "note": "Ways a page goes to /reached with the tail that follows a click (074), ?utm_source=news, beside a part of the site's own, ?id=7. To another site, the same server by its other name, localhost (or the host ?at= names): a link; a link that says nothing is to be said of where it came from, and one that says the page's whole address is; a link that opens a window of its own; a link that says download; a link to /notes there, a file that is to be saved, which leaves the page where it is; a button whose script sends the page on; a form. And a link within the page's own site. Each time it is asked whether it may be left it says so in its title, with how many times that is."
     },
     {
+      "path": "/a-link-that-says",
+      "title": "A link to a page that says something",
+      "body": [
+        "<p><a id=\"says\" href=\"/says?now=alert\">a link to another site whose page says something</a></p>",
+        "<script>",
+        "document.getElementById('says').href = 'http://{query:at|localhost}:' + location.port + '/says?now=alert';",
+        "</script>"
+      ],
+      "note": "A link to /says?now=alert on another site, the same server by its other name, localhost (or the host ?at= names): a page that says something as it loads. For a Preview whose page says something (100)."
+    },
+    {
       "path": "/boxed",
       "title": "Boxed",
       "body": [
