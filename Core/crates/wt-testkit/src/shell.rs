@@ -9,14 +9,14 @@ use std::time::Duration;
 use wt_app::{Dispatcher, HOST_TIMEOUT, Outbox, StartError};
 use wt_core::Clock;
 use wt_proto::v1::{
-    ActivateTab, ArchiveEntry, CloseTab, ColourGroup, CoreConfig, EngineEvent, EngineInfo,
-    EngineKind, Envelope, FakeOptions, ForgetArchived, GuardRuleList, HostResponse, Icon, KeepTab,
-    Layout, LetGoSite, LoadInTheClear, MakeGroup, MoveGroup, MoveTab, MoveToGroup, OpenTab,
-    OpenWindow, PagePicture, Platform, QueryArchive, QueryIcons, QueryPictures, RemoveGroup,
-    RenameGroup, Request, RestoreArchived, SendSiteHome, SetFavourite, SetLayout, SetSpaceTidying,
-    ShutGroup, SubmitAddress, Subscribe, TestMode, UndoArrangement, WindowSnapshot, WindowTopic,
-    envelope, event, forget_archived, host_request, host_response, move_tab, request, response,
-    snapshot, subscribe,
+    ActivateTab, ArchiveEntry, ClosePreview, CloseTab, ColourGroup, CoreConfig, EngineEvent,
+    EngineInfo, EngineKind, Envelope, FakeOptions, ForgetArchived, GuardRuleList, HostResponse,
+    Icon, KeepPreview, KeepTab, Layout, LetGoSite, LoadInTheClear, MakeGroup, MoveGroup, MoveTab,
+    MoveToGroup, OpenTab, OpenWindow, PagePicture, Platform, QueryArchive, QueryIcons,
+    QueryPictures, RemoveGroup, RenameGroup, Request, RestoreArchived, SendSiteHome, SetFavourite,
+    SetLayout, SetSpaceTidying, ShutGroup, SubmitAddress, Subscribe, TestMode, UndoArrangement,
+    WindowSnapshot, WindowTopic, envelope, event, forget_archived, host_request, host_response,
+    move_tab, request, response, snapshot, subscribe,
 };
 use wt_proto::{CONTRACT_MAJOR, CONTRACT_MINOR};
 
@@ -737,6 +737,22 @@ impl FakeShell {
     pub async fn keep_tab(&mut self, tab: u64) -> response::Kind {
         self.request(request::Kind::KeepTab(KeepTab { tab_id: tab }))
             .await
+    }
+
+    /// Keeps a window's Preview as a tab (100), and waits.
+    pub async fn keep_preview(&mut self, window: u64) -> response::Kind {
+        self.request(request::Kind::KeepPreview(KeepPreview {
+            window_id: window,
+        }))
+        .await
+    }
+
+    /// Closes a window's Preview (100), and waits.
+    pub async fn close_preview(&mut self, window: u64) -> response::Kind {
+        self.request(request::Kind::ClosePreview(ClosePreview {
+            window_id: window,
+        }))
+        .await
     }
 
     /// Lets a Site go (039), and waits.

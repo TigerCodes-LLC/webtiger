@@ -566,6 +566,31 @@ pub struct WindowSnapshot {
     /// always has. A window with no room for them all shows the one in use.
     #[prost(message, repeated, tag = "16")]
     pub panes: ::prost::alloc::vec::Vec<Pane>,
+    /// Since 1.88. The Preview over the tab in front (100): a page opened from
+    /// a link pressed in a Site's page, drawn over it, with all a shell needs
+    /// to draw it, and its own tab, by which Back, Forward, Reload and Stop are
+    /// sent for it while it is shown. Absent where the window has none. Its tab
+    /// is in no list of the window's.
+    #[prost(message, optional, tag = "17")]
+    pub preview: ::core::option::Option<TabView>,
+}
+/// Since 1.88. Keeps a window's Preview as a tab of its row (100): where a
+/// link of the tab it came from, opened in a tab of its own, would go, and in
+/// front, with its page and its history; nothing is loaded again. Answered
+/// with Ack, also when the window has no Preview (nothing happens); or
+/// "window.unknown".
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct KeepPreview {
+    #[prost(uint64, tag = "1")]
+    pub window_id: u64,
+}
+/// Since 1.88. Closes a window's Preview (100): its page is gone, and the tab
+/// behind is as it was. Answered with Ack, also when the window has no
+/// Preview (nothing happens); or "window.unknown".
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ClosePreview {
+    #[prost(uint64, tag = "1")]
+    pub window_id: u64,
 }
 /// Since 1.73. A page a window shows beside others (084): what it takes to
 /// draw it and to mark it, and no more. What else a window says of a page
@@ -3037,7 +3062,7 @@ pub struct EngineEvent {
     pub web_view_id: u64,
     #[prost(
         oneof = "engine_event::Kind",
-        tags = "2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28"
+        tags = "2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30"
     )]
     pub kind: ::core::option::Option<engine_event::Kind>,
 }
@@ -3112,6 +3137,11 @@ pub mod engine_event {
         /// Since 1.64
         #[prost(message, tag = "28")]
         SecureFirstRequested(super::SecureFirstRequested),
+        /// Since 1.88
+        #[prost(message, tag = "29")]
+        PreviewRequested(super::PreviewRequested),
+        #[prost(message, tag = "30")]
+        PreviewCameBack(super::PreviewCameBack),
     }
 }
 /// Since 1.45. What the adapter knows of the page that would keep its tab
@@ -3530,6 +3560,34 @@ pub struct SecureFirstRequested {
     /// sent the load on to.
     #[prost(bool, tag = "2")]
     pub user_gesture: bool,
+}
+/// Since 1.88. A person pressed a link in a Site's page that leads to another
+/// site (100): wt_nav_preview answered OPEN for it, and the shell refused it
+/// in the web view, whose page stays where it was. Reported before anything
+/// the engine then says of a load that ended.
+///
+/// The shell opens nothing by itself. The core opens the link in a Preview
+/// over the tab (WindowSnapshot.preview); or, where the tab can have none by
+/// now, loads it in the tab, where the link would have gone.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PreviewRequested {
+    /// The link's address.
+    #[prost(string, tag = "1")]
+    pub url: ::prost::alloc::string::String,
+    /// Whose document has the link, as that document's origin, as
+    /// LinkOpenRequested.from says it (073): empty when the shell does not
+    /// know.
+    #[prost(string, tag = "2")]
+    pub from: ::prost::alloc::string::String,
+}
+/// Since 1.88. A Preview's page went to the site its link was pressed in
+/// (100): wt_nav_preview answered BACK for a navigation of the whole page in
+/// the Preview's web view, and the shell refused it there. The core closes
+/// the Preview, and loads the address in the tab it came from.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PreviewCameBack {
+    #[prost(string, tag = "1")]
+    pub url: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostRequest {
@@ -4068,7 +4126,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4296,6 +4354,11 @@ pub mod request {
         /// Since 1.86
         #[prost(message, tag = "86")]
         MoveTabToWindow(super::MoveTabToWindow),
+        /// Since 1.88
+        #[prost(message, tag = "87")]
+        KeepPreview(super::KeepPreview),
+        #[prost(message, tag = "88")]
+        ClosePreview(super::ClosePreview),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.

@@ -75,6 +75,9 @@ message EngineEvent {
     PageActivityChanged page_activity_changed = 27;
     // Since 1.64
     SecureFirstRequested secure_first_requested = 28;
+    // Since 1.88
+    PreviewRequested preview_requested = 29;
+    PreviewCameBack preview_came_back = 30;
   }
 }
 
@@ -427,4 +430,29 @@ message SecureFirstRequested {
   // Not so for what a script does by itself, and for an address a server
   // sent the load on to.
   bool user_gesture = 2;
+}
+
+// Since 1.88. A person pressed a link in a Site's page that leads to another
+// site (100): wt_nav_preview answered OPEN for it, and the shell refused it
+// in the web view, whose page stays where it was. Reported before anything
+// the engine then says of a load that ended.
+//
+// The shell opens nothing by itself. The core opens the link in a Preview
+// over the tab (WindowSnapshot.preview); or, where the tab can have none by
+// now, loads it in the tab, where the link would have gone.
+message PreviewRequested {
+  // The link's address.
+  string url = 1 [(wt.redact) = true];
+  // Whose document has the link, as that document's origin, as
+  // LinkOpenRequested.from says it (073): empty when the shell does not
+  // know.
+  string from = 2 [(wt.redact) = true];
+}
+
+// Since 1.88. A Preview's page went to the site its link was pressed in
+// (100): wt_nav_preview answered BACK for a navigation of the whole page in
+// the Preview's web view, and the shell refused it there. The core closes
+// the Preview, and loads the address in the tab it came from.
+message PreviewCameBack {
+  string url = 1 [(wt.redact) = true];
 }

@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use wt_core::words::{all_found, typed_words};
 use wt_core::{
-    ACTUAL_SIZE, Address, GroupId, IdMint, LoginSetId, Security, SpaceId, TabId, Timestamp,
-    WebViewId, WindowId, space_colour, space_name, zoom_in, zoom_out,
+    ACTUAL_SIZE, Address, GroupId, IdMint, LoginSetId, PreviewRole, Security, SpaceId, TabId,
+    Timestamp, WebViewId, WindowId, leads_elsewhere, space_colour, space_name, zoom_in, zoom_out,
 };
 use wt_proto::v1::{
     AddressView, AwakePage, AwakeTab, DialogKind, DialogPrompt, DownloadPrompt, EngineKind,
@@ -379,6 +379,10 @@ pub(crate) struct Tab {
     /// How many pages the tab has committed: by it, a state that was asked
     /// for before the tab went elsewhere is known to be an old one.
     commits: u64,
+    /// How many loads the person has begun in the tab (100): by it, a
+    /// Preview over the tab knows the person has sent the tab somewhere
+    /// since it opened, however soon that load ended.
+    user_loads: u64,
     /// The web view whose list of pages may hold what the person asked to
     /// be forgotten (051): while it is the tab's, its state is neither asked
     /// for nor kept. Another web view's list starts anew.
@@ -503,6 +507,7 @@ impl Tab {
             fronted: false,
             kept: None,
             commits: 0,
+            user_loads: 0,
             withheld: None,
             waking: None,
         }
@@ -715,6 +720,7 @@ impl Tab {
     /// The user sent the tab to `address`: which stands for `plain`, where
     /// they sent it in the clear and its secure address is tried first (075).
     fn begin_user_load(&mut self, address: Address, plain: Option<&Address>) {
+        self.user_loads = self.user_loads.wrapping_add(1);
         // A Site sent to its own home, however: woken, sent back, or its
         // address typed. Where the load lands is its home; and a home in
         // the clear whose secure address arrives is at that from then.
@@ -961,6 +967,9 @@ impl Tab {
             | Kind::LinkOpenRequested(_)
             | Kind::SearchRequested(_)
             | Kind::SecureFirstRequested(_)
+            // A link for a Preview, or back out of one, is the app's (100).
+            | Kind::PreviewRequested(_)
+            | Kind::PreviewCameBack(_)
             // An icon is the app's to keep, and the store's (046); and one
             // a page names is the app's to ask for.
             | Kind::IconReceived(_)
@@ -1499,6 +1508,8 @@ struct Window {
     /// How the window lays out its tabs (043): a view setting, and nothing
     /// in the model goes by it.
     layout: Layout,
+    /// The Preview over the tab in front (100), while there is one.
+    preview: Option<Preview>,
 }
 
 impl Window {
@@ -1506,6 +1517,20 @@ impl Window {
     fn shown(&self) -> Option<&Row> {
         self.rows.get(&self.space)
     }
+}
+
+/// A window's Preview (100): the tab of the core's own that shows it, which
+/// is in no row and kept nowhere; the tab it is over; and the site its link
+/// was pressed in, by its scheme, which its page goes back to the Site from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Preview {
+    tab: TabId,
+    from: TabId,
+    scheme: String,
+    site: String,
+    /// How many loads the person had begun in the tab it came from when it
+    /// opened: one more, and the tab has been sent somewhere.
+    user_loads: u64,
 }
 
 /// The session as it now is (009, 024, 096): what is kept of each kept
@@ -1721,6 +1746,7 @@ impl State {
                 space,
                 rows,
                 layout,
+                preview: None,
             },
         );
         self.dirty.insert(window);
@@ -2360,12 +2386,18 @@ impl State {
     }
 
     /// The tabs that are in sight: each the one in front of the row its
-    /// window shows, or one that is shown beside it (084).
+    /// window shows, or one that is shown beside it (084), or over it
+    /// (100).
     fn in_sight(&self) -> BTreeSet<TabId> {
         self.windows
             .values()
             .filter_map(Window::shown)
             .flat_map(shown_together)
+            .chain(
+                self.windows
+                    .values()
+                    .filter_map(|window| window.preview.as_ref().map(|preview| preview.tab)),
+            )
             .collect()
     }
 
@@ -2871,6 +2903,10 @@ impl State {
         let closing = self.windows.remove(&window)?;
         let closing_space = closing.space;
         let mut web_views = Vec::new();
+        // Its Preview, which is in no row (100).
+        if let Some(preview) = &closing.preview {
+            web_views.extend(self.drop_preview_tab(preview.tab));
+        }
         // The tabs of every Space it has shown, not only the one it shows.
         for tab in closing.rows.into_values().flat_map(|row| row.tabs) {
             let Some(tab) = self.tabs.remove(&tab) else {
@@ -2955,6 +2991,11 @@ impl State {
     /// before it when it was the last. A row always has a tab: an empty one
     /// takes the place of its only tab, in the Space that one was in.
     pub(crate) fn close_tab(&mut self, tab_id: TabId) -> Option<Option<WebViewId>> {
+        // A Preview's tab is in no row (100): closing it is closing the
+        // Preview.
+        if let Some(window) = self.window_of_preview(tab_id) {
+            return self.close_preview(window);
+        }
         if self.tabs.get(&tab_id)?.site.is_some() {
             return self.sleep_site(tab_id);
         }
@@ -3181,6 +3222,7 @@ impl State {
                 space,
                 rows: BTreeMap::from([(space, row)]),
                 layout,
+                preview: None,
             },
         );
         self.move_tab_to_window(tab_id, window, None)?;
@@ -3313,6 +3355,11 @@ impl State {
     /// to refuse with, for a tab there is not, one with no page of the
     /// web's, and one of a private window, of which nothing is kept.
     pub(crate) fn keep_tab(&mut self, tab_id: TabId) -> Result<(), &'static str> {
+        // A Preview's tab is in no row (100): it becomes a tab of one by
+        // KeepPreview, and only then may be kept as a Site.
+        if self.window_of_preview(tab_id).is_some() {
+            return Err("tab.unknown");
+        }
         let tab = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
         if self.is_private_space(tab.space) {
             return Err("window.private");
@@ -5106,6 +5153,29 @@ impl State {
         switches.secure_first_host = self
             .https_first_fake_host
             .then(|| crate::HTTPS_FIRST_FAKE_HOST.to_owned());
+        // And which web view is a Site's, and which a Preview's (100), for
+        // what is asked about a link pressed in either.
+        let previews: BTreeMap<TabId, &Preview> = self
+            .windows
+            .values()
+            .filter_map(|window| window.preview.as_ref())
+            .map(|preview| (preview.tab, preview))
+            .collect();
+        switches.previews = self
+            .web_views
+            .iter()
+            .filter_map(|(web_view, id)| {
+                if let Some(preview) = previews.get(id) {
+                    let role = PreviewRole::Preview {
+                        scheme: preview.scheme.clone(),
+                        site: preview.site.clone(),
+                    };
+                    return Some((*web_view, role));
+                }
+                let tab = self.tabs.get(id)?;
+                tab.site.is_some().then_some((*web_view, PreviewRole::Site))
+            })
+            .collect();
         switches
     }
 
@@ -5209,21 +5279,9 @@ impl State {
         let space = opener.space;
         let mut tab = Tab::new(window_id, space, opener.engine, opener.login_set);
         tab.opener = Some(opener_id);
-        let after = self.windows.get(&window_id)?.rows.get(&space)?.tabs.clone();
-        let mut place = after
-            .iter()
-            .position(|id| *id == opener_id)
-            .map_or(after.len(), |index| index + 1);
-        while after
-            .get(place)
-            .and_then(|id| self.tabs.get(id))
-            .is_some_and(|next| next.opener == Some(opener_id))
-        {
-            place += 1;
-        }
+        let place = self.place_after(window_id, space, opener_id)?;
         let row = self.windows.get_mut(&window_id)?.rows.get_mut(&space)?;
         let tab_id = TabId(self.ids.mint());
-        let place = place.max(sites_in(&self.tabs, row));
         row.tabs.insert(place, tab_id);
         if !background {
             row.front = tab_id;
@@ -5231,6 +5289,185 @@ impl State {
         self.tabs.insert(tab_id, Box::new(tab));
         self.dirty.insert(window_id);
         Some(tab_id)
+    }
+
+    /// Where a tab opened from `opener`'s page goes in a row (018): after
+    /// it, and after whatever it opened before that still follows it, so
+    /// that links opened one after another stand in that order; and never
+    /// among the row's Sites. `None` for a row there is not.
+    fn place_after(&self, window_id: WindowId, space: SpaceId, opener: TabId) -> Option<usize> {
+        let row = self.windows.get(&window_id)?.rows.get(&space)?;
+        let mut place = row
+            .tabs
+            .iter()
+            .position(|id| *id == opener)
+            .map_or(row.tabs.len(), |index| index + 1);
+        while row
+            .tabs
+            .get(place)
+            .and_then(|id| self.tabs.get(id))
+            .is_some_and(|next| next.opener == Some(opener))
+        {
+            place += 1;
+        }
+        Some(place.max(sites_in(&self.tabs, row)))
+    }
+
+    /// A link pressed in a web view's page opens in a Preview over its tab
+    /// (100): where the tab is a Site (a Favourite is one), in front of the
+    /// row its window shows, sent nowhere by the person, with no Preview over
+    /// it already, and its page is of a site the link leads away from (073).
+    /// A tab of the core's own is made for it, in no row, with the tab's
+    /// logins, and the window says it. The new tab, which is then to load
+    /// the link; or `None` where there is to be no Preview.
+    pub(crate) fn open_preview(&mut self, asking: WebViewId, link: &Address) -> Option<TabId> {
+        let from_id = *self.web_views.get(&asking)?;
+        let from = self.tabs.get(&from_id)?;
+        if from.site.is_none() || from.pending.is_some() {
+            return None;
+        }
+        let page = from.committed.as_ref()?;
+        if !leads_elsewhere(page, link) {
+            return None;
+        }
+        let site = page.site()?.to_owned();
+        let scheme = page.scheme().to_owned();
+        let user_loads = from.user_loads;
+        let window_id = from.window;
+        let tab = Tab::new(window_id, from.space, from.engine, from.login_set);
+        let window = self.windows.get_mut(&window_id)?;
+        if window.shown()?.front != from_id || window.preview.is_some() {
+            return None;
+        }
+        let tab_id = TabId(self.ids.mint());
+        window.preview = Some(Preview {
+            tab: tab_id,
+            from: from_id,
+            scheme,
+            site,
+            user_loads,
+        });
+        self.tabs.insert(tab_id, Box::new(tab));
+        self.dirty.insert(window_id);
+        Some(tab_id)
+    }
+
+    /// Keeps a window's Preview as a tab of its row (100): where a link of
+    /// the tab it came from, opened in a tab of its own, would go (018), and
+    /// in front, with its web view, its page and its history. `None` for a
+    /// window there is not; `Some(false)` where it has no Preview.
+    pub(crate) fn keep_preview(&mut self, window_id: WindowId) -> Option<bool> {
+        let window = self.windows.get(&window_id)?;
+        let Some(preview) = window.preview.clone() else {
+            return Some(false);
+        };
+        let space = window.space;
+        let place = self.place_after(window_id, space, preview.from)?;
+        let row = self.windows.get_mut(&window_id)?.rows.get_mut(&space)?;
+        row.tabs.insert(place, preview.tab);
+        row.front = preview.tab;
+        if let Some(window) = self.windows.get_mut(&window_id) {
+            window.preview = None;
+        }
+        if let Some(tab) = self.tabs.get_mut(&preview.tab) {
+            tab.opener = Some(preview.from);
+        }
+        self.dirty.insert(window_id);
+        Some(true)
+    }
+
+    /// Closes a window's Preview (100): its tab goes, and its web view is
+    /// given back to be destroyed. `None` for a window there is not;
+    /// `Some(None)` where it has no Preview, or one that had no web view yet.
+    pub(crate) fn close_preview(&mut self, window_id: WindowId) -> Option<Option<WebViewId>> {
+        let window = self.windows.get_mut(&window_id)?;
+        let Some(preview) = window.preview.take() else {
+            return Some(None);
+        };
+        self.dirty.insert(window_id);
+        Some(self.drop_preview_tab(preview.tab))
+    }
+
+    /// Closes the Preview over a tab (100), where there is one: its web
+    /// view, to be destroyed.
+    pub(crate) fn close_preview_over(&mut self, from: TabId) -> Option<WebViewId> {
+        let window_id = self
+            .windows
+            .iter()
+            .find(|(_, window)| {
+                window
+                    .preview
+                    .as_ref()
+                    .is_some_and(|preview| preview.from == from)
+            })
+            .map(|(id, _)| *id)?;
+        self.close_preview(window_id).flatten()
+    }
+
+    /// The window whose Preview a tab is (100), if it is one.
+    fn window_of_preview(&self, tab_id: TabId) -> Option<WindowId> {
+        self.windows
+            .iter()
+            .find(|(_, window)| {
+                window
+                    .preview
+                    .as_ref()
+                    .is_some_and(|preview| preview.tab == tab_id)
+            })
+            .map(|(id, _)| *id)
+    }
+
+    /// A Preview's tab goes (100). It was in no row, and nothing of it goes
+    /// in the journal of closed tabs; what was kept of its state goes with
+    /// it. Its web view, to be destroyed.
+    fn drop_preview_tab(&mut self, tab_id: TabId) -> Option<WebViewId> {
+        let tab = self.tabs.remove(&tab_id)?;
+        self.states_to_drop.extend(tab.kept);
+        let web_view = tab.web_view?;
+        self.web_views.remove(&web_view);
+        Some(web_view)
+    }
+
+    /// A Preview's page went back to the site its link was pressed in
+    /// (100): the Preview closes. The tab it came from, which is to load
+    /// the address, with the Preview's web view to destroy; `None` where
+    /// `web_view` is no Preview's.
+    pub(crate) fn preview_came_back(
+        &mut self,
+        web_view: WebViewId,
+    ) -> Option<(TabId, Option<WebViewId>)> {
+        let tab_id = *self.web_views.get(&web_view)?;
+        let window_id = self.window_of_preview(tab_id)?;
+        let preview = self.windows.get_mut(&window_id)?.preview.take()?;
+        self.dirty.insert(window_id);
+        let destroy = self.drop_preview_tab(preview.tab);
+        Some((preview.from, destroy))
+    }
+
+    /// Closes each Preview that is a look no longer (100 D6): its tab is
+    /// gone, is not in front of the row its window shows, sleeps, or was
+    /// sent somewhere by the person. The web views to destroy.
+    pub(crate) fn settle_previews(&mut self) -> Vec<WebViewId> {
+        let ending: Vec<WindowId> = self
+            .windows
+            .iter()
+            .filter_map(|(id, window)| {
+                let preview = window.preview.as_ref()?;
+                let in_front = window.shown().is_some_and(|row| row.front == preview.from);
+                // Awake, and sent nowhere by the person since, if only for a
+                // moment: a load the engine has ended by now has been begun
+                // all the same. (A tab has a load of the person's pending
+                // only once one is begun, which is counted.)
+                let looked_over = self.tabs.get(&preview.from).is_some_and(|from| {
+                    from.web_view.is_some() && from.user_loads == preview.user_loads
+                });
+                (!(in_front && looked_over)).then_some(*id)
+            })
+            .collect();
+        ending
+            .into_iter()
+            .filter_map(|window| self.close_preview(window).flatten())
+            .collect()
     }
 
     /// A page asked for a new window, and the shell made `new` for it (006).
@@ -5304,6 +5541,11 @@ impl State {
             .get(&web_view)
             .and_then(|tab_id| self.tabs.get(tab_id))
             .is_some_and(|tab| tab.opened_by_page && !tab.had_page && tab.pending.is_none())
+    }
+
+    /// The tab a web view is the web view of.
+    pub(crate) fn tab_id_of(&self, web_view: WebViewId) -> Option<TabId> {
+        self.web_views.get(&web_view).copied()
     }
 
     fn tab_of(&self, web_view: WebViewId) -> Option<&Tab> {
@@ -5847,6 +6089,10 @@ impl State {
             },
             private_window: private,
             panes,
+            preview: window.preview.as_ref().and_then(|preview| {
+                let tab = self.tabs.get(&preview.tab)?;
+                Some(self.page_view(preview.tab, tab))
+            }),
         })
     }
 

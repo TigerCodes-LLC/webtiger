@@ -28,8 +28,8 @@ use jni::sys::{jint, jlong};
 use jni::{EnvUnowned, JValue, JavaVM, Outcome, jni_sig, jni_str};
 
 use crate::{
-    MAX_MESSAGE_LEN, Status, WT_NAV_CANCEL, WT_SECURE_FIRST_NO, WT_STORAGE_APART, WT_VERDICT_ALLOW,
-    WtFrame, WtNavVerdict, WtNavigation, WtRequest, WtStorageVerdict, WtVerdict,
+    MAX_MESSAGE_LEN, Status, WT_NAV_CANCEL, WT_PREVIEW_NONE, WT_SECURE_FIRST_NO, WT_STORAGE_APART,
+    WT_VERDICT_ALLOW, WtFrame, WtNavVerdict, WtNavigation, WtRequest, WtStorageVerdict, WtVerdict,
 };
 
 /// What the sink needs on the core's thread: the VM to attach to, and the
@@ -549,4 +549,51 @@ pub extern "system" fn Java_com_tigercodes_webtiger_core_CoreLibrary_navSecureFi
         })
         .into_outcome();
     settle(answer).unwrap_or(no)
+}
+
+/// `CoreLibrary.navPreview(core, url, pageUrl, webViewId, flags)`:
+/// `wt_nav_preview`'s answer (`WT_PREVIEW_*`, 100). `WT_PREVIEW_NONE` on any
+/// failure: a Preview that fails must not stop a page.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_tigercodes_webtiger_core_CoreLibrary_navPreview<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    core: jlong,
+    url: JString<'local>,
+    page_url: JString<'local>,
+    web_view_id: jlong,
+    flags: jint,
+) -> jint {
+    let none = WT_PREVIEW_NONE.cast_signed();
+    let answer = env
+        .with_env(|env| -> jni::errors::Result<jint> {
+            let Ok(flags) = u32::try_from(flags) else {
+                return Ok(none);
+            };
+            let url = url.mutf8_chars(env)?;
+            let page_url = page_url.mutf8_chars(env)?;
+            let text = url.to_str();
+            let page = page_url.to_str();
+            let navigation = WtNavigation {
+                url: text.as_ptr(),
+                url_len: text.len(),
+                web_view_id: unsigned(web_view_id),
+                flags,
+            };
+            let mut verdict = WT_PREVIEW_NONE;
+            // SAFETY: `navigation` and `verdict` are live for the call, and
+            // `text` and `page` cover their addresses' bytes for as long.
+            unsafe {
+                crate::wt_nav_preview(
+                    unsigned(core),
+                    &raw const navigation,
+                    page.as_ptr(),
+                    page.len(),
+                    &raw mut verdict,
+                )
+            };
+            Ok(jint::try_from(verdict).unwrap_or(none))
+        })
+        .into_outcome();
+    settle(answer).unwrap_or(none)
 }

@@ -10,7 +10,7 @@
 
 /// WebTiger Core ↔ shell contract (docs/features/000-master-plan.md §5.5,
 /// docs/features/001-foundations.md §4).
-/// Contract version: 1.87 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
+/// Contract version: 1.88 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
 ///   1.1  Tabs: OpenTab, CloseTab, ActivateTab, TabOpened; WindowSnapshot.tabs.
 ///   1.2  A page that asks for a new window: NewWindowRequested, CloseRequested;
 ///        web view ids with their top bit set are the shell's.
@@ -885,6 +885,23 @@ public nonisolated struct WTRequest: Sendable {
     set {kind = .moveTabToWindow(newValue)}
   }
 
+  /// Since 1.88
+  public var keepPreview: WTKeepPreview {
+    get {
+      if case .keepPreview(let v)? = kind {return v}
+      return WTKeepPreview()
+    }
+    set {kind = .keepPreview(newValue)}
+  }
+
+  public var closePreview: WTClosePreview {
+    get {
+      if case .closePreview(let v)? = kind {return v}
+      return WTClosePreview()
+    }
+    set {kind = .closePreview(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -1022,6 +1039,9 @@ public nonisolated struct WTRequest: Sendable {
     case putBeside(WTPutBeside)
     /// Since 1.86
     case moveTabToWindow(WTMoveTabToWindow)
+    /// Since 1.88
+    case keepPreview(WTKeepPreview)
+    case closePreview(WTClosePreview)
 
   }
 
@@ -1478,27 +1498,21 @@ public nonisolated struct WTUnsubscribe: Sendable {
   public init() {}
 }
 
-public nonisolated struct WTSnapshot: @unchecked Sendable {
+public nonisolated struct WTSnapshot: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var subscriptionID: UInt64 {
-    get {_storage._subscriptionID}
-    set {_uniqueStorage()._subscriptionID = newValue}
-  }
+  public var subscriptionID: UInt64 = 0
 
-  public var model: OneOf_Model? {
-    get {return _storage._model}
-    set {_uniqueStorage()._model = newValue}
-  }
+  public var model: WTSnapshot.OneOf_Model? = nil
 
   public var window: WTWindowSnapshot {
     get {
-      if case .window(let v)? = _storage._model {return v}
+      if case .window(let v)? = model {return v}
       return WTWindowSnapshot()
     }
-    set {_uniqueStorage()._model = .window(newValue)}
+    set {model = .window(newValue)}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1509,8 +1523,6 @@ public nonisolated struct WTSnapshot: @unchecked Sendable {
   }
 
   public init() {}
-
-  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 /// The core's own state. STATE_READY follows a successful start;
@@ -1697,7 +1709,7 @@ nonisolated extension WTEnvelope: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 nonisolated extension WTRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{1}subscribe\0\u{1}unsubscribe\0\u{3}open_window\0\u{3}close_window\0\u{3}submit_address\0\u{3}tab_command\0\u{3}engine_event\0\u{3}open_tab\0\u{3}close_tab\0\u{3}activate_tab\0\u{3}query_history\0\u{3}forget_history\0\u{3}find_in_page\0\u{3}suggest_addresses\0\u{3}zoom_page\0\u{3}query_downloads\0\u{3}cancel_download\0\u{3}forget_downloads\0\u{3}answer_prompt\0\u{3}query_permissions\0\u{3}forget_permissions\0\u{3}query_search\0\u{3}choose_search_engine\0\u{3}query_spaces\0\u{3}create_space\0\u{3}rename_space\0\u{3}switch_space\0\u{3}colour_space\0\u{3}proceed_past_certificate\0\u{3}search_words\0\u{3}open_download\0\u{3}open_address\0\u{1}undo\0\u{3}step_tab\0\u{3}keep_tab\0\u{3}let_go_site\0\u{3}send_site_home\0\u{3}make_group\0\u{3}rename_group\0\u{3}colour_group\0\u{3}shut_group\0\u{3}remove_group\0\u{3}move_to_group\0\u{3}set_favourite\0\u{3}set_layout\0\u{3}undo_arrangement\0\u{3}move_tab\0\u{3}move_group\0\u{3}query_icons\0\u{3}set_space_tidying\0\u{3}query_archive\0\u{3}restore_archived\0\u{3}forget_archived\0\u{3}icon_space\0\u{3}memory_short\0\u{3}query_awake\0\u{3}sleep_others\0\u{3}query_pictures\0\u{3}set_guard_rules\0\u{3}query_guard_rules\0\u{3}set_guard\0\u{3}clean_link\0\u{3}load_in_the_clear\0\u{3}query_guard_lists\0\u{3}add_guard_list\0\u{3}remove_guard_list\0\u{3}set_guard_list_on\0\u{3}refresh_guard_lists\0\u{1}fetched\0\u{3}query_guard_refused\0\u{3}split_tab\0\u{3}end_split\0\u{3}read_import\0\u{3}apply_import\0\u{3}forget_import\0\u{3}query_link_rules\0\u{3}add_link_rule\0\u{3}remove_link_rule\0\u{3}delete_space\0\u{3}forget_space_data\0\u{3}move_tab_to_space\0\u{3}move_space\0\u{3}set_split_shares\0\u{3}put_beside\0\u{3}move_tab_to_window\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{1}subscribe\0\u{1}unsubscribe\0\u{3}open_window\0\u{3}close_window\0\u{3}submit_address\0\u{3}tab_command\0\u{3}engine_event\0\u{3}open_tab\0\u{3}close_tab\0\u{3}activate_tab\0\u{3}query_history\0\u{3}forget_history\0\u{3}find_in_page\0\u{3}suggest_addresses\0\u{3}zoom_page\0\u{3}query_downloads\0\u{3}cancel_download\0\u{3}forget_downloads\0\u{3}answer_prompt\0\u{3}query_permissions\0\u{3}forget_permissions\0\u{3}query_search\0\u{3}choose_search_engine\0\u{3}query_spaces\0\u{3}create_space\0\u{3}rename_space\0\u{3}switch_space\0\u{3}colour_space\0\u{3}proceed_past_certificate\0\u{3}search_words\0\u{3}open_download\0\u{3}open_address\0\u{1}undo\0\u{3}step_tab\0\u{3}keep_tab\0\u{3}let_go_site\0\u{3}send_site_home\0\u{3}make_group\0\u{3}rename_group\0\u{3}colour_group\0\u{3}shut_group\0\u{3}remove_group\0\u{3}move_to_group\0\u{3}set_favourite\0\u{3}set_layout\0\u{3}undo_arrangement\0\u{3}move_tab\0\u{3}move_group\0\u{3}query_icons\0\u{3}set_space_tidying\0\u{3}query_archive\0\u{3}restore_archived\0\u{3}forget_archived\0\u{3}icon_space\0\u{3}memory_short\0\u{3}query_awake\0\u{3}sleep_others\0\u{3}query_pictures\0\u{3}set_guard_rules\0\u{3}query_guard_rules\0\u{3}set_guard\0\u{3}clean_link\0\u{3}load_in_the_clear\0\u{3}query_guard_lists\0\u{3}add_guard_list\0\u{3}remove_guard_list\0\u{3}set_guard_list_on\0\u{3}refresh_guard_lists\0\u{1}fetched\0\u{3}query_guard_refused\0\u{3}split_tab\0\u{3}end_split\0\u{3}read_import\0\u{3}apply_import\0\u{3}forget_import\0\u{3}query_link_rules\0\u{3}add_link_rule\0\u{3}remove_link_rule\0\u{3}delete_space\0\u{3}forget_space_data\0\u{3}move_tab_to_space\0\u{3}move_space\0\u{3}set_split_shares\0\u{3}put_beside\0\u{3}move_tab_to_window\0\u{3}keep_preview\0\u{3}close_preview\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2823,6 +2835,32 @@ nonisolated extension WTRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
           self.kind = .moveTabToWindow(v)
         }
       }()
+      case 87: try {
+        var v: WTKeepPreview?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .keepPreview(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .keepPreview(v)
+        }
+      }()
+      case 88: try {
+        var v: WTClosePreview?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .closePreview(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .closePreview(v)
+        }
+      }()
       default: break
       }
     }
@@ -3177,6 +3215,14 @@ nonisolated extension WTRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     case .moveTabToWindow?: try {
       guard case .moveTabToWindow(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 86)
+    }()
+    case .keepPreview?: try {
+      guard case .keepPreview(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 87)
+    }()
+    case .closePreview?: try {
+      guard case .closePreview(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 88)
     }()
     case nil: break
     }
@@ -3996,86 +4042,48 @@ nonisolated extension WTSnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageI
   public static let protoMessageName: String = _protobuf_package + ".Snapshot"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}subscription_id\0\u{1}window\0")
 
-  fileprivate class _StorageClass {
-    var _subscriptionID: UInt64 = 0
-    var _model: WTSnapshot.OneOf_Model?
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _subscriptionID = source._subscriptionID
-      _model = source._model
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
-
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularUInt64Field(value: &_storage._subscriptionID) }()
-        case 2: try {
-          var v: WTWindowSnapshot?
-          var hadOneofValue = false
-          if let current = _storage._model {
-            hadOneofValue = true
-            if case .window(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._model = .window(v)
-          }
-        }()
-        default: break
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.subscriptionID) }()
+      case 2: try {
+        var v: WTWindowSnapshot?
+        var hadOneofValue = false
+        if let current = self.model {
+          hadOneofValue = true
+          if case .window(let m) = current {v = m}
         }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.model = .window(v)
+        }
+      }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._subscriptionID != 0 {
-        try visitor.visitSingularUInt64Field(value: _storage._subscriptionID, fieldNumber: 1)
-      }
-      try { if case .window(let v)? = _storage._model {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-      } }()
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.subscriptionID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.subscriptionID, fieldNumber: 1)
     }
+    try { if case .window(let v)? = self.model {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: WTSnapshot, rhs: WTSnapshot) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._subscriptionID != rhs_storage._subscriptionID {return false}
-        if _storage._model != rhs_storage._model {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs.subscriptionID != rhs.subscriptionID {return false}
+    if lhs.model != rhs.model {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

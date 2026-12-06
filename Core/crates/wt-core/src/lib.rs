@@ -8,6 +8,7 @@ pub mod guard;
 pub mod id;
 mod link_rule;
 pub mod policy;
+pub mod preview;
 mod search;
 mod space;
 pub mod uuid;
@@ -25,6 +26,7 @@ pub use link_rule::{
     LONGEST_LINK_RULE, LinkRuleHow, MOST_LINK_RULES, link_rule_matches, link_rule_pattern,
 };
 pub use policy::{NavigationAction, check_navigation, opens_outside};
+pub use preview::{Navigation, PreviewRole, PreviewVerdict, leads_elsewhere, preview_verdict};
 pub use search::{
     DEFAULT_SEARCH_ENGINE, SEARCH_ENGINES, SEARCHED_LENGTH, SearchEngine, search_engine,
     searched_words,

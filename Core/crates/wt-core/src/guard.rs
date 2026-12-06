@@ -7,10 +7,12 @@
 //! One thing more is here that is under no switch of Guard's: the hosts a
 //! person has gone on to in the clear (075). Whoever answers the fast path
 //! is asked about a page's navigations in the clear too (077), and is told
-//! this with the rest.
+//! this with the rest. And so is which web view is a Site's, and which a
+//! Preview's (100): the fast path is asked about a link pressed in either.
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::preview::{Navigation, PreviewRole, PreviewVerdict, preview_verdict};
 use crate::{Address, LoginSetId, SpaceId, WebViewId};
 
 /// Which of the three switches said what Guard is for a page.
@@ -51,6 +53,10 @@ pub struct GuardSwitches {
     /// secure address first all the same, port and all: fake mode's, for a
     /// suite (075). None outside fake mode.
     pub secure_first_host: Option<String>,
+    /// The web views that are a Site's, and those that are a Preview's,
+    /// each with the site its link was pressed in (100). A web view that is
+    /// neither is not here.
+    pub previews: BTreeMap<WebViewId, PreviewRole>,
 }
 
 impl GuardSwitches {
@@ -144,6 +150,15 @@ impl GuardSwitches {
             .and_then(|(_, login_set)| self.in_the_clear.get(login_set))
             .is_some_and(|hosts| hosts.contains(host));
         !gone_on_to
+    }
+
+    /// Whether a navigation of a web view's page goes to a Preview, or back
+    /// out of one (100): the fast path's question, asked by a shell that
+    /// draws a Preview. A web view that is not known is neither a Site's nor
+    /// a Preview's: nothing becomes of its navigations.
+    #[must_use]
+    pub fn preview(&self, web_view: WebViewId, navigation: &Navigation<'_>) -> PreviewVerdict {
+        preview_verdict(self.previews.get(&web_view), navigation)
     }
 
     /// Where a link a person pressed is to lead instead (074): the link's

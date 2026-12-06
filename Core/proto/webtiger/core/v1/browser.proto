@@ -380,6 +380,28 @@ message WindowSnapshot {
   // when the tab in front is of no split: the window shows it alone, as it
   // always has. A window with no room for them all shows the one in use.
   repeated Pane panes = 16;
+  // Since 1.88. The Preview over the tab in front (100): a page opened from
+  // a link pressed in a Site's page, drawn over it, with all a shell needs
+  // to draw it, and its own tab, by which Back, Forward, Reload and Stop are
+  // sent for it while it is shown. Absent where the window has none. Its tab
+  // is in no list of the window's.
+  TabView preview = 17;
+}
+
+// Since 1.88. Keeps a window's Preview as a tab of its row (100): where a
+// link of the tab it came from, opened in a tab of its own, would go, and in
+// front, with its page and its history; nothing is loaded again. Answered
+// with Ack, also when the window has no Preview (nothing happens); or
+// "window.unknown".
+message KeepPreview {
+  uint64 window_id = 1;
+}
+
+// Since 1.88. Closes a window's Preview (100): its page is gone, and the tab
+// behind is as it was. Answered with Ack, also when the window has no
+// Preview (nothing happens); or "window.unknown".
+message ClosePreview {
+  uint64 window_id = 1;
 }
 
 // Since 1.73. A page a window shows beside others (084): what it takes to

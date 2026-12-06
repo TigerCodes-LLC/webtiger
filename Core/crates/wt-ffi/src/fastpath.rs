@@ -29,7 +29,7 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use wt_core::{NavigationAction, check_navigation};
+use wt_core::{Navigation, NavigationAction, PreviewVerdict, check_navigation};
 use wt_guard::{Kind, Verdict};
 
 use crate::{Status, registry};
@@ -65,6 +65,7 @@ pub struct WtNavigation {
 
 pub const WT_NAV_MAIN_FRAME: u32 = 1;
 pub const WT_NAV_USER_GESTURE: u32 = 2;
+pub const WT_NAV_LINK: u32 = 4;
 
 /// `wt_nav_verdict`.
 #[repr(C)]
@@ -102,6 +103,10 @@ pub const WT_GUARD_ON: u32 = 1;
 
 pub const WT_SECURE_FIRST_NO: u32 = 0;
 pub const WT_SECURE_FIRST_YES: u32 = 1;
+
+pub const WT_PREVIEW_NONE: u32 = 0;
+pub const WT_PREVIEW_OPEN: u32 = 1;
+pub const WT_PREVIEW_BACK: u32 = 2;
 
 /// Guard's decision for one request; see webtiger_core.h.
 ///
@@ -532,6 +537,70 @@ pub unsafe extern "C" fn wt_nav_secure_first(
         Ok(Ok(first)) => {
             // SAFETY: as above.
             unsafe { *out = first };
+            Status::Ok as i32
+        }
+        Ok(Err(status)) => status as i32,
+        Err(_) => Status::Panic as i32,
+    }
+}
+
+/// Whether a navigation goes to a Preview, or back out of one; see
+/// webtiger_core.h.
+///
+/// # Safety
+/// `navigation` must be NULL or point to a `wt_navigation` whose `url`
+/// covers `url_len` readable bytes for the duration of the call. `page_url`
+/// must be NULL or cover `page_url_len` readable bytes for as long. `out`
+/// must be NULL or point to a writable `uint32_t`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wt_nav_preview(
+    core: u64,
+    navigation: *const WtNavigation,
+    page_url: *const u8,
+    page_url_len: usize,
+    out: *mut u32,
+) -> i32 {
+    if out.is_null() {
+        return Status::NullArgument as i32;
+    }
+    // Loaded as it is unless the core says otherwise: a Preview that fails
+    // must not stop a page.
+    // SAFETY: `out` is non-NULL and, by the caller's contract, writable.
+    unsafe { *out = WT_PREVIEW_NONE };
+    if navigation.is_null() {
+        return Status::NullArgument as i32;
+    }
+    let answered = catch_unwind(AssertUnwindSafe(|| {
+        if !registry::is_running(core) {
+            return Err(Status::UnknownCore);
+        }
+        // SAFETY: `navigation` is non-NULL and, by the caller's contract, a
+        // valid `wt_navigation` for this call.
+        let navigation = unsafe { &*navigation };
+        // SAFETY: the caller guarantees `url` covers `url_len` bytes.
+        let url = unsafe { borrow_text(navigation.url, navigation.url_len) }
+            .ok_or(Status::BadArgument)?;
+        // SAFETY: the caller guarantees `page_url` covers `page_url_len`.
+        let page_url = unsafe { borrow_text(page_url, page_url_len) }.ok_or(Status::BadArgument)?;
+        let asked = Navigation {
+            url,
+            page_url,
+            main_frame: navigation.flags & WT_NAV_MAIN_FRAME != 0,
+            user_gesture: navigation.flags & WT_NAV_USER_GESTURE != 0,
+            link: navigation.flags & WT_NAV_LINK != 0,
+        };
+        match registry::preview(core, navigation.web_view_id, &asked) {
+            Some(PreviewVerdict::None) => Ok(WT_PREVIEW_NONE),
+            Some(PreviewVerdict::Open) => Ok(WT_PREVIEW_OPEN),
+            Some(PreviewVerdict::Back) => Ok(WT_PREVIEW_BACK),
+            // The core stopped between the two looks.
+            None => Err(Status::UnknownCore),
+        }
+    }));
+    match answered {
+        Ok(Ok(verdict)) => {
+            // SAFETY: as above.
+            unsafe { *out = verdict };
             Status::Ok as i32
         }
         Ok(Err(status)) => status as i32,

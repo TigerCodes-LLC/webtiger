@@ -32,7 +32,7 @@ extern "C" {
  * as (major << 16) | minor; a shell refuses to start on a major mismatch, and
  * puts its own in CoreConfig. */
 #define WT_CONTRACT_MAJOR 1u
-#define WT_CONTRACT_MINOR 87u
+#define WT_CONTRACT_MINOR 88u
 
 /* What wt_core_send, wt_core_stop and the fast path return. */
 #define WT_OK 0
@@ -136,6 +136,10 @@ int32_t wt_guard_check(uint64_t core, const wt_request *request, wt_verdict *out
 
 #define WT_NAV_MAIN_FRAME 1u
 #define WT_NAV_USER_GESTURE 2u
+/* A link was pressed: the engine says so of the navigation, and not that a
+ * form was sent or a script ran. An engine that does not tell them apart
+ * says so of any navigation a press set off (100). Since 1.88. */
+#define WT_NAV_LINK 4u
 
 /* A navigation a web view is about to make. */
 typedef struct wt_navigation {
@@ -274,6 +278,23 @@ int32_t wt_guard_hides_having(uint64_t core, uint64_t web_view_id, const uint8_t
  * WT_SECURE_FIRST_YES or WT_SECURE_FIRST_NO to `*out`. On any error NO is
  * written: a protection that fails must not break the page. Since 1.64. */
 int32_t wt_nav_secure_first(uint64_t core, uint64_t web_view_id, const uint8_t *url, size_t url_len, uint32_t *out);
+
+#define WT_PREVIEW_NONE 0u
+#define WT_PREVIEW_OPEN 1u
+#define WT_PREVIEW_BACK 2u
+
+/* Whether a navigation of the whole page goes to a Preview, or back out of
+ * one (100). Asked by a shell that draws a Preview, for each navigation of
+ * the main frame that wt_nav_check has allowed. OPEN: a link a person
+ * pressed (WT_NAV_MAIN_FRAME | WT_NAV_USER_GESTURE | WT_NAV_LINK) in a
+ * Site's page, that leads to another site than the page's: refuse it, and
+ * report PreviewRequested. BACK: in a Preview's page, a navigation to the
+ * site its link was pressed in, by any means: refuse it, and report
+ * PreviewCameBack. NONE: load it. `page_url` is the address of the page the
+ * web view shows, as the engine has it: UTF-8, not NUL-terminated, borrowed
+ * for the call. Writes WT_PREVIEW_* to `*out`. On any error NONE is
+ * written: a Preview that fails must not stop a page. Since 1.88. */
+int32_t wt_nav_preview(uint64_t core, const wt_navigation *navigation, const uint8_t *page_url, size_t page_url_len, uint32_t *out);
 
 #ifdef __cplusplus
 }

@@ -287,6 +287,23 @@ public nonisolated struct WTEngineEvent: Sendable {
     set {kind = .secureFirstRequested(newValue)}
   }
 
+  /// Since 1.88
+  public var previewRequested: WTPreviewRequested {
+    get {
+      if case .previewRequested(let v)? = kind {return v}
+      return WTPreviewRequested()
+    }
+    set {kind = .previewRequested(newValue)}
+  }
+
+  public var previewCameBack: WTPreviewCameBack {
+    get {
+      if case .previewCameBack(let v)? = kind {return v}
+      return WTPreviewCameBack()
+    }
+    set {kind = .previewCameBack(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -330,6 +347,9 @@ public nonisolated struct WTEngineEvent: Sendable {
     case pageActivityChanged(WTPageActivityChanged)
     /// Since 1.64
     case secureFirstRequested(WTSecureFirstRequested)
+    /// Since 1.88
+    case previewRequested(WTPreviewRequested)
+    case previewCameBack(WTPreviewCameBack)
 
   }
 
@@ -952,13 +972,55 @@ public nonisolated struct WTSecureFirstRequested: Sendable {
   public init() {}
 }
 
+/// Since 1.88. A person pressed a link in a Site's page that leads to another
+/// site (100): wt_nav_preview answered OPEN for it, and the shell refused it
+/// in the web view, whose page stays where it was. Reported before anything
+/// the engine then says of a load that ended.
+///
+/// The shell opens nothing by itself. The core opens the link in a Preview
+/// over the tab (WindowSnapshot.preview); or, where the tab can have none by
+/// now, loads it in the tab, where the link would have gone.
+public nonisolated struct WTPreviewRequested: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The link's address.
+  public var url: String = String()
+
+  /// Whose document has the link, as that document's origin, as
+  /// LinkOpenRequested.from says it (073): empty when the shell does not
+  /// know.
+  public var from: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.88. A Preview's page went to the site its link was pressed in
+/// (100): wt_nav_preview answered BACK for a navigation of the whole page in
+/// the Preview's web view, and the shell refused it there. The core closes
+/// the Preview, and loads the address in the tab it came from.
+public nonisolated struct WTPreviewCameBack: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var url: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "webtiger.core.v1"
 
 nonisolated extension WTEngineEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EngineEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_view_id\0\u{3}navigation_started\0\u{3}navigation_committed\0\u{3}navigation_finished\0\u{3}navigation_failed\0\u{3}address_changed\0\u{3}title_changed\0\u{3}progress_changed\0\u{3}history_changed\0\u{3}renderer_gone\0\u{3}new_window_requested\0\u{3}close_requested\0\u{3}outside_link_requested\0\u{3}find_result\0\u{3}download_requested\0\u{3}download_progress\0\u{3}download_finished\0\u{3}download_failed\0\u{3}permission_requested\0\u{3}permission_withdrawn\0\u{3}dialog_requested\0\u{3}sign_in_requested\0\u{3}link_open_requested\0\u{3}search_requested\0\u{3}icon_received\0\u{3}icon_named\0\u{3}page_activity_changed\0\u{3}secure_first_requested\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_view_id\0\u{3}navigation_started\0\u{3}navigation_committed\0\u{3}navigation_finished\0\u{3}navigation_failed\0\u{3}address_changed\0\u{3}title_changed\0\u{3}progress_changed\0\u{3}history_changed\0\u{3}renderer_gone\0\u{3}new_window_requested\0\u{3}close_requested\0\u{3}outside_link_requested\0\u{3}find_result\0\u{3}download_requested\0\u{3}download_progress\0\u{3}download_finished\0\u{3}download_failed\0\u{3}permission_requested\0\u{3}permission_withdrawn\0\u{3}dialog_requested\0\u{3}sign_in_requested\0\u{3}link_open_requested\0\u{3}search_requested\0\u{3}icon_received\0\u{3}icon_named\0\u{3}page_activity_changed\0\u{3}secure_first_requested\0\u{3}preview_requested\0\u{3}preview_came_back\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1318,6 +1380,32 @@ nonisolated extension WTEngineEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
           self.kind = .secureFirstRequested(v)
         }
       }()
+      case 29: try {
+        var v: WTPreviewRequested?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .previewRequested(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .previewRequested(v)
+        }
+      }()
+      case 30: try {
+        var v: WTPreviewCameBack?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .previewCameBack(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .previewCameBack(v)
+        }
+      }()
       default: break
       }
     }
@@ -1439,6 +1527,14 @@ nonisolated extension WTEngineEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .secureFirstRequested?: try {
       guard case .secureFirstRequested(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+    }()
+    case .previewRequested?: try {
+      guard case .previewRequested(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
+    }()
+    case .previewCameBack?: try {
+      guard case .previewCameBack(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
     }()
     case nil: break
     }
@@ -2470,6 +2566,71 @@ nonisolated extension WTSecureFirstRequested: SwiftProtobuf.Message, SwiftProtob
   public static func ==(lhs: WTSecureFirstRequested, rhs: WTSecureFirstRequested) -> Bool {
     if lhs.url != rhs.url {return false}
     if lhs.userGesture != rhs.userGesture {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTPreviewRequested: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PreviewRequested"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}url\0\u{1}from\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.from) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.url.isEmpty {
+      try visitor.visitSingularStringField(value: self.url, fieldNumber: 1)
+    }
+    if !self.from.isEmpty {
+      try visitor.visitSingularStringField(value: self.from, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTPreviewRequested, rhs: WTPreviewRequested) -> Bool {
+    if lhs.url != rhs.url {return false}
+    if lhs.from != rhs.from {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTPreviewCameBack: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PreviewCameBack"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}url\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.url.isEmpty {
+      try visitor.visitSingularStringField(value: self.url, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTPreviewCameBack, rhs: WTPreviewCameBack) -> Bool {
+    if lhs.url != rhs.url {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

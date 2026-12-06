@@ -372,6 +372,8 @@ impl App {
             request::Kind::SetGuardListOn(set) => self.set_guard_list_on(&set),
             request::Kind::RefreshGuardLists(refresh) => self.refresh_guard_lists(&refresh),
             request::Kind::Fetched(arrived) => self.fetched(arrived),
+            request::Kind::KeepPreview(keep) => self.keep_preview(&keep),
+            request::Kind::ClosePreview(close) => self.close_preview(&close),
             request::Kind::Ping(_)
             | request::Kind::Subscribe(_)
             | request::Kind::Unsubscribe(_)
@@ -400,6 +402,16 @@ impl App {
         }
         if let engine_event::Kind::SecureFirstRequested(asked) = kind {
             self.secure_first_requested(web_view, &asked);
+            return;
+        }
+        // A link pressed in a Site's page that the shell refused for a
+        // Preview, and a Preview's page going back to the Site (100).
+        if let engine_event::Kind::PreviewRequested(asked) = kind {
+            self.preview_requested(web_view, &asked);
+            return;
+        }
+        if let engine_event::Kind::PreviewCameBack(asked) = kind {
+            self.preview_came_back(web_view, &asked);
             return;
         }
         // A download's reports are about the download (013), whatever has

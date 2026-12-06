@@ -12,9 +12,10 @@ use std::collections::BTreeMap;
 
 use webtiger_core::{
     MAX_CORES, MAX_MESSAGE_LEN, Status, WT_GUARD_OFF, WT_GUARD_ON, WT_NAV_ALLOW, WT_NAV_CANCEL,
-    WT_NAV_EXTERNAL, WT_NAV_MAIN_FRAME, WT_NAV_USER_GESTURE, WT_SECURE_FIRST_NO,
-    WT_SECURE_FIRST_YES, WT_STORAGE_APART, WT_STORAGE_OWN, WT_VERDICT_ALLOW, WT_VERDICT_BLOCK,
-    WtFrame, WtNavVerdict, WtNavigation, WtRequest, WtStorageVerdict, WtVerdict, wt_core_version,
+    WT_NAV_EXTERNAL, WT_NAV_LINK, WT_NAV_MAIN_FRAME, WT_NAV_USER_GESTURE, WT_PREVIEW_BACK,
+    WT_PREVIEW_NONE, WT_PREVIEW_OPEN, WT_SECURE_FIRST_NO, WT_SECURE_FIRST_YES, WT_STORAGE_APART,
+    WT_STORAGE_OWN, WT_VERDICT_ALLOW, WT_VERDICT_BLOCK, WtFrame, WtNavVerdict, WtNavigation,
+    WtRequest, WtStorageVerdict, WtVerdict, wt_core_version,
 };
 use wt_proto::{CONTRACT_MAJOR, CONTRACT_MINOR};
 
@@ -56,6 +57,7 @@ fn every_export_is_declared() {
         "int32_t wt_guard_hides(uint64_t core, uint64_t web_view_id, const uint8_t *page_url, size_t page_url_len, uint8_t *out, size_t out_cap, size_t *out_len);",
         "int32_t wt_guard_hides_having(uint64_t core, uint64_t web_view_id, const uint8_t *page_url, size_t page_url_len, const uint8_t *names, size_t names_len, uint8_t *out, size_t out_cap, size_t *out_len);",
         "int32_t wt_nav_secure_first(uint64_t core, uint64_t web_view_id, const uint8_t *url, size_t url_len, uint32_t *out);",
+        "int32_t wt_nav_preview(uint64_t core, const wt_navigation *navigation, const uint8_t *page_url, size_t page_url_len, uint32_t *out);",
         "typedef void (*wt_sink)(void *context, const uint8_t *envelope, size_t len);",
     ] {
         assert!(
@@ -68,7 +70,7 @@ fn every_export_is_declared() {
 #[test]
 fn every_constant_has_rusts_value() {
     let defines = defines();
-    let expected: [(&str, u64); 23] = [
+    let expected: [(&str, u64); 27] = [
         ("WT_OK", Status::Ok as u64),
         ("WT_UNKNOWN_CORE", Status::UnknownCore as u64),
         ("WT_NULL_ARGUMENT", Status::NullArgument as u64),
@@ -92,6 +94,10 @@ fn every_constant_has_rusts_value() {
         ("WT_GUARD_ON", u64::from(WT_GUARD_ON)),
         ("WT_SECURE_FIRST_NO", u64::from(WT_SECURE_FIRST_NO)),
         ("WT_SECURE_FIRST_YES", u64::from(WT_SECURE_FIRST_YES)),
+        ("WT_NAV_LINK", u64::from(WT_NAV_LINK)),
+        ("WT_PREVIEW_NONE", u64::from(WT_PREVIEW_NONE)),
+        ("WT_PREVIEW_OPEN", u64::from(WT_PREVIEW_OPEN)),
+        ("WT_PREVIEW_BACK", u64::from(WT_PREVIEW_BACK)),
     ];
     for (name, value) in expected {
         assert_eq!(defines.get(name), Some(&value), "{name}");

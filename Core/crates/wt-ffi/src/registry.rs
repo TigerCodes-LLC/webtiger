@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use arc_swap::{ArcSwap, ArcSwapOption};
-use wt_core::{GuardSwitches, WebViewId};
+use wt_core::{GuardSwitches, Navigation, PreviewVerdict, WebViewId};
 use wt_guard::{Guard, Kind, Verdict};
 use wt_proto::v1::CoreConfig;
 
@@ -212,6 +212,29 @@ pub(crate) fn secure_first(handle: u64, web_view: u64, url: &str) -> Option<bool
         let entry = slot.load();
         let entry = entry.as_ref().filter(|entry| entry.handle == handle)?;
         Some(entry.switches.load().secure_first(WebViewId(web_view), url))
+    })
+}
+
+/// Whether a navigation goes to a Preview, or back out of one (100), by
+/// what the core with this handle has said of its web views: the fast
+/// path's lookup. `None` when no such core runs.
+pub(crate) fn preview(
+    handle: u64,
+    web_view: u64,
+    navigation: &Navigation<'_>,
+) -> Option<PreviewVerdict> {
+    if handle == 0 {
+        return None;
+    }
+    SLOTS.iter().find_map(|slot| {
+        let entry = slot.load();
+        let entry = entry.as_ref().filter(|entry| entry.handle == handle)?;
+        Some(
+            entry
+                .switches
+                .load()
+                .preview(WebViewId(web_view), navigation),
+        )
     })
 }
 

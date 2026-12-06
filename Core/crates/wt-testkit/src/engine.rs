@@ -10,9 +10,10 @@ use wt_proto::v1::{
     FindResult, GuardRuleList, HistoryChanged, HostPong, IconNamed, IconReceived,
     LinkOpenRequested, NamedIcon, NavigationCommand, NavigationCommitted, NavigationFailed,
     NavigationFinished, NavigationStarted, NewWindowRequested, OutsideLinkRequested,
-    PageActivityChanged, PermissionKind, PermissionRequested, PermissionWithdrawn, ProgressChanged,
-    RendererGone, SearchRequested, SecureFirstRequested, SignInRequested, TitleChanged,
-    WebViewPicture, WebViewState, engine_event, host_request, host_response,
+    PageActivityChanged, PermissionKind, PermissionRequested, PermissionWithdrawn, PreviewCameBack,
+    PreviewRequested, ProgressChanged, RendererGone, SearchRequested, SecureFirstRequested,
+    SignInRequested, TitleChanged, WebViewPicture, WebViewState, engine_event, host_request,
+    host_response,
 };
 
 /// A page of the scripted web.
@@ -947,6 +948,32 @@ impl FakeEngine {
                 kind: kind as i32,
                 message: message.to_owned(),
                 default_text: default_text.to_owned(),
+            }),
+        )
+    }
+
+    /// A link a person pressed in a Site's page, refused there for a Preview
+    /// on the fast path's word (100), as the shell says it: with the origin
+    /// of the document that had it, or none.
+    #[must_use]
+    pub fn preview_requested(id: u64, url: &str, from: &str) -> EngineEvent {
+        event(
+            id,
+            engine_event::Kind::PreviewRequested(PreviewRequested {
+                url: url.to_owned(),
+                from: from.to_owned(),
+            }),
+        )
+    }
+
+    /// A Preview's page going back to the site its link was pressed in,
+    /// refused there on the fast path's word (100), as the shell says it.
+    #[must_use]
+    pub fn preview_came_back(id: u64, url: &str) -> EngineEvent {
+        event(
+            id,
+            engine_event::Kind::PreviewCameBack(PreviewCameBack {
+                url: url.to_owned(),
             }),
         )
     }

@@ -50,6 +50,7 @@ object Status {
 internal object CoreLibrary {
     const val NAV_MAIN_FRAME = 1
     const val NAV_USER_GESTURE = 2
+    const val NAV_LINK = 4
     const val NAV_ALLOW = 0
     const val NAV_CANCEL = 1
     const val NAV_EXTERNAL = 2
@@ -59,6 +60,9 @@ internal object CoreLibrary {
     const val STORAGE_APART = 1
     const val SECURE_FIRST_NO = 0
     const val SECURE_FIRST_YES = 1
+    const val PREVIEW_NONE = 0
+    const val PREVIEW_OPEN = 1
+    const val PREVIEW_BACK = 2
 
     /** The longest message either way (`WT_MAX_MESSAGE_LEN`). */
     const val MAX_MESSAGE_LEN = 4 * 1024 * 1024
@@ -107,6 +111,12 @@ internal object CoreLibrary {
      * [SECURE_FIRST_NO] on any failure. Any thread.
      */
     @JvmStatic external fun navSecureFirst(core: Long, url: String, webViewId: Long): Int
+
+    /**
+     * Whether a navigation of the whole page goes to a Preview, or back out of one (`PREVIEW_*`,
+     * 100); [PREVIEW_NONE] on any failure. Any thread.
+     */
+    @JvmStatic external fun navPreview(core: Long, url: String, pageUrl: String, webViewId: Long, flags: Int): Int
 
     /**
      * What is hidden in a page (080), written into [out] as UTF-8, a selector to a line, where
@@ -258,7 +268,7 @@ class NativeCore private constructor(
     companion object {
         /** The contract this shell was built with (`WT_CONTRACT_*` in webtiger_core.h). */
         const val CONTRACT_MAJOR = 1
-        const val CONTRACT_MINOR = 87
+        const val CONTRACT_MINOR = 88
 
         /** How much longer than a pressed link the room for its clean address is (074). */
         private const val ROOM_TO_SPARE = 64

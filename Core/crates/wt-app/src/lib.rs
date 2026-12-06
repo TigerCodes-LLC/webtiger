@@ -31,6 +31,7 @@ mod lists;
 mod model;
 mod permissions;
 mod pictures;
+mod preview;
 mod search;
 mod signin;
 mod space_data;

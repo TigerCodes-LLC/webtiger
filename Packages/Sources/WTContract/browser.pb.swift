@@ -1097,50 +1097,74 @@ public nonisolated struct WTIcon: Sendable {
 }
 
 /// A window, as its subscription publishes it.
-public nonisolated struct WTWindowSnapshot: Sendable {
+public nonisolated struct WTWindowSnapshot: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var windowID: UInt64 = 0
+  public var windowID: UInt64 {
+    get {_storage._windowID}
+    set {_uniqueStorage()._windowID = newValue}
+  }
 
   /// The tab in front, whole: the page a shell shows, and what its controls
   /// act on.
   public var tab: WTTabView {
-    get {_tab ?? WTTabView()}
-    set {_tab = newValue}
+    get {_storage._tab ?? WTTabView()}
+    set {_uniqueStorage()._tab = newValue}
   }
   /// Returns true if `tab` has been explicitly set.
-  public var hasTab: Bool {self._tab != nil}
+  public var hasTab: Bool {_storage._tab != nil}
   /// Clears the value of `tab`. Subsequent reads from it will return its default value.
-  public mutating func clearTab() {self._tab = nil}
+  public mutating func clearTab() {_uniqueStorage()._tab = nil}
 
   /// Every tab of the window, the one in front among them, in the order they
   /// are shown.
-  public var tabs: [WTTabSummary] = []
+  public var tabs: [WTTabSummary] {
+    get {_storage._tabs}
+    set {_uniqueStorage()._tabs = newValue}
+  }
 
   /// Since 1.9. How many downloads of the window's login set are coming
   /// (013): enough to show that something is, without asking.
-  public var downloadsActive: UInt32 = 0
+  public var downloadsActive: UInt32 {
+    get {_storage._downloadsActive}
+    set {_uniqueStorage()._downloadsActive = newValue}
+  }
 
   /// Since 1.18. The Space the window shows (024): `tabs` are its tabs.
-  public var spaceID: UInt64 = 0
+  public var spaceID: UInt64 {
+    get {_storage._spaceID}
+    set {_uniqueStorage()._spaceID = newValue}
+  }
 
   /// Since 1.18. That Space's name. Empty for the Space the app made itself,
   /// until the person names it: the shell shows its own word.
-  public var spaceName: String = String()
+  public var spaceName: String {
+    get {_storage._spaceName}
+    set {_uniqueStorage()._spaceName = newValue}
+  }
 
   /// Since 1.19. That Space's colour (025): one of SpacesPage.colours, or
   /// empty for none.
-  public var spaceColour: String = String()
+  public var spaceColour: String {
+    get {_storage._spaceColour}
+    set {_uniqueStorage()._spaceColour = newValue}
+  }
 
   /// Since 1.24. What Undo would undo now in the Space the window shows
   /// (033), by its kind: "tab.closed" when a closed tab can be brought back;
   /// empty when there is nothing to undo.
-  public var undo: String = String()
+  public var undo: String {
+    get {_storage._undo}
+    set {_uniqueStorage()._undo = newValue}
+  }
 
   /// Since 1.26. The window is private (037). A shell says so in words.
-  public var privateWindow: Bool = false
+  public var privateWindow: Bool {
+    get {_storage._privateWindow}
+    set {_uniqueStorage()._privateWindow = newValue}
+  }
 
   /// Since 1.31. The Groups of the row the window shows (041), in their
   /// order. The row is: the Favourites (since 1.32); the Sites that are in no
@@ -1149,17 +1173,26 @@ public nonisolated struct WTWindowSnapshot: Sendable {
   /// `tabs` has the Sites of a Group that is shut left out, but for the tab in
   /// front, which is always there: a shut Group, and one with no Site, is
   /// drawn from this list alone.
-  public var groups: [WTGroupSummary] = []
+  public var groups: [WTGroupSummary] {
+    get {_storage._groups}
+    set {_uniqueStorage()._groups = newValue}
+  }
 
   /// Since 1.32. The row has as many Favourites as a row can have (042):
   /// marking another would be refused ("favourite.too_many"). A shell offers
   /// no more by it, and needs no number of its own.
-  public var favouritesFull: Bool = false
+  public var favouritesFull: Bool {
+    get {_storage._favouritesFull}
+    set {_uniqueStorage()._favouritesFull = newValue}
+  }
 
   /// Since 1.33. How the window lays out its tabs (043). A view setting: the
   /// row, its order and everything else here are the same in every layout.
   /// A shell that cannot draw the one named draws the strip.
-  public var layout: WTLayout = .unspecified
+  public var layout: WTLayout {
+    get {_storage._layout}
+    set {_uniqueStorage()._layout = newValue}
+  }
 
   /// Since 1.34. What UndoArrangement would undo in the row the window shows
   /// (044), by its kind: "site.kept", "site.let_go", "group.made",
@@ -1168,29 +1201,87 @@ public nonisolated struct WTWindowSnapshot: Sendable {
   /// "group.reordered", and since 1.73 "split.made" and "split.ended"; empty
   /// when there is nothing. A
   /// kind a shell does not know is undone all the same: it is named only.
-  public var undoArrangement: String = String()
+  public var undoArrangement: String {
+    get {_storage._undoArrangement}
+    set {_uniqueStorage()._undoArrangement = newValue}
+  }
 
   /// Since 1.38. How many tabs the row has (047): every one, those that are
   /// out of the way in a shut Group among them. `tabs` has the ones that are
   /// shown; a shell that says how many there are says this.
-  public var rowTabs: UInt32 = 0
+  public var rowTabs: UInt32 {
+    get {_storage._rowTabs}
+    set {_uniqueStorage()._rowTabs = newValue}
+  }
 
   /// Since 1.43. The icon of the Space the window shows (050): one of
   /// SpacesPage.icons, an emoji, or empty for none.
-  public var spaceIcon: String = String()
+  public var spaceIcon: String {
+    get {_storage._spaceIcon}
+    set {_uniqueStorage()._spaceIcon = newValue}
+  }
 
   /// Since 1.73. The pages the window shows side by side (084), in the order
   /// they are drawn, when the tab in front is of a split: the tab in front is
   /// among them, and is the one in use, of which `tab` says everything. Empty
   /// when the tab in front is of no split: the window shows it alone, as it
   /// always has. A window with no room for them all shows the one in use.
-  public var panes: [WTPane] = []
+  public var panes: [WTPane] {
+    get {_storage._panes}
+    set {_uniqueStorage()._panes = newValue}
+  }
+
+  /// Since 1.88. The Preview over the tab in front (100): a page opened from
+  /// a link pressed in a Site's page, drawn over it, with all a shell needs
+  /// to draw it, and its own tab, by which Back, Forward, Reload and Stop are
+  /// sent for it while it is shown. Absent where the window has none. Its tab
+  /// is in no list of the window's.
+  public var preview: WTTabView {
+    get {_storage._preview ?? WTTabView()}
+    set {_uniqueStorage()._preview = newValue}
+  }
+  /// Returns true if `preview` has been explicitly set.
+  public var hasPreview: Bool {_storage._preview != nil}
+  /// Clears the value of `preview`. Subsequent reads from it will return its default value.
+  public mutating func clearPreview() {_uniqueStorage()._preview = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _tab: WTTabView? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// Since 1.88. Keeps a window's Preview as a tab of its row (100): where a
+/// link of the tab it came from, opened in a tab of its own, would go, and in
+/// front, with its page and its history; nothing is loaded again. Answered
+/// with Ack, also when the window has no Preview (nothing happens); or
+/// "window.unknown".
+public nonisolated struct WTKeepPreview: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var windowID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.88. Closes a window's Preview (100): its page is gone, and the tab
+/// behind is as it was. Answered with Ack, also when the window has no
+/// Preview (nothing happens); or "window.unknown".
+public nonisolated struct WTClosePreview: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var windowID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// Since 1.73. A page a window shows beside others (084): what it takes to
@@ -5110,7 +5201,189 @@ nonisolated extension WTIcon: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".WindowSnapshot"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0")
+
+  fileprivate class _StorageClass {
+    var _windowID: UInt64 = 0
+    var _tab: WTTabView? = nil
+    var _tabs: [WTTabSummary] = []
+    var _downloadsActive: UInt32 = 0
+    var _spaceID: UInt64 = 0
+    var _spaceName: String = String()
+    var _spaceColour: String = String()
+    var _undo: String = String()
+    var _privateWindow: Bool = false
+    var _groups: [WTGroupSummary] = []
+    var _favouritesFull: Bool = false
+    var _layout: WTLayout = .unspecified
+    var _undoArrangement: String = String()
+    var _rowTabs: UInt32 = 0
+    var _spaceIcon: String = String()
+    var _panes: [WTPane] = []
+    var _preview: WTTabView? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _windowID = source._windowID
+      _tab = source._tab
+      _tabs = source._tabs
+      _downloadsActive = source._downloadsActive
+      _spaceID = source._spaceID
+      _spaceName = source._spaceName
+      _spaceColour = source._spaceColour
+      _undo = source._undo
+      _privateWindow = source._privateWindow
+      _groups = source._groups
+      _favouritesFull = source._favouritesFull
+      _layout = source._layout
+      _undoArrangement = source._undoArrangement
+      _rowTabs = source._rowTabs
+      _spaceIcon = source._spaceIcon
+      _panes = source._panes
+      _preview = source._preview
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularUInt64Field(value: &_storage._windowID) }()
+        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._tab) }()
+        case 3: try { try decoder.decodeRepeatedMessageField(value: &_storage._tabs) }()
+        case 4: try { try decoder.decodeSingularUInt32Field(value: &_storage._downloadsActive) }()
+        case 5: try { try decoder.decodeSingularUInt64Field(value: &_storage._spaceID) }()
+        case 6: try { try decoder.decodeSingularStringField(value: &_storage._spaceName) }()
+        case 7: try { try decoder.decodeSingularStringField(value: &_storage._spaceColour) }()
+        case 8: try { try decoder.decodeSingularStringField(value: &_storage._undo) }()
+        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._privateWindow) }()
+        case 10: try { try decoder.decodeRepeatedMessageField(value: &_storage._groups) }()
+        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._favouritesFull) }()
+        case 12: try { try decoder.decodeSingularEnumField(value: &_storage._layout) }()
+        case 13: try { try decoder.decodeSingularStringField(value: &_storage._undoArrangement) }()
+        case 14: try { try decoder.decodeSingularUInt32Field(value: &_storage._rowTabs) }()
+        case 15: try { try decoder.decodeSingularStringField(value: &_storage._spaceIcon) }()
+        case 16: try { try decoder.decodeRepeatedMessageField(value: &_storage._panes) }()
+        case 17: try { try decoder.decodeSingularMessageField(value: &_storage._preview) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._windowID != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._windowID, fieldNumber: 1)
+      }
+      try { if let v = _storage._tab {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      } }()
+      if !_storage._tabs.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._tabs, fieldNumber: 3)
+      }
+      if _storage._downloadsActive != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._downloadsActive, fieldNumber: 4)
+      }
+      if _storage._spaceID != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._spaceID, fieldNumber: 5)
+      }
+      if !_storage._spaceName.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._spaceName, fieldNumber: 6)
+      }
+      if !_storage._spaceColour.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._spaceColour, fieldNumber: 7)
+      }
+      if !_storage._undo.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._undo, fieldNumber: 8)
+      }
+      if _storage._privateWindow != false {
+        try visitor.visitSingularBoolField(value: _storage._privateWindow, fieldNumber: 9)
+      }
+      if !_storage._groups.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._groups, fieldNumber: 10)
+      }
+      if _storage._favouritesFull != false {
+        try visitor.visitSingularBoolField(value: _storage._favouritesFull, fieldNumber: 11)
+      }
+      if _storage._layout != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._layout, fieldNumber: 12)
+      }
+      if !_storage._undoArrangement.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._undoArrangement, fieldNumber: 13)
+      }
+      if _storage._rowTabs != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._rowTabs, fieldNumber: 14)
+      }
+      if !_storage._spaceIcon.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._spaceIcon, fieldNumber: 15)
+      }
+      if !_storage._panes.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._panes, fieldNumber: 16)
+      }
+      try { if let v = _storage._preview {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTWindowSnapshot, rhs: WTWindowSnapshot) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._windowID != rhs_storage._windowID {return false}
+        if _storage._tab != rhs_storage._tab {return false}
+        if _storage._tabs != rhs_storage._tabs {return false}
+        if _storage._downloadsActive != rhs_storage._downloadsActive {return false}
+        if _storage._spaceID != rhs_storage._spaceID {return false}
+        if _storage._spaceName != rhs_storage._spaceName {return false}
+        if _storage._spaceColour != rhs_storage._spaceColour {return false}
+        if _storage._undo != rhs_storage._undo {return false}
+        if _storage._privateWindow != rhs_storage._privateWindow {return false}
+        if _storage._groups != rhs_storage._groups {return false}
+        if _storage._favouritesFull != rhs_storage._favouritesFull {return false}
+        if _storage._layout != rhs_storage._layout {return false}
+        if _storage._undoArrangement != rhs_storage._undoArrangement {return false}
+        if _storage._rowTabs != rhs_storage._rowTabs {return false}
+        if _storage._spaceIcon != rhs_storage._spaceIcon {return false}
+        if _storage._panes != rhs_storage._panes {return false}
+        if _storage._preview != rhs_storage._preview {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTKeepPreview: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".KeepPreview"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5119,99 +5392,50 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.windowID) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._tab) }()
-      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.tabs) }()
-      case 4: try { try decoder.decodeSingularUInt32Field(value: &self.downloadsActive) }()
-      case 5: try { try decoder.decodeSingularUInt64Field(value: &self.spaceID) }()
-      case 6: try { try decoder.decodeSingularStringField(value: &self.spaceName) }()
-      case 7: try { try decoder.decodeSingularStringField(value: &self.spaceColour) }()
-      case 8: try { try decoder.decodeSingularStringField(value: &self.undo) }()
-      case 9: try { try decoder.decodeSingularBoolField(value: &self.privateWindow) }()
-      case 10: try { try decoder.decodeRepeatedMessageField(value: &self.groups) }()
-      case 11: try { try decoder.decodeSingularBoolField(value: &self.favouritesFull) }()
-      case 12: try { try decoder.decodeSingularEnumField(value: &self.layout) }()
-      case 13: try { try decoder.decodeSingularStringField(value: &self.undoArrangement) }()
-      case 14: try { try decoder.decodeSingularUInt32Field(value: &self.rowTabs) }()
-      case 15: try { try decoder.decodeSingularStringField(value: &self.spaceIcon) }()
-      case 16: try { try decoder.decodeRepeatedMessageField(value: &self.panes) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
     if self.windowID != 0 {
       try visitor.visitSingularUInt64Field(value: self.windowID, fieldNumber: 1)
-    }
-    try { if let v = self._tab {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    if !self.tabs.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.tabs, fieldNumber: 3)
-    }
-    if self.downloadsActive != 0 {
-      try visitor.visitSingularUInt32Field(value: self.downloadsActive, fieldNumber: 4)
-    }
-    if self.spaceID != 0 {
-      try visitor.visitSingularUInt64Field(value: self.spaceID, fieldNumber: 5)
-    }
-    if !self.spaceName.isEmpty {
-      try visitor.visitSingularStringField(value: self.spaceName, fieldNumber: 6)
-    }
-    if !self.spaceColour.isEmpty {
-      try visitor.visitSingularStringField(value: self.spaceColour, fieldNumber: 7)
-    }
-    if !self.undo.isEmpty {
-      try visitor.visitSingularStringField(value: self.undo, fieldNumber: 8)
-    }
-    if self.privateWindow != false {
-      try visitor.visitSingularBoolField(value: self.privateWindow, fieldNumber: 9)
-    }
-    if !self.groups.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.groups, fieldNumber: 10)
-    }
-    if self.favouritesFull != false {
-      try visitor.visitSingularBoolField(value: self.favouritesFull, fieldNumber: 11)
-    }
-    if self.layout != .unspecified {
-      try visitor.visitSingularEnumField(value: self.layout, fieldNumber: 12)
-    }
-    if !self.undoArrangement.isEmpty {
-      try visitor.visitSingularStringField(value: self.undoArrangement, fieldNumber: 13)
-    }
-    if self.rowTabs != 0 {
-      try visitor.visitSingularUInt32Field(value: self.rowTabs, fieldNumber: 14)
-    }
-    if !self.spaceIcon.isEmpty {
-      try visitor.visitSingularStringField(value: self.spaceIcon, fieldNumber: 15)
-    }
-    if !self.panes.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.panes, fieldNumber: 16)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: WTWindowSnapshot, rhs: WTWindowSnapshot) -> Bool {
+  public static func ==(lhs: WTKeepPreview, rhs: WTKeepPreview) -> Bool {
     if lhs.windowID != rhs.windowID {return false}
-    if lhs._tab != rhs._tab {return false}
-    if lhs.tabs != rhs.tabs {return false}
-    if lhs.downloadsActive != rhs.downloadsActive {return false}
-    if lhs.spaceID != rhs.spaceID {return false}
-    if lhs.spaceName != rhs.spaceName {return false}
-    if lhs.spaceColour != rhs.spaceColour {return false}
-    if lhs.undo != rhs.undo {return false}
-    if lhs.privateWindow != rhs.privateWindow {return false}
-    if lhs.groups != rhs.groups {return false}
-    if lhs.favouritesFull != rhs.favouritesFull {return false}
-    if lhs.layout != rhs.layout {return false}
-    if lhs.undoArrangement != rhs.undoArrangement {return false}
-    if lhs.rowTabs != rhs.rowTabs {return false}
-    if lhs.spaceIcon != rhs.spaceIcon {return false}
-    if lhs.panes != rhs.panes {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTClosePreview: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ClosePreview"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.windowID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.windowID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.windowID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTClosePreview, rhs: WTClosePreview) -> Bool {
+    if lhs.windowID != rhs.windowID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

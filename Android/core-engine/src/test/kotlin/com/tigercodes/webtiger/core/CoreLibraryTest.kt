@@ -201,9 +201,19 @@ class CoreLibraryTest {
         // A navigation in the clear is made as written where there is no core to say otherwise (077).
         assertEquals(CoreLibrary.SECURE_FIRST_NO, CoreLibrary.navSecureFirst(0, "http://old.example.net/", 1))
         assertEquals(CoreLibrary.SECURE_FIRST_NO, CoreLibrary.navSecureFirst(-5, "http://old.example.net/", 1))
+        // And nothing goes to a Preview where there is no core to say so (100).
+        val link = "https://shop.example.org/"
+        val page = "https://mail.example.com/"
+        val pressed = CoreLibrary.NAV_MAIN_FRAME or CoreLibrary.NAV_USER_GESTURE or CoreLibrary.NAV_LINK
+        assertEquals(CoreLibrary.PREVIEW_NONE, CoreLibrary.navPreview(0, link, page, 1, pressed))
+        assertEquals(CoreLibrary.PREVIEW_NONE, CoreLibrary.navPreview(-5, link, page, 1, pressed))
 
         val core = CoreLibrary.start(config, Collector())
         try {
+            // Nor for a web view the core has not said is a Site's, nor with flags that cannot
+            // be flags.
+            assertEquals(CoreLibrary.PREVIEW_NONE, CoreLibrary.navPreview(core, link, page, 1, pressed))
+            assertEquals(CoreLibrary.PREVIEW_NONE, CoreLibrary.navPreview(core, link, page, 1, -1))
             assertEquals(CoreLibrary.NAV_ALLOW, CoreLibrary.navCheck(core, "https://example.com/", 1, main))
             assertEquals(CoreLibrary.SECURE_FIRST_YES, CoreLibrary.navSecureFirst(core, "http://old.example.net/", 1))
             assertEquals(CoreLibrary.SECURE_FIRST_NO, CoreLibrary.navSecureFirst(core, "https://old.example.net/", 1))

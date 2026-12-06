@@ -218,6 +218,10 @@ class AdapterTestCase: XCTestCase {
             case .searchRequested: "search"
             // A navigation refused to be tried at its secure address first (077).
             case .secureFirstRequested: "secure first"
+            // A link pressed in a Site's page, for a Preview; and a Preview's page sent back
+            // to the site its link was pressed in (100).
+            case .previewRequested: "preview"
+            case .previewCameBack: "preview came back"
             // An engine that hands over a page's icon (046). WebKit hands none.
             case .iconReceived: "icon"
             // What the page is doing that keeps its tab awake (052).
