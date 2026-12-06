@@ -219,6 +219,14 @@ private struct Command: View {
                 Text(Words.spaceMove)
             }
             .disabled(window?.model.canMoveTheTabInFrontToSpace != true)
+            // The tab in front, to a window of its own (097): the window opened has it.
+            Button {
+                window?.model.moveTheTabInFrontToANewWindow()
+                openWindow(id: BrowserWindowView.browserWindows)
+            } label: {
+                Text(Words.tabsMoveToNewWindow)
+            }
+            .disabled(window?.model.canMoveTheTabInFrontToANewWindow != true)
             Divider()
             // The page that takes in a file an importer wrote (085).
             Button {

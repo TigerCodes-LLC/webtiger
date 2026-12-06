@@ -27,6 +27,8 @@ public final class BrowserSession {
     /// How many kept windows wait, as the core said it last, as a window opened: each window
     /// the system put back has one as it opens.
     private var keptWaiting = 0
+    /// The tab the next window opened is to have, moved to it from the window it is in (097).
+    private var tabForTheNextWindow: UInt64?
     private var listening: Task<Void, Never>?
     /// Where the import page has its file from (085): the system's picker in the app started
     /// for real; in fake mode, and in a test, what a suite gave it, or nothing.
@@ -283,6 +285,11 @@ public final class BrowserSession {
         // visits is kept.
         var open = WTOpenWindow()
         open.privateWindow = asPrivate
+        // A tab moved to a window of its own (097): the next window that is not private has it.
+        if !asPrivate, let moved = tabForTheNextWindow {
+            open.movedTabID = moved
+            tabForTheNextWindow = nil
+        }
         guard case let .windowOpened(opened) = try await core.request(.openWindow(open)) else {
             throw CoreError.refused(code: "response.unexpected", field: "")
         }
@@ -309,6 +316,11 @@ public final class BrowserSession {
         return OpenedWindow(
             windowID: opened.windowID, tabID: opened.tabID, subscriptionID: subscribed.subscriptionID, keptToOpen: keptToOpen
         )
+    }
+
+    /// The next window opened is to have this tab, moved to it from the window it is in (097).
+    func moveToTheNextWindow(_ tab: UInt64) {
+        tabForTheNextWindow = tab
     }
 
     /// How many kept windows wait still (096), now that the windows the system put back have

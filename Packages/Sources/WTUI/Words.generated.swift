@@ -2503,6 +2503,11 @@ enum Words {
     /// The same command with the tabs down the side of the window: the tab changes places with the one above it.
     static let tabsMoveUp = Word(key: "tabs.move.up")
 
+    /// Move Tab to New Window
+    ///
+    /// Command in the Mac's File menu, after 'Move to Space…', and in the command bar: the tab in front leaves its window and opens in a window of its own, with its page as it was.
+    static let tabsMoveToNewWindow = Word(key: "tabs.move_to_new_window")
+
     /// New Tab
     ///
     /// Button at the end of the strip of tabs, and command (Command-T on a Mac): open an empty tab.
@@ -3157,6 +3162,7 @@ extension Word {
         "tabs.move.left",
         "tabs.move.right",
         "tabs.move.up",
+        "tabs.move_to_new_window",
         "tabs.new",
         "tabs.next",
         "tabs.previous",

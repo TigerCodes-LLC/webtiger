@@ -51,3 +51,18 @@ extension BrowserModel {
         keptToOpen = 0
     }
 }
+
+extension BrowserModel {
+    /// "Move Tab to New Window" has something to do (097): a window that is not private, with
+    /// another tab than the one in front, which would be left an empty window.
+    var canMoveTheTabInFrontToANewWindow: Bool {
+        windowID != nil && !isPrivate && tabs.count > 1
+    }
+
+    /// The tab in front is to leave this window for a window of its own (097): the next window
+    /// opened has it. The window asking opens one.
+    func moveTheTabInFrontToANewWindow() {
+        guard canMoveTheTabInFrontToANewWindow, let frontTabID else { return }
+        session.moveToTheNextWindow(frontTabID)
+    }
+}

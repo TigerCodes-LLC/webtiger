@@ -205,6 +205,7 @@
     "space.delete.cancel": { "en": "Cancel", "note": "Choice: leave the Space as it is." },
     "space.move": { "en": "Move to Space…", "note": "In a tab's own menu (on a Mac in the File menu, for the tab in front), after 'Move to Group': opens the page that asks which Space the tab is moved to." },
     "space.move.title": { "en": "Move to Space", "note": "Heading of the page that asks which Space a tab is moved to." },
+    "tabs.move_to_new_window": { "en": "Move Tab to New Window", "note": "Command in the Mac's File menu, after 'Move to Space…', and in the command bar: the tab in front leaves its window and opens in a window of its own, with its page as it was." },
     "space.move.detail": { "en": "The tab leaves this Space and goes to the end of the one you choose.", "note": "Under the heading of the page that asks which Space a tab is moved to." },
     "space.move.other_logins": { "en": "Other logins: its page loads again there.", "note": "Under a Space's name on the page that asks which Space a tab is moved to, when that Space is not signed in to sites as the tab's Space is: the tab's page does not go with it, and is loaded anew in that Space when the tab is next looked at." },
     "space.move.none": { "en": "There is no other Space yet.", "note": "On the page that asks which Space a tab is moved to, when the Space the tab is in is the only one." },

@@ -25,6 +25,8 @@ struct WindowDoes {
     /// A private window opens. Nil where a window does not open one by itself (a touch
     /// screen, where it is in the list of Spaces).
     var openPrivateWindow: (@MainActor () -> Void)?
+    /// An ordinary window opens (097). Nil where the app shows one window at a time.
+    var openWindow: (@MainActor () -> Void)?
     /// The row of tabs runs from right to left: left is towards its end.
     var rightToLeft = false
 }
@@ -49,6 +51,12 @@ extension BrowserModel {
             commands.append(BarCommand(name: "tab.reopen", words: Words.tabsReopen) { [weak self] in self?.reopenClosedTab() })
         }
         commands.append(BarCommand(name: "tab.close", words: Words.tabsClose) { [weak self] in self?.closeTheTabInFront() })
+        if canMoveTheTabInFrontToANewWindow, let open = windowDoes.openWindow {
+            commands.append(BarCommand(name: "tab.move_to_new_window", words: Words.tabsMoveToNewWindow) { [weak self] in
+                self?.moveTheTabInFrontToANewWindow()
+                open()
+            })
+        }
         commands += siteCommands() + viewCommands() + tabCommands()
         return commands
     }
@@ -223,6 +231,7 @@ struct OffersWindowCommands: ViewModifier {
             let (dismiss, openWindow) = (dismiss, openWindow)
             does.closeWindow = { dismiss() }
             does.openPrivateWindow = { openWindow(id: BrowserWindowView.privateWindows) }
+            does.openWindow = { openWindow(id: BrowserWindowView.browserWindows) }
         #endif
         model.windowDoes = does
     }

@@ -6001,6 +6001,18 @@
         }
       }
     },
+    "tabs.move_to_new_window": {
+      "comment": "Command in the Mac's File menu, after 'Move to Space…', and in the command bar: the tab in front leaves its window and opens in a window of its own, with its page as it was.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Tab to New Window"
+          }
+        }
+      }
+    },
     "tabs.new": {
       "comment": "Button at the end of the strip of tabs, and command (Command-T on a Mac): open an empty tab.",
       "extractionState": "manual",
