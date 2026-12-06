@@ -129,6 +129,7 @@ Known now: Android's WebView says that a navigation followed a press, but not wh
 - [x] The core (step 1): the rule and the fast path's question, the Preview as a tab of the core's own, kept, closed and come back; contract 1.88.
 - [x] The gate over the core: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-06: `lint`, `core` (1231, and the strings tool's 24), `unit` (641 on the Mac), `build`, the Mac's UI suite (101), `ios` (617 on the iPhone simulator), the iPhone's UI suite (84), `android` (755 and 43 on the JVM) and `android-device` (273 on the emulator).
 - [x] The Mac (step 2): WebKit's adapter asks the question and says what it is told; the panel, its two buttons, Esc and ⌘O, and the File menu's two items; Back, Forward, Reload, Stop, zoom, Find and the window's bar the Preview's while it is shown (D9); the keyboard the Preview's page's, and the Site's again once it has closed.
+- [x] The gate over the Mac: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-06: `lint`, `core` (1231, and the strings tool's 24), `unit` (654 on the Mac), `build`, the Mac's UI suite (102), `ios` (628 on the iPhone simulator), the iPhone's UI suite (84), `android` (755 and 43 on the JVM) and `android-device` (273 on the emulator).
 - [ ] The iPad and the iPhone (step 3).
 - [ ] Android (step 4).
 - [ ] The gate.
