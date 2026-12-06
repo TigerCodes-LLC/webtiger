@@ -95,6 +95,13 @@ extension Page {
                 )
                 return .cancel
             }
+            // A link a person pressed in a Site's page, to another site, opens a Preview over
+            // the Site; and a Preview's page sent back to the site its link was pressed in
+            // comes back to the Site (100). The core says which, and is told; the page stays
+            // where it is. Before the link is cleaned: the Preview is loaded clean by the core.
+            if mainFrame, action.targetFrame != nil, goesToAPreview(webView, for: action, userGesture: userGesture) {
+                return .cancel
+            }
             // A link somebody pressed, whose address has what is there to follow the click
             // to another site (074): the page is sent to the address without it, and the
             // link's own navigation is then refused. Nothing of the page's own was begun,

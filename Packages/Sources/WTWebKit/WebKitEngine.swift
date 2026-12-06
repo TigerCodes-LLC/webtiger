@@ -62,6 +62,9 @@ public final class WebKitEngine: HostServices {
     /// A link's menu (018): the shell's words for it, and where it copies to. With none,
     /// WebKit's own menu is shown as it is.
     public var linkMenu: LinkMenu?
+    /// Whether the shell draws a Preview (100): only then is the core asked whether a page's
+    /// navigation goes to one. Without, a Site's links go where they lead.
+    public var drawsPreviews = false
     #if os(macOS)
         /// What was right-clicked, as the adapter's own script says (022).
         let pressed = PressedReports()
@@ -580,17 +583,12 @@ public final class WebKitEngine: HostServices {
         guard let core else { return nil }
         return core.cleanedLink(link.absoluteString, inPage: page?.absoluteString ?? "", webViewID: webViewID).flatMap { URL(string: $0) }
     }
-}
 
-/// How many web views an engine has made. The core tells a window the number of its tab's web
-/// view as soon as it has asked the shell for one, and the shell makes it a moment later: a
-/// window that looked for it in between found none. It looks again when this changes.
-@MainActor
-@Observable
-public final class WebViewsMade {
-    public private(set) var count = 0
-
-    func one() {
-        count += 1
+    /// Whether a navigation of the whole page to `url`, in a web view showing `page`, goes to
+    /// a Preview or back out of one (100), as the core says: none where the shell draws none.
+    func preview(for url: URL, inPage page: URL?, webViewID: UInt64, userGesture: Bool, link: Bool) -> PreviewVerdict {
+        guard drawsPreviews, let core else { return .none }
+        let page = page?.absoluteString ?? ""
+        return core.preview(for: url.absoluteString, inPage: page, webViewID: webViewID, userGesture: userGesture, link: link)
     }
 }

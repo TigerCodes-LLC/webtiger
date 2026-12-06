@@ -200,6 +200,32 @@
             }
         }
 
+        public func preview(for url: String, inPage pageURL: String, webViewID: UInt64, userGesture: Bool, link: Bool) -> PreviewVerdict {
+            var flags = UInt32(WT_NAV_MAIN_FRAME)
+            if userGesture {
+                flags |= UInt32(WT_NAV_USER_GESTURE)
+            }
+            if link {
+                flags |= UInt32(WT_NAV_LINK)
+            }
+            var url = url
+            var pageURL = pageURL
+            let answer = url.withUTF8 { asked in
+                pageURL.withUTF8 { page in
+                    var navigation = wt_navigation(url: asked.baseAddress, url_len: asked.count, web_view_id: webViewID, flags: flags)
+                    // The library writes NONE on any failure; this is the same answer if it writes nothing.
+                    var verdict = UInt32(WT_PREVIEW_NONE)
+                    _ = wt_nav_preview(handle, &navigation, page.baseAddress, page.count, &verdict)
+                    return verdict
+                }
+            }
+            switch answer {
+            case UInt32(WT_PREVIEW_OPEN): return .open
+            case UInt32(WT_PREVIEW_BACK): return .back
+            default: return .none
+            }
+        }
+
         public func stop() {
             let first = stopped.withLock { stopped in
                 defer { stopped = true }

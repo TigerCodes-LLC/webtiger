@@ -13,6 +13,25 @@ public struct LinkAsked: Equatable, Sendable {
     public let webViewID: UInt64
 }
 
+/// A navigation a `ScriptedCore` was asked about, whether it goes to a Preview or back out of
+/// one (100): where to, the page the web view showed, the web view, whether a press began it,
+/// and whether that press was on a link.
+public struct PreviewAsked: Equatable, Sendable {
+    public let url: String
+    public let page: String
+    public let webViewID: UInt64
+    public let userGesture: Bool
+    public let link: Bool
+
+    public init(url: String, page: String, webViewID: UInt64, userGesture: Bool, link: Bool) {
+        self.url = url
+        self.page = page
+        self.webViewID = webViewID
+        self.userGesture = userGesture
+        self.link = link
+    }
+}
+
 /// An address a `ScriptedCore` was asked about on the fast path, and the web view: a page,
 /// whether Guard is on for it (076); or where a navigation is going, whether it is to be
 /// tried securely first (077).
@@ -57,6 +76,8 @@ public final class ScriptedCore: CoreClient {
         var askedRefusal: [RefusalAsked] = []
         var secureFirst: Set<String> = []
         var askedSecureFirst: [GuardAsked] = []
+        var previews: [String: PreviewVerdict] = [:]
+        var askedPreview: [PreviewAsked] = []
         var stopped = false
     }
 
@@ -108,6 +129,18 @@ public final class ScriptedCore: CoreClient {
     /// to be in, and the web view.
     public var askedClean: [LinkAsked] {
         state.withLock { $0.askedClean }
+    }
+
+    /// Sets whether a navigation to an address goes to a Preview, or back out of one (100). An
+    /// address not set is loaded.
+    public func setPreview(_ verdict: PreviewVerdict, for url: String) {
+        state.withLock { $0.previews[url] = verdict }
+    }
+
+    /// The navigations the core was asked about, whether each goes to a Preview or back out of
+    /// one, in order.
+    public var askedPreview: [PreviewAsked] {
+        state.withLock { $0.askedPreview }
     }
 
     /// Sets whether a navigation to an address is to be tried at its secure address first
@@ -203,6 +236,13 @@ public final class ScriptedCore: CoreClient {
         state.withLock { state in
             state.askedRefusal.append(RefusalAsked(url: url, page: pageURL, webViewID: webViewID, kind: kind))
             return kind != .document && state.refused.contains { url.contains($0) }
+        }
+    }
+
+    public func preview(for url: String, inPage pageURL: String, webViewID: UInt64, userGesture: Bool, link: Bool) -> PreviewVerdict {
+        state.withLock { state in
+            state.askedPreview.append(PreviewAsked(url: url, page: pageURL, webViewID: webViewID, userGesture: userGesture, link: link))
+            return state.previews[url] ?? PreviewVerdict.none
         }
     }
 

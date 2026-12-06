@@ -25,6 +25,18 @@ public enum NavigationVerdict: Equatable, Sendable {
     case external
 }
 
+/// Whether a navigation of the whole page goes to a Preview, or back out of one (100).
+public enum PreviewVerdict: Equatable, Sendable {
+    /// Load it.
+    case none
+    /// A link a person pressed in a Site's page, to another site: refuse it, and report
+    /// `PreviewRequested`.
+    case open
+    /// In a Preview's page, to the site its link was pressed in: refuse it, and report
+    /// `PreviewCameBack`.
+    case back
+}
+
 /// What a thing a page asks for is for, as far as whoever asks the core can say (064): the
 /// kinds the fast path knows that an engine's adapter names.
 public enum RequestKind: Equatable, Sendable {
@@ -99,6 +111,12 @@ public protocol CoreClient: AnyObject, Sendable {
     /// refused: its adapter asks about what it heard was not fetched, and about a page's own
     /// document as it commits. Synchronous, and callable from any thread.
     func guardRefuses(_ url: String, inPage pageURL: String, webViewID: UInt64, kind: RequestKind) -> Bool
+    /// The fast path: whether a navigation of the whole page, to `url`, that a web view showing
+    /// the page at `pageURL` is about to make, goes to a Preview or back out of one (100).
+    /// Asked by a shell that draws a Preview, of each navigation of the main frame the core has
+    /// allowed: with whether a person's press began it, and whether that press was on a link.
+    /// Synchronous, and callable from any thread.
+    func preview(for url: String, inPage pageURL: String, webViewID: UInt64, userGesture: Bool, link: Bool) -> PreviewVerdict
     /// Stops the core. Requests still waiting throw `CoreError.stopped`.
     func stop()
 }
@@ -122,6 +140,11 @@ public extension CoreClient {
     /// A core that has nothing to say of a request: it refuses none, and counts none.
     func guardRefuses(_: String, inPage _: String, webViewID _: UInt64, kind _: RequestKind) -> Bool {
         false
+    }
+
+    /// A core that has nothing to say of a Preview: every navigation is loaded.
+    func preview(for _: String, inPage _: String, webViewID _: UInt64, userGesture _: Bool, link _: Bool) -> PreviewVerdict {
+        .none
     }
 }
 
