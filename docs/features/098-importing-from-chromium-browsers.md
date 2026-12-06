@@ -26,7 +26,7 @@ I have used Chrome for years, and my bookmarks are where I keep what matters. I 
 - **History:** a person's history is what they visited; moving it from one browser to another is a decision of its own (what of it, how far back, under which Space's logins).
 - **The open tabs:** kept in Chromium's session files, a binary format that changes between versions. Later, with a reader of their own.
 - **Extensions and their data:** WebTiger's plugins are W8.
-- **Safari and Firefox:** each keeps its bookmarks another way (a property list; a database). Each is a reader of its own, after this one.
+- **Safari and Firefox:** each keeps its bookmarks another way (a property list; a database). Each is a reader of its own, after this one. A file of bookmarks either exports is designed to be read by the import page itself: [099](099-a-file-of-bookmarks.md).
 
 ## 3. What is read
 

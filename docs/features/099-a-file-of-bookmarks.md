@@ -1,0 +1,93 @@
+# 099 — A file of bookmarks another browser exported (W7)
+
+| | |
+|---|---|
+| **Status** | **Designed, not built.** |
+| **Phase** | W7 of [000](000-master-plan.md) §9: "the importers for Chrome, Safari, Firefox and Edge". [098](098-importing-from-chromium-browsers.md) §2 left Safari and Firefox each to "a reader of its own, after this one" |
+| **Contract** | 1.87: `ImportRead.source` says `bookmarks` for such a file (§4) |
+| **Builds on** | [085](085-an-imported-file-becomes-spaces.md): the import page, which hands a file's bytes to the core and says what it holds before anything is made, and its rules for what each thing of a file becomes. [098](098-importing-from-chromium-browsers.md): a browser's bookmarks bar a Space's Sites, its folders Groups |
+| **Last updated** | 2026-12-05 |
+
+## 1. User story
+
+I have used Firefox for years. There I choose "Export Bookmarks to HTML…", and in WebTiger I choose "Import…" and that file. The page says it is a file of bookmarks, and that it would add a Space with 14 Groups and 230 Sites. I press "Import": what was on my bookmarks toolbar is the Space's Sites, and the rest are its Groups. Nothing of Firefox's own folder was read.
+
+## 2. What is in it, and what is not
+
+**In:**
+
+- **The import page reads a file of bookmarks** as well as a portable file (085): the file a browser writes when told to export its bookmarks, whose first line says `<!DOCTYPE NETSCAPE-Bookmark-file-1>`. Firefox's "Export Bookmarks to HTML…" and the "Export bookmarks" of Chrome, Edge and Brave each write one, and Safari's "Export Bookmarks…" is said to (§8). The core knows such a file by its first line; any other file is read as a portable file, as now.
+- **What the file holds becomes one Space,** with logins of its own (§3).
+- **The page says where it came from:** "From a file of bookmarks".
+- **The system's picker offers such a file** (HTML) as well as a portable file, on every shell that has the page.
+
+**Not in, each with why:**
+
+- **A command for it:** the page reads the file itself, and a command would only write what the page reads. `webtiger import chrome` (098) reads a browser's own folder, which the page cannot.
+- **Safari's and Firefox's own files:** macOS lets no app read Safari's folder unless it is given Full Disk Access, and Firefox holds its database while it runs. An export asks for neither, and takes a person a few clicks (D7).
+- **Firefox's keywords and tags, and the icons a file carries:** WebTiger has no keywords or tags, and a Site's icon comes from its site, as any Site's does.
+- **When each bookmark was added:** a Site keeps no such time, as a Site of a portable file keeps none (085).
+- **Separators and descriptions:** nothing in WebTiger is either.
+- **History, passwords and cookies:** no file of bookmarks has them.
+
+## 3. The rule
+
+**Knowing the file.** A file whose text begins, after a byte-order mark and white space, with `<!DOCTYPE NETSCAPE-Bookmark-file-1>`, in any case, is a file of bookmarks (D6). It is read as UTF-8, as the browsers write it; a file that is not UTF-8 is refused, as one that is not text is now (`portable.malformed`).
+
+**Reading it,** as a browser reads it: a tag's name and its attributes' names in any case; an attribute's value in double quotes, single quotes or none; entities decoded (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`, and any by its number, as `&#39;`), and one not known kept as it is written; white space within a name or a title made one space; line breaks of no account (Firefox writes a separator and the next bookmark on one line). A folder is a heading (`<H3>`) and the list after it (`<DL>`); a bookmark is a link (`<A HREF>`). Everything else is skipped. A list never closed ends with the file, and a list closed that was never opened is skipped. A folder more than 32 lists deep is no folder of its own: what is in it is kept in the folder that holds it.
+
+**What it becomes:**
+
+| In the file | Becomes |
+|---|---|
+| The file | One Space, after the ones there are, with logins of its own (D1), named as the file's title names it (`<TITLE>`: "Bookmarks", as Chrome and Firefox write it; none where there is none) (D2) |
+| The folder the file marks as the toolbar's (`PERSONAL_TOOLBAR_FOLDER="true"`: the bookmarks bar of Chrome, Edge and Brave, Firefox's bookmarks toolbar) | Its bookmarks the Space's Sites, first, in order; its folders Groups, first (D3) |
+| Any other folder | A Group, in the file's order, with its name; a folder in a folder as 085 imports a Group in a Group |
+| A bookmark in no folder (Chrome's other and mobile bookmarks; Firefox's bookmarks menu) | A Site of one Group, last, named as the file's heading names it (`<H1>`: "Bookmarks" in Chrome's file, the name Firefox gives its bookmarks menu in Firefox's); a Site in no Group where the file has no heading (D4) |
+| A bookmark's address and title | A Site's home and its name, by 085's rules: an address that is not the web's is left out, and counted on the page |
+
+The rest is 085's: how many rows a Space may have, a Group in a Group, names tidied, addresses refused, each counted on the page.
+
+**A file with no bookmark in it** adds no Space, and the page says there is none in it (085).
+
+## 4. The contract
+
+**1.87:** `ImportRead.source` is `bookmarks` for a file of bookmarks, where it names the app the file says it came from for a portable file. Nothing else changes: `ReadImport` takes such a file's bytes as it takes a portable file's, in parts, and a file that is neither is refused as now (`portable.malformed`). A shell with no words for `bookmarks` says nothing of where the file came from, as for any app it has no words for.
+
+## 5. In what order
+
+1. **The core:** the reader of a file of bookmarks (`wt-import`), and the core's reader of an imported file knowing one (`wt-ffi`); contract 1.87.
+2. **The shells:** the picker offers HTML; the page's words, on Apple's systems and Android.
+3. **The gate.**
+
+## 6. Decisions
+
+**All of these are recommendations.** The first column is the recommendation.
+
+| # | Recommendation | Why | Other ways |
+|---|---|---|---|
+| D1 | The file one Space, with logins of its own | A file of bookmarks is one browser's, or one profile's, and no logins come with it | Its bookmarks added to a Space there is |
+| D2 | The Space named by the file's title | The file's own word: the core makes none | Nameless (085), to be named |
+| D3 | The toolbar's bookmarks the Space's Sites, its folders Groups | What was always in sight is kept in sight (098 D2) | The toolbar a Group |
+| D4 | Bookmarks in no folder one Group, named by the file's heading, last | Firefox's bookmarks menu and Chrome's other bookmarks are kept together, out of the way, shut (085 D5), and the toolbar's are not lost among them | Sites in no Group, after the toolbar's |
+| D5 | The page reads the file; no command | The page can read a file a person chooses, and a command would only write what the page reads | A command as 098's, `webtiger import html` |
+| D6 | A file known by its first line, and no other | Every browser that exports writes it; a page of links that does not say it is a file of bookmarks is not guessed at | Any HTML with links in it |
+| D7 | Exported files, not Safari's and Firefox's own | macOS lets no app read Safari's folder without Full Disk Access, and Firefox holds its database while it runs; an export asks for neither | A reader for each (later, if exports are not enough) |
+
+## 7. Tests
+
+- **The core** (`Core/crates/wt-import/src/bookmarks.rs`): a file as Chrome writes it (its bar marked, the other and the mobile bookmarks in no folder, lines ending in a carriage return, icons, `&quot;` in an address, entities in a title): one Space named "Bookmarks", the bar's bookmarks its Sites and the bar's folders Groups, and the rest a Group named by the heading; a file as Firefox writes it (a second `<meta>`, its own heading, the menu's bookmarks in no folder, its toolbar and its other bookmarks as marked folders, a separator on the line of a bookmark, keywords and tags, `%22` in an address, `&#39;` in a title); folders within folders, and empty ones; a file with no heading, and one with no title; entities named and by number, and one not known; white space; tags and attributes in any case, values in any quotes or none; a file known with a byte-order mark and white space before its first line, and one without that line not known; a list never closed, and one closed never opened; folders more than 32 deep; a file with no bookmark, no Space.
+- **The core's reader of an imported file** (`Core/crates/wt-ffi/src/import.rs`): a file of bookmarks read as one, its source `bookmarks`; a portable file read as before; a file that is neither, and one that is not UTF-8, refused.
+- **Through the real core:** the app's UI test (in fake mode, the file given by `WEBTIGER_FAKE_IMPORT`): a file of bookmarks shown ("From a file of bookmarks", one Space, its counts) and its Space added; Android's JVM test through the real core: the same, read and made.
+- **The page's words and the picker** (Apple's package; Android's JVM tests): "From a file of bookmarks"; the kinds of file the picker offers, HTML among them; and the page's words for a file that is neither.
+
+## 8. What is not verified
+
+Written as it is built. Safari's file has not been seen: the browsers whose writing of the file was read in their source, for this design, are Chromium and Firefox.
+
+## 9. Done checklist
+
+- [ ] The owner's word on §6.
+- [ ] The core (step 1).
+- [ ] The shells (step 2).
+- [ ] The gate.
