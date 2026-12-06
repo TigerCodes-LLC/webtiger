@@ -22,6 +22,7 @@ import com.tigercodes.webtiger.core.CoreClient
 import com.tigercodes.webtiger.core.CoreError
 import com.tigercodes.webtiger.core.HostServices
 import com.tigercodes.webtiger.core.NavigationVerdict
+import com.tigercodes.webtiger.core.PreviewVerdict
 import com.tigercodes.webtiger.core.RequestVerdict
 import com.tigercodes.webtiger.core.ResourceType
 import com.tigercodes.webtiger.core.StorageVerdict
@@ -169,6 +170,12 @@ class SystemWebViewEngine internal constructor(
     private var ownWebViews = 0L
 
     @Volatile private var core: CoreClient? = null
+
+    /**
+     * Whether the shell draws a Preview (100): only then is the core asked whether a page's
+     * navigation goes to one. Without, a Site's links go where they lead.
+     */
+    @Volatile var drawsPreviews = false
 
     /**
      * Counts every change to the set of web views. A window reads it while it draws, so it
@@ -535,6 +542,11 @@ class SystemWebViewEngine internal constructor(
 
         // With no core to ask, a navigation is made as written (077).
         override fun secureFirst(url: String, webViewId: Long): Boolean = core?.secureFirst(url, webViewId) ?: false
+
+        // Where the shell draws no Preview, and with no core to ask, a page goes where it is
+        // sent (100).
+        override fun preview(url: String, pageUrl: String, webViewId: Long, userGesture: Boolean, link: Boolean): PreviewVerdict =
+            core?.takeIf { drawsPreviews }?.preview(url, pageUrl, webViewId, userGesture, link) ?: PreviewVerdict.NONE
 
         // With no core to ask, nothing is hidden (080).
         override fun hidden(page: String, webViewId: Long): String = core?.hidden(page, webViewId).orEmpty()

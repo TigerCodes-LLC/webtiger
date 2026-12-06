@@ -59,6 +59,18 @@ enum class StorageVerdict {
     APART,
 }
 
+/** Whether a navigation of the whole page goes to a Preview, or back out of one (100). */
+enum class PreviewVerdict {
+    /** Load it. */
+    NONE,
+
+    /** A link a person pressed in a Site's page, to another site: refuse it, and report `PreviewRequested`. */
+    OPEN,
+
+    /** In a Preview's page, to the site its link was pressed in: refuse it, and report `PreviewCameBack`. */
+    BACK,
+}
+
 /** What a request is for, as far as the engine says (`WT_RESOURCE_*` in webtiger_core.h). */
 enum class ResourceType(val code: Int) {
     OTHER(0),
@@ -136,6 +148,16 @@ interface CoreClient {
      * written.
      */
     fun secureFirst(url: String, webViewId: Long): Boolean = false
+
+    /**
+     * The fast path: whether a navigation of the whole page, to [url], that a web view showing
+     * the page at [pageUrl] is about to make, goes to a Preview or back out of one (100). Asked
+     * by a shell that draws a Preview, of each navigation of the main frame the core has
+     * allowed: with whether a person's press began it, and whether that press was on a link.
+     * Synchronous, and callable from any thread. A core that has nothing to say of a Preview
+     * says none: every navigation is loaded.
+     */
+    fun preview(url: String, pageUrl: String, webViewId: Long, userGesture: Boolean, link: Boolean): PreviewVerdict = PreviewVerdict.NONE
 
     /**
      * The fast path: what is hidden in a page (080), asked as each document starts by an

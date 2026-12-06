@@ -10,6 +10,8 @@ import com.tigercodes.webtiger.core.v1.NavigationFailed
 import com.tigercodes.webtiger.core.v1.NavigationFinished
 import com.tigercodes.webtiger.core.v1.NavigationStarted
 import com.tigercodes.webtiger.core.v1.OutsideLinkRequested
+import com.tigercodes.webtiger.core.v1.PreviewCameBack
+import com.tigercodes.webtiger.core.v1.PreviewRequested
 import com.tigercodes.webtiger.core.v1.ProgressChanged
 import com.tigercodes.webtiger.core.v1.RendererGone
 import com.tigercodes.webtiger.core.v1.SecureFirstRequested
@@ -196,6 +198,26 @@ internal class PageTracker(private val webViewId: Long, private val report: (Eng
      */
     fun secureFirst(url: String, userGesture: Boolean) {
         emit(EngineEvent(web_view_id = webViewId, secure_first_requested = SecureFirstRequested(url = url, user_gesture = userGesture)))
+    }
+
+    /**
+     * `shouldOverrideUrlLoading`: a link a person pressed in a Site's page, to another site,
+     * that the core says opens a Preview over it (100). It is refused like any other; this
+     * reports it, before the refusal, so that the core has opened the Preview by the time it
+     * hears that the navigation was refused. Whose document had the link the WebView does not
+     * say, and none is said: the core takes it for another site's (073).
+     */
+    fun previewRequested(url: String) {
+        emit(EngineEvent(web_view_id = webViewId, preview_requested = PreviewRequested(url = url)))
+    }
+
+    /**
+     * `shouldOverrideUrlLoading`: a Preview's page was sent back to the site its link was
+     * pressed in (100), by a link, a script or a server. It is refused like any other; this
+     * reports it first: the core closes the Preview, and loads the address in the tab behind.
+     */
+    fun previewCameBack(url: String) {
+        emit(EngineEvent(web_view_id = webViewId, preview_came_back = PreviewCameBack(url = url)))
     }
 
     /**

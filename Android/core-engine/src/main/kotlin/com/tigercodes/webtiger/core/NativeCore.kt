@@ -213,6 +213,18 @@ class NativeCore private constructor(
     override fun secureFirst(url: String, webViewId: Long): Boolean =
         CoreLibrary.navSecureFirst(handle, url, webViewId) == CoreLibrary.SECURE_FIRST_YES
 
+    override fun preview(url: String, pageUrl: String, webViewId: Long, userGesture: Boolean, link: Boolean): PreviewVerdict {
+        var flags = CoreLibrary.NAV_MAIN_FRAME
+        if (userGesture) flags = flags or CoreLibrary.NAV_USER_GESTURE
+        if (link) flags = flags or CoreLibrary.NAV_LINK
+        // The library answers NONE on any failure, a stopped core's among them.
+        return when (CoreLibrary.navPreview(handle, url, pageUrl, webViewId, flags)) {
+            CoreLibrary.PREVIEW_OPEN -> PreviewVerdict.OPEN
+            CoreLibrary.PREVIEW_BACK -> PreviewVerdict.BACK
+            else -> PreviewVerdict.NONE
+        }
+    }
+
     override fun cleanedLink(url: String, pageUrl: String, webViewId: Long): String? {
         // Room for the link and a little more: what is left of an address is seldom longer
         // than it was. One that does not fit is not written.

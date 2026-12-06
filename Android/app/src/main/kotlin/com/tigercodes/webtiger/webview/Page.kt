@@ -4,6 +4,7 @@ package com.tigercodes.webtiger.webview
 
 import android.view.View
 import com.tigercodes.webtiger.core.NavigationVerdict
+import com.tigercodes.webtiger.core.PreviewVerdict
 import com.tigercodes.webtiger.core.RequestVerdict
 import com.tigercodes.webtiger.core.ResourceType
 import com.tigercodes.webtiger.core.StorageVerdict
@@ -111,6 +112,14 @@ internal interface PageHost {
      * first (077), as the core says. Asked where the WebView asks about a navigation.
      */
     fun secureFirst(url: String, webViewId: Long): Boolean
+
+    /**
+     * Whether a navigation of the whole page, to [url], goes to a Preview or back out of one
+     * (100), as the core says: none where the shell draws none. Asked where the WebView asks
+     * about a navigation of the main frame. [pageUrl] is the page's address as the adapter
+     * knows it; [userGesture] a person's press, and [link] that the press was on a link.
+     */
+    fun preview(url: String, pageUrl: String, webViewId: Long, userGesture: Boolean, link: Boolean): PreviewVerdict
 
     /**
      * What is hidden in the page a web view shows (080), as the core says: selectors, a

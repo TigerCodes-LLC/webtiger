@@ -22,6 +22,13 @@ data class LinkAsked(val url: String, val pageUrl: String, val webViewId: Long)
 /** A navigation a [ScriptedCore] was asked about, whether it is to be tried securely first (077). */
 data class NavigationAsked(val url: String, val webViewId: Long)
 
+/**
+ * A navigation a [ScriptedCore] was asked about, whether it goes to a Preview or back out of one
+ * (100): where to, the page the web view showed, the web view, whether a press began it, and
+ * whether that press was on a link.
+ */
+data class PreviewAsked(val url: String, val pageUrl: String, val webViewId: Long, val userGesture: Boolean, val link: Boolean)
+
 /** A page a [ScriptedCore] was asked about, what is hidden in it (080): the page as it was said, and the web view. */
 data class PageAsked(val pageUrl: String, val webViewId: Long)
 
@@ -44,6 +51,8 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
     private val linksAskedOf = ArrayList<LinkAsked>()
     private val securelyFirst = HashSet<String>()
     private val navigationsAskedOf = ArrayList<NavigationAsked>()
+    private val previews = HashMap<String, PreviewVerdict>()
+    private val previewsAskedOf = ArrayList<PreviewAsked>()
     private var storage: (FrameAsked) -> StorageVerdict = { StorageVerdict.OWN }
     private var hides: (PageAsked) -> String = { "" }
     private val pagesAskedOf = ArrayList<PageAsked>()
@@ -104,6 +113,14 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
     /** The navigations the core was asked about, whether each is to be tried securely first, in order. */
     val navigationsAsked: List<NavigationAsked> get() = synchronized(lock) { navigationsAskedOf.toList() }
 
+    /** Sets whether a navigation to an address goes to a Preview, or back out of one (100). An address not set is loaded. */
+    fun setPreview(verdict: PreviewVerdict, url: String) {
+        synchronized(lock) { previews[url] = verdict }
+    }
+
+    /** The navigations the core was asked about, whether each goes to a Preview or back out of one, in order. */
+    val previewsAsked: List<PreviewAsked> get() = synchronized(lock) { previewsAskedOf.toList() }
+
     /** Sets what is hidden in a page (080): selectors, a selector to a line. Until it is set, nothing is. */
     fun setHidden(hidden: (PageAsked) -> String) {
         synchronized(lock) { hides = hidden }
@@ -158,6 +175,12 @@ class ScriptedCore(private val script: (Request) -> Response = { Response(ack = 
             navigationsAskedOf.add(NavigationAsked(url, webViewId))
             url in securelyFirst
         }
+
+    override fun preview(url: String, pageUrl: String, webViewId: Long, userGesture: Boolean, link: Boolean): PreviewVerdict =
+        synchronized(lock) {
+            previewsAskedOf.add(PreviewAsked(url, pageUrl, webViewId, userGesture, link))
+            previews[url]
+        } ?: PreviewVerdict.NONE
 
     override fun cleanedLink(url: String, pageUrl: String, webViewId: Long): String? =
         synchronized(lock) {

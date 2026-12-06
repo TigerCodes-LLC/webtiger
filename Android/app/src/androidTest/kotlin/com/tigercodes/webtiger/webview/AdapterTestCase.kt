@@ -223,6 +223,8 @@ internal abstract class AdapterTestCase {
                 report.close_requested != null -> "close"
                 report.outside_link_requested != null -> "outside"
                 report.secure_first_requested != null -> "secure first"
+                report.preview_requested != null -> "preview"
+                report.preview_came_back != null -> "back"
                 report.download_requested != null -> "download"
                 report.download_progress != null -> "download-progress"
                 report.download_finished != null -> "downloaded"

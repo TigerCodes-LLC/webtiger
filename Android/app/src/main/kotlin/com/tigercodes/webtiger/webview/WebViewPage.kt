@@ -44,6 +44,7 @@ import android.webkit.WebViewClient
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.tigercodes.webtiger.core.NavigationVerdict
+import com.tigercodes.webtiger.core.PreviewVerdict
 import com.tigercodes.webtiger.core.RequestVerdict
 import com.tigercodes.webtiger.core.StorageVerdict
 import com.tigercodes.webtiger.core.v1.CloseRequested
@@ -633,6 +634,15 @@ internal class WebViewPage(
             val mainFrame = request.isForMainFrame
             val verdict = host.navigationVerdict(url, id, mainFrame, request.hasGesture())
             if (verdict == NavigationVerdict.ALLOW) {
+                // A link a person pressed in a Site's page, to another site, opens a Preview
+                // over the Site; and a Preview's page sent back to the site its link was
+                // pressed in comes back to the Site (100). The core says which, and is told
+                // before the refusal is said; the page stays where it is. Before the secure
+                // address is asked about: a Preview's page is asked about as it comes round.
+                if (mainFrame && goesToAPreview(url, request)) {
+                    tracker.navigationRefused(url, request.isRedirect)
+                    return true
+                }
                 // A navigation in the clear that is to be tried at its secure address first
                 // (077): refused here, and the core told before the refusal is said, which
                 // loads the secure address in its place. The WebView asks here about what is
@@ -651,6 +661,28 @@ internal class WebViewPage(
             if (verdict == NavigationVerdict.EXTERNAL) tracker.outsideLink(url, request.hasGesture())
             if (mainFrame) tracker.navigationRefused(url, request.isRedirect)
             return true
+        }
+
+        /**
+         * Whether a navigation of the whole page goes to a Preview, or back out of one, as the
+         * core says (100); said to the core when it does. The WebView says that a person's
+         * press began a navigation, and not whether a link or a script made it: a press that is
+         * no server's sending a load on is asked about as a link. The page is the one whose
+         * commit the adapter has heard of.
+         */
+        private fun goesToAPreview(url: String, request: WebResourceRequest): Boolean {
+            val pressed = request.hasGesture() && !request.isRedirect
+            return when (host.preview(url, topUrl, id, userGesture = pressed, link = pressed)) {
+                PreviewVerdict.NONE -> false
+                PreviewVerdict.OPEN -> {
+                    tracker.previewRequested(url)
+                    true
+                }
+                PreviewVerdict.BACK -> {
+                    tracker.previewCameBack(url)
+                    true
+                }
+            }
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
