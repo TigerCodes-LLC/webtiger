@@ -359,7 +359,7 @@ CEF 156.0.31 (Chromium 156.0.8078.100), the *minimal* distribution for Apple sil
 - **A copy of a real Arc data folder** is the one thing that turns the importer from "built to the published shapes" into "known to work". Arc stops on 22 December.
 - ~~An Android emulator image.~~ A second Mac has one, and the Android shell runs there (003 §8.1). **A phone and a foldable** (or its emulator image) are what Android still wants.
 - **The contact address** for `SECURITY.md` and `CODE_OF_CONDUCT.md`. Both currently point at GitHub's private reporting and say the address is set when the repository goes public.
-- **Everything is committed and pushed** (`main` at `tigercodes/webtiger`, 2026-11-18): the code first, then these documents once the owner had reviewed them.
+- **Everything is committed and pushed** (`main` at `tigercodes/webtiger`, 2026-11-18; the repository has been `TigerCodes-LLC/webtiger` since 2026-12-06): the code first, then these documents once the owner had reviewed them.
 
 ## 14. Done checklist
 
