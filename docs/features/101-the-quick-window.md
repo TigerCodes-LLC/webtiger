@@ -1,0 +1,146 @@
+# 101 — The Quick window: a link from another app opens by itself (W7)
+
+| | |
+|---|---|
+| **Status** | **Planned; not built.** |
+| **Phase** | W7 of [000](000-master-plan.md) §9: "the Quick window". 000 §6.2: "A link from another app opens in a small window, unless a link rule sends it to a Space. One key moves it into a Space." It is what Arc calls Little Arc (000 §3) |
+| **Contract** | 1.89: a Quick window, said in an answer and in a window's snapshot, and moved into its Space (§4) |
+| **Builds on** | [031](031-links-from-other-apps.md): a link from another app, and the core's rule of what is opened. [087](087-link-rules.md): a rule that sends one to a Space. [096](096-every-window-kept.md): every window kept, and how a shell opens a window. [097](097-a-tab-moved-to-another-window.md): a tab moved to a window, and a window opened with one. [100](100-preview.md): a look that is kept or closed. [006](006-new-windows.md) and [018](018-link-in-new-tab.md): a page that opens another. [037](037-private-windows.md): nothing from outside opens in a private window. [068](068-link-cleaning.md): what is taken off an address from outside |
+| **Last updated** | 2026-12-06 |
+
+## 1. User story
+
+Somebody sends me a link in a message. I press it, and the page opens in a small window of its own, in front of the message, apart from my Spaces: none of my tabs has moved, and none was added. I read it and close the window: nothing of it is left but the visit in my history. Another time I want to keep it: ⌘O, and it is a tab in my Space, in front, in my window, as it was, loaded once. A link from my bank's app that I have a rule for still goes straight to the Space I keep for money, as before (087).
+
+## 2. What is in it, and what is not
+
+**In:**
+
+- **On a Mac, an address from another app that no rule sends to a Space opens in a Quick window:** a small window of its own with one page, in front. The windows that were there are as they were.
+- **The Quick window:** the page, with its title and its address (once it has committed, as an address is everywhere), that it is loading while it is, Back, Forward, Reload and Stop, and the Space it would go to, with a way to move it there ("Open in" and the Space's name, ⌘O). It is closed as any window is (⌘W, and the window's own button). Find and zoom are a window's, and it asks what its page asks, as a window does.
+- **Its logins are a Space's:** those of the Space the window it was handed to shows. The site sees the person as it knows them, which is what a link from another app did before (031).
+- **Moved into the Space:** its page becomes a tab of that Space, after the tab in front, in front, in the window it was handed to, which comes forward. It is not loaded again. The Quick window is gone.
+- **Closed:** its page is gone, and is in the history as any page that was shown.
+- **What its page opens** in a tab or a window of its own (a link so asked for, a page's script) opens in a Quick window of its own (D5).
+- **Several links at once:** each its own Quick window, in the order they came (031).
+
+**Not in, each with why:**
+
+- **Android.** Links from other apps go on opening in a tab (031), or in a rule's Space (087). A phone has one window at a time (037 §5.3): a Quick window there is either a sheet over WebTiger's window, as a phone's Preview is (100), or a window over the other app, which Android lets an app offer as Custom Tabs. Which is better wants seeing on a phone, and is its own step (§5), with its own choice.
+- **The iPhone and the iPad:** the system hands them no link from another app (031 §2).
+- **Windows:** not built.
+- **Typing in a Quick window:** its address is shown, not a field. Its links take it on; for anything else, ⌘O, and the Space's own field (D6).
+- **A Quick window kept across a quit:** it is a look (as a Preview is, 100 D6). A quit closes it, and nothing of it comes back.
+- **Another Space than its own:** ⌘O moves it into the Space whose logins it has. Once it is a tab, "Move to Space…" (090) takes it to any other.
+- **A setting to open links from other apps in tabs, as before:** later (D9). A rule for a site (087) sends that site's links to a Space now.
+- **A private Quick window:** nothing from outside opens in a private window (037), and a Quick window is never one.
+- **A Quick window with no window behind it:** on a Mac a link that comes while no window is open has the system open the app's window first, as now (031 §6); the Quick window opens in front of it.
+- **Guard's panel and the page's menu** in a Quick window: Guard acts there as in any page of the Space; its panel is the Space's window's.
+- **Fake mode's own list** (063): it opens tabs, as before, for the runs that are measured with many tabs open.
+
+## 3. The rule
+
+### 3.1 Where an address from outside opens
+
+**The shell** hears that the system hands it an address, and hands it to the core as now (`OpenAddress`, 031), with the window it was handed to; a shell that draws a Quick window says so. It decides nothing.
+
+**The core** decides, in this order:
+
+1. The address is held to 031's rule: of the web, whole, with a host. Anything else is refused (`address.not_web`), and nothing opens.
+2. A window it does not have (`window.unknown`) and a private one (`window.private`) are refused, as now.
+3. **A rule that means the address** (087): the window shows the rule's Space, and the address opens there in a new tab, in front, as now.
+4. **Otherwise, where the shell draws a Quick window, a Quick window opens** with the address, in the logins of the Space the window shows. The answer names it, and its tab.
+5. Where the shell draws none (Android, as yet), and for fake mode's own list (063): a new tab in front, as before.
+
+What Guard takes off an address that comes from outside (068) is taken off, as now, where Guard is on for the Space it opens in.
+
+### 3.2 What a Quick window is
+
+**A window of the core's with one tab** (D3), of the Space whose logins it has; it has no row, no Space to switch to, and is kept nowhere (096). Its tab is loaded as an address from outside is: the person's own address, not a page's navigation (031, 072), with no mark until its page arrives (029). What it shows is in that Space's history, as any page's (008).
+
+- **Its tab is in no list:** not in its Space's row (024), in no window's, and not among the command bar's open tabs (038). It is not tidied into an Archive (049), not kept as a Site (039: `tab.unknown`), and opens no Preview (100: it is no Site).
+- **It does not sleep** (053): it is its window's tab in front for as long as it is open.
+- **A request that needs a row** (a new tab, a Space switched, a tab moved within a row or into it, an undo, a tab brought back from the Archive, an address from outside handed to it) names a window that has none, and is refused as for a window there is not (`window.unknown`). A shell that draws a Quick window offers none of them, and hands an address from outside to a window of the Spaces.
+- **What acts on a page acts on it**, by its tab, as on any tab: Back, Forward, Reload and Stop, zoom, Find, and the answer to what its page asks.
+
+### 3.3 What its page opens
+
+A link of its page asked for in a tab of its own (018), and a window its page's script opens (006), open in **a Quick window of their own** (D5), in the same logins: a look begun in a Quick window stays out of the Spaces until the person moves it in. The page that opened one keeps the link to it that a page's window has (006), so that a sign-in in a window of its own can answer the page that asked.
+
+The core says so in the snapshot of the Quick window whose page opened it (`opened_windows`), until a shell has subscribed to it: a shell draws a window for each, as for one that came from outside.
+
+### 3.4 Moving it into its Space (⌘O)
+
+`MoveQuickWindow`: its tab becomes a tab of its Space's row, after the tab in front, in front (D4), in:
+
+1. the window it was handed to, where that is open still;
+2. otherwise, the first window that is open and is not private (063).
+
+That window is made to show the Quick window's Space where it shows another, as when a person chooses it. The tab goes alive, with its page, its history and its logins: nothing is loaded again. The Quick window is then closed by the core (§3.5). The answer names the window the tab went to, and the shell brings that window forward.
+
+**With no window open that is not private,** nothing is moved and the answer names none: the shell opens a window with the Quick window's tab (`OpenWindow.moved_tab_id`, 097), which shows the tab's Space; that closes the Quick window too.
+
+### 3.5 When it closes
+
+- **The person closes it** (`CloseWindow`, as any window): its page is gone.
+- **Its tab moves into its Space** (§3.4).
+- **Its page closes itself,** where a page's script opened it (§3.3; a page so opened may close itself, 006): it has no other.
+- **Its Space is deleted** (088): its tab is that Space's, and goes with it, as the Space's tabs do: its page before the engine's store of the Space's logins is asked to go, where they go with it (088 §3.4). (A Preview of the Space's, 100, goes so too.)
+- **At a quit**, and when the app is stopped: nothing of it is kept.
+
+Where the core closes it, the last snapshot of its window says so (`closed`), and a shell closes the window it draws, and asks nothing more of it. Nothing is written to the journal of closed tabs (033): no tab of a row was closed.
+
+## 4. The contract
+
+**1.89:**
+
+- **`OpenAddress` gains `bool draws_quick_window`:** the shell draws a Quick window (§3.1). Where no rule sends the address to a Space, it opens in one, and the answer is `QuickWindowOpened`. Without it, a tab as before.
+- **`QuickWindowOpened { window_id, tab_id }`**, a new answer: the shell opens a window for it and subscribes to it, as to a window it opened itself.
+- **`WindowSnapshot` gains three fields:** `quick_window` (the window is a Quick window: a shell draws its page and the Quick window's bar, and nothing of a row; `tab` is its tab, `tabs` holds it alone, and `space_id`, `space_name`, `space_colour` and `space_icon` name the Space ⌘O moves it into); `closed` (the core has closed the window itself, §3.5: the last snapshot of its subscription); `opened_windows` (the Quick windows its page opened that no shell has subscribed to yet, §3.3).
+- **`MoveQuickWindow { window_id }`** → **`QuickWindowMoved { window_id }`**: the window the tab went to (§3.4), or none (0) where no window is open that is not private, and nothing has changed. Refused with `window.unknown` for a window there is not, or one that is no Quick window.
+- **`OpenWindow.moved_tab_id`** takes a Quick window's tab too, and closes the Quick window; so does `MoveTabToWindow` with its tab, to a window with a row.
+
+Nothing is added to the store: a Quick window is kept nowhere.
+
+## 5. In what order
+
+1. **The core:** where an address from outside opens; the Quick window as a window of the core's with one tab; what its page opens; moving it in; closing it; contract 1.89.
+2. **The Mac:** the Quick window, opened for a link from outside and for what its page opens; its bar and its keys; ⌘O, and the window it went to brought forward; the menus' items.
+3. **Android:** its own step and its own choice, of a sheet over the window or a window over the other app (§2).
+4. **The gate.**
+
+## 6. Decisions
+
+**All of these are recommendations.** The first column is the recommendation.
+
+| # | Recommendation | Why | Other ways |
+|---|---|---|---|
+| D1 | On a Mac every link from another app that no rule sends to a Space opens in a Quick window | 000 §6.2 asks for it: a link from elsewhere is mostly a look, and a look should not leave a tab behind in a Space | A new tab, as 031 has it; a setting from the start |
+| D2 | Its logins are those of the Space the window it was handed to shows | The site sees the person as a link from outside showed it before (031); moved in, the page is alive, with nothing loaded again | The first Space's; a Space chosen once in the settings; a login set of its own, thrown away |
+| D3 | A window of the core's with one tab, in no row, kept nowhere: a quit closes it | Back, Forward, Reload, Stop, Find, zoom, a page's questions and the history are a tab's already, by its id; a look is not a place to come back to | Kept across a quit as every window is (096) |
+| D4 | ⌘O moves it into its Space: in the window it was handed to, made to show that Space, after the tab in front, in front, alive; that window comes forward | One key, as 000 §6.2 says: the one that keeps a Preview as a tab (100 D4), as this keeps a look, and a Quick window has no Preview. The logins are the Space's already, so the page goes as it is | A choice of Space at each move; ⌘↩ |
+| D5 | What its page opens in a tab or a window of its own opens in a Quick window of its own | A look stays out of the Spaces until the person moves it in; a sign-in in a window of its own is seen beside the page that asked | A tab of the Space's window, behind; loaded in the Quick window itself |
+| D6 | Its address shown, not typed in | A Quick window is for the link it was given; what is typed goes to a Space, whose field it is | An address field that loads in the Quick window |
+| D7 | Each link its own Quick window, in the order they came | Each is a link somebody pressed (031 D5) | One Quick window whose page each new link replaces; one Quick window with tabs |
+| D8 | A small window (760 by 600 points on a Mac), placed by the system | Small enough to be beside what the person was reading; the system's place is where a person looks for a new window | The size and place of the last one |
+| D9 | No setting yet to open links from other apps in tabs | A rule for a site sends its links to a Space already (087); a setting is a page of its own, for later | A setting now, as Arc has |
+
+## 7. Tests
+
+To be written with each step, and listed here as they are.
+
+- **The core** (`Core/crates/wt-app/tests/quick_window.rs`, through `FakeShell`): an address from outside, with no rule and a shell that draws a Quick window, opens one, which the answer names: its snapshot says so, with its one tab loading the address in the logins of the Space the window showed, and that Space named; the window it was handed to is as it was, no tab added and its Space unchanged. With a rule, the rule's Space, as before. With a shell that draws none, and fake mode's own list, a tab, as before. Refused as before: an address that is not of the web, a private window, a window there is not. What Guard takes off is taken off. Nothing of it in the session (096), nor after a start again. Its page in the history. Its tab in no list, kept as no Site, opening no Preview, and never asleep. Requests that need a row refused for it. Back, Forward, Reload, Stop, Find, zoom and a page's question by its tab. A link of its page for a tab of its own, and a script's window, each a Quick window of its own, said in the opener's snapshot until subscribed to, and the page that opened it able to answer it. Moved: to the window it was handed to, made to show its Space, after the tab in front, in front, alive, nothing loaded again; the Quick window's last snapshot saying it is closed; answered with that window; with that window closed, the first that is not private; with none, none, and nothing changed, and then a window opened with its tab. Closed by the person, by its page, and with its Space.
+- **The Mac** (step 2): the window's model against a scripted core; the app's UI tests in fake mode: the app started by a link, as 031's test is (XCTest hands an address only to a copy of the app it starts), and links handed to it while it runs by a knob of fake mode's in the place of the system, as 085's file is given in the place of the system's picker.
+
+## 8. What is not verified
+
+Nothing is built yet.
+
+## 9. Done checklist
+
+- [ ] The owner's word on §6.
+- [ ] The core (step 1); contract 1.89.
+- [ ] The Mac (step 2).
+- [ ] Android (step 3), once its form is chosen.
+- [ ] The gate.
+- [ ] 000's W7 paragraph and 001, as each step is built.
