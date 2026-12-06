@@ -744,7 +744,7 @@ The pack: download, verification, updates, removal, the minimum-safe-version rul
 
 Preview; the Quick window; link rules; picture-in-picture and media controls; print and PDF; share in and out; default-browser flows; Shortcuts and App Intents, jump lists, Android shortcuts; Spotlight for Sites; the importers for Chrome, Safari, Firefox and Edge.
 
-**Where W7 stands (2026-12-01).** Link rules are begun ahead of the rest ([087](087-link-rules.md)): a file written from Arc has them, and until there are rules here the import ([085](085-an-imported-file-becomes-spaces.md)) can only count them. A rule sends an address that comes from another app to a Space; an engine chosen by a rule waits for W6, and the Quick window is not built. The core's part is built (contract 1.76, the store's version 21): the rules are kept, said, added and taken away, and an address from outside opens in the Space of the first rule that means it. The Mac, the iPad, the iPhone and Android have the page for rules, from a command in the command bar: the rules as sentences, one added and one taken away. A file's rules that name one of its Spaces are kept when the file is imported (contract 1.77). A real link from another app, with a rule, has been tried by hand on Android's emulator and on no Apple system. The importer for Chrome, Edge and Brave, their bookmarks, is built ([098](098-importing-from-chromium-browsers.md)): `webtiger import chrome`, `edge` or `brave` writes the file the import page reads, and has never been run against a real browser's folder. A file of bookmarks another browser exported is read by the import page itself, and made one Space ([099](099-a-file-of-bookmarks.md)); no file a browser wrote has been read by it, and Safari's has not been seen. Nothing else of W7 is begun.
+**Where W7 stands (2026-12-01).** Link rules are begun ahead of the rest ([087](087-link-rules.md)): a file written from Arc has them, and until there are rules here the import ([085](085-an-imported-file-becomes-spaces.md)) can only count them. A rule sends an address that comes from another app to a Space; an engine chosen by a rule waits for W6, and the Quick window is not built. The core's part is built (contract 1.76, the store's version 21): the rules are kept, said, added and taken away, and an address from outside opens in the Space of the first rule that means it. The Mac, the iPad, the iPhone and Android have the page for rules, from a command in the command bar: the rules as sentences, one added and one taken away. A file's rules that name one of its Spaces are kept when the file is imported (contract 1.77). A real link from another app, with a rule, has been tried by hand on Android's emulator and on no Apple system. The importer for Chrome, Edge and Brave, their bookmarks, is built ([098](098-importing-from-chromium-browsers.md)): `webtiger import chrome`, `edge` or `brave` writes the file the import page reads, and has never been run against a real browser's folder. A file of bookmarks another browser exported is read by the import page itself, and made one Space ([099](099-a-file-of-bookmarks.md)); no file a browser wrote has been read by it, and Safari's has not been seen. Preview is designed ([100](100-preview.md)): a link pressed in a Site's page that leads to another site opens over it, to be kept as a tab or closed. Nothing else of W7 is begun.
 
 ### W8 — Plugins (large)
 
@@ -1372,6 +1372,17 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 5. The page reads the file; no command.
 6. A file known by its first line, and no other.
 7. Exported files, not Safari's and Firefox's own.
+
+**Preview** ([100](100-preview.md) §6, put on 2026-12-06; designed, and nothing of it built):
+
+1. A Site's and a Favourite's links alone.
+2. A link to another site, as 073 tells one.
+3. The Preview a tab of the core's own, with no place in the row and kept nowhere.
+4. "Open as Tab", ⌘O (Ctrl+O on Android); "Close Preview", Esc.
+5. A Preview comes back to its Site when its page goes to the site the link was pressed in.
+6. One Preview, over the tab it came from, closed by whatever changes or loads that tab, by sleep, by a quit and by the window's close.
+7. A panel over the page on the Mac, the iPad and Android's wide windows; a sheet on a phone.
+8. The page behind takes no press while a Preview is shown: a press on it closes the Preview.
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
