@@ -1073,11 +1073,13 @@ impl App {
         if self.learn_asked_icons() {
             snapshot = self.state.borrow().window_snapshot(window);
         }
-        // What the tab in front asks the person is before them from the
-        // snapshot that first has it (014).
+        // What the page shown asks the person is before them from the
+        // snapshot that first has it (014): the Preview's while the window
+        // has one, which the window's bar asks (100 D9), and the tab in
+        // front's otherwise, whose question waits until the Preview has gone.
         let prompt = snapshot
             .as_ref()
-            .and_then(|snapshot| snapshot.tab.as_ref())
+            .and_then(|snapshot| snapshot.preview.as_ref().or(snapshot.tab.as_ref()))
             .and_then(|tab| tab.prompt.as_ref())
             .map(|prompt| prompt.prompt_id);
         self.prompt_shown(window, prompt);

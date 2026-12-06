@@ -10,10 +10,11 @@
 
 use std::path::Path;
 
+use wt_app::PROMPT_DELAY;
 use wt_core::{PreviewRole, WebViewId};
 use wt_proto::v1::{
-    CloseWindow, NavigationCommand, TabCommand, TabView, WindowSnapshot, host_request, request,
-    response,
+    AnswerPrompt, CloseWindow, DialogKind, NavigationCommand, TabCommand, TabView, WindowSnapshot,
+    host_request, request, response,
 };
 use wt_testkit::{FakeEngine, FakeShell, run};
 
@@ -281,6 +282,89 @@ fn back_forward_reload_and_stop_are_sent_by_the_previews_own_tab() {
         }
         // And the Site's page was told none of it.
         assert_eq!(front(&shell, subscription).web_view_id, web_view);
+    });
+}
+
+/// A web view's page says something (016), as the shell reports it: an
+/// alert, from a page of the origin given.
+async fn says(shell: &mut FakeShell, web_view: u64, request: u64, origin: &str) {
+    shell.report(FakeEngine::dialog_requested(
+        web_view,
+        request,
+        origin,
+        DialogKind::Alert,
+        "Your basket is empty.",
+        "",
+    ));
+    shell.settle().await;
+}
+
+/// The person's OK to a prompt of a tab's, by its id, as it is sent.
+async fn ok(shell: &mut FakeShell, tab: u64, prompt: u64) -> response::Kind {
+    shell
+        .request(request::Kind::AnswerPrompt(AnswerPrompt {
+            tab_id: tab,
+            prompt_id: prompt,
+            allow: true,
+            ..Default::default()
+        }))
+        .await
+}
+
+#[test]
+fn what_a_previews_page_asks_is_answered_for_it_and_the_sites_waits_until_it_has_gone() {
+    run(async {
+        let mut shell = FakeShell::fake();
+        let (window, site, subscription, web_view) = a_site(&mut shell).await;
+        press(&mut shell, web_view, SHOP).await;
+        let over = preview(&shell, subscription);
+
+        // The Preview's page says something: the Preview shows it, which the
+        // window's bar asks (D9), and the person answers it for the
+        // Preview's tab, not in the moment it appeared. The page has its
+        // answer.
+        says(&mut shell, over.web_view_id, 1, "https://shop.example.org").await;
+        let asked = preview(&shell, subscription)
+            .prompt
+            .expect("the Preview shows it")
+            .prompt_id;
+        assert_eq!(front(&shell, subscription).prompt, None);
+        assert_eq!(
+            code(ok(&mut shell, over.tab_id, asked).await),
+            "prompt.too_soon"
+        );
+        tokio::time::advance(PROMPT_DELAY).await;
+        acked(&ok(&mut shell, over.tab_id, asked).await);
+        assert_eq!(shell.engine.dialog_answers, [(1, true, String::new())]);
+        assert_eq!(preview(&shell, subscription).prompt, None);
+
+        // The Site's page says something while the Preview is over it: the
+        // Site keeps it, waiting, and it cannot be answered, for nobody has
+        // been shown it. Once the Preview has gone it is before the person,
+        // from then.
+        says(&mut shell, web_view, 2, MAIL_ORIGIN).await;
+        let waiting = front(&shell, subscription)
+            .prompt
+            .expect("the Site keeps it")
+            .prompt_id;
+        tokio::time::advance(PROMPT_DELAY).await;
+        assert_eq!(
+            code(ok(&mut shell, site, waiting).await),
+            "prompt.unknown",
+            "the Preview is over it"
+        );
+        acked(&shell.close_preview(window).await);
+        assert_eq!(
+            code(ok(&mut shell, site, waiting).await),
+            "prompt.too_soon",
+            "before the person only now"
+        );
+        tokio::time::advance(PROMPT_DELAY).await;
+        acked(&ok(&mut shell, site, waiting).await);
+        assert_eq!(
+            shell.engine.dialog_answers,
+            [(1, true, String::new()), (2, true, String::new())]
+        );
     });
 }
 
