@@ -5,7 +5,7 @@
 | **Status** | **Built: the core and the command line, and the import page's words.** `webtiger import chrome`, `edge` and `brave` write a portable file of each profile's bookmarks, and the import page says where it came from. Never run against a real browser's folder (§8). |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "the importers for Chrome, Safari, Firefox and Edge". 002 §4 left what a Chromium profile keeps beyond Arc's own files to "the general Chromium importer's job in W7" |
 | **Builds on** | [002](002-arc-import.md): an importer that reads another browser's own files and writes WebTiger's portable file, with its rules (counts and never an address said; nothing of the other browser's folder written; no server asked). [085](085-an-imported-file-becomes-spaces.md): the portable file made Spaces, Groups and Sites |
-| **Last updated** | 2026-12-05 |
+| **Last updated** | 2026-12-06 |
 
 ## 1. User story
 
@@ -92,4 +92,4 @@ Version 1 (002 §6), unchanged: each profile one Space and one login set; its Si
 - [ ] The owner's word on §6.
 - [x] The core and the command line (step 1).
 - [x] The import page's words (step 2).
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-05 and 2026-12-06: `lint`, `core` (1188, and the strings tool's 24), `unit` (641 on the Mac), `build`, the Mac's UI suite (100), `ios` (617 on the iPhone simulator), the iPhone's UI suite (83), `android` (754 and 43 on the JVM) and `android-device` (273 on the emulator).
