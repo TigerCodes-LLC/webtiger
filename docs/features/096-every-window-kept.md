@@ -119,4 +119,4 @@ Nothing is asked of a shell that does not open several windows: it does as now.
 - [ ] The owner's word on §7.
 - [x] The core and the store (step 1).
 - [x] The Mac (step 2).
-- [ ] The gate.
+- [x] The gate: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-05: `lint`, `core` (1166, and the strings tool's 24), `unit` (639 on the Mac), `build`, the Mac's UI suite (99), `ios` (615 on the iPhone simulator), the iPhone's UI suite (83), `android` (754 and 43 on the JVM) and `android-device` (273 on the emulator).
