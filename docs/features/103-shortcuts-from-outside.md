@@ -1,0 +1,122 @@
+# 103 — Shortcuts: a Space, a new tab, a private window and an address, asked for from outside the app (W7)
+
+| | |
+|---|---|
+| **Status** | **Designed; not built.** |
+| **Phase** | W7 of [000](000-master-plan.md) §9: "Shortcuts and App Intents, jump lists, Android shortcuts" |
+| **Builds on** | [024](024-several-spaces.md): a window shows a Space (`SwitchSpace`). [031](031-links-from-other-apps.md): an address from another app (`OpenAddress`), and the window that takes it. [037](037-private-windows.md): private windows. [087](087-link-rules.md): link rules. [101](101-the-quick-window.md): the Quick window. [088](088-deleting-a-space.md): a Space deleted, and its number never another's |
+| **Last updated** | 2026-12-07 |
+
+## 1. User story
+
+I touch and hold WebTiger's icon on my phone: "New Tab", "New Private Window", "Work" and "Reading" are there, and "Work" opens WebTiger showing my Work Space. On my Mac, a shortcut I made in the Shortcuts app opens an address in WebTiger, as a link pressed in another app would, and Spotlight offers "Open Space" and asks me which. On my iPhone I say "Open Work in WebTiger".
+
+## 2. What is in it, and what is not
+
+**In it:**
+
+- **Four things the system can ask of WebTiger**, on Apple's systems and Android alike where the system has a way to ask: show a Space; open a new tab; open a private window; open an address.
+- **Apple's systems:** the four as actions (App Intents) in the Shortcuts app, and in Spotlight, which on a Mac runs them since macOS 26. On the iPhone and the iPad, App Shortcuts too, which Siri, Spotlight and the Action button offer without the person making anything: "New tab in WebTiger", "Open ‹a Space› in WebTiger". The Mac has no App Shortcuts: Apple's guidelines say macOS does not support them, though it runs an app's intents.
+- **Android:** the launcher's shortcuts, those shown when WebTiger's icon is touched and held: "New Tab", "New Private Window", and two Spaces.
+
+**Not in it:**
+
+- **Windows' jump lists:** the Windows shell is not written.
+- **Android's static shortcuts,** those an app declares in its manifest: the system starts each with its task cleared, which closes every page that is open (§3.3).
+- **Pinning a shortcut from inside WebTiger** (Android's `requestPinShortcut`): the launcher asks the person in a dialog of its own. A person can still pin one by dragging it from the list.
+- **Sites as shortcuts, and a Space's own colour and icon drawn as its shortcut's:** later, once the plain ones are in use.
+- **Spotlight's index of Sites:** "Spotlight for Sites" is a feature of its own in W7.
+- **An address scheme of WebTiger's own** (`webtiger://…`): any page and any app could open one.
+- **Google Assistant's App Actions** (capabilities in Android's `shortcuts.xml`): a manifest's shortcuts file is static, as above.
+
+## 3. The design
+
+### 3.1 What each asks of the core
+
+No request is new. The system is one more way of asking for what a person can ask for already, and each thing is asked as the window's own command asks it:
+
+| Asked for | The request | Where it is refused |
+|---|---|---|
+| Show a Space | `SwitchSpace` (024) for the window of §3.2 | `space.unknown`: the Space is gone. Nothing changes, and the system is told so in words, those the app has already for a Space that is gone: "That Space isn’t there any more." |
+| A new tab | `OpenTab` in that window, in front, as ⌘T or the strip's button | |
+| A private window | `OpenWindow` with `private_window` (037) | |
+| An address | `OpenAddress` (031), as a link pressed in another app: only an address of the web opens; a link rule sends it to its Space (087); on a Mac, where no rule does, it opens in a Quick window (101) | `address.not_web`: nothing opens, and the system is told so in words |
+
+### 3.2 Which window
+
+The window that takes a link pressed in another app (031) takes what a shortcut asks for, by the same rule: one rule for everything that comes from outside.
+
+- **On a Mac:** the browser window in front, or else the one that was in front last, that is neither private nor a Quick window. Where none is open, a new window, as the Dock's icon opens one.
+- **On an iPhone and an iPad:** the window in front.
+- **On Android:** the one window. Where a private window is what it shows, the first window is shown again, and the private one stays open behind it, as for a link (037). The shortcut for a private window shows one, as the list of Spaces does; where the app was not running, the first window opens behind it, as it is there when a private window is opened from it.
+
+A private window is never asked to show a Space (the core refuses it, `window.private`) and is never given a tab from outside.
+
+### 3.3 Android: the launcher's shortcuts
+
+- **Dynamic shortcuts only,** set by the app as it comes in front and whenever the list of Spaces changes: "New Tab" (rank 0), "New Private Window" (1), and, where there are two Spaces or more, the first two in the person's order (2 and 3). Launchers show four; there is no point in more. With one Space there is no Space to choose, and none is offered.
+- **Their words are the app's own,** from `Localization/strings.json`: "New Tab"; "New Private Window", and "Private Window" where a launcher has room for about ten letters only, as under a shortcut pinned to the home screen.
+- **A Space's shortcut is labelled with its name,** or "Home" for the Space the app made itself, until the person names it ([024](024-several-spaces.md)).
+- **No drawings of their own** while the app has none (its icon waits for the brand, [003](003-android-shell.md) A10): the launcher draws its default for each, as it does for the app. Drawings, and a Space's own colour and icon on its shortcut, are later.
+- **Each shortcut's intent names an activity other apps cannot start:** an alias of the window's activity, not exported, with an action of WebTiger's own for each of the three (`…SHORTCUT_NEW_TAB`, `…SHORTCUT_NEW_PRIVATE_WINDOW`, `…SHORTCUT_SHOW_SPACE`, the last with the Space's number). The launcher starts it on WebTiger's behalf, which a shortcut may do: Android's documentation says a shortcut's intent may start whatever the app itself may start, an activity that is not exported included. Another app cannot, so no other app can switch WebTiger's Space or open its private windows. The window's activity is `singleTask` already: it hears each in `onNewIntent`, or at its start.
+- **A Space that is gone:** its dynamic shortcut goes with the list. One the person pinned stays on their home screen, and is disabled, with the app's words for a Space that is gone, which the launcher shows when it is touched. A shortcut of a Space that is gone that is used all the same (one the launcher kept) opens the list of Spaces, saying so, for another to be chosen.
+- **Static shortcuts are not used.** The system starts a manifest's shortcut with `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK`, which, Android's documentation says, ends every activity of the app that is there: in a browser, every page that is open.
+- **The system's limits:** setting shortcuts while the app is not in front is rate-limited (on AOSP's defaults, ten times a day). WebTiger sets them only while it is in front, which is when a person changes their Spaces.
+
+### 3.4 Apple's systems: App Intents
+
+- **Four intents:** "Open Space" (its parameter a Space), "New Tab", "New Private Window", and "Open Address" (its parameter an address). Each brings the app forward (`supportedModes`, macOS and iOS 26; the apps need 26 already) and asks what §3.1 says, of the window §3.2 says.
+- **A Space is an entity** whose identifier is its number in the core, whose title is its name ("Home" where it has none), and whose query lists the Spaces in the person's order (Spaces are few: the whole list is the suggestion).
+- **App Shortcuts, on the iPhone and the iPad:** "New tab in WebTiger"; "Open ‹a Space› in WebTiger", and "Open a Space in WebTiger" without one; "New private window in WebTiger". The app tells the system when its Spaces change, as App Intents asks (`updateAppShortcutParameters`), so that the phrases name the Spaces there are.
+- **Where they are written:** in the package, with the shell, as an App Intents package that each app includes, which Apple's session for Xcode 26 says a Swift package can now hold. The intents do no more than ask the window's model, and their model's part is tested with the rest of the package (§7). Should the system not find intents in a package (§8), the intents move to the apps, unchanged, and still only ask the model.
+- **The running app is reached** through App Intents' dependency manager: the app hands it the session as it starts, and an intent asks the session for the window of §3.2.
+- **The words** are in `Localization/strings.json`, as every word is. App Intents wants an intent's title as a constant: the title is a fixed key of the String Catalog, which the generator writes.
+
+### 3.5 The core: nothing new
+
+A shortcut keeps a Space's number for as long as the person keeps the shortcut, which can be years, and must never come to show a Space the person did not choose. The core promises that already: a Space's number is never another's, those of Spaces that were deleted among them ([088](088-deleting-a-space.md) D8, which the store keeps by remembering the largest number a Space has had), and a window is never shown a Space that went (`space.unknown`). Both are tested there.
+
+## 4. The contract
+
+Nothing is added. What a shortcut relies on is 088's: a Space's number is never another's.
+
+## 5. In what order
+
+1. **Android:** the launcher's shortcuts, and the window hearing them.
+2. **Apple's systems:** the four intents, and on the iPhone and the iPad the App Shortcuts.
+
+## 6. Decisions
+
+**All of these are recommendations.** The first column is the recommendation.
+
+| # | Recommendation | Why | Other ways |
+|---|---|---|---|
+| D1 | Four things: show a Space, a new tab, a private window, an address | What a person does first, from outside a browser; each is a request the core has | Sites; a search; the history; the downloads |
+| D2 | Android: dynamic shortcuts, "New Tab", "New Private Window" and the first two Spaces in the person's order | Static ones close every page; launchers show four; the person's own order is the one they chose | Static ones through a trampoline activity; the Spaces most used; three Spaces and no private window |
+| D3 | Android: the shortcuts' intents name an alias of the window's activity that other apps cannot start | Otherwise any app could switch the Space or open private windows | The window's own activity, which is exported, as a browser's must be |
+| D4 | Apple: the intents in the package, as an App Intents package the apps include | The shell is in the package, and its tests with it | In the apps, where the system has found intents since App Intents began |
+| D5 | The window: the one that takes a link from another app (031) | One rule for whatever comes from outside | A new window each time; the first window |
+| D6 | A Space that is gone: refused, with words; Android disables a pinned shortcut of it | A shortcut never shows something the person did not choose | Show the first Space instead |
+| D7 | Android: no drawings for the shortcuts while the app has no icon of its own | The app's icon waits for the brand (003 A10), and the shortcuts' drawings belong with it | A plain drawing for each now, to be drawn again with the brand |
+
+## 7. Tests
+
+- **The core:** nothing new. What a shortcut relies on is tested by 088: a deleted Space's number is never another's (`wt-store`), and a window asked to show a Space that went is refused with `space.unknown` and stays as it was (`wt-app`, `tests/space_gone.rs`).
+- **Android on the JVM:** the shortcuts for a list of Spaces (one Space: two shortcuts; three Spaces: the first two; a Space with no name, "Home"); each intent asks the core what §3.1 says, of the window §3.2 says; a Space that is gone is said in words, on the list of Spaces, whose picture is in the catalogue (004); what becomes of the shortcuts the person pinned (those of Spaces that are gone disabled, those of Spaces that are there named as they are now), as a function, Robolectric's shortcut manager not keeping pinned shortcuts as the system does; and, through that manager, the shortcuts the app gives and what each starts. The alias is not exported, and nothing finds it by what it asks.
+- **Android on a device:** the shortcuts the app gives, read back from the system's launcher service. An intent of each kind, sent to the alias by the test, which runs in the app's own process, and what the window does: a new tab in front, a private window shown, the other window shown again for a new tab, the list of Spaces for a Space that is gone. The same asks sent to the window by its own name, as another app could send them, are nothing. The shortcuts stay given after the test, as the app gives them at every start.
+- **Apple, the package's tests** (the Mac and the iPhone simulator, against `ScriptedCore`): each intent's model asks what §3.1 says, of the window §3.2 says (a private window in front, a Quick window in front, none open); the Spaces as entities, in order, "Home" for the one with no name; a Space that is gone, and an address that is not of the web, said in words.
+- **Not by any test:** Siri, Spotlight and the Shortcuts app finding and running the intents; a launcher drawing the shortcuts. No test starts another app or puts a dialog of the system's on the screen.
+
+## 8. What is not verified
+
+- **Whether the system finds intents in a Swift package,** on macOS 26 and iOS 26. Apple's session for Xcode 26 says it does; one of Apple's pages still says to make the package a binary framework. It is seen in the Shortcuts app, by hand, before step 2 is called done; if it does not, D4's other way is taken.
+- **App Intents Testing** (Apple's framework of 2026, on systems numbered 27) runs intents out of the app's process, as Siri and the Shortcuts app run them. Whether it starts anything or shows anything could not be confirmed, and it is not used here.
+- **What a launcher shows:** four is what most do, and some show fewer.
+
+## 9. Done checklist
+
+- [ ] The owner's word on §6.
+- [ ] Android's shortcuts (step 1).
+- [ ] Apple's intents and App Shortcuts (step 2).
+- [ ] The gate, after each step.
+- [ ] 000's W7 paragraph and 001, as each step is built.
