@@ -1402,7 +1402,7 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 1. Four things the system can ask: show a Space, a new tab, a private window, an address.
 2. Android: dynamic shortcuts only (static ones close every page), "New Tab", "New Private Window" and the first two Spaces in the person's order.
 3. Android: the shortcuts' intents name an alias of the window's activity that other apps cannot start.
-4. Apple: the intents in the package, as an App Intents package the apps include; in the apps, if the system does not find them there.
+4. Apple: the intents in the package, as an App Intents package the apps include, and the App Shortcuts in the apps, as Apple's sample of 2026 has them; all in the apps, if the system does not find them in the package.
 5. The window: the one that takes a link from another app (031).
 6. A Space that is gone: refused, with words; Android disables a pinned shortcut of it.
 7. Android: no drawings for the shortcuts while the app has no icon of its own (003 A10).
