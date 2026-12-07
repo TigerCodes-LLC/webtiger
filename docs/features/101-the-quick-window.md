@@ -90,6 +90,26 @@ That window is made to show the Quick window's Space where it shows another, as 
 
 Where the core closes it, the last snapshot of its window says so (`closed`), and a shell closes the window it draws, and asks nothing more of it. Nothing is written to the journal of closed tabs (033): no tab of a row was closed.
 
+### 3.6 On a Mac (step 2)
+
+**The window.** Quick windows are a kind of window of their own, apart from the browser's windows and the private ones: 760 by 600 points to begin with (D8), where the system puts a new window. None is put back when the app starts again (D3), and none takes what other apps hand the app. Each draws one window of the core's, by its id, from its snapshots.
+
+**What it draws.** The page of its one tab, under a bar: Back and Forward; Reload, or Stop while the page loads; the page's title, and under it its address as the address field would show it (words, not a field: D6), with the padlock or the warning beside it, as there (029); and at the end "Open in" with the Space's name, in the Space's colour (⌘O). The window's title is the page's. While its page asks something, a bar under it asks, as a browser window's does. Find (⌘F, with ⌘G) and zoom (⌘+, ⌘−, ⌘0) are its own, for its tab, as a browser window's are for the tab in front. It has no Guard mark: Guard's panel is the Space's window's (§2).
+
+**A link from another app.** The browser window the system hands it to (031) hands it to the core with `draws_quick_window`. Answered with `QuickWindowOpened`, the app opens a Quick window for it, in front; answered otherwise (a rule's Space), the browser window shows the tab, as before. A private window takes none (037).
+
+**What its page opens** is named in its snapshot (`opened_windows`): the app opens a Quick window for each.
+
+**⌘O** asks `MoveQuickWindow`. The browser window the answer names comes forward, with the page in front, and the Quick window, closed by the core, goes. Where the answer names none, a browser window is opened with the tab, as "Move to New Window" opens one (097).
+
+**Closing.** Its close button and ⌘W ask `CloseWindow`; a snapshot that says it is closed closes it.
+
+**The menus.** File's ⌘O item says "Open in" and the Space's name while a Quick window is in front, and "Open as Tab" (100) while a browser window is. The items for a page (Back, Forward, Reload, Stop, Find and zoom) act on the Quick window's page while it is in front; those for tabs, Spaces, a window's row and its lists are grey, as with no browser window in front, and ⌘W and ⇧⌘W close it, as they close any window that is no browser window.
+
+**Bringing a browser window forward.** Nothing in the app did yet: each browser window now says which window of the core's it draws, and the window the core names comes forward by AppKit's own `makeKeyAndOrderFront`.
+
+**For the app's tests,** fake mode stands in for the system: `WEBTIGER_FAKE_HAND="<address> <address> …"`, with `WEBTIGER_FAKE_HAND_EVERY=<seconds>`, has the first browser window hand each address to the core as a link from another app is handed, so many seconds apart. It is the shell's own path from the system's handing on (the core's `WEBTIGER_FAKE_OPEN`, 063, opens tabs, as before).
+
 ## 4. The contract
 
 **1.89:**
