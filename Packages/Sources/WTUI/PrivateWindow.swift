@@ -186,51 +186,110 @@ struct PrivateRow: View {
     }
 }
 
+/// The app's windows in one window of the system's, where it shows one at a time (a phone, 037
+/// §5.3): the window the app opened with, and a private window, shown in its place or kept
+/// behind it. What an ask from outside the app is made of there (103 §3.2).
+@MainActor
+@Observable
+final class OneAtATime: TakesAsks {
+    /// The window the app opened with.
+    let first: BrowserModel
+    /// The private window, while there is one, shown or behind.
+    private(set) var hidden: BrowserModel?
+    /// The private window is the one shown.
+    private(set) var showsPrivate = false
+    @ObservationIgnored private let session: BrowserSession
+
+    init(session: BrowserSession) {
+        self.session = session
+        first = BrowserModel(session: session)
+    }
+
+    /// Opens a private window, or shows the one there is.
+    func showPrivate() {
+        if hidden == nil {
+            let made = BrowserModel(session: session)
+            made.opensPrivate = true
+            hidden = made
+        }
+        showsPrivate = true
+    }
+
+    /// Shows the window the app opened with again; the private one stays open behind it.
+    func showFirst() {
+        showsPrivate = false
+    }
+
+    /// Closes the private window, with everything of it.
+    func closePrivate() {
+        showsPrivate = false
+        hidden?.close()
+        hidden = nil
+    }
+
+    /// An ask is made of the window the app opened with, once the core has made it.
+    var askedWindow: BrowserModel? {
+        first.windowID != nil ? first : nil
+    }
+
+    func showAskedWindow() {
+        showFirst()
+    }
+
+    func showPrivateWindow() {
+        showPrivate()
+    }
+}
+
 /// The app's window where it shows one at a time (a phone, 037 §5.3): the window the app
 /// opened with, or a private window in its place while one is shown. Only the window that is
 /// shown is drawn; the other is kept by its model, with its pages as they were. A private
-/// window that is closed is closed in the core, and is gone with everything of it.
+/// window that is closed is closed in the core, and is gone with everything of it. It says
+/// when it comes in front, and when its first window opens: asks from outside the app are made
+/// of the one last in front (103).
 public struct BrowserWindowsView: View {
     private let session: BrowserSession
-    @State private var first: BrowserModel
-    /// The private window, while there is one, shown or behind.
-    @State private var hidden: BrowserModel?
-    @State private var showsPrivate = false
+    @State private var windows: OneAtATime
+    @Environment(\.appearsActive) private var appearsActive
 
     public init(session: BrowserSession) {
         self.session = session
-        _first = State(initialValue: BrowserModel(session: session))
+        _windows = State(initialValue: OneAtATime(session: session))
     }
 
     public var body: some View {
-        if showsPrivate, let hidden {
+        shown
+            .onChange(of: appearsActive, initial: true) { say() }
+            .onChange(of: windows.first.windowID, initial: true) { say() }
+    }
+
+    @ViewBuilder private var shown: some View {
+        if windows.showsPrivate, let hidden = windows.hidden {
             BrowserWindowView(
                 model: hidden, session: session, door: nil,
                 ways: PrivateWays(
-                    close: {
-                        showsPrivate = false
-                        hidden.close()
-                        self.hidden = nil
-                    },
-                    leave: (other: first.spaceName, go: { showsPrivate = false })
+                    close: { windows.closePrivate() },
+                    leave: (other: windows.first.spaceName, go: { windows.showFirst() })
                 )
             )
             // A window of its own: nothing of the other's view is kept for it.
             .id(ObjectIdentifier(hidden))
         } else {
             BrowserWindowView(
-                model: first, session: session,
-                door: PrivateDoor(isOpen: hidden != nil, show: {
-                    if hidden == nil {
-                        let made = BrowserModel(session: session)
-                        made.opensPrivate = true
-                        hidden = made
-                    }
-                    showsPrivate = true
-                }),
+                model: windows.first, session: session,
+                door: PrivateDoor(isOpen: windows.hidden != nil, show: { windows.showPrivate() }),
                 ways: nil
             )
-            .id(ObjectIdentifier(first))
+            .id(ObjectIdentifier(windows.first))
+        }
+    }
+
+    private func say() {
+        guard windows.askedWindow != nil else { return }
+        if appearsActive {
+            session.outside.cameInFront(windows)
+        } else {
+            session.outside.opened(windows)
         }
     }
 }

@@ -41,9 +41,15 @@ class AppTestCase: XCTestCase {
     func launch(
         start: String?, firstRun: Bool = false, icons: Bool = false, clockStep: Int = 0, sleepAfter: Int = 0, liveTabs: Int = 0,
         memoryShortEvery: Int = 0, standardSession: Bool = false, open: [String] = [], openEvery: Int = 0, guardRules: String = "",
-        importFile: String = "", hand: [String] = [], handEvery: Int = 0
+        importFile: String = "", hand: [String] = [], handEvery: Int = 0, ask: [String] = [], askEvery: Int = 0
     ) -> XCUIApplication {
         let app = inFakeMode(start: start, firstRun: firstRun)
+        if !ask.isEmpty {
+            // What the app's intents ask from outside it (103), asked by fake mode so many
+            // seconds apart, which no test can have the system do.
+            app.launchEnvironment["WEBTIGER_FAKE_ASK"] = ask.joined(separator: " ")
+            app.launchEnvironment["WEBTIGER_FAKE_ASK_EVERY"] = String(askEvery)
+        }
         if !hand.isEmpty {
             app.launchEnvironment["WEBTIGER_FAKE_HAND"] = hand.joined(separator: " ")
             app.launchEnvironment["WEBTIGER_FAKE_HAND_EVERY"] = String(handEvery)

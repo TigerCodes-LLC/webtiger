@@ -5,6 +5,7 @@
 // it here.
 import SwiftUI
 import WTContract
+import WTCoreClient
 
 /// A window hears of a link pressed in another app (031). On a Mac the system hands the app
 /// the address; the window that is there takes it, and says it takes what comes from outside,
@@ -37,20 +38,28 @@ public extension BrowserModel {
     /// (101) it says so, and opens the one the core answers with: each in the order the core
     /// answers, which is the order they were sent in.
     func openFromOutside(_ address: String) {
+        _ = openingFromOutside(address)
+    }
+
+    /// The same, with the core's answer where the window is open and the core is asked now: what
+    /// an ask from outside (103) says it was answered.
+    internal func openingFromOutside(_ address: String) -> CoreAnswer? {
         guard let windowID else {
             addressesWaiting.append(address)
-            return
+            return nil
         }
         var open = WTOpenAddress()
         open.windowID = windowID
         open.url = address
         open.drawsQuickWindow = drawsQuickWindows
         let answer = session.core.send(.openAddress(open))
-        guard drawsQuickWindows else { return }
-        Task { [weak self] in
-            guard case let .quickWindowOpened(opened) = try? await answer.value else { return }
-            self?.askForQuickWindows([opened.windowID])
+        if drawsQuickWindows {
+            Task { [weak self] in
+                guard case let .quickWindowOpened(opened) = try? await answer.value else { return }
+                self?.askForQuickWindows([opened.windowID])
+            }
         }
+        return answer
     }
 
     /// The window is open: what waited for it is handed over, once.

@@ -190,6 +190,8 @@ public struct BrowserWindowView: View {
         .navigationTitle(windowTitle)
         // A Quick window moved into this window's Space brings it forward (101).
         .modifier(BringsItselfForward(model: model))
+        // Asks from outside the app are made of the browser window last in front (103).
+        .modifier(ComesInFront(model: model))
         #endif
     }
 

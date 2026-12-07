@@ -7,6 +7,11 @@ import WTUI
 @main
 struct WebTigerApp: App {
     @State private var launch = Launch()
+    #if os(macOS)
+        /// The app's own way to open a window, there with no window open: what an ask from
+        /// outside the app opens one with (103).
+        @Environment(\.openWindow) private var openWindow
+    #endif
 
     #if os(macOS)
         init() {
@@ -32,6 +37,9 @@ struct WebTigerApp: App {
         }
         #if os(macOS)
         .defaultSize(width: 1100, height: 760)
+        // A browser window for an ask from outside the app where none is open, and a private
+        // window asked for (103).
+        .opensWindowsForAsks(of: launch.session, with: openWindow)
         #endif
 
         #if os(macOS)
@@ -85,6 +93,15 @@ final class Launch {
     }
 
     let outcome: Outcome
+
+    /// The session, where the core started.
+    var session: BrowserSession? {
+        if case let .started(session) = outcome {
+            session
+        } else {
+            nil
+        }
+    }
 
     init() {
         // `WEBTIGER_CATALOGUE=1`: the design catalogue, which needs no core.

@@ -42,6 +42,9 @@ public final class BrowserSession {
     /// What the system says of its memory, passed on to the core (055). `nil` in a session
     /// that does not listen to the system: a test's, and fake mode's.
     private(set) var memory: MemoryWatch?
+    /// The windows asks from outside the app are made of (103), in the order they came in
+    /// front, and on a Mac the windows the app's scene is to open for them.
+    public let outside = OutsideAsks()
 
     /// A session over a core that is already running. Tests pass a `ScriptedCore`. A link is
     /// copied to a clipboard of the app's own unless the session is given the system's (018).
@@ -138,6 +141,9 @@ public final class BrowserSession {
             let session = BrowserSession(core: core, engine: engine, clipboard: fake ? .ownOfTheApp : .system, preview: preview)
             session.importSource = importSource(fake: fake, environment: environment)
             session.handing = handed(fake: fake, environment: environment)
+            if let asks = fakeAsks(fake: fake, environment: environment) {
+                session.askAsFakeModeDoes(asks)
+            }
             if hearsTheSystemsMemory(fake: fake) {
                 let memory = MemoryWatch(core: core)
                 memory.listen()
