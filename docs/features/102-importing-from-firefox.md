@@ -90,5 +90,5 @@ Version 1 (002 §6), unchanged: each profile one Space and one login set; its Si
 - [ ] The owner's word on §6.
 - [x] The core and the command line (step 1).
 - [x] The import page's words (step 2).
-- [ ] The gate.
-- [ ] 000's W7 paragraph and 001, as each step is built.
+- [x] The gate over steps 1 and 2: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-07: `lint`, `core` (1265, and the strings tool's 24), `unit` (667 on the Mac), `build`, the Mac's UI suite (108), `ios` (641 on the iPhone simulator), the iPhone's UI suite (86), `android` (769 and 45 on the JVM) and `android-device` (282 on the emulator).
+- [x] 000's W7 paragraph and 001, as each step is built.
