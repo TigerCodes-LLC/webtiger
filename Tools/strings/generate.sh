@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Every platform's strings from the shared catalogue, Localization/strings.json (040):
 #   Apple     Packages/Sources/WTUI/Resources/Localizable.xcstrings, the String Catalog, and
-#             Packages/Sources/WTUI/Words.generated.swift, every string by name
+#             Packages/Sources/WTUI/Words.generated.swift, every string by name; and the apps'
+#             Apps/WebTiger/Shared/Localizable.xcstrings, the words the system shows of their
+#             intents (103), which it looks for in the app's own bundle
 #   Android   Android/app/src/main/res/values*/strings.xml (the key error.net.dns is the
 #             resource error_net_dns)
 #   Windows   Windows/Strings/<language>/Resources.resw
 # written by Core/tools/strings-gen, a Rust program, so that the Mac and the PC run the same
-# one. The output is checked in. After an edit to the catalogue on either machine, run it once.
+# one. It checks too that the phrases of Apple's App Shortcuts, written in
+# Apps/WebTiger/Shared/WebTigerShortcuts.swift, are the catalogue's (shortcuts.phrase.…), and
+# writes nothing where they are not. The output is checked in. After an edit to the catalogue on either machine, run it once.
 #   Tools/strings/generate.sh            # write what changed
 #   Tools/strings/generate.sh --check    # write nothing; fail if a file is stale (Tools/test.sh lint)
 # On the PC, from Core/: cargo run --quiet --locked --manifest-path tools/strings-gen/Cargo.toml -- --root ..

@@ -688,6 +688,11 @@ enum Words {
     /// Command in the Mac's Edit menu (Shift-Command-Z): do again what was undone in the field that has the keyboard.
     static let editRedo = Word(key: "edit.redo")
 
+    /// That isn’t a web address.
+    ///
+    /// Said by the Shortcuts app, Spotlight or Siri when WebTiger's action 'Open Address' was given an address that is not of the web (such as one that writes an email), which WebTiger does not open.
+    static let errorAddressNotWeb = Word(key: "error.address.not_web")
+
     /// Stopped
     ///
     /// Under a download that was stopped.
@@ -995,7 +1000,7 @@ enum Words {
 
     /// That Space isn’t there any more.
     ///
-    /// Said on the page that makes a Space when the Space whose logins it was to share is gone; on the page that asks which Space a tab is moved to, when the Space chosen is; and, on Android, by the launcher for a shortcut of a Space that has been deleted, and in the list of Spaces when such a shortcut is used.
+    /// Said on the page that makes a Space when the Space whose logins it was to share is gone; on the page that asks which Space a tab is moved to, when the Space chosen is; and, on Android, by the launcher for a shortcut of a Space that has been deleted, and in the list of Spaces when such a shortcut is used. Also said by the Shortcuts app, Spotlight or Siri when WebTiger's action 'Open Space' names a Space that is gone.
     static let errorSpaceUnknown = Word(key: "error.space.unknown")
 
     /// Error code: %@
@@ -1563,6 +1568,46 @@ enum Words {
     /// Under the failure, where a site was asked for without https, its secure address was tried first and it has none: what going on without a secure connection means. %@ is the site's host name, such as old.example.com.
     static let inTheClearWarning = Word(key: "in_the_clear.warning")
 
+    /// Open Address
+    ///
+    /// On Apple's systems, the name of WebTiger's action that opens an address of the web, in the Shortcuts app and Spotlight.
+    static let intentsAddress = Word(key: "intents.address")
+
+    /// Address
+    ///
+    /// On Apple's systems, the label of the address that the action 'Open Address' opens, where the Shortcuts app asks for it.
+    static let intentsAddressParameter = Word(key: "intents.address.parameter")
+
+    /// WebTiger couldn’t do that.
+    ///
+    /// Said by the Shortcuts app, Spotlight or Siri when one of WebTiger's actions could not be done, and nothing more is known.
+    static let intentsFailed = Word(key: "intents.failed")
+
+    /// New Tab
+    ///
+    /// On Apple's systems, the name of WebTiger's action that opens a new tab, where the system lists the app's actions: the Shortcuts app and Spotlight. Also the short title of its App Shortcut on the iPhone and the iPad.
+    static let intentsNewTab = Word(key: "intents.new_tab")
+
+    /// New Private Window
+    ///
+    /// On Apple's systems, the name of WebTiger's action that opens a private window, in the Shortcuts app and Spotlight. Also the short title of its App Shortcut on the iPhone and the iPad.
+    static let intentsPrivateWindow = Word(key: "intents.private_window")
+
+    /// Open Space
+    ///
+    /// On Apple's systems, the name of WebTiger's action that shows a Space in its window, in the Shortcuts app and Spotlight. Also the short title of its App Shortcut on the iPhone and the iPad. A Space is a set of tabs kept apart from the others, such as home and work.
+    static let intentsSpace = Word(key: "intents.space")
+
+    /// Space
+    ///
+    /// On Apple's systems, what a Space is called where the system lists the things of WebTiger's that an action can be given, such as the Shortcuts app's list of Spaces to choose from.
+    static let intentsSpaceKind = Word(key: "intents.space.kind")
+
+    /// Space
+    ///
+    /// On Apple's systems, the label of the Space that the action 'Open Space' shows, where the Shortcuts app asks which.
+    static let intentsSpaceParameter = Word(key: "intents.space.parameter")
+
     /// Tabs at the Side
     ///
     /// Command in the Mac's View menu (Control-Command-S) while the window's tabs are along its top: they are drawn down its side instead, in a sidebar. Nothing else changes.
@@ -2097,6 +2142,26 @@ enum Words {
     ///
     /// In the menu of words that are selected in a page: search for those words, in a new tab. %@ is the search engine's own name, such as Ecosia.
     static let selectionSearchWith = Word(key: "selection.search_with")
+
+    /// Open a Space in ${applicationName}
+    ///
+    /// What a person can say to Siri, or type in Spotlight, on the iPhone and the iPad, to be asked which Space to show. ${applicationName} is the app's name, which the system puts in: keep it as it is written.
+    static let shortcutsPhraseASpace = Word(key: "shortcuts.phrase.a_space")
+
+    /// New tab in ${applicationName}
+    ///
+    /// What a person can say to Siri, or type in Spotlight, on the iPhone and the iPad, to open a new tab. ${applicationName} is the app's name, which the system puts in: keep it as it is written.
+    static let shortcutsPhraseNewTab = Word(key: "shortcuts.phrase.new_tab")
+
+    /// New private window in ${applicationName}
+    ///
+    /// What a person can say to Siri, or type in Spotlight, on the iPhone and the iPad, to open a private window. ${applicationName} is the app's name, which the system puts in: keep it as it is written.
+    static let shortcutsPhrasePrivateWindow = Word(key: "shortcuts.phrase.private_window")
+
+    /// Open ${space} in ${applicationName}
+    ///
+    /// What a person can say to Siri, or type in Spotlight, on the iPhone and the iPad, to show one of their Spaces. ${space} is the Space's name, which the system puts in. ${applicationName} is the app's name, which the system puts in: keep it as it is written.
+    static let shortcutsPhraseSpace = Word(key: "shortcuts.phrase.space")
 
     /// Asleep
     ///
@@ -2869,6 +2934,7 @@ extension Word {
         "downloads.stop",
         "downloads.title",
         "edit.redo",
+        "error.address.not_web",
         "error.download.cancelled",
         "error.download.disk",
         "error.download.failed",
@@ -3044,6 +3110,14 @@ extension Word {
         "import.unnamed",
         "in_the_clear.proceed",
         "in_the_clear.warning",
+        "intents.address",
+        "intents.address.parameter",
+        "intents.failed",
+        "intents.new_tab",
+        "intents.private_window",
+        "intents.space",
+        "intents.space.kind",
+        "intents.space.parameter",
         "layout.side",
         "layout.top",
         "link.cancel",
@@ -3151,6 +3225,10 @@ extension Word {
         "search.question.detail",
         "search.question.title",
         "selection.search_with",
+        "shortcuts.phrase.a_space",
+        "shortcuts.phrase.new_tab",
+        "shortcuts.phrase.private_window",
+        "shortcuts.phrase.space",
         "sites.asleep",
         "sites.away",
         "sites.keep",

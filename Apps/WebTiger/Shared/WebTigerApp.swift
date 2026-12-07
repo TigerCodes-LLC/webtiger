@@ -1,5 +1,6 @@
 // The app. Everything testable lives in Packages; this only starts the core and hosts
 // WTUI's window.
+import AppIntents
 import SwiftUI
 import WTCoreClient
 import WTUI
@@ -7,6 +8,11 @@ import WTUI
 @main
 struct WebTigerApp: App {
     @State private var launch = Launch()
+    #if os(iOS)
+        /// Whether the app is in front: as it comes in front and as it goes behind, the system is
+        /// given the Spaces the App Shortcuts name (103), which change only while it is in front.
+        @Environment(\.scenePhase) private var scenePhase
+    #endif
     #if os(macOS)
         /// The app's own way to open a window, there with no window open: what an ask from
         /// outside the app opens one with (103).
@@ -40,6 +46,12 @@ struct WebTigerApp: App {
         // A browser window for an ask from outside the app where none is open, and a private
         // window asked for (103).
         .opensWindowsForAsks(of: launch.session, with: openWindow)
+        #else
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase != .inactive {
+                WebTigerShortcuts.updateAppShortcutParameters()
+            }
+        }
         #endif
 
         #if os(macOS)
@@ -104,19 +116,25 @@ final class Launch {
     }
 
     init() {
+        outcome = Self.start()
+        // The session the app's intents ask (103); none where the core did not start, and then
+        // each of them fails.
+        BrowserSession.forIntents = session
+    }
+
+    private static func start() -> Outcome {
         // `WEBTIGER_CATALOGUE=1`: the design catalogue, which needs no core.
         guard ProcessInfo.processInfo.environment["WEBTIGER_CATALOGUE"] != "1" else {
-            outcome = .catalogue
-            return
+            return .catalogue
         }
         do {
-            outcome = try .started(BrowserSession.live())
+            return try .started(BrowserSession.live())
         } catch let CoreError.startRefused(code) {
-            outcome = .refused(code: code)
+            return .refused(code: code)
         } catch CoreError.contractMismatch {
-            outcome = .refused(code: "start.contract_major")
+            return .refused(code: "start.contract_major")
         } catch {
-            outcome = .refused(code: "start.failed")
+            return .refused(code: "start.failed")
         }
     }
 }

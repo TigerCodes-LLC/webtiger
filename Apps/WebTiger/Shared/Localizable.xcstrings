@@ -1,0 +1,102 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "intents.address": {
+      "comment": "On Apple's systems, the name of WebTiger's action that opens an address of the web, in the Shortcuts app and Spotlight.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Address"
+          }
+        }
+      }
+    },
+    "intents.address.parameter": {
+      "comment": "On Apple's systems, the label of the address that the action 'Open Address' opens, where the Shortcuts app asks for it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address"
+          }
+        }
+      }
+    },
+    "intents.failed": {
+      "comment": "Said by the Shortcuts app, Spotlight or Siri when one of WebTiger's actions could not be done, and nothing more is known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WebTiger couldn’t do that."
+          }
+        }
+      }
+    },
+    "intents.new_tab": {
+      "comment": "On Apple's systems, the name of WebTiger's action that opens a new tab, where the system lists the app's actions: the Shortcuts app and Spotlight. Also the short title of its App Shortcut on the iPhone and the iPad.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Tab"
+          }
+        }
+      }
+    },
+    "intents.private_window": {
+      "comment": "On Apple's systems, the name of WebTiger's action that opens a private window, in the Shortcuts app and Spotlight. Also the short title of its App Shortcut on the iPhone and the iPad.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Private Window"
+          }
+        }
+      }
+    },
+    "intents.space": {
+      "comment": "On Apple's systems, the name of WebTiger's action that shows a Space in its window, in the Shortcuts app and Spotlight. Also the short title of its App Shortcut on the iPhone and the iPad. A Space is a set of tabs kept apart from the others, such as home and work.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Space"
+          }
+        }
+      }
+    },
+    "intents.space.kind": {
+      "comment": "On Apple's systems, what a Space is called where the system lists the things of WebTiger's that an action can be given, such as the Shortcuts app's list of Spaces to choose from.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space"
+          }
+        }
+      }
+    },
+    "intents.space.parameter": {
+      "comment": "On Apple's systems, the label of the Space that the action 'Open Space' shows, where the Shortcuts app asks which.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

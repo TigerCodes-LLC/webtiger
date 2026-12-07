@@ -1,5 +1,6 @@
 //! Apple's files: the String Catalog the system looks every string up in,
-//! and the Swift names the code asks by.
+//! the Swift names the code asks by, and the apps' own String Catalog of the
+//! words the system shows of their intents (103).
 
 use std::collections::BTreeMap;
 
@@ -10,11 +11,27 @@ use crate::catalogue::{Catalogue, Entry, Platform, SOURCE};
 /// The first line of the Swift file.
 const SWIFT_HEADER: &str = "// Generated from Localization/strings.json by Core/tools/strings-gen (Tools/strings/generate.sh). Do not edit.";
 
+/// The keys of the words the system shows of the apps' intents begin so.
+const INTENTS: &str = "intents.";
+
 /// The String Catalog: every string by its key, with its note and its text
 /// in every language Apple has it in.
 pub(crate) fn string_catalog(catalogue: &Catalogue) -> Result<String, String> {
+    catalog(catalogue, |_| true)
+}
+
+/// The apps' own String Catalog (103): the words the system shows of their
+/// intents, and those alone. App Intents reads the intents' keys as the apps
+/// are built, and the system looks for their words in the app's own bundle,
+/// not the package's.
+pub(crate) fn intents_catalog(catalogue: &Catalogue) -> Result<String, String> {
+    catalog(catalogue, |entry| entry.key.starts_with(INTENTS))
+}
+
+/// A String Catalog of the strings `keep` keeps.
+fn catalog(catalogue: &Catalogue, keep: impl Fn(&Entry) -> bool) -> Result<String, String> {
     let mut strings = Map::new();
-    for entry in &catalogue.entries {
+    for entry in catalogue.entries.iter().filter(|entry| keep(entry)) {
         let mut localizations = Map::new();
         for language in catalogue.languages(Platform::Apple) {
             if let Some(value) = entry.text(Platform::Apple, &language) {
@@ -193,6 +210,29 @@ mod tests {
 }
 "#
         );
+    }
+
+    #[test]
+    fn the_apps_catalog_holds_the_words_of_intents_and_those_alone() {
+        let made = catalogue(
+            r#""tabs.new": { "en": "New Tab", "note": "A button." },
+               "intents.new_tab": { "en": "New Tab", "fr": "Nouvel onglet", "note": "An action." },
+               "intents.space.kind": { "en": "Space", "note": "A kind." }"#,
+        );
+        let apps = made
+            .clone()
+            .and_then(|catalogue| intents_catalog(&catalogue))
+            .unwrap_or_else(|problem| problem);
+        assert!(apps.contains(r#""intents.new_tab": {"#), "{apps}");
+        assert!(apps.contains(r#""value": "Nouvel onglet""#), "{apps}");
+        assert!(apps.contains(r#""intents.space.kind": {"#), "{apps}");
+        assert!(!apps.contains(r#""tabs.new""#), "{apps}");
+        // The package's has every one.
+        let package = made
+            .and_then(|catalogue| string_catalog(&catalogue))
+            .unwrap_or_else(|problem| problem);
+        assert!(package.contains(r#""tabs.new": {"#), "{package}");
+        assert!(package.contains(r#""intents.new_tab": {"#), "{package}");
     }
 
     #[test]

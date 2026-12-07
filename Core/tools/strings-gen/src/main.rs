@@ -1,20 +1,23 @@
 //! Writes every platform's strings from the shared catalogue,
 //! `Localization/strings.json` (040): Apple's String Catalog and the Swift
-//! names the code asks by, Android's `strings.xml`, and Windows'
-//! `Resources.resw`. `--check` writes nothing and fails when a file is stale
-//! or is left over. `Tools/strings/generate.sh` runs it, from `Core/`, so the
-//! pinned toolchain builds it.
+//! names the code asks by, and the apps' String Catalog of the words the
+//! system shows of their intents (103); Android's `strings.xml`, and Windows'
+//! `Resources.resw`. It checks too that the phrases of Apple's App Shortcuts,
+//! which are written in Swift, are the catalogue's. `--check` writes nothing
+//! and fails when a file is stale or is left over. `Tools/strings/generate.sh`
+//! runs it, from `Core/`, so the pinned toolchain builds it.
 
 mod android;
 mod apple;
 mod catalogue;
+mod shortcuts;
 mod windows;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use catalogue::Platform;
+use catalogue::{Catalogue, Platform};
 
 /// The catalogue, relative to the repository.
 const CATALOGUE: &str = "Localization/strings.json";
@@ -22,6 +25,10 @@ const CATALOGUE: &str = "Localization/strings.json";
 const APPLE_CATALOG: &str = "Packages/Sources/WTUI/Resources/Localizable.xcstrings";
 /// The Swift names, relative to the repository.
 const APPLE_NAMES: &str = "Packages/Sources/WTUI/Words.generated.swift";
+/// The apps' String Catalog of the words of their intents, relative to the repository.
+const APPLE_INTENTS: &str = "Apps/WebTiger/Shared/Localizable.xcstrings";
+/// The apps' App Shortcuts, whose phrases are the catalogue's, relative to the repository.
+const APPLE_SHORTCUTS: &str = "Apps/WebTiger/Shared/WebTigerShortcuts.swift";
 /// Android's resources, relative to the repository: a folder for each language.
 const ANDROID: &str = "Android/app/src/main/res";
 /// Windows' resources, relative to the repository: a folder for each language.
@@ -43,24 +50,27 @@ fn main() -> ExitCode {
 }
 
 /// Every file the catalogue makes, by its path in the repository.
-fn files(text: &str) -> Result<Vec<(PathBuf, String)>, String> {
-    let catalogue = catalogue::parse(text)?;
+fn files(catalogue: &Catalogue) -> Result<Vec<(PathBuf, String)>, String> {
     let mut files = vec![
         (
             PathBuf::from(APPLE_CATALOG),
-            apple::string_catalog(&catalogue)?,
+            apple::string_catalog(catalogue)?,
         ),
-        (PathBuf::from(APPLE_NAMES), apple::swift_names(&catalogue)?),
+        (PathBuf::from(APPLE_NAMES), apple::swift_names(catalogue)?),
+        (
+            PathBuf::from(APPLE_INTENTS),
+            apple::intents_catalog(catalogue)?,
+        ),
     ];
     for language in catalogue.languages(Platform::Android) {
         let path = Path::new(ANDROID)
             .join(android::folder(&language))
             .join("strings.xml");
-        files.push((path, android::strings_xml(&catalogue, &language)?));
+        files.push((path, android::strings_xml(catalogue, &language)?));
     }
     for language in catalogue.languages(Platform::Windows) {
         let path = Path::new(WINDOWS).join(&language).join("Resources.resw");
-        files.push((path, windows::resw(&catalogue, &language)?));
+        files.push((path, windows::resw(catalogue, &language)?));
     }
     Ok(files)
 }
@@ -104,7 +114,11 @@ fn run(mut arguments: impl Iterator<Item = String>) -> Result<String, String> {
     let root = root.ok_or(USAGE)?;
     let text = fs::read_to_string(root.join(CATALOGUE))
         .map_err(|error| format!("{CATALOGUE}: {error}"))?;
-    let files = files(&text).map_err(|problem| format!("{CATALOGUE}: {problem}"))?;
+    let catalogue = catalogue::parse(&text).map_err(|problem| format!("{CATALOGUE}: {problem}"))?;
+    let files = files(&catalogue).map_err(|problem| format!("{CATALOGUE}: {problem}"))?;
+    // The phrases the apps' code writes, which no file of this tool's holds.
+    let swift = fs::read_to_string(root.join(APPLE_SHORTCUTS)).ok();
+    shortcuts::check(APPLE_SHORTCUTS, swift.as_deref(), &catalogue)?;
     let stale: Vec<&(PathBuf, String)> = files
         .iter()
         .filter(|(path, text)| {
@@ -187,7 +201,9 @@ mod tests {
     fn the_checked_in_catalogue_makes_every_platforms_files() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Localization/strings.json");
         let text = fs::read_to_string(path).unwrap_or_default();
-        let made = files(&text).unwrap_or_default();
+        let made = catalogue::parse(&text)
+            .and_then(|catalogue| files(&catalogue))
+            .unwrap_or_default();
         let paths: Vec<String> = made
             .iter()
             .map(|(path, _)| path.display().to_string())
@@ -197,11 +213,49 @@ mod tests {
             [
                 APPLE_CATALOG,
                 APPLE_NAMES,
+                APPLE_INTENTS,
                 "Android/app/src/main/res/values/strings.xml",
                 "Windows/Strings/en/Resources.resw",
             ]
         );
         assert!(made.iter().all(|(_, text)| text.len() > 1000));
+    }
+
+    #[test]
+    fn the_checked_in_app_shortcuts_write_the_catalogues_phrases() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+        let text = fs::read_to_string(root.join(CATALOGUE)).unwrap_or_default();
+        let catalogue = catalogue::parse(&text).unwrap_or(Catalogue { entries: vec![] });
+        assert_eq!(shortcuts::of(&catalogue).len(), 4);
+        let swift = fs::read_to_string(root.join(APPLE_SHORTCUTS)).ok();
+        assert_eq!(
+            shortcuts::check(APPLE_SHORTCUTS, swift.as_deref(), &catalogue),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn phrases_the_code_does_not_write_stop_the_tool_before_it_writes_anything() {
+        let root = repository(
+            "phrases",
+            r#"{ "comment": "c", "strings": {
+                "shortcuts.phrase.new_tab": { "en": "New tab in ${applicationName}", "note": "n" } } }"#,
+        );
+        let problem = run(arguments(&root, false)).err().unwrap_or_default();
+        assert_eq!(
+            problem,
+            "Apps/WebTiger/Shared/WebTigerShortcuts.swift is not there, and the catalogue has phrases of App Shortcuts"
+        );
+        assert!(!root.join(APPLE_CATALOG).exists());
+        let swift = root.join(APPLE_SHORTCUTS);
+        let _ = fs::create_dir_all(swift.parent().unwrap_or(&root));
+        let _ = fs::write(&swift, r#"["A new tab in \(.applicationName)"]"#);
+        let problem = run(arguments(&root, true)).err().unwrap_or_default();
+        assert!(problem.contains("are not the catalogue's"), "{problem}");
+        let _ = fs::write(&swift, r#"["New tab in \(.applicationName)"]"#);
+        assert!(run(arguments(&root, false)).is_ok());
+        assert!(run(arguments(&root, true)).is_ok());
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -215,16 +269,17 @@ mod tests {
             ),
             "{problem}"
         );
-        assert_eq!(problem.lines().count(), 7, "{problem}");
+        assert_eq!(problem.lines().count(), 8, "{problem}");
         assert!(!root.join(APPLE_CATALOG).exists());
 
         assert_eq!(
             run(arguments(&root, false)),
-            Ok("Wrote 6 of 6 files from Localization/strings.json, and removed 0.".to_owned())
+            Ok("Wrote 7 of 7 files from Localization/strings.json, and removed 0.".to_owned())
         );
         for path in [
             APPLE_CATALOG,
             APPLE_NAMES,
+            APPLE_INTENTS,
             "Android/app/src/main/res/values/strings.xml",
             "Android/app/src/main/res/values-fr/strings.xml",
             "Windows/Strings/en/Resources.resw",
@@ -234,12 +289,12 @@ mod tests {
         }
         assert_eq!(
             run(arguments(&root, true)),
-            Ok("Every platform's strings are up to date (6 files).".to_owned())
+            Ok("Every platform's strings are up to date (7 files).".to_owned())
         );
         // Again: nothing changed, nothing is written.
         assert_eq!(
             run(arguments(&root, false)),
-            Ok("Wrote 0 of 6 files from Localization/strings.json, and removed 0.".to_owned())
+            Ok("Wrote 0 of 7 files from Localization/strings.json, and removed 0.".to_owned())
         );
 
         // One file meddled with: it is the stale one, and the one written.
@@ -252,7 +307,7 @@ mod tests {
         );
         assert_eq!(
             run(arguments(&root, false)),
-            Ok("Wrote 1 of 6 files from Localization/strings.json, and removed 0.".to_owned())
+            Ok("Wrote 1 of 7 files from Localization/strings.json, and removed 0.".to_owned())
         );
         let _ = fs::remove_dir_all(&root);
     }
