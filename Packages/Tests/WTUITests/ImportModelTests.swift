@@ -416,7 +416,7 @@ final class ImportModelTests: XCTestCase {
         // Where a file came from, when the shell has words for that app.
         XCTAssertEqual(ImportModel.source(said())?.string(english), "From Arc")
         var other = said()
-        for (app, words) in [("chrome", "From Chrome"), ("edge", "From Edge"), ("brave", "From Brave")] {
+        for (app, words) in [("chrome", "From Chrome"), ("edge", "From Edge"), ("brave", "From Brave"), ("firefox", "From Firefox")] {
             other.source = app
             XCTAssertEqual(ImportModel.source(other)?.string(english), words)
         }

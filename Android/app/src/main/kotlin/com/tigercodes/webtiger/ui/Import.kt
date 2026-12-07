@@ -292,6 +292,7 @@ internal fun importSourceWords(said: ImportRead): Int? =
         "chrome" -> R.string.import_source_chrome
         "edge" -> R.string.import_source_edge
         "brave" -> R.string.import_source_brave
+        "firefox" -> R.string.import_source_firefox
         "bookmarks" -> R.string.import_source_bookmarks
         else -> null
     }
