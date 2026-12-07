@@ -124,5 +124,6 @@ Nothing is added. What a shortcut relies on is 088's: a Space's number is never 
 - [ ] The owner's word on §6.
 - [x] Android's shortcuts (step 1).
 - [ ] Apple's intents and App Shortcuts (step 2).
-- [ ] The gate, after each step.
+- [x] The gate over step 1: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-07: `lint`, `core` (1265, and the strings tool's 24), `unit` (667 on the Mac), `build`, the Mac's UI suite (108), `ios` (641 on the iPhone simulator), the iPhone's UI suite (86), `android` (783 and 45 on the JVM) and `android-device` (288 on the emulator).
+- [ ] The gate over step 2.
 - [ ] 000's W7 paragraph and 001, as each step is built.
