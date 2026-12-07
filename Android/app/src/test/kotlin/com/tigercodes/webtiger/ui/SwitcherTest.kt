@@ -9,7 +9,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -97,6 +99,13 @@ class SwitcherTest {
     /** A thing of the switcher, by its name: the strip under it has things of the same names. */
     private fun listed(tag: String): SemanticsMatcher = hasTestTag(tag) and hasAnyAncestor(hasTestTag("switcher-sheet"))
 
+    /**
+     * A tab of the switcher, by its name, which a Favourite's tile says to a screen reader and a
+     * row shows: not by its place among the nodes, which are listed in the order they are drawn
+     * (the tiles over the rows, 043 §9).
+     */
+    private fun tab(name: String): SemanticsMatcher = listed("tab") and (hasText(name) or hasContentDescription(name))
+
     private fun open() {
         compose.onNodeWithTag("switcher").performClick()
         compose.waitForIdle()
@@ -149,7 +158,7 @@ class SwitcherTest {
         compose.onAllNodesWithTag("switcher").assertCountEquals(0)
 
         // A row pressed: its tab is asked to come in front, and the switcher goes.
-        compose.onAllNodes(listed("tab"))[1].performScrollTo().performClick()
+        compose.onNode(tab("Wiki")).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(listOf("front 7"), asked())
         assertFalse("a tab brought in front puts the switcher away", isOpen())
@@ -159,14 +168,14 @@ class SwitcherTest {
 
         // The row of the tab that is in front already: nothing is asked, and the switcher goes.
         open()
-        compose.onAllNodes(listed("tab"))[3].performScrollTo().performClick()
+        compose.onNode(tab("News")).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(listOf("front 7"), asked())
         assertFalse(isOpen())
 
         // A Favourite's tile comes in front as a row does.
         open()
-        compose.onAllNodes(listed("tab"))[0].performClick()
+        compose.onNode(tab("Mail")).performClick()
         compose.waitForIdle()
         assertEquals(listOf("front 7", "front 8"), asked())
         assertFalse(isOpen())
@@ -205,7 +214,7 @@ class SwitcherTest {
         open()
         // A row held: its own menu, as in the sidebar. "New Group…" opens the page of a
         // Group over the switcher, which is there again when the page is put away.
-        compose.onAllNodes(listed("tab"))[4].performScrollTo().performTouchInput { longClick() }
+        compose.onNode(tab("Story")).performScrollTo().performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onNodeWithTag("group-new").performClick()
         compose.waitForIdle()

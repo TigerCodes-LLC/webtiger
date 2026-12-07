@@ -10,6 +10,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -113,11 +116,13 @@ class MovingTest {
     }
 
     /**
-     * Opens the menu of the tab at a place in the row, by a long press; brought into view
-     * first where the row scrolls (the sidebar's tiles are above what scrolls).
+     * Opens the menu of a tab, by a long press; brought into view first where the row scrolls
+     * (the sidebar's tiles are above what scrolls). The tab by its name, which a Favourite's
+     * tile says to a screen reader and a row shows: not by its place among the nodes, which
+     * are listed in the order they are drawn (the sidebar's tiles over its rows, 043 §9).
      */
-    private fun hold(place: Int, scrolls: Boolean = true) {
-        val tab = compose.onAllNodesWithTag("tab")[place]
+    private fun hold(name: String, scrolls: Boolean = true) {
+        val tab = compose.onNode(hasTestTag("tab") and (hasText(name) or hasContentDescription(name)))
         if (scrolls) tab.performScrollTo()
         tab.performTouchInput { longClick() }
         compose.waitForIdle()
@@ -172,7 +177,7 @@ class MovingTest {
         show()
         compose.onAllNodesWithTag("tab").assertCountEquals(6)
         // The first of two tabs: it can go right, and not left.
-        hold(3)
+        hold("News")
         compose.onNodeWithTag("move-back").assertTextEquals("Move Tab Left")
         compose.onNodeWithTag("move-back").assertIsNotEnabled()
         compose.onNodeWithTag("move-forward").assertTextEquals("Move Tab Right")
@@ -186,7 +191,7 @@ class MovingTest {
         compose.onAllNodesWithTag("move-forward").assertCountEquals(0)
 
         // The tab in front, between two: either way.
-        hold(4)
+        hold("Story")
         compose.onNodeWithTag("move-back").assertIsEnabled()
         compose.onNodeWithTag("move-forward").assertIsEnabled()
         compose.onNodeWithTag("move-back").performClick()
@@ -194,7 +199,7 @@ class MovingTest {
         assertEquals(listOf("5 forward", "2 back"), asked())
 
         // A Favourite's tile moves as any tab: the first of two, right.
-        hold(0)
+        hold("Mail")
         compose.onNodeWithTag("move-back").assertIsNotEnabled()
         compose.onNodeWithTag("move-forward").performClick()
         compose.waitForIdle()
@@ -202,7 +207,7 @@ class MovingTest {
 
         // A tab alone in its part has nowhere to go: its menu has the rest, and no such
         // command.
-        hold(2)
+        hold("Wiki")
         compose.onAllNodesWithTag("keep-or-let-go").assertCountEquals(1)
         compose.onAllNodesWithTag("move-back").assertCountEquals(0)
         compose.onAllNodesWithTag("move-forward").assertCountEquals(0)
@@ -211,7 +216,7 @@ class MovingTest {
 
         // An empty tab has nothing to keep, and the commands that move it along its row all
         // the same when it has somewhere to go.
-        hold(5)
+        hold("New Tab")
         compose.onAllNodesWithTag("keep-or-let-go").assertCountEquals(0)
         compose.onNodeWithTag("move-forward").assertIsNotEnabled()
         compose.onNodeWithTag("move-back").performClick()
@@ -223,7 +228,7 @@ class MovingTest {
     fun whereWordsRunFromRightToLeftLeftIsTowardsTheRowsEnd() {
         show(direction = LayoutDirection.Rtl)
         // The first of two tabs can go towards the row's end, which is on its left.
-        hold(3)
+        hold("News")
         compose.onNodeWithTag("move-forward").assertTextEquals("Move Tab Left")
         compose.onNodeWithTag("move-forward").assertIsEnabled()
         compose.onNodeWithTag("move-back").assertTextEquals("Move Tab Right")
@@ -239,7 +244,7 @@ class MovingTest {
         show(Layout.LAYOUT_SIDEBAR)
         compose.onAllNodesWithTag("sidebar").assertCountEquals(1)
         // A row of the sidebar is in a column: the first of two tabs can go down.
-        hold(3)
+        hold("News")
         compose.onNodeWithTag("move-back").assertTextEquals("Move Tab Up")
         compose.onNodeWithTag("move-back").assertIsNotEnabled()
         compose.onNodeWithTag("move-forward").assertTextEquals("Move Tab Down")
@@ -247,7 +252,7 @@ class MovingTest {
         compose.waitForIdle()
         assertEquals(listOf("5 forward"), asked())
         // A Favourite's tile is in a row there too: left and right.
-        hold(1, scrolls = false)
+        hold("Board", scrolls = false)
         compose.onNodeWithTag("move-back").assertTextEquals("Move Tab Left")
         compose.onNodeWithTag("move-forward").assertTextEquals("Move Tab Right")
         compose.onNodeWithTag("move-back").performClick()

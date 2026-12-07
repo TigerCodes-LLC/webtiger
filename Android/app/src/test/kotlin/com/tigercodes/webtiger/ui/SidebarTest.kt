@@ -3,14 +3,26 @@
 // tablet's: where a sidebar is drawn, what is in it, and the switch.
 package com.tigercodes.webtiger.ui
 
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Context
+import android.graphics.Rect
+import android.view.View
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeProvider
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
 import com.tigercodes.webtiger.core.ScriptedCore
 import com.tigercodes.webtiger.core.v1.AddressView
 import com.tigercodes.webtiger.core.v1.GroupSummary
@@ -21,6 +33,7 @@ import com.tigercodes.webtiger.core.v1.WindowSnapshot
 import com.tigercodes.webtiger.design.WebTigerTheme
 import com.tigercodes.webtiger.webview.FakePages
 import com.tigercodes.webtiger.webview.SystemWebViewEngine
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -33,13 +46,21 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** A window as wide as a tablet's: wide enough for a sidebar beside a page, and tall enough for every row of these tests to be in view. */
 private const val WIDE = "w720dp-h900dp"
 
 /** A window as narrow as a phone's. */
 private const val NARROW = "w411dp-h820dp"
+
+/** A window as wide as a tablet's and short: the rows under the Favourites have room for a few. */
+private const val SHORT = "w720dp-h480dp"
+
+/** The key in which Compose says, for tests, which node a screen reader comes to after a node. */
+private const val NEXT_READ = "android.view.accessibility.extra.EXTRA_DATA_TEST_TRAVERSALBEFORE_VAL"
 
 @RunWith(RobolectricTestRunner::class)
 class SidebarTest {
@@ -88,6 +109,10 @@ class SidebarTest {
         core.requests.mapNotNull { request ->
             request.set_layout?.let { "${if (it.layout == Layout.LAYOUT_SIDEBAR) "sidebar" else if (it.layout == Layout.LAYOUT_STRIP) "strip" else "another"} in ${it.window_id}" }
         }
+
+    /** What a tab's node says it is: a Favourite's tile its name to a screen reader, a row the words it shows. */
+    private fun tabName(node: SemanticsNode): String =
+        (node.config.getOrNull(SemanticsProperties.ContentDescription) ?: node.config.getOrNull(SemanticsProperties.Text)?.map { it.text }).orEmpty().joinToString()
 
     private fun show(layout: Layout) {
         compose.setContent { WebTigerTheme { BrowserWindow(session, model) } }
@@ -176,18 +201,20 @@ class SidebarTest {
         compose.onAllNodesWithTag("address-field").assertCountEquals(1)
         compose.onAllNodesWithTag("new-tab").assertCountEquals(1)
         // Down the side: the Favourites above the tree, the tree above the other tabs; and
-        // a Group's Site set in under its Group.
-        val tabs = compose.onAllNodesWithTag("tab").fetchSemanticsNodes()
+        // a Group's Site set in under its Group. Each tab by its name, which a Favourite's tile
+        // says to a screen reader and a row shows: not by its place among the nodes, which is
+        // the order they are drawn in (the tiles are drawn over the rows, 043 §9).
+        val at = compose.onAllNodesWithTag("tab").fetchSemanticsNodes().associate { tabName(it) to it.positionInRoot }
         val groups = compose.onAllNodesWithTag("group").fetchSemanticsNodes()
-        val (mail, calendar, docs, wiki, board) = tabs.take(5).map { it.positionInRoot }
-        val (news, story) = tabs.drop(5).map { it.positionInRoot }
+        val (mail, calendar, docs, wiki, board) = listOf("Mail", "Calendar", "Docs", "Wiki", "Board").map { at.getValue(it) }
+        val (news, story) = listOf("News", "Story").map { at.getValue(it) }
         val (workAt, houseAt) = groups.map { it.positionInRoot }
         assertEquals("the Favourites are in a row", mail.y, calendar.y)
         assertTrue("Favourites, Docs, [Work], Wiki, Board, [House], News, Story", mail.y < docs.y && docs.y < workAt.y && workAt.y < wiki.y && wiki.y < board.y && board.y < houseAt.y && houseAt.y < news.y && news.y < story.y)
         assertTrue("a Group's Site is set in", wiki.x > docs.x && board.x == wiki.x)
 
         // A row does what its chip does: a press brings its tab in front; its button closes it.
-        compose.onAllNodesWithTag("tab")[5].performScrollTo().performClick()
+        compose.onNode(hasTestTag("tab") and hasText("News")).performScrollTo().performClick()
         assertEquals(6L, core.requests.last().activate_tab?.tab_id)
         compose.onAllNodesWithTag("close-tab")[0].performScrollTo().performClick()
         assertEquals(4L, core.requests.last().close_tab?.tab_id)
@@ -261,6 +288,80 @@ class SidebarTest {
         compose.waitForIdle()
         assertEquals(listOf("Page 4997"), inFront())
         assertTrue(compose.onAllNodesWithTag("tab").fetchSemanticsNodes().size < 100)
+    }
+
+    /**
+     * A tablet's width with little height (043 §9): the rows are scrolled to bring the tab in
+     * front into view, and the row they cut at the top of the list is not said, to accessibility
+     * services, to lie over the Favourites' tiles above it. Each tile is said to be as tall as it
+     * is drawn, and so is pressable over all of itself.
+     *
+     * With Android's own graphics: what a node is said to cover is worked out by taking regions
+     * from regions, which Robolectric's stand-in graphics do not do (with them, every node is
+     * said to be whole, and the test passed without the mending).
+     *
+     * And a screen reader comes to the tiles where it did before the mending: after the address
+     * field and before the rows, by their place on the screen. (Drawn over the rows now, the
+     * tiles are listed after them among the window's nodes.)
+     */
+    @Test
+    @Config(qualifiers = SHORT)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theFavouritesAreSaidToBeWhollyThereWhenTheRowsUnderThemAreScrolled() {
+        // A screen reader is on: Compose works out the order it reads in only then.
+        shadowOf(ApplicationProvider.getApplicationContext<Context>().getSystemService(AccessibilityManager::class.java)).apply {
+            setEnabled(true)
+            setTouchExplorationEnabled(true)
+            setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
+        }
+        lateinit var root: View
+        compose.setContent {
+            root = LocalView.current
+            WebTigerTheme { BrowserWindow(session, model) }
+        }
+        compose.waitForIdle()
+        // Two Favourites, and more tabs under them than the sidebar has room for; the tab in
+        // front far down.
+        val many = listOf(tab(1, "Mail", favourite = true), tab(3, "Calendar", favourite = true)) + (10L..60L).map { id -> tab(id, "Page $id") }
+        compose.runOnIdle {
+            core.emit(
+                WindowSnapshot(
+                    window_id = 1,
+                    tab = TabView(tab_id = 55, web_view_id = 4, title = "Page 55", address = AddressView(url = "https://example.com/", display = "example.com")),
+                    tabs = many,
+                    layout = Layout.LAYOUT_SIDEBAR,
+                ),
+                subscription = 3,
+            )
+        }
+        compose.waitForIdle()
+        val provider = checkNotNull(root.accessibilityNodeProvider)
+        // The Favourites' two tiles: the highest of the tabs, side by side.
+        val tiles = compose.onAllNodesWithTag("tab").fetchSemanticsNodes().sortedBy { it.boundsInWindow.top }.take(2)
+        assertEquals(tiles[0].boundsInWindow.top, tiles[1].boundsInWindow.top)
+        for (tile in tiles) {
+            val said = Rect()
+            checkNotNull(provider.createAccessibilityNodeInfo(tile.id)).getBoundsInScreen(said)
+            val drawn = tile.boundsInWindow
+            assertEquals("a tile is said to be as tall as it is drawn", drawn.height.roundToInt(), said.height())
+        }
+        // And a screen reader comes to the tiles after the address field and before the rows.
+        val read = readingOrder(provider)
+        val field = compose.onNodeWithTag("address-field", useUnmergedTree = true).fetchSemanticsNode().id
+        val rows = compose.onAllNodesWithTag("tab").fetchSemanticsNodes().map { it.id } - tiles.map { it.id }.toSet()
+        assertEquals("the address field, then the tiles", listOf(field, tiles[0].id, tiles[1].id), read.dropWhile { it != field }.take(3))
+        assertTrue("the rows after the tiles", rows.isNotEmpty() && rows.all { read.indexOf(it) > read.indexOf(tiles[1].id) })
+    }
+
+    /**
+     * The window's nodes in the order a screen reader comes to them, as Compose gives it to one:
+     * each node says which comes next, and Compose says it again, for tests, in a key of the node's.
+     */
+    private fun readingOrder(provider: AccessibilityNodeProvider): List<Int> {
+        val ids = compose.onAllNodes(SemanticsMatcher("any node") { true }, useUnmergedTree = true).fetchSemanticsNodes().map { it.id }
+        val next = ids.associateWith { id -> provider.createAccessibilityNodeInfo(id)?.extras?.getInt(NEXT_READ, -1) ?: -1 }.filterValues { it != -1 }
+        val first = (next.keys - next.values.toSet()).single()
+        return generateSequence(first) { next[it] }.take(ids.size).toList()
     }
 
     @Test

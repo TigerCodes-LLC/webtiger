@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.tigercodes.webtiger.R
 import com.tigercodes.webtiger.core.v1.GroupSummary
 import com.tigercodes.webtiger.core.v1.TabSummary
@@ -112,7 +113,13 @@ internal fun SidebarRows(model: BrowserModel, modifier: Modifier = Modifier, onC
     Column(modifier = modifier) {
         if (parts.favourites.isNotEmpty()) {
             FlowRow(
-                modifier = Modifier.padding(horizontal = Tokens.Space.s, vertical = Tokens.Space.xs),
+                // Drawn over the rows (043 §9). A row the list has scrolled part of the way out
+                // of sight at its top is given room to be touched past the list's edge, over the
+                // tiles, and accessibility services are told that a node is only where no node
+                // drawn over it is. The rows were drawn over the tiles: the part of each tile
+                // under that room was said not to be there, and could not be touched. A screen
+                // reader reads by place on the screen, and comes to the tiles first all the same.
+                modifier = Modifier.zIndex(1f).padding(horizontal = Tokens.Space.s, vertical = Tokens.Space.xs),
                 horizontalArrangement = Arrangement.spacedBy(Tokens.Space.xs),
                 verticalArrangement = Arrangement.spacedBy(Tokens.Space.xs),
             ) {
