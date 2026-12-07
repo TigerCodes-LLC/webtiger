@@ -13,8 +13,8 @@ use std::path::Path;
 use wt_app::PROMPT_DELAY;
 use wt_core::{PreviewRole, WebViewId};
 use wt_proto::v1::{
-    AnswerPrompt, CloseWindow, DialogKind, NavigationCommand, TabCommand, TabView, WindowSnapshot,
-    host_request, request, response,
+    AnswerPrompt, CloseWindow, CreateSpace, DeleteSpace, DialogKind, NavigationCommand,
+    SwitchSpace, TabCommand, TabView, WindowSnapshot, host_request, request, response,
 };
 use wt_testkit::{FakeEngine, FakeShell, run};
 
@@ -473,6 +473,60 @@ fn it_goes_with_its_window() {
 
         acked(&answer);
         assert!(destroyed(&shell).contains(&over));
+    });
+}
+
+#[test]
+fn it_goes_with_its_space_before_the_store_of_its_logins_is_asked_to_go() {
+    run(async {
+        let mut shell = FakeShell::fake();
+        web(&mut shell);
+        let (window, _, subscription) = shell.open_window().await;
+        let answer = shell
+            .request(request::Kind::CreateSpace(CreateSpace {
+                name: "Work".to_owned(),
+                ..CreateSpace::default()
+            }))
+            .await;
+        let response::Kind::SpaceCreated(work) = answer else {
+            panic!("a Space, not {answer:?}");
+        };
+        acked(
+            &shell
+                .request(request::Kind::SwitchSpace(SwitchSpace {
+                    window_id: window,
+                    space_id: work.space_id,
+                }))
+                .await,
+        );
+        let tab = front(&shell, subscription).tab_id;
+        shell.submit(tab, MAIL).await;
+        acked(&shell.keep_tab(tab).await);
+        let site = front(&shell, subscription).web_view_id;
+        press(&mut shell, site, SHOP).await;
+        let over = preview(&shell, subscription).web_view_id;
+        let logins = shell.engine.web_views[&over].login_set.clone();
+
+        acked(
+            &shell
+                .request(request::Kind::DeleteSpace(DeleteSpace {
+                    space_id: work.space_id,
+                }))
+                .await,
+        );
+
+        // Its page went with the Site's, before the engine's store of their
+        // logins was asked to go: with no page of them left, it went.
+        assert!(window_has_no_preview(&shell, subscription));
+        let asked = |wanted: &dyn Fn(&host_request::Kind) -> bool| {
+            shell.host_requests.iter().position(wanted).unwrap()
+        };
+        let gone = asked(
+            &|request| matches!(request, host_request::Kind::WebViewDestroy(destroy) if destroy.web_view_id == over),
+        );
+        let store = asked(&|request| matches!(request, host_request::Kind::LoginSetDelete(_)));
+        assert!(gone < store, "{gone} {store}");
+        assert_eq!(shell.engine.login_set_deletes, [(logins, true)]);
     });
 }
 

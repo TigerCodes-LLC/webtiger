@@ -26,7 +26,9 @@ message OpenWindow {
   // it was. The window is a new one, and takes no kept window that waits
   // (096). The window the tab left shows what closing it would have left.
   // Refused as MoveTabToWindow is, its field "moved_tab_id"; and with
-  // private_window, "tab.private".
+  // private_window, "tab.private". Since 1.89 a Quick window's tab too
+  // (101): the Quick window is closed by the core, its last snapshot
+  // saying so.
   uint64 moved_tab_id = 2;
 }
 
@@ -386,6 +388,21 @@ message WindowSnapshot {
   // sent for it while it is shown. Absent where the window has none. Its tab
   // is in no list of the window's.
   TabView preview = 17;
+  // Since 1.89. The window is a Quick window (101): a shell draws its page
+  // and the Quick window's bar, and nothing of a row. `tab` is its one tab,
+  // `tabs` holds it alone, and the Space's fields name the Space whose
+  // logins it has, which MoveQuickWindow moves it into.
+  bool quick_window = 18;
+  // Since 1.89. The core has closed the window itself (101): a Quick window
+  // whose tab went into its Space, whose page closed itself, or whose Space
+  // was deleted. The last snapshot of its subscription, with nothing else
+  // said: a shell closes the window it draws and asks nothing more of it.
+  bool closed = 19;
+  // Since 1.89. Quick windows this Quick window's page opened (101), a link
+  // asked for in a tab of its own or a window its script opened, that no
+  // shell has subscribed to yet: a shell draws a window for each, as for
+  // QuickWindowOpened.
+  repeated uint64 opened_windows = 20;
 }
 
 // Since 1.88. Keeps a window's Preview as a tab of its row (100): where a
@@ -1279,6 +1296,43 @@ message SearchWords {
 message OpenAddress {
   uint64 window_id = 1;
   string url = 2 [(wt.redact) = true];
+  // Since 1.89. The shell draws a Quick window (101). Where no link rule
+  // sends the address to a Space, it opens in a Quick window of its own,
+  // in the logins of the Space the window shows, and the answer is
+  // QuickWindowOpened; the window it was handed to is as it was. A private
+  // window is refused ("window.private") as before. Without it, a tab as
+  // before.
+  bool draws_quick_window = 3;
+}
+
+// Since 1.89. The answer to OpenAddress where the address opened in a
+// Quick window (101): a window of the core's with one tab, of a Space, in
+// no row and kept nowhere. The shell opens a window for it and subscribes
+// to it, as to a window it opened itself, and closes it with CloseWindow.
+message QuickWindowOpened {
+  uint64 window_id = 1;
+  uint64 tab_id = 2;
+}
+
+// Since 1.89. Moves a Quick window's page into its Space (101): its tab
+// becomes a tab of that Space's row, after the tab in front, in front, in
+// the window the address was handed to where that is open still, and
+// otherwise in the first window that is open and is not private (063).
+// That window shows the Space from then on, as when a person chooses it.
+// The tab goes alive, as it was: nothing is loaded again. The Quick window
+// is closed by the core, and its last snapshot says so (closed). Answered
+// with QuickWindowMoved; or "window.unknown" for a window there is not, or
+// one that is no Quick window.
+message MoveQuickWindow {
+  uint64 window_id = 1;
+}
+
+// Since 1.89. Where a Quick window's tab went (101): the window, which a
+// shell brings forward. Nought where no window was open that is not
+// private: nothing has changed, and the shell opens a window with the
+// tab (OpenWindow.moved_tab_id), which closes the Quick window.
+message QuickWindowMoved {
+  uint64 window_id = 1;
 }
 
 // Since 1.24. Undoes the last organising action of the Space a window shows

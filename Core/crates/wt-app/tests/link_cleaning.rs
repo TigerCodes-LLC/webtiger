@@ -50,6 +50,7 @@ async fn from_outside(shell: &mut FakeShell, window: u64, url: &str) {
         .request(request::Kind::OpenAddress(OpenAddress {
             window_id: window,
             url: url.to_owned(),
+            draws_quick_window: false,
         }))
         .await;
     assert!(matches!(answer, response::Kind::TabOpened(_)), "{answer:?}");

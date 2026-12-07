@@ -57,7 +57,7 @@ Android/app              the System WebView adapter, the Compose window; src/and
 - A request changes the models before its function returns; the future it returns is only the wait for the shell. Host requests are sent in order, at once (pipelined), never after an `await` on an earlier one.
 - Swift 6, strict concurrency, warnings are errors. `InternalImportsByDefault` is on: write `public import` only for what public declarations use.
 - No private platform APIs.
-- Contract changes within v1 only add. Bump `CONTRACT_MINOR` in `wt-proto`, the version line in `envelope.proto` and `WT_CONTRACT_MINOR` in `webtiger_core.h` together; tests check they agree.
+- Contract changes within v1 only add. Bump `CONTRACT_MINOR` in `wt-proto`, the version line in `envelope.proto`, `WT_CONTRACT_MINOR` in `webtiger_core.h` and `CONTRACT_MINOR` in Android's `NativeCore.kt` together; tests check they agree (Android's on the JVM, in the `android` stage).
 - A new dependency is a decision: say why in `Core/Cargo.toml` (every dependency is declared there once) and keep `Core/deny.toml` passing.
 - British spelling in documents and comments.
 

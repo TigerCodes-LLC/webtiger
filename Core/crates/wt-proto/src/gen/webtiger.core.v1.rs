@@ -173,7 +173,9 @@ pub struct OpenWindow {
     /// it was. The window is a new one, and takes no kept window that waits
     /// (096). The window the tab left shows what closing it would have left.
     /// Refused as MoveTabToWindow is, its field "moved_tab_id"; and with
-    /// private_window, "tab.private".
+    /// private_window, "tab.private". Since 1.89 a Quick window's tab too
+    /// (101): the Quick window is closed by the core, its last snapshot
+    /// saying so.
     #[prost(uint64, tag = "2")]
     pub moved_tab_id: u64,
 }
@@ -573,6 +575,24 @@ pub struct WindowSnapshot {
     /// is in no list of the window's.
     #[prost(message, optional, tag = "17")]
     pub preview: ::core::option::Option<TabView>,
+    /// Since 1.89. The window is a Quick window (101): a shell draws its page
+    /// and the Quick window's bar, and nothing of a row. `tab` is its one tab,
+    /// `tabs` holds it alone, and the Space's fields name the Space whose
+    /// logins it has, which MoveQuickWindow moves it into.
+    #[prost(bool, tag = "18")]
+    pub quick_window: bool,
+    /// Since 1.89. The core has closed the window itself (101): a Quick window
+    /// whose tab went into its Space, whose page closed itself, or whose Space
+    /// was deleted. The last snapshot of its subscription, with nothing else
+    /// said: a shell closes the window it draws and asks nothing more of it.
+    #[prost(bool, tag = "19")]
+    pub closed: bool,
+    /// Since 1.89. Quick windows this Quick window's page opened (101), a link
+    /// asked for in a tab of its own or a window its script opened, that no
+    /// shell has subscribed to yet: a shell draws a window for each, as for
+    /// QuickWindowOpened.
+    #[prost(uint64, repeated, tag = "20")]
+    pub opened_windows: ::prost::alloc::vec::Vec<u64>,
 }
 /// Since 1.88. Keeps a window's Preview as a tab of its row (100): where a
 /// link of the tab it came from, opened in a tab of its own, would go, and in
@@ -1676,6 +1696,48 @@ pub struct OpenAddress {
     pub window_id: u64,
     #[prost(string, tag = "2")]
     pub url: ::prost::alloc::string::String,
+    /// Since 1.89. The shell draws a Quick window (101). Where no link rule
+    /// sends the address to a Space, it opens in a Quick window of its own,
+    /// in the logins of the Space the window shows, and the answer is
+    /// QuickWindowOpened; the window it was handed to is as it was. A private
+    /// window is refused ("window.private") as before. Without it, a tab as
+    /// before.
+    #[prost(bool, tag = "3")]
+    pub draws_quick_window: bool,
+}
+/// Since 1.89. The answer to OpenAddress where the address opened in a
+/// Quick window (101): a window of the core's with one tab, of a Space, in
+/// no row and kept nowhere. The shell opens a window for it and subscribes
+/// to it, as to a window it opened itself, and closes it with CloseWindow.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct QuickWindowOpened {
+    #[prost(uint64, tag = "1")]
+    pub window_id: u64,
+    #[prost(uint64, tag = "2")]
+    pub tab_id: u64,
+}
+/// Since 1.89. Moves a Quick window's page into its Space (101): its tab
+/// becomes a tab of that Space's row, after the tab in front, in front, in
+/// the window the address was handed to where that is open still, and
+/// otherwise in the first window that is open and is not private (063).
+/// That window shows the Space from then on, as when a person chooses it.
+/// The tab goes alive, as it was: nothing is loaded again. The Quick window
+/// is closed by the core, and its last snapshot says so (closed). Answered
+/// with QuickWindowMoved; or "window.unknown" for a window there is not, or
+/// one that is no Quick window.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MoveQuickWindow {
+    #[prost(uint64, tag = "1")]
+    pub window_id: u64,
+}
+/// Since 1.89. Where a Quick window's tab went (101): the window, which a
+/// shell brings forward. Nought where no window was open that is not
+/// private: nothing has changed, and the shell opens a window with the
+/// tab (OpenWindow.moved_tab_id), which closes the Quick window.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct QuickWindowMoved {
+    #[prost(uint64, tag = "1")]
+    pub window_id: u64,
 }
 /// Since 1.24. Undoes the last organising action of the Space a window shows
 /// (033): so far, brings back the tab the person last closed there, at the
@@ -4126,7 +4188,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4359,6 +4421,9 @@ pub mod request {
         KeepPreview(super::KeepPreview),
         #[prost(message, tag = "88")]
         ClosePreview(super::ClosePreview),
+        /// Since 1.89
+        #[prost(message, tag = "89")]
+        MoveQuickWindow(super::MoveQuickWindow),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.
@@ -4366,7 +4431,7 @@ pub mod request {
 pub struct Response {
     #[prost(
         oneof = "response::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30"
     )]
     pub kind: ::core::option::Option<response::Kind>,
 }
@@ -4449,6 +4514,11 @@ pub mod response {
         LinkRules(super::LinkRules),
         #[prost(message, tag = "28")]
         LinkRuleAdded(super::LinkRuleAdded),
+        /// Since 1.89
+        #[prost(message, tag = "29")]
+        QuickWindowOpened(super::QuickWindowOpened),
+        #[prost(message, tag = "30")]
+        QuickWindowMoved(super::QuickWindowMoved),
     }
 }
 /// Core → shell, unasked.

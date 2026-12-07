@@ -558,7 +558,9 @@ public nonisolated struct WTOpenWindow: Sendable {
   /// it was. The window is a new one, and takes no kept window that waits
   /// (096). The window the tab left shows what closing it would have left.
   /// Refused as MoveTabToWindow is, its field "moved_tab_id"; and with
-  /// private_window, "tab.private".
+  /// private_window, "tab.private". Since 1.89 a Quick window's tab too
+  /// (101): the Quick window is closed by the core, its last snapshot
+  /// saying so.
   public var movedTabID: UInt64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1244,6 +1246,33 @@ public nonisolated struct WTWindowSnapshot: @unchecked Sendable {
   public var hasPreview: Bool {_storage._preview != nil}
   /// Clears the value of `preview`. Subsequent reads from it will return its default value.
   public mutating func clearPreview() {_uniqueStorage()._preview = nil}
+
+  /// Since 1.89. The window is a Quick window (101): a shell draws its page
+  /// and the Quick window's bar, and nothing of a row. `tab` is its one tab,
+  /// `tabs` holds it alone, and the Space's fields name the Space whose
+  /// logins it has, which MoveQuickWindow moves it into.
+  public var quickWindow: Bool {
+    get {_storage._quickWindow}
+    set {_uniqueStorage()._quickWindow = newValue}
+  }
+
+  /// Since 1.89. The core has closed the window itself (101): a Quick window
+  /// whose tab went into its Space, whose page closed itself, or whose Space
+  /// was deleted. The last snapshot of its subscription, with nothing else
+  /// said: a shell closes the window it draws and asks nothing more of it.
+  public var closed: Bool {
+    get {_storage._closed}
+    set {_uniqueStorage()._closed = newValue}
+  }
+
+  /// Since 1.89. Quick windows this Quick window's page opened (101), a link
+  /// asked for in a tab of its own or a window its script opened, that no
+  /// shell has subscribed to yet: a shell draws a window for each, as for
+  /// QuickWindowOpened.
+  public var openedWindows: [UInt64] {
+    get {_storage._openedWindows}
+    set {_uniqueStorage()._openedWindows = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2944,6 +2973,69 @@ public nonisolated struct WTOpenAddress: Sendable {
   public var windowID: UInt64 = 0
 
   public var url: String = String()
+
+  /// Since 1.89. The shell draws a Quick window (101). Where no link rule
+  /// sends the address to a Space, it opens in a Quick window of its own,
+  /// in the logins of the Space the window shows, and the answer is
+  /// QuickWindowOpened; the window it was handed to is as it was. A private
+  /// window is refused ("window.private") as before. Without it, a tab as
+  /// before.
+  public var drawsQuickWindow: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.89. The answer to OpenAddress where the address opened in a
+/// Quick window (101): a window of the core's with one tab, of a Space, in
+/// no row and kept nowhere. The shell opens a window for it and subscribes
+/// to it, as to a window it opened itself, and closes it with CloseWindow.
+public nonisolated struct WTQuickWindowOpened: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var windowID: UInt64 = 0
+
+  public var tabID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.89. Moves a Quick window's page into its Space (101): its tab
+/// becomes a tab of that Space's row, after the tab in front, in front, in
+/// the window the address was handed to where that is open still, and
+/// otherwise in the first window that is open and is not private (063).
+/// That window shows the Space from then on, as when a person chooses it.
+/// The tab goes alive, as it was: nothing is loaded again. The Quick window
+/// is closed by the core, and its last snapshot says so (closed). Answered
+/// with QuickWindowMoved; or "window.unknown" for a window there is not, or
+/// one that is no Quick window.
+public nonisolated struct WTMoveQuickWindow: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var windowID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.89. Where a Quick window's tab went (101): the window, which a
+/// shell brings forward. Nought where no window was open that is not
+/// private: nothing has changed, and the shell opens a window with the
+/// tab (OpenWindow.moved_tab_id), which closes the Quick window.
+public nonisolated struct WTQuickWindowMoved: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var windowID: UInt64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5201,7 +5293,7 @@ nonisolated extension WTIcon: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".WindowSnapshot"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0")
 
   fileprivate class _StorageClass {
     var _windowID: UInt64 = 0
@@ -5221,6 +5313,9 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
     var _spaceIcon: String = String()
     var _panes: [WTPane] = []
     var _preview: WTTabView? = nil
+    var _quickWindow: Bool = false
+    var _closed: Bool = false
+    var _openedWindows: [UInt64] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5248,6 +5343,9 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       _spaceIcon = source._spaceIcon
       _panes = source._panes
       _preview = source._preview
+      _quickWindow = source._quickWindow
+      _closed = source._closed
+      _openedWindows = source._openedWindows
     }
   }
 
@@ -5283,6 +5381,9 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         case 15: try { try decoder.decodeSingularStringField(value: &_storage._spaceIcon) }()
         case 16: try { try decoder.decodeRepeatedMessageField(value: &_storage._panes) }()
         case 17: try { try decoder.decodeSingularMessageField(value: &_storage._preview) }()
+        case 18: try { try decoder.decodeSingularBoolField(value: &_storage._quickWindow) }()
+        case 19: try { try decoder.decodeSingularBoolField(value: &_storage._closed) }()
+        case 20: try { try decoder.decodeRepeatedUInt64Field(value: &_storage._openedWindows) }()
         default: break
         }
       }
@@ -5346,6 +5447,15 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       try { if let v = _storage._preview {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
       } }()
+      if _storage._quickWindow != false {
+        try visitor.visitSingularBoolField(value: _storage._quickWindow, fieldNumber: 18)
+      }
+      if _storage._closed != false {
+        try visitor.visitSingularBoolField(value: _storage._closed, fieldNumber: 19)
+      }
+      if !_storage._openedWindows.isEmpty {
+        try visitor.visitPackedUInt64Field(value: _storage._openedWindows, fieldNumber: 20)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5372,6 +5482,9 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         if _storage._spaceIcon != rhs_storage._spaceIcon {return false}
         if _storage._panes != rhs_storage._panes {return false}
         if _storage._preview != rhs_storage._preview {return false}
+        if _storage._quickWindow != rhs_storage._quickWindow {return false}
+        if _storage._closed != rhs_storage._closed {return false}
+        if _storage._openedWindows != rhs_storage._openedWindows {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -7958,7 +8071,7 @@ nonisolated extension WTSearchWords: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 nonisolated extension WTOpenAddress: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".OpenAddress"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}url\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}url\0\u{3}draws_quick_window\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7968,6 +8081,7 @@ nonisolated extension WTOpenAddress: SwiftProtobuf.Message, SwiftProtobuf._Messa
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.windowID) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.drawsQuickWindow) }()
       default: break
       }
     }
@@ -7980,12 +8094,111 @@ nonisolated extension WTOpenAddress: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if !self.url.isEmpty {
       try visitor.visitSingularStringField(value: self.url, fieldNumber: 2)
     }
+    if self.drawsQuickWindow != false {
+      try visitor.visitSingularBoolField(value: self.drawsQuickWindow, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: WTOpenAddress, rhs: WTOpenAddress) -> Bool {
     if lhs.windowID != rhs.windowID {return false}
     if lhs.url != rhs.url {return false}
+    if lhs.drawsQuickWindow != rhs.drawsQuickWindow {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTQuickWindowOpened: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".QuickWindowOpened"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{3}tab_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.windowID) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.windowID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.windowID, fieldNumber: 1)
+    }
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTQuickWindowOpened, rhs: WTQuickWindowOpened) -> Bool {
+    if lhs.windowID != rhs.windowID {return false}
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTMoveQuickWindow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MoveQuickWindow"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.windowID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.windowID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.windowID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTMoveQuickWindow, rhs: WTMoveQuickWindow) -> Bool {
+    if lhs.windowID != rhs.windowID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTQuickWindowMoved: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".QuickWindowMoved"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.windowID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.windowID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.windowID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTQuickWindowMoved, rhs: WTQuickWindowMoved) -> Bool {
+    if lhs.windowID != rhs.windowID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

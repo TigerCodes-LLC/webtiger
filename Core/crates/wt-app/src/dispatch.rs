@@ -515,6 +515,8 @@ impl Dispatcher {
         // A Preview that is a look no longer closes (100): its tab left the
         // front, slept, closed, or was sent somewhere.
         self.app.settle_previews();
+        // And a Quick window whose tab is its own no more (101).
+        self.app.settle_quick_windows();
         // A tab that has left the front is asked for its state (051), and a
         // tab that is gone has its state dropped.
         self.app.keep_states();
@@ -532,10 +534,25 @@ impl Dispatcher {
         // opened, or one that has gone.
         self.app.tell_guard_switches();
         let closed = self.app.take_closed();
+        let ended = self.app.take_ended();
         let dirty = self.app.take_dirty();
         let mut publishing = Vec::new();
         {
             let mut subscriptions = self.subscriptions.borrow_mut();
+            // A Quick window the core closed itself (101) is said to be,
+            // last: its subscribers close what they draw of it.
+            for (id, subscription) in subscriptions.iter() {
+                if ended.contains(&subscription.window) {
+                    publishing.push((
+                        *id,
+                        Some(WindowSnapshot {
+                            window_id: subscription.window.get(),
+                            closed: true,
+                            ..WindowSnapshot::default()
+                        }),
+                    ));
+                }
+            }
             subscriptions.retain(|_, subscription| !closed.contains(&subscription.window));
             for (id, subscription) in subscriptions.iter_mut() {
                 if !dirty.contains(&subscription.window) {
@@ -692,6 +709,8 @@ impl Dispatcher {
                 last: Some(snapshot.clone()),
             },
         );
+        // A Quick window a Quick window's page opened (101) is drawn now.
+        self.app.subscribed_to(window);
         self.respond(
             id,
             Ok(response::Kind::Subscribed(Subscribed { subscription_id })),

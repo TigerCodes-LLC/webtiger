@@ -518,6 +518,7 @@ fn what_is_kept_of_a_space_goes_with_it_and_its_number_is_never_another_spaces()
             .request(request::Kind::OpenAddress(OpenAddress {
                 window_id: window,
                 url: PLAY_PAGE.to_owned(),
+                draws_quick_window: false,
             }))
             .await;
         assert!(matches!(opened, response::Kind::TabOpened(_)), "{opened:?}");

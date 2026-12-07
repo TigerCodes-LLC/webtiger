@@ -603,6 +603,7 @@ fn a_space_that_is_away_is_tidied_as_a_link_rule_shows_it() {
             .request(request::Kind::OpenAddress(OpenAddress {
                 window_id: window,
                 url: page("shop"),
+                draws_quick_window: false,
             }))
             .await;
         assert!(matches!(answer, response::Kind::TabOpened(_)), "{answer:?}");

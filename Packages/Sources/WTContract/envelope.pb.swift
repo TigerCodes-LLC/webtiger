@@ -10,7 +10,7 @@
 
 /// WebTiger Core ↔ shell contract (docs/features/000-master-plan.md §5.5,
 /// docs/features/001-foundations.md §4).
-/// Contract version: 1.88 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
+/// Contract version: 1.89 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
 ///   1.1  Tabs: OpenTab, CloseTab, ActivateTab, TabOpened; WindowSnapshot.tabs.
 ///   1.2  A page that asks for a new window: NewWindowRequested, CloseRequested;
 ///        web view ids with their top bit set are the shell's.
@@ -902,6 +902,15 @@ public nonisolated struct WTRequest: Sendable {
     set {kind = .closePreview(newValue)}
   }
 
+  /// Since 1.89
+  public var moveQuickWindow: WTMoveQuickWindow {
+    get {
+      if case .moveQuickWindow(let v)? = kind {return v}
+      return WTMoveQuickWindow()
+    }
+    set {kind = .moveQuickWindow(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -1042,6 +1051,8 @@ public nonisolated struct WTRequest: Sendable {
     /// Since 1.88
     case keepPreview(WTKeepPreview)
     case closePreview(WTClosePreview)
+    /// Since 1.89
+    case moveQuickWindow(WTMoveQuickWindow)
 
   }
 
@@ -1299,6 +1310,23 @@ public nonisolated struct WTResponse: Sendable {
     set {kind = .linkRuleAdded(newValue)}
   }
 
+  /// Since 1.89
+  public var quickWindowOpened: WTQuickWindowOpened {
+    get {
+      if case .quickWindowOpened(let v)? = kind {return v}
+      return WTQuickWindowOpened()
+    }
+    set {kind = .quickWindowOpened(newValue)}
+  }
+
+  public var quickWindowMoved: WTQuickWindowMoved {
+    get {
+      if case .quickWindowMoved(let v)? = kind {return v}
+      return WTQuickWindowMoved()
+    }
+    set {kind = .quickWindowMoved(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -1349,6 +1377,9 @@ public nonisolated struct WTResponse: Sendable {
     /// Since 1.76
     case linkRules(WTLinkRules)
     case linkRuleAdded(WTLinkRuleAdded)
+    /// Since 1.89
+    case quickWindowOpened(WTQuickWindowOpened)
+    case quickWindowMoved(WTQuickWindowMoved)
 
   }
 
@@ -1709,7 +1740,7 @@ nonisolated extension WTEnvelope: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 nonisolated extension WTRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{1}subscribe\0\u{1}unsubscribe\0\u{3}open_window\0\u{3}close_window\0\u{3}submit_address\0\u{3}tab_command\0\u{3}engine_event\0\u{3}open_tab\0\u{3}close_tab\0\u{3}activate_tab\0\u{3}query_history\0\u{3}forget_history\0\u{3}find_in_page\0\u{3}suggest_addresses\0\u{3}zoom_page\0\u{3}query_downloads\0\u{3}cancel_download\0\u{3}forget_downloads\0\u{3}answer_prompt\0\u{3}query_permissions\0\u{3}forget_permissions\0\u{3}query_search\0\u{3}choose_search_engine\0\u{3}query_spaces\0\u{3}create_space\0\u{3}rename_space\0\u{3}switch_space\0\u{3}colour_space\0\u{3}proceed_past_certificate\0\u{3}search_words\0\u{3}open_download\0\u{3}open_address\0\u{1}undo\0\u{3}step_tab\0\u{3}keep_tab\0\u{3}let_go_site\0\u{3}send_site_home\0\u{3}make_group\0\u{3}rename_group\0\u{3}colour_group\0\u{3}shut_group\0\u{3}remove_group\0\u{3}move_to_group\0\u{3}set_favourite\0\u{3}set_layout\0\u{3}undo_arrangement\0\u{3}move_tab\0\u{3}move_group\0\u{3}query_icons\0\u{3}set_space_tidying\0\u{3}query_archive\0\u{3}restore_archived\0\u{3}forget_archived\0\u{3}icon_space\0\u{3}memory_short\0\u{3}query_awake\0\u{3}sleep_others\0\u{3}query_pictures\0\u{3}set_guard_rules\0\u{3}query_guard_rules\0\u{3}set_guard\0\u{3}clean_link\0\u{3}load_in_the_clear\0\u{3}query_guard_lists\0\u{3}add_guard_list\0\u{3}remove_guard_list\0\u{3}set_guard_list_on\0\u{3}refresh_guard_lists\0\u{1}fetched\0\u{3}query_guard_refused\0\u{3}split_tab\0\u{3}end_split\0\u{3}read_import\0\u{3}apply_import\0\u{3}forget_import\0\u{3}query_link_rules\0\u{3}add_link_rule\0\u{3}remove_link_rule\0\u{3}delete_space\0\u{3}forget_space_data\0\u{3}move_tab_to_space\0\u{3}move_space\0\u{3}set_split_shares\0\u{3}put_beside\0\u{3}move_tab_to_window\0\u{3}keep_preview\0\u{3}close_preview\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{1}subscribe\0\u{1}unsubscribe\0\u{3}open_window\0\u{3}close_window\0\u{3}submit_address\0\u{3}tab_command\0\u{3}engine_event\0\u{3}open_tab\0\u{3}close_tab\0\u{3}activate_tab\0\u{3}query_history\0\u{3}forget_history\0\u{3}find_in_page\0\u{3}suggest_addresses\0\u{3}zoom_page\0\u{3}query_downloads\0\u{3}cancel_download\0\u{3}forget_downloads\0\u{3}answer_prompt\0\u{3}query_permissions\0\u{3}forget_permissions\0\u{3}query_search\0\u{3}choose_search_engine\0\u{3}query_spaces\0\u{3}create_space\0\u{3}rename_space\0\u{3}switch_space\0\u{3}colour_space\0\u{3}proceed_past_certificate\0\u{3}search_words\0\u{3}open_download\0\u{3}open_address\0\u{1}undo\0\u{3}step_tab\0\u{3}keep_tab\0\u{3}let_go_site\0\u{3}send_site_home\0\u{3}make_group\0\u{3}rename_group\0\u{3}colour_group\0\u{3}shut_group\0\u{3}remove_group\0\u{3}move_to_group\0\u{3}set_favourite\0\u{3}set_layout\0\u{3}undo_arrangement\0\u{3}move_tab\0\u{3}move_group\0\u{3}query_icons\0\u{3}set_space_tidying\0\u{3}query_archive\0\u{3}restore_archived\0\u{3}forget_archived\0\u{3}icon_space\0\u{3}memory_short\0\u{3}query_awake\0\u{3}sleep_others\0\u{3}query_pictures\0\u{3}set_guard_rules\0\u{3}query_guard_rules\0\u{3}set_guard\0\u{3}clean_link\0\u{3}load_in_the_clear\0\u{3}query_guard_lists\0\u{3}add_guard_list\0\u{3}remove_guard_list\0\u{3}set_guard_list_on\0\u{3}refresh_guard_lists\0\u{1}fetched\0\u{3}query_guard_refused\0\u{3}split_tab\0\u{3}end_split\0\u{3}read_import\0\u{3}apply_import\0\u{3}forget_import\0\u{3}query_link_rules\0\u{3}add_link_rule\0\u{3}remove_link_rule\0\u{3}delete_space\0\u{3}forget_space_data\0\u{3}move_tab_to_space\0\u{3}move_space\0\u{3}set_split_shares\0\u{3}put_beside\0\u{3}move_tab_to_window\0\u{3}keep_preview\0\u{3}close_preview\0\u{3}move_quick_window\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2861,6 +2892,19 @@ nonisolated extension WTRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
           self.kind = .closePreview(v)
         }
       }()
+      case 89: try {
+        var v: WTMoveQuickWindow?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .moveQuickWindow(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .moveQuickWindow(v)
+        }
+      }()
       default: break
       }
     }
@@ -3224,6 +3268,10 @@ nonisolated extension WTRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       guard case .closePreview(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 88)
     }()
+    case .moveQuickWindow?: try {
+      guard case .moveQuickWindow(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 89)
+    }()
     case nil: break
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -3238,7 +3286,7 @@ nonisolated extension WTRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 nonisolated extension WTResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}error\0\u{1}ack\0\u{1}pong\0\u{1}subscribed\0\u{3}window_opened\0\u{3}tab_opened\0\u{3}history_page\0\u{3}address_suggestions\0\u{3}downloads_page\0\u{3}permissions_page\0\u{3}search_settings\0\u{3}spaces_page\0\u{3}space_created\0\u{3}group_made\0\u{3}icons_page\0\u{3}archive_page\0\u{3}awake_page\0\u{3}pictures_page\0\u{3}guard_rules\0\u{3}cleaned_link\0\u{3}guard_lists\0\u{3}guard_list_added\0\u{3}guard_refused\0\u{3}split_made\0\u{3}import_read\0\u{3}import_applied\0\u{3}link_rules\0\u{3}link_rule_added\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}error\0\u{1}ack\0\u{1}pong\0\u{1}subscribed\0\u{3}window_opened\0\u{3}tab_opened\0\u{3}history_page\0\u{3}address_suggestions\0\u{3}downloads_page\0\u{3}permissions_page\0\u{3}search_settings\0\u{3}spaces_page\0\u{3}space_created\0\u{3}group_made\0\u{3}icons_page\0\u{3}archive_page\0\u{3}awake_page\0\u{3}pictures_page\0\u{3}guard_rules\0\u{3}cleaned_link\0\u{3}guard_lists\0\u{3}guard_list_added\0\u{3}guard_refused\0\u{3}split_made\0\u{3}import_read\0\u{3}import_applied\0\u{3}link_rules\0\u{3}link_rule_added\0\u{3}quick_window_opened\0\u{3}quick_window_moved\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3610,6 +3658,32 @@ nonisolated extension WTResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageI
           self.kind = .linkRuleAdded(v)
         }
       }()
+      case 29: try {
+        var v: WTQuickWindowOpened?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .quickWindowOpened(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .quickWindowOpened(v)
+        }
+      }()
+      case 30: try {
+        var v: WTQuickWindowMoved?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .quickWindowMoved(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .quickWindowMoved(v)
+        }
+      }()
       default: break
       }
     }
@@ -3732,6 +3806,14 @@ nonisolated extension WTResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     case .linkRuleAdded?: try {
       guard case .linkRuleAdded(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+    }()
+    case .quickWindowOpened?: try {
+      guard case .quickWindowOpened(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
+    }()
+    case .quickWindowMoved?: try {
+      guard case .quickWindowMoved(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
     }()
     case nil: break
     }

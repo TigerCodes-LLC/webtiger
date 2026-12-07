@@ -116,7 +116,7 @@ impl App {
     /// Asks the shell to destroy web views no tab has any more. The models
     /// have let them go already: a shell that fails to keeps a leak, not a
     /// tab.
-    fn destroy_web_views(&self, web_views: impl IntoIterator<Item = WebViewId>) {
+    pub(crate) fn destroy_web_views(&self, web_views: impl IntoIterator<Item = WebViewId>) {
         for web_view in web_views {
             let destroying =
                 self.host

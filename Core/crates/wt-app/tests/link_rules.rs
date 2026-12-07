@@ -106,6 +106,7 @@ async fn open(shell: &mut FakeShell, window: u64, url: &str) -> response::Kind {
         .request(request::Kind::OpenAddress(OpenAddress {
             window_id: window,
             url: url.to_owned(),
+            draws_quick_window: false,
         }))
         .await
 }

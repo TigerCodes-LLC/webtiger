@@ -235,6 +235,7 @@ fn what_is_the_persons_own_is_never_asked_for_as_a_pages() {
             .request(request::Kind::OpenAddress(OpenAddress {
                 window_id: window,
                 url: BANK.to_owned(),
+                draws_quick_window: false,
             }))
             .await;
         assert!(matches!(answer, response::Kind::TabOpened(_)), "{answer:?}");

@@ -1163,6 +1163,7 @@ fn a_files_link_rules_that_name_one_of_its_spaces_are_kept_with_them_in_its_orde
             .request(request::Kind::OpenAddress(OpenAddress {
                 window_id: window,
                 url: "https://jira.example.com/browse/1".to_owned(),
+                draws_quick_window: false,
             }))
             .await;
         assert!(matches!(answer, response::Kind::TabOpened(_)), "{answer:?}");

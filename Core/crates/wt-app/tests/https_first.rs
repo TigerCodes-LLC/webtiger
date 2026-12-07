@@ -224,6 +224,7 @@ fn every_load_the_core_begins_is_tried_securely_first() {
         let handed = request::Kind::OpenAddress(OpenAddress {
             window_id: window,
             url: NEWS_TYPED.to_owned(),
+            draws_quick_window: false,
         });
         assert!(matches!(
             shell.request(handed).await,

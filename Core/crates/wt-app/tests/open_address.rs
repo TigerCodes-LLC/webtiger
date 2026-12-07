@@ -64,6 +64,7 @@ fn handed(window: u64, url: &str) -> request::Kind {
     request::Kind::OpenAddress(OpenAddress {
         window_id: window,
         url: url.to_owned(),
+        draws_quick_window: false,
     })
 }
 

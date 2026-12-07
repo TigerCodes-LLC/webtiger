@@ -32,6 +32,7 @@ mod model;
 mod permissions;
 mod pictures;
 mod preview;
+mod quick_window;
 mod search;
 mod signin;
 mod space_data;

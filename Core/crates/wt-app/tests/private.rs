@@ -570,6 +570,7 @@ fn a_private_window_has_no_space_and_nothing_from_outside_opens_in_it() {
             .request(request::Kind::OpenAddress(OpenAddress {
                 window_id: private,
                 url: OPEN.to_owned(),
+                draws_quick_window: false,
             }))
             .await;
         assert_eq!(error_code(link), "window.private");

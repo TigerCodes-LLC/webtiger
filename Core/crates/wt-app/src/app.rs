@@ -374,6 +374,7 @@ impl App {
             request::Kind::Fetched(arrived) => self.fetched(arrived),
             request::Kind::KeepPreview(keep) => self.keep_preview(&keep),
             request::Kind::ClosePreview(close) => self.close_preview(&close),
+            request::Kind::MoveQuickWindow(asked) => self.move_quick_window(&asked),
             request::Kind::Ping(_)
             | request::Kind::Subscribe(_)
             | request::Kind::Unsubscribe(_)
@@ -732,6 +733,11 @@ impl App {
         // cookies that site keeps for visits begun at itself stay behind,
         // as they do when the link is clicked.
         let elsewhere = leads_elsewhere(asked, &address);
+        // A Quick window's page has no row for a tab (101): the link opens
+        // in a Quick window of its own.
+        if self.quick_window_link(web_view, address.clone(), elsewhere) {
+            return;
+        }
         let opened = self
             .state
             .borrow_mut()
@@ -843,7 +849,8 @@ impl App {
         // A rule may name the Space it opens in (087): the window then shows
         // that Space, as when a person chooses it. (A private window has no
         // Space, and is shown none: it is refused below, as it was.)
-        if let Some(space) = self.space_by_link_rule(&address)
+        let ruled = self.space_by_link_rule(&address);
+        if let Some(space) = ruled
             && self.state.borrow().space_shown(window) != Some(space)
             && self.state.borrow_mut().switch_space(window, space).is_ok()
         {
@@ -862,6 +869,11 @@ impl App {
         } else {
             address
         };
+        // Where no rule sent it to a Space, and the shell draws a Quick
+        // window (101), it opens in one, and the window is as it was.
+        if ruled.is_none() && asked.draws_quick_window {
+            return self.open_in_quick_window(window, address);
+        }
         self.open_in_front(window, front, address)
     }
 
@@ -876,9 +888,12 @@ impl App {
     /// opened (031), in `window`: fake mode's own list (063). The wait for
     /// its page; an address that is none of the web opens nothing.
     pub(crate) fn open_from_outside(&self, window: WindowId, url: String) -> AppFuture {
+        // In tabs, as before the Quick window (101): the runs are measured
+        // with many tabs open.
         self.open_address(&OpenAddress {
             window_id: window.get(),
             url,
+            draws_quick_window: false,
         })
     }
 
@@ -913,6 +928,10 @@ impl App {
     /// so far, brings back the tab the person last closed there.
     fn undo(&self, undo: &Undo) -> AppFuture {
         let window = WindowId(undo.window_id);
+        // A Quick window has no row to bring a tab back to (101).
+        if self.state.borrow().is_quick_window(window) {
+            return refuse(AppError::new("window.unknown").field("window_id"));
+        }
         let Some(space) = self.state.borrow().space_shown(window) else {
             return refuse(AppError::new("window.unknown").field("window_id"));
         };
@@ -1096,6 +1115,19 @@ impl App {
     #[must_use]
     pub fn take_closed(&self) -> Vec<WindowId> {
         self.state.borrow_mut().take_closed()
+    }
+
+    /// Of the windows closed since this was last called, the Quick windows
+    /// the core closed itself (101), whose subscribers are told so.
+    #[must_use]
+    pub fn take_ended(&self) -> Vec<WindowId> {
+        self.state.borrow_mut().take_ended()
+    }
+
+    /// A shell has subscribed to a window: a Quick window a Quick window's
+    /// page opened (101) is said in that window's snapshot no more.
+    pub fn subscribed_to(&self, window: WindowId) {
+        self.state.borrow_mut().subscribed_to(window);
     }
 
     fn open_window(&self, open: &OpenWindow) -> AppFuture {

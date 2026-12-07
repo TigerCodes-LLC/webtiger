@@ -1510,6 +1510,22 @@ struct Window {
     layout: Layout,
     /// The Preview over the tab in front (100), while there is one.
     preview: Option<Preview>,
+    /// What makes it a Quick window (101): its one tab, which is in no row.
+    /// A Quick window has no rows; `space` is the Space whose logins it
+    /// has. `None` for every other window.
+    quick: Option<Quick>,
+}
+
+/// A Quick window's own (101): its one tab, in no row and kept nowhere; the
+/// window it was opened from (the one an address from outside was handed
+/// to, or the Quick window whose page opened it), where its tab is moved
+/// into the Space; and the Quick windows its page opened that no shell has
+/// subscribed to yet.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Quick {
+    tab: TabId,
+    from: WindowId,
+    opened: Vec<WindowId>,
 }
 
 impl Window {
@@ -1602,6 +1618,9 @@ pub(crate) struct State {
     dirty: BTreeSet<WindowId>,
     /// Windows closed since the last publish.
     closed: Vec<WindowId>,
+    /// Of those, the Quick windows the core closed itself (101), whose
+    /// subscribers are told so.
+    ended: Vec<WindowId>,
     /// The kept windows (009, 096): what is kept of each window that is not
     /// private, as last worked out, in the order they were opened. A window
     /// opened has the first that waits for one, if any does. `None` when
@@ -1704,6 +1723,7 @@ impl State {
             web_views: BTreeMap::new(),
             dirty: BTreeSet::new(),
             closed: Vec::new(),
+            ended: Vec::new(),
         }
     }
 
@@ -1747,6 +1767,7 @@ impl State {
                 rows,
                 layout,
                 preview: None,
+                quick: None,
             },
         );
         self.dirty.insert(window);
@@ -1943,11 +1964,11 @@ impl State {
     }
 
     /// The window that was opened first of those there are, private windows
-    /// apart (063). `None` when there is none.
+    /// and Quick windows (101) apart (063). `None` when there is none.
     pub(crate) fn first_ordinary_window(&self) -> Option<WindowId> {
         self.windows
             .iter()
-            .find(|(_, window)| !self.is_private_space(window.space))
+            .find(|(_, window)| window.quick.is_none() && !self.is_private_space(window.space))
             .map(|(id, _)| *id)
     }
 
@@ -2087,6 +2108,11 @@ impl State {
         space: SpaceId,
     ) -> Result<(), &'static str> {
         let window = self.windows.get(&window_id).ok_or("window.unknown")?;
+        // A Quick window has no row, and no Space to switch (101): its tab
+        // goes into its Space by MoveQuickWindow.
+        if window.quick.is_some() {
+            return Err("window.unknown");
+        }
         // A private window has no Space to switch (037); and its row is no
         // Space that a window could be switched to.
         if self.is_private_space(window.space) {
@@ -2244,6 +2270,34 @@ impl State {
         let at = self.spaces.iter().position(|one| one.id == space)?;
         let beside = self.spaces.get(if at == 0 { 1 } else { at - 1 })?;
         let (beside, beside_logins) = (beside.id, beside.login_set);
+        // A Quick window of it ends (101), and a Preview in it closes (100):
+        // their web views go with its tabs', before the engines' stores of
+        // its logins are asked to go.
+        let mut web_views = Vec::new();
+        let quick: Vec<WindowId> = self
+            .windows
+            .iter()
+            .filter(|(_, window)| window.quick.is_some() && window.space == space)
+            .map(|(id, _)| *id)
+            .collect();
+        for window in quick {
+            web_views.extend(self.end_quick_window(window));
+        }
+        let previews: Vec<WindowId> = self
+            .windows
+            .iter()
+            .filter(|(_, window)| {
+                window.preview.as_ref().is_some_and(|preview| {
+                    self.tabs
+                        .get(&preview.tab)
+                        .is_some_and(|tab| tab.space == space)
+                })
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        for window in previews {
+            web_views.extend(self.close_preview(window).flatten());
+        }
         // The windows that show it are shown another before anything of it
         // goes: no window shows a row that is going.
         let showing: Vec<WindowId> = self
@@ -2259,7 +2313,6 @@ impl State {
         if self.start.0 == space {
             self.start = (beside, beside_logins);
         }
-        let mut web_views = Vec::new();
         let rows: Vec<Row> = self
             .windows
             .values_mut()
@@ -2387,7 +2440,7 @@ impl State {
 
     /// The tabs that are in sight: each the one in front of the row its
     /// window shows, or one that is shown beside it (084), or over it
-    /// (100).
+    /// (100); and each Quick window's (101).
     fn in_sight(&self) -> BTreeSet<TabId> {
         self.windows
             .values()
@@ -2397,6 +2450,11 @@ impl State {
                 self.windows
                     .values()
                     .filter_map(|window| window.preview.as_ref().map(|preview| preview.tab)),
+            )
+            .chain(
+                self.windows
+                    .values()
+                    .filter_map(|window| window.quick.as_ref().map(|quick| quick.tab)),
             )
             .collect()
     }
@@ -2907,6 +2965,23 @@ impl State {
         if let Some(preview) = &closing.preview {
             web_views.extend(self.drop_preview_tab(preview.tab));
         }
+        // A Quick window's tab, which is in no row either (101); and the
+        // Quick windows its page opened that no shell has drawn, which
+        // nothing would ever close.
+        if let Some(quick) = &closing.quick {
+            // Where its tab has gone to a window's row already, it is that
+            // window's now.
+            if self
+                .tabs
+                .get(&quick.tab)
+                .is_some_and(|tab| tab.window == window)
+            {
+                web_views.extend(self.drop_preview_tab(quick.tab));
+            }
+            for opened in &quick.opened {
+                web_views.extend(self.close_window(*opened).into_iter().flatten());
+            }
+        }
         // The tabs of every Space it has shown, not only the one it shows.
         for tab in closing.rows.into_values().flat_map(|row| row.tabs) {
             let Some(tab) = self.tabs.remove(&tab) else {
@@ -3223,6 +3298,7 @@ impl State {
                 rows: BTreeMap::from([(space, row)]),
                 layout,
                 preview: None,
+                quick: None,
             },
         );
         self.move_tab_to_window(tab_id, window, None)?;
@@ -3356,8 +3432,9 @@ impl State {
     /// web's, and one of a private window, of which nothing is kept.
     pub(crate) fn keep_tab(&mut self, tab_id: TabId) -> Result<(), &'static str> {
         // A Preview's tab is in no row (100): it becomes a tab of one by
-        // KeepPreview, and only then may be kept as a Site.
-        if self.window_of_preview(tab_id).is_some() {
+        // KeepPreview, and only then may be kept as a Site. So is a Quick
+        // window's (101), by MoveQuickWindow.
+        if self.window_of_preview(tab_id).is_some() || self.quick_window_of_tab(tab_id).is_some() {
             return Err("tab.unknown");
         }
         let tab = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
@@ -5428,6 +5505,236 @@ impl State {
         Some(web_view)
     }
 
+    /// Opens a Quick window (101) from `from`: the window an address from
+    /// outside was handed to, or a Quick window whose page opened another. A
+    /// window of the core's with one tab, in no row and kept nowhere, in the
+    /// logins of `space`. The window and its tab, which is then to load what
+    /// it was opened for; `None` for a Space there is not, and a private
+    /// one.
+    pub(crate) fn open_quick_window(
+        &mut self,
+        from: WindowId,
+        space: SpaceId,
+    ) -> Option<(WindowId, TabId)> {
+        if self.is_private_space(space) {
+            return None;
+        }
+        let login_set = self.logins_of_space(space)?;
+        let window = WindowId(self.ids.mint());
+        let tab = TabId(self.ids.mint());
+        self.tabs.insert(
+            tab,
+            Box::new(Tab::new(window, space, self.engine, login_set)),
+        );
+        let layout = self.layout;
+        self.windows.insert(
+            window,
+            Window {
+                space,
+                rows: BTreeMap::new(),
+                layout,
+                preview: None,
+                quick: Some(Quick {
+                    tab,
+                    from,
+                    opened: Vec::new(),
+                }),
+            },
+        );
+        self.dirty.insert(window);
+        Some((window, tab))
+    }
+
+    /// The Quick window a tab is the one tab of (101), where it is one's.
+    pub(crate) fn quick_window_of_tab(&self, tab_id: TabId) -> Option<WindowId> {
+        let window = self.tabs.get(&tab_id)?.window;
+        self.windows
+            .get(&window)?
+            .quick
+            .as_ref()
+            .filter(|quick| quick.tab == tab_id)
+            .map(|_| window)
+    }
+
+    /// A Quick window's Space and the window it was opened from (101);
+    /// `None` for a window there is not, and one that is no Quick window.
+    pub(crate) fn quick_window(&self, window_id: WindowId) -> Option<(SpaceId, WindowId)> {
+        let window = self.windows.get(&window_id)?;
+        let quick = window.quick.as_ref()?;
+        Some((window.space, quick.from))
+    }
+
+    /// Whether a window is a Quick window (101).
+    pub(crate) fn is_quick_window(&self, window_id: WindowId) -> bool {
+        self.windows
+            .get(&window_id)
+            .is_some_and(|window| window.quick.is_some())
+    }
+
+    /// Whether a window is open, and is neither private nor a Quick window:
+    /// one a Quick window's tab can go into (101).
+    pub(crate) fn is_ordinary_window(&self, window_id: WindowId) -> bool {
+        self.windows
+            .get(&window_id)
+            .is_some_and(|window| window.quick.is_none() && !self.is_private_space(window.space))
+    }
+
+    /// A Quick window's page opened another (101): it is said in the
+    /// opener's snapshot until a shell subscribes to it.
+    pub(crate) fn quick_window_opened(&mut self, opener: WindowId, opened: WindowId) {
+        if let Some(quick) = self
+            .windows
+            .get_mut(&opener)
+            .and_then(|window| window.quick.as_mut())
+        {
+            quick.opened.push(opened);
+            self.dirty.insert(opener);
+        }
+    }
+
+    /// A shell has subscribed to a window: where a Quick window's page
+    /// opened it (101), that window says it no more.
+    pub(crate) fn subscribed_to(&mut self, window_id: WindowId) {
+        let openers: Vec<WindowId> = self
+            .windows
+            .iter()
+            .filter(|(_, window)| {
+                window
+                    .quick
+                    .as_ref()
+                    .is_some_and(|quick| quick.opened.contains(&window_id))
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        for opener in openers {
+            if let Some(quick) = self
+                .windows
+                .get_mut(&opener)
+                .and_then(|window| window.quick.as_mut())
+            {
+                quick.opened.retain(|opened| *opened != window_id);
+            }
+            self.dirty.insert(opener);
+        }
+    }
+
+    /// Moves a Quick window's tab into its Space (101), in `to`, a window
+    /// that is open, is not private, and shows that Space: after the tab in
+    /// front, where a link of that tab opened in a tab of its own would go
+    /// (018), and in front. Its web view, its page and its history go with
+    /// it: the logins are the Space's already. The Quick window is then
+    /// closed by the core. The web views to destroy (of the Quick windows
+    /// its page opened that no shell has drawn); `None`, with nothing
+    /// changed, for a window that is no Quick window, and a `to` that does
+    /// not show its Space.
+    pub(crate) fn move_quick_tab(
+        &mut self,
+        quick_id: WindowId,
+        to: WindowId,
+    ) -> Option<Vec<WebViewId>> {
+        let (space, _) = self.quick_window(quick_id)?;
+        let tab_id = self.windows.get(&quick_id)?.quick.as_ref()?.tab;
+        if !self.is_ordinary_window(to) || self.space_shown(to) != Some(space) {
+            return None;
+        }
+        let front = self.front_tab(to)?;
+        let place = self.place_after(to, space, front)?;
+        let row = self.windows.get_mut(&to)?.rows.get_mut(&space)?;
+        row.tabs.insert(place.min(row.tabs.len()), tab_id);
+        row.front = tab_id;
+        if let Some(tab) = self.tabs.get_mut(&tab_id) {
+            tab.window = to;
+            // Its time out of sight (049) begins in the row it is now in.
+            tab.shown_at = None;
+        }
+        self.dirty.insert(to);
+        Some(self.end_quick_window(quick_id))
+    }
+
+    /// Ends a Quick window the core closes itself (101): its tab has gone
+    /// into its Space, or is to go. Its tab, where it is its own still, goes
+    /// with it; so do the Quick windows its page opened that no shell has
+    /// drawn. Its subscribers are told it is closed. The web views to
+    /// destroy.
+    pub(crate) fn end_quick_window(&mut self, window_id: WindowId) -> Vec<WebViewId> {
+        let Some(window) = self.windows.remove(&window_id) else {
+            return Vec::new();
+        };
+        let mut web_views = Vec::new();
+        if let Some(quick) = window.quick {
+            if self
+                .tabs
+                .get(&quick.tab)
+                .is_some_and(|tab| tab.window == window_id)
+            {
+                web_views.extend(self.drop_preview_tab(quick.tab));
+            }
+            for opened in quick.opened {
+                web_views.extend(self.close_window(opened).into_iter().flatten());
+            }
+        }
+        self.dirty.remove(&window_id);
+        self.closed.push(window_id);
+        self.ended.push(window_id);
+        web_views
+    }
+
+    /// A Quick window's page opened another (101), a link asked for in a tab
+    /// of its own or, with `web_view`, a window its script opened: a Quick
+    /// window of its own, from the window the opener was opened from, in the
+    /// same logins, said in the opener's snapshot until a shell subscribes
+    /// to it. The new window and its tab; `None` where `opener` is no Quick
+    /// window's tab, or `web_view` is one a tab has already.
+    pub(crate) fn open_quick_window_from(
+        &mut self,
+        opener: TabId,
+        web_view: Option<WebViewId>,
+    ) -> Option<(WindowId, TabId)> {
+        if web_view.is_some_and(|new| self.web_views.contains_key(&new)) {
+            return None;
+        }
+        let opener_window = self.quick_window_of_tab(opener)?;
+        let (space, from) = self.quick_window(opener_window)?;
+        let (window, tab_id) = self.open_quick_window(from, space)?;
+        if let Some(tab) = self.tabs.get_mut(&tab_id) {
+            tab.opener = Some(opener);
+            // A window a page opened is the page's to close (006); a link
+            // the person asked for is not.
+            tab.opened_by_page = web_view.is_some();
+            tab.web_view = web_view;
+        }
+        if let Some(new) = web_view {
+            self.web_views.insert(new, tab_id);
+        }
+        self.quick_window_opened(opener_window, window);
+        Some((window, tab_id))
+    }
+
+    /// Ends each Quick window whose tab is its own no more (101): closed by
+    /// its page or with its Space, or moved to a window's row; and each whose
+    /// Space is gone. Done before the windows are told of what changed. The
+    /// web views to destroy.
+    pub(crate) fn settle_quick_windows(&mut self) -> Vec<WebViewId> {
+        let ended: Vec<WindowId> = self
+            .windows
+            .iter()
+            .filter(|(id, window)| {
+                window.quick.as_ref().is_some_and(|quick| {
+                    self.space(window.space).is_none()
+                        || self
+                            .tabs
+                            .get(&quick.tab)
+                            .is_none_or(|tab| tab.window != **id)
+                })
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        ended
+            .into_iter()
+            .flat_map(|window| self.end_quick_window(window))
+            .collect()
+    }
+
     /// A Preview's page went back to the site its link was pressed in
     /// (100): the Preview closes. The tab it came from, which is to load
     /// the address, with the Preview's web view to destroy; `None` where
@@ -5496,6 +5803,13 @@ impl State {
         };
         let window_id = opener.window;
         let space = opener.space;
+        // A Quick window's page opens a Quick window of its own (101).
+        if self.quick_window_of_tab(opener_id).is_some() {
+            return match self.open_quick_window_from(opener_id, Some(new)) {
+                Some(_) => None,
+                None => refused,
+            };
+        }
         let mut tab = Tab::new(window_id, space, opener.engine, opener.login_set);
         tab.web_view = Some(new);
         tab.opener = Some(opener_id);
@@ -5722,7 +6036,12 @@ impl State {
     /// a private window's (037). `None` when there is no such window; `Some(None)`
     /// for a private one.
     pub(crate) fn archive_of(&self, window: WindowId) -> Option<Option<SpaceId>> {
-        let space = self.windows.get(&window)?.space;
+        let window = self.windows.get(&window)?;
+        // A Quick window has no row to bring a tab back to (101).
+        if window.quick.is_some() {
+            return None;
+        }
+        let space = window.space;
         Some((!self.is_private_space(space)).then_some(space))
     }
 
@@ -5970,6 +6289,9 @@ impl State {
 
     pub(crate) fn window_snapshot(&self, window_id: WindowId) -> Option<WindowSnapshot> {
         let window = self.windows.get(&window_id)?;
+        if let Some(quick) = &window.quick {
+            return self.quick_window_snapshot(window_id, window, quick);
+        }
         let space = self.space(window.space)?;
         let private = self.is_private_space(space.id);
         let row = window.shown()?;
@@ -6093,6 +6415,47 @@ impl State {
                 let tab = self.tabs.get(&preview.tab)?;
                 Some(self.page_view(preview.tab, tab))
             }),
+            quick_window: false,
+            closed: false,
+            opened_windows: Vec::new(),
+        })
+    }
+
+    /// A Quick window as its subscribers see it (101): its one tab, whole
+    /// and in its list, and the Space whose logins it has, by name. Nothing
+    /// of a row: it has none.
+    fn quick_window_snapshot(
+        &self,
+        window_id: WindowId,
+        window: &Window,
+        quick: &Quick,
+    ) -> Option<WindowSnapshot> {
+        let space = self.space(window.space)?;
+        let tab = self.tabs.get(&quick.tab)?;
+        let mut view = self.page_view(quick.tab, tab);
+        view.guard = Some(self.guard_view(tab));
+        let mut summary = tab.summary(quick.tab);
+        summary.icon_id = tab
+            .icon_host()
+            .map_or(0, |host| self.icons.number(tab.login_set, host));
+        Some(WindowSnapshot {
+            window_id: window_id.get(),
+            tab: Some(view),
+            tabs: vec![summary],
+            layout: window.layout as i32,
+            row_tabs: 1,
+            downloads_active: self
+                .downloads_active
+                .get(&space.login_set)
+                .copied()
+                .unwrap_or(0),
+            space_id: space.id.get(),
+            space_name: space.name.clone(),
+            space_colour: space.colour.clone(),
+            space_icon: space.icon.clone(),
+            quick_window: true,
+            opened_windows: quick.opened.iter().map(|opened| opened.get()).collect(),
+            ..WindowSnapshot::default()
         })
     }
 
@@ -6102,6 +6465,12 @@ impl State {
 
     pub(crate) fn take_closed(&mut self) -> Vec<WindowId> {
         std::mem::take(&mut self.closed)
+    }
+
+    /// The Quick windows the core has closed itself since it was last asked
+    /// (101): each one's subscribers are told so, last.
+    pub(crate) fn take_ended(&mut self) -> Vec<WindowId> {
+        std::mem::take(&mut self.ended)
     }
 }
 
