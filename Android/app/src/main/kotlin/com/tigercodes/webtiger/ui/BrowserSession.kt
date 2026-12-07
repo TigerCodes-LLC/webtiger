@@ -25,6 +25,7 @@ import com.tigercodes.webtiger.webview.AppPermissions
 import com.tigercodes.webtiger.webview.DownloadPlace
 import com.tigercodes.webtiger.webview.ListFetching
 import com.tigercodes.webtiger.webview.NoFiles
+import com.tigercodes.webtiger.webview.Pressed
 import com.tigercodes.webtiger.webview.SystemWebViewEngine
 import java.io.File
 import java.util.Locale
@@ -129,8 +130,27 @@ class BrowserSession(
     private var opening = 0
     private val unclaimed = HashMap<Long, WindowSnapshot>()
 
+    /**
+     * The windows that are open, each told of a link pressed and held in a page (018): the one
+     * whose page it is makes its menu of it, and the others nothing. The engine tells one
+     * listener, this; were it told a window, it would be the last window opened only, and a
+     * link pressed in the first window after a private window had opened would have no menu.
+     */
+    private val hearPressed = ArrayList<(Long, Pressed) -> Unit>()
+
+    /** A window is open: it is told of a link pressed and held, until it closes. */
+    internal fun hearPressed(heard: (Long, Pressed) -> Unit) {
+        hearPressed.add(heard)
+    }
+
+    /** A window has closed: it is told of no more links. */
+    internal fun stopHearingPressed(heard: (Long, Pressed) -> Unit) {
+        hearPressed.remove(heard)
+    }
+
     init {
         engine.attach(core)
+        engine.onPressed = { webViewId, pressed -> hearPressed.toList().forEach { it(webViewId, pressed) } }
         scope.launch { core.events.collect(::receive) }
     }
 

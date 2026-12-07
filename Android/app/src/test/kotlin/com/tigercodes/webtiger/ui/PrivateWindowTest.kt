@@ -17,10 +17,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.tigercodes.webtiger.WindowHolder
 import com.tigercodes.webtiger.core.ScriptedCore
+import com.tigercodes.webtiger.core.v1.Ack
+import com.tigercodes.webtiger.core.v1.Response
+import com.tigercodes.webtiger.core.v1.Subscribed
 import com.tigercodes.webtiger.core.v1.TabView
+import com.tigercodes.webtiger.core.v1.WindowOpened
 import com.tigercodes.webtiger.core.v1.WindowSnapshot
 import com.tigercodes.webtiger.design.WebTigerTheme
 import com.tigercodes.webtiger.webview.FakePages
+import com.tigercodes.webtiger.webview.Pressed
 import com.tigercodes.webtiger.webview.SystemWebViewEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +36,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -64,6 +70,55 @@ class PrivateWindowTest {
 
     /** Whether each window the core was asked to open was asked for as a private one. */
     private fun askedFor(core: ScriptedCore): List<Boolean> = core.requests.mapNotNull { it.open_window?.private_window }
+
+    /**
+     * A link pressed and held (018) in either window's page has that window's menu, whichever
+     * window opened last: the first window's after the person has been to a private window and
+     * back, and after the private window is closed.
+     */
+    @Test
+    fun aLinkPressedInEitherWindowHasThatWindowsMenuWhicheverOpenedLast() =
+        runTest {
+            // The first window is 1, its tab's page 4; the private window is 5, its page 8.
+            val core =
+                ScriptedCore { request ->
+                    val private = request.open_window?.private_window == true
+                    when {
+                        request.open_window != null -> Response(window_opened = if (private) WindowOpened(window_id = 5, tab_id = 6) else WindowOpened(window_id = 1, tab_id = 2))
+                        request.subscribe != null -> Response(subscribed = Subscribed(subscription_id = if (request.subscribe?.window?.window_id == 5L) 7 else 3))
+                        else -> Response(ack = Ack())
+                    }
+                }
+            val session = unconfinedSession(core)
+            val first = BrowserModel(session)
+            first.open()
+            core.emit(WindowSnapshot(window_id = 1, tab = TabView(tab_id = 2, web_view_id = 4)), subscription = 3)
+            val private = BrowserModel(session, asPrivate = true)
+            private.open()
+            core.emit(WindowSnapshot(window_id = 5, tab = TabView(tab_id = 6, web_view_id = 8), private_window = true), subscription = 7)
+            val link = Pressed(link = "https://example.com/a")
+
+            session.engine.onPressed?.invoke(8, link)
+            assertEquals(8L, private.pressedLink?.webViewId)
+            assertNull(first.pressedLink)
+            private.dismissLinkMenu()
+
+            // Back in the first window.
+            session.engine.onPressed?.invoke(4, link)
+            assertEquals("the first window's page has the first window's menu", 4L, first.pressedLink?.webViewId)
+            assertNull(private.pressedLink)
+            first.dismissLinkMenu()
+
+            // The private window closed: the first window's menu still.
+            private.close()
+            session.engine.onPressed?.invoke(4, link)
+            assertEquals(4L, first.pressedLink?.webViewId)
+            first.dismissLinkMenu()
+            // And a closed window's page is no window's.
+            session.engine.onPressed?.invoke(8, link)
+            assertNull(private.pressedLink)
+            assertNull(first.pressedLink)
+        }
 
     @Test
     fun aPrivateWindowIsAskedForAsOneAndIsOneFromTheStart() =

@@ -202,10 +202,11 @@ class BrowserModel(
     suspend fun open() {
         if (window != null || opening) return
         opening = true
-        // From now this window is told when a link of a page is pressed and held (018).
-        session.engine.onPressed = ::pressed
         try {
             window = session.openWindow(private = asPrivate, update = ::apply)
+            // From now this window is told when a link of a page is pressed and held (018),
+            // as every open window is: what is pressed in another window's page is not its.
+            session.hearPressed(hearsPressed)
             // Where searches go, and whether anybody chose it (020): asked once, when the
             // window has opened.
             askWhereSearchesGo()
@@ -222,8 +223,12 @@ class BrowserModel(
     fun close() {
         val closing = window ?: return
         window = null
+        session.stopHearingPressed(hearsPressed)
         session.closeWindow(closing)
     }
+
+    /** How this window hears of a link pressed and held (018), while it is open: one value, to be heard and then no more. */
+    private val hearsPressed: (Long, Pressed) -> Unit = ::pressed
 
     /** Words handed over while the window was not open yet: searched for when it is (028). */
     private var wordsWaiting: String? = null
