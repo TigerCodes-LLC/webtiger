@@ -12,6 +12,7 @@ import com.tigercodes.webtiger.core.v1.AddressView
 import com.tigercodes.webtiger.core.v1.AnswerPrompt
 import com.tigercodes.webtiger.core.v1.ChooseSearchEngine
 import com.tigercodes.webtiger.core.v1.CleanLink
+import com.tigercodes.webtiger.core.v1.ClosePreview
 import com.tigercodes.webtiger.core.v1.CloseTab
 import com.tigercodes.webtiger.core.v1.ColourSpace
 import com.tigercodes.webtiger.core.v1.CreateSpace
@@ -24,6 +25,7 @@ import com.tigercodes.webtiger.core.v1.ColourGroup
 import com.tigercodes.webtiger.core.v1.GroupSummary
 import com.tigercodes.webtiger.core.v1.GuardSwitch
 import com.tigercodes.webtiger.core.v1.IconSpace
+import com.tigercodes.webtiger.core.v1.KeepPreview
 import com.tigercodes.webtiger.core.v1.KeepTab
 import com.tigercodes.webtiger.core.v1.Layout
 import com.tigercodes.webtiger.core.v1.LetGoSite
@@ -108,6 +110,13 @@ class BrowserModel(
 
     /** The tab in front, as the core last published it. The window's controls act on it. */
     var tab by mutableStateOf(TabView())
+        private set
+
+    /**
+     * The Preview over the tab in front (100), as the core last published it: none mostly. The
+     * window's commands for a page act on it while it is shown.
+     */
+    var preview by mutableStateOf<TabView?>(null)
         private set
 
     /** Every tab of the window, in the order they are shown. */
@@ -266,9 +275,42 @@ class BrowserModel(
         session.send(Request(submit_address = SubmitAddress(tab_id = front, text = text)))
     }
 
+    /** A page's command: for the tab in front, or for the Preview over it, whose page is the one shown (100). */
     fun perform(command: NavigationCommand) {
-        val front = frontTabId ?: return
-        session.send(Request(tab_command = TabCommand(tab_id = front, command = command)))
+        val shown = pageShownTabId ?: return
+        session.send(Request(tab_command = TabCommand(tab_id = shown, command = command)))
+    }
+
+    // A Preview (100)
+
+    /** The page the window's commands for a page act on: the Preview's while one is shown, the tab in front's otherwise. */
+    val pageShown: TabView get() = preview ?: tab
+
+    /** The tab whose page the window's commands for a page act on: none before the window knows its first tab. */
+    private val pageShownTabId: Long? get() = preview?.tab_id ?: frontTabId
+
+    /** Whether the page the window's commands for a page act on is loading. */
+    val pageShownIsLoading: Boolean get() = pageShown.load_state == LoadState.LOAD_STATE_LOADING
+
+    /**
+     * The Preview is a sheet over the window (D7): where the window has no room for a panel, as
+     * it has none for a sidebar (043). The sheet asks what the Preview's page asks, and the
+     * window's own bar, under it, asks nothing meanwhile.
+     */
+    val previewIsASheet: Boolean get() = preview != null && !hasRoomForSidebar
+
+    /** Keeps the window's Preview as a tab of its row, in front, as it is. */
+    fun keepPreview() {
+        val opened = window ?: return
+        if (preview == null) return
+        session.send(Request(keep_preview = KeepPreview(window_id = opened.windowId)))
+    }
+
+    /** Closes the window's Preview: the Site behind it is as it was. */
+    fun closePreview() {
+        val opened = window ?: return
+        if (preview == null) return
+        session.send(Request(close_preview = ClosePreview(window_id = opened.windowId)))
     }
 
     /** The window's id in the core, once it has opened: what its history is asked by (008). */
@@ -702,10 +744,11 @@ class BrowserModel(
         private set
 
     /**
-     * What the page of the tab in front is zoomed to: the core's word for it, with whether there
-     * is a level above and one below. Null while there is no page that can be zoomed.
+     * What the page shown (the tab in front's, or a Preview's over it, 100) is zoomed to: the
+     * core's word for it, with whether there is a level above and one below. Null while there is
+     * no page that can be zoomed.
      */
-    val zoom: ZoomView? get() = tab.zoom
+    val zoom: ZoomView? get() = pageShown.zoom
 
     /**
      * Opens the zoom bar, in place of the find bar: one bar at a time. There is nothing to zoom
@@ -722,23 +765,30 @@ class BrowserModel(
     }
 
     /**
-     * Asks the core to make the page of the tab in front bigger or smaller, or to put it back.
-     * Which level that is, and which other tabs have it, is the core's.
+     * Asks the core to make the page shown bigger or smaller, or to put it back. Which level that
+     * is, and which other tabs have it, is the core's.
      */
     fun zoom(change: ZoomChange) {
-        val front = frontTabId ?: return
+        val shown = pageShownTabId ?: return
         if (zoom == null) return
-        session.send(Request(zoom_page = ZoomPage(tab_id = front, change = change)))
+        session.send(Request(zoom_page = ZoomPage(tab_id = shown, change = change)))
     }
 
     // What the tab asks the person (014)
 
     /**
-     * What the tab in front asks: the core's, in the core's words for who asks. Null when it
-     * asks nothing; and for a prompt this build has no words for, which is not put before a
-     * person as two buttons and no question: its page waits.
+     * What the page shown asks: the tab in front's, or the Preview's over it (100). The core's,
+     * in the core's words for who asks. Null when it asks nothing; and for a prompt this build
+     * has no words for, which is not put before a person as two buttons and no question: its
+     * page waits.
      */
-    val prompt: PromptView? get() = tab.prompt?.takeIf { asked -> asked.download != null || asked.permission?.kinds.orEmpty().isNotEmpty() || asked.dialog?.kind in SPOKEN || asked.sign_in != null }
+    val prompt: PromptView? get() = pageShown.prompt?.takeIf { asked -> asked.download != null || asked.permission?.kinds.orEmpty().isNotEmpty() || asked.dialog?.kind in SPOKEN || asked.sign_in != null }
+
+    /**
+     * What the window's own bar asks: the question shown, but nothing while a Preview is a sheet,
+     * which asks it under its own header (100 D9).
+     */
+    val windowAsks: PromptView? get() = prompt?.takeIf { !previewIsASheet }
 
     /**
      * The person's answer to the prompt the tab shows. What it lets the page do, what is
@@ -749,9 +799,9 @@ class BrowserModel(
      * password: they are sent, and kept nowhere here.
      */
     fun answerPrompt(allow: Boolean, text: String = "", silence: Boolean = false, secret: String = "") {
-        val front = frontTabId ?: return
+        val page = pageShownTabId ?: return
         val shown = prompt ?: return
-        session.send(Request(answer_prompt = AnswerPrompt(tab_id = front, prompt_id = shown.prompt_id, allow = allow, text = text, silence = silence, secret = secret)))
+        session.send(Request(answer_prompt = AnswerPrompt(tab_id = page, prompt_id = shown.prompt_id, allow = allow, text = text, silence = silence, secret = secret)))
     }
 
     // Where searches go (020)
@@ -1390,7 +1440,7 @@ class BrowserModel(
      */
     val findBarTakesKeyboard: Boolean = finding == null
 
-    /** The tab the find is in: where it must be stopped when the bar closes or another tab comes in front. */
+    /** The tab the find is in: where it must be stopped when the bar closes or another page is shown. */
     private var findingTabId: Long? = null
 
     /** What the find bar says of what was found. */
@@ -1404,10 +1454,10 @@ class BrowserModel(
         data class Match(val current: Int, val of: Int) : FindOutcome
     }
 
-    /** What the core says was found of what is now in the bar. The model keeps no count of its own. */
+    /** What the core says was found of what is now in the bar, in the page shown (a Preview's, 100). The model keeps no count of its own. */
     val findOutcome: FindOutcome
         get() {
-            val find = tab.find
+            val find = pageShown.find
             if (!isFinding || find == null || !find.answered || find.text != findText) return FindOutcome.Nothing
             if (!find.found) return FindOutcome.NotFound
             return if (find.counted) FindOutcome.Match(find.current, find.matches) else FindOutcome.Nothing
@@ -1443,11 +1493,11 @@ class BrowserModel(
     fun findPrevious() = look(backwards = true)
 
     private fun look(backwards: Boolean) {
-        val front = frontTabId ?: return
+        val shown = pageShownTabId ?: return
         if (!isFinding || !hasPage) return
         // Empty text is "stop": the tab then has no find to stop later.
-        findingTabId = if (findText.isEmpty()) null else front
-        session.send(Request(find_in_page = FindInPage(tab_id = front, text = findText, backwards = backwards)))
+        findingTabId = if (findText.isEmpty()) null else shown
+        session.send(Request(find_in_page = FindInPage(tab_id = shown, text = findText, backwards = backwards)))
     }
 
     private fun stopFinding() {
@@ -1462,12 +1512,11 @@ class BrowserModel(
         // window's first snapshot names its first tab, and is no switch: what was typed before
         // it arrived stays.)
         val switched = tab.tab_id != 0L && front.tab_id != tab.tab_id
-        if (switched) {
-            // The find was in the tab that was in front: it stops there, and the bar closes.
-            closeFind()
-            // What was offered was offered for what was typed for that tab.
-            putSuggestionsAway()
-        }
+        // The find was in the page that was shown: where another is (another tab in front, a
+        // Preview come or gone, 100), it stops there, and the bar closes.
+        if (switched || (preview?.tab_id ?: 0L) != (snapshot.preview?.tab_id ?: 0L)) closeFind()
+        // What was offered was offered for what was typed for that tab.
+        if (switched) putSuggestionsAway()
         // The warning before going on past a certificate (026) is one failure's: another tab,
         // another load or another site starts again from "Advanced…".
         // (The window's first snapshot is no other failure than the one a picture was made of.)
@@ -1476,6 +1525,7 @@ class BrowserModel(
         val sameFailure = goesOn && (first || (!switched && front.certificate_host == tab.certificate_host))
         if (!sameFailure) isWarnedOfCertificate = false
         tab = front
+        preview = snapshot.preview
         showPicture(front)
         tabs = snapshot.tabs
         panes = snapshot.panes
@@ -1495,9 +1545,9 @@ class BrowserModel(
         undoKind = snapshot.undo
         undoArrangementKind = snapshot.undo_arrangement
         isPrivate = asPrivate || snapshot.private_window
-        // The zoom bar is the window's, and says the level of the page in front: with no page
+        // The zoom bar is the window's, and says the level of the page shown: with no page
         // there that can be zoomed, it has nothing to say.
-        if (isZooming && front.zoom == null) isZooming = false
+        if (isZooming && pageShown.zoom == null) isZooming = false
         // A field with the keyboard still follows the page until something is typed in it: one
         // that took the focus by itself, at launch, must not go on showing what was there then.
         if (switched || !editing || !hasTypedAddress) show()

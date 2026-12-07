@@ -90,6 +90,15 @@ class KeysTest {
         // Back and forward are Alt and an arrow.
         assertEquals(KeyCommand.Back, keyCommand(Key.DirectionLeft, ctrl = false, shift = false, alt = true, meta = false))
         assertEquals(KeyCommand.Forward, keyCommand(Key.DirectionRight, ctrl = false, shift = false, alt = true, meta = false))
+        // A Preview (100): Ctrl+O keeps it as a tab, and Esc by itself closes it; Esc with any
+        // other key held is not its.
+        assertEquals(KeyCommand.KeepPreview, withCtrl(Key.O))
+        assertNull(withCtrl(Key.O, shift = true))
+        assertEquals(KeyCommand.ClosePreview, keyCommand(Key.Escape, ctrl = false, shift = false, alt = false, meta = false))
+        assertNull(withCtrl(Key.Escape))
+        assertNull(keyCommand(Key.Escape, ctrl = false, shift = true, alt = false, meta = false))
+        assertNull(keyCommand(Key.Escape, ctrl = false, shift = false, alt = true, meta = false))
+        assertNull(keyCommand(Key.Escape, ctrl = false, shift = false, alt = false, meta = true))
     }
 
     @Test
@@ -212,6 +221,12 @@ class KeysTest {
         assertTrue(press(NativeKey.KEYCODE_T, CTRL))
         assertTrue(press(NativeKey.KEYCODE_T, CTRL, repeat = 1))
         assertTrue(press(NativeKey.KEYCODE_T, CTRL, repeat = 2))
+        assertEquals(listOf("open tab in 1"), asked())
+
+        // A key of the window's that the window does not answer just now (Esc, with no Preview,
+        // 100) is left to what has the keyboard, and so is what it sends while it is held.
+        assertFalse(press(NativeKey.KEYCODE_ESCAPE))
+        assertFalse(press(NativeKey.KEYCODE_ESCAPE, repeat = 1))
         assertEquals(listOf("open tab in 1"), asked())
     }
 

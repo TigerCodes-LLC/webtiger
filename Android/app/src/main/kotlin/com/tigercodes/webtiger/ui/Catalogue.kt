@@ -120,6 +120,9 @@ internal enum class CatalogueState(@StringRes val title: Int) {
     SPLIT_NEW(R.string.catalogue_state_split_new),
     SPLIT_SHARED(R.string.catalogue_state_split_shared),
     SPLIT_THREE(R.string.catalogue_state_split_three),
+
+    /** A Preview over a Site (100): a panel where the window is wide, and a sheet over the window where it is not. */
+    PREVIEW(R.string.catalogue_state_preview),
     FIND(R.string.catalogue_state_find),
     FIND_NONE(R.string.catalogue_state_find_none),
     SUGGESTIONS(R.string.catalogue_state_suggestions),
@@ -289,6 +292,9 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                     // Sites (039): the tab in front is one, awake; beside it one that is
                     // asleep, and a tab that is none.
                     SITES -> page("https://mail.example.com/", "mail.example.com").copy(title = "Mail", kept = true)
+                    // A link pressed in a Site that leads to another site (100): its page over the
+                    // Site, on its way.
+                    PREVIEW -> page("https://mail.example.com/", "mail.example.com").copy(title = "Mail", kept = true)
                     // Marks for what a tab is doing (058): the tab in front is in a call (the
                     // camera and sound: the camera's mark); beside it one with a long name that
                     // plays a sound, one whose page holds the microphone, and one that does
@@ -460,10 +466,32 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                 // The page there was, with its web view, and the empty tab in use.
                 val there = Pane(tab_id = 40, web_view_id = 5, title = "Notes", address = AddressView(host = "notes.example.com"), load_state = LoadState.LOAD_STATE_IDLE)
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, panes = listOf(there, Pane(tab_id = tab.tab_id, load_state = tab.load_state)), row_tabs = rowTabs)
+            } else if (this == PREVIEW) {
+                WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, row_tabs = rowTabs, preview = A_PREVIEW)
             } else {
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, row_tabs = rowTabs)
             }
         }
+
+    private companion object {
+        /** The Preview the catalogue shows (100): a shop's page for an order, on its way. */
+        val A_PREVIEW =
+            TabView(
+                tab_id = 40,
+                web_view_id = 41,
+                title = "Your order has shipped",
+                load_state = LoadState.LOAD_STATE_LOADING,
+                progress = 0.6,
+                address =
+                    AddressView(
+                        url = "https://shop.example.net/orders/1234",
+                        display = "shop.example.net/orders/1234",
+                        host = "shop.example.net",
+                        registrable_domain = "example.net",
+                        security = AddressView.Security.SECURITY_SECURE,
+                    ),
+            )
+    }
 
     private fun page(url: String, display: String, security: AddressView.Security = AddressView.Security.SECURITY_SECURE): TabView =
         TabView(

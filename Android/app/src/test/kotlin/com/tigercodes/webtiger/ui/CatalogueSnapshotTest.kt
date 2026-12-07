@@ -361,6 +361,22 @@ class CatalogueSnapshotTest {
     @Test @Config(qualifiers = "w720dp-h560dp-night-xhdpi")
     fun aWindowWithItsTabsAtTheSideInTheDarkTheme() = sidebar("dark")
 
+    /**
+     * A Preview over a Site (100) in a window wide enough for a sidebar: a panel over the place
+     * for pages. (In the phone's pictures of every state, the same state is a sheet over the
+     * window.)
+     */
+    private fun previewPanel(theme: String) {
+        show { CatalogueWindow(CatalogueState.PREVIEW, Modifier.fillMaxSize()) }
+        verify("window-preview-wide-$theme")
+    }
+
+    @Test @Config(qualifiers = "w720dp-h560dp-notnight-xhdpi")
+    fun aPreviewInAWideWindowInTheLightTheme() = previewPanel("light")
+
+    @Test @Config(qualifiers = "w720dp-h560dp-night-xhdpi")
+    fun aPreviewInAWideWindowInTheDarkTheme() = previewPanel("dark")
+
     // The Archive (049), under the Library's switch (057): five names, the row moved to show its own.
     @Test @Config(qualifiers = LIST_LIGHT)
     fun everyStateOfTheArchiveInTheLightTheme() = archiveLists("light")

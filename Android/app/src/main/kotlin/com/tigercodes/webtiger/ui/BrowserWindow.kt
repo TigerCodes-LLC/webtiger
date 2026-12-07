@@ -138,7 +138,11 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
     // The page behind a private window's chip (037) is open over the window.
     var showingPrivate by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(model) { model.open() }
-    BackHandler(enabled = model.tab.can_go_back) { model.perform(NavigationCommand.NAVIGATION_COMMAND_BACK) }
+    // The system's Back is the page's: the Preview's while one is shown, whose page goes back
+    // while it can, and which then closes (100 §3).
+    BackHandler(enabled = model.pageShown.can_go_back || model.preview != null) {
+        if (model.pageShown.can_go_back) model.perform(NavigationCommand.NAVIGATION_COMMAND_BACK) else model.closePreview()
+    }
     // Where the keyboard's focus goes when an address has been submitted: to the page.
     val page = remember { FocusRequester() }
     // A window that opens on a page gives the page the keyboard. Out of touch mode the system
@@ -165,7 +169,13 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
     val windowKeys = LocalWindowKeys.current
     DisposableEffect(windowKeys, model) {
         windowKeys?.answer = { command ->
-            val answers = !showingHistory
+            // The Preview's keys are the window's only while there is one (100): Esc and Ctrl+O
+            // are a page's otherwise. Under a Preview's sheet the address field and the find bar
+            // are out of sight, and their keys are not the window's: a Preview is kept as a tab
+            // for those (§3).
+            val forAPreview = command == KeyCommand.KeepPreview || command == KeyCommand.ClosePreview
+            val outOfSight = model.previewIsASheet && (command == KeyCommand.OpenLocation || command == KeyCommand.Find)
+            val answers = !showingHistory && (!forAPreview || model.preview != null) && !outOfSight
             if (answers) model.perform(command, openLocation = { addressField.requestFocus() }, showHistory = { showingHistory = true })
             answers
         }
@@ -191,7 +201,8 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
         val onSpaces = { if (model.isPrivate) showingPrivate = true else model.openSpaces() }
         // While the switcher covers the window (047), what is under it is nothing to a screen
         // reader: the switcher has the same row, and is what is on the screen.
-        val covered = model.showingSwitcher && !model.hasRoomForSidebar
+        // So it is while a Preview's sheet covers it (100).
+        val covered = (model.showingSwitcher && !model.hasRoomForSidebar) || model.previewIsASheet
         Row(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).then(if (covered) Modifier.clearAndSetSemantics {} else Modifier)) {
           // The tabs down the side (043): the same tabs, and the same page beside them.
           if (model.showsSidebar) {
@@ -212,14 +223,20 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
                 Toolbar(model, addressField, onSubmitted = { page.requestFocus() })
             }
             // What the tab asks the person (014): in the tab, under the toolbar, and not over
-            // the window. It takes the keyboard from nothing by appearing.
-            model.prompt?.let { asked -> PromptBar(asked, onAnswer = model::answerPrompt) }
-            if (model.isFinding) FindBar(model)
-            if (model.isZooming) ZoomBar(model)
+            // the window. It takes the keyboard from nothing by appearing. What a Preview's page
+            // asks is asked here too, but for a Preview that is a sheet, which asks it itself
+            // (100 D9).
+            model.windowAsks?.let { asked -> PromptBar(asked, onAnswer = model::answerPrompt) }
+            // Not under a Preview's sheet (100): a bar out of sight would take the system's Back.
+            if (model.isFinding && !model.previewIsASheet) FindBar(model)
+            if (model.isZooming && !model.previewIsASheet) ZoomBar(model)
             ProgressLine(model)
             Box(modifier = Modifier.fillMaxWidth().weight(1f).focusRequester(page).focusable()) {
                 // The page of the tab in front, or the pages of its split (084).
                 Pages(session, model, Modifier.fillMaxSize())
+                // A Preview over the page (100), where the window is wide: what a link pressed
+                // in a Site opened.
+                model.preview?.takeIf { !model.previewIsASheet }?.let { preview -> PreviewPanel(session.engine, model, preview, Modifier.matchParentSize()) }
                 // What is offered for what is typed (011): under the toolbar, over the page.
                 if (model.suggestions.isNotEmpty()) SuggestionList(model, onChosen = { page.requestFocus() })
                 // The menu of a link or a picture that was pressed and held (018, 022): over the
@@ -227,6 +244,10 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
                 model.pressedLink?.let { link -> LinkMenu(link, model.linkChoices) }
             }
           }
+        }
+        // A Preview where the window has no room for a panel (100): a sheet over the window.
+        model.preview?.takeIf { model.previewIsASheet }?.let { preview ->
+            PreviewSheet(session.engine, model, preview, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
         }
         // Where searches go (020): over the window. At the first run it is there before the
         // window is used, and stays until an engine is chosen.
@@ -765,16 +786,16 @@ private fun Toolbar(model: BrowserModel, addressField: FocusRequester, onSubmitt
     }
 }
 
-/** Back, forward, and reload or stop. */
+/** Back, forward, and reload or stop: of the Preview while one is shown (100). */
 @Composable
 internal fun NavigationButtons(model: BrowserModel) {
-    ToolbarButton(R.string.toolbar_back, R.drawable.ic_back, "back", enabled = model.tab.can_go_back) {
+    ToolbarButton(R.string.toolbar_back, R.drawable.ic_back, "back", enabled = model.pageShown.can_go_back) {
         model.perform(NavigationCommand.NAVIGATION_COMMAND_BACK)
     }
-    ToolbarButton(R.string.toolbar_forward, R.drawable.ic_forward, "forward", enabled = model.tab.can_go_forward) {
+    ToolbarButton(R.string.toolbar_forward, R.drawable.ic_forward, "forward", enabled = model.pageShown.can_go_forward) {
         model.perform(NavigationCommand.NAVIGATION_COMMAND_FORWARD)
     }
-    if (model.isLoading) {
+    if (model.pageShownIsLoading) {
         ToolbarButton(R.string.toolbar_stop, R.drawable.ic_stop, "stop", enabled = true) {
             model.perform(NavigationCommand.NAVIGATION_COMMAND_STOP)
         }

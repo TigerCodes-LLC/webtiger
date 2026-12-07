@@ -208,6 +208,9 @@ class BrowserSession(
             // the web by the app started for real, and in fake mode from this device only,
             // where a suite's lists are (the core asks for no other there).
             engine.listFetching = if (launch.fake) ListFetching.THIS_DEVICE else ListFetching.WEB
+            // The window draws a Preview (100): the core is asked which of a page's navigations
+            // goes to one.
+            engine.drawsPreviews = true
             val config =
                 coreConfig(
                     launch = launch,

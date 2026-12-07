@@ -69,6 +69,12 @@ internal sealed interface KeyCommand {
 
     /** The page on the right of the one in use, as the pages are drawn (094). */
     data object PageRight : KeyCommand
+
+    /** Keep the Preview over the tab in front as a tab (100). */
+    data object KeepPreview : KeyCommand
+
+    /** Close the Preview over the tab in front (100). */
+    data object ClosePreview : KeyCommand
 }
 
 /** The keys that are the tab at a place: Ctrl+1 is the first. */
@@ -98,6 +104,8 @@ internal fun keyCommand(key: Key, ctrl: Boolean, shift: Boolean, alt: Boolean, m
                 Key.DirectionRight -> KeyCommand.PageRight
                 else -> null
             }
+        // Esc by itself closes a Preview (100), as it closes a panel on a desktop.
+        !ctrl && !alt && !shift && key == Key.Escape -> KeyCommand.ClosePreview
         !ctrl || alt -> null
         shift ->
             when (key) {
@@ -126,6 +134,8 @@ internal fun keyCommand(key: Key, ctrl: Boolean, shift: Boolean, alt: Boolean, m
                 Key.Zero -> KeyCommand.ZoomReset
                 // A split of the tab in front, or its end (094).
                 Key.Backslash -> KeyCommand.SplitView
+                // A Preview kept as a tab (100), as ⌘O keeps one on a Mac.
+                Key.O -> KeyCommand.KeepPreview
                 else -> PLACES.indexOf(key).takeIf { it >= 0 }?.let { KeyCommand.TabAt(it + 1) }
             }
     }
@@ -142,6 +152,9 @@ internal class WindowKeys {
      */
     var answer: ((KeyCommand) -> Boolean)? = null
 
+    /** Whether the window answered the key that is held down. */
+    private var heldWasAnswered = false
+
     /** True when the key is one of the window's and the window answered it: nothing else is to have it then. */
     fun handle(event: android.view.KeyEvent): Boolean {
         val answer = answer ?: return false
@@ -150,9 +163,12 @@ internal class WindowKeys {
         val command =
             keyCommand(pressed.key, ctrl = pressed.isCtrlPressed, shift = pressed.isShiftPressed, alt = pressed.isAltPressed, meta = pressed.isMetaPressed)
                 ?: return false
-        // A key held down asks once: the keys it sends while it is held are nobody's.
-        if (event.repeatCount > 0) return true
-        return answer(command)
+        // A key held down asks once: the keys it sends while it is held are nobody's, where the
+        // window answered it. Where it did not (Esc with no Preview, 100), they are left, as the
+        // key was, to whatever has the keyboard.
+        if (event.repeatCount > 0) return heldWasAnswered
+        heldWasAnswered = answer(command)
+        return heldWasAnswered
     }
 }
 
@@ -187,5 +203,7 @@ internal fun BrowserModel.perform(command: KeyCommand, openLocation: () -> Unit,
         KeyCommand.SplitView -> if (isSplit) closeSplit() else openSplit()
         KeyCommand.PageLeft -> usePageBeside(PageSide.LEFT, windowDoes.rightToLeft)
         KeyCommand.PageRight -> usePageBeside(PageSide.RIGHT, windowDoes.rightToLeft)
+        KeyCommand.KeepPreview -> keepPreview()
+        KeyCommand.ClosePreview -> closePreview()
     }
 }
