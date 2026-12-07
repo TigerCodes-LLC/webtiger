@@ -96,10 +96,11 @@ What the bar says: "3 of 12" where the engine counts; "Not found" when the text 
 - The system's Back closes the bar before it does anything to the page.
 - With a third thing beside the tabs, the strip has less room: on a narrow phone with three tabs the button for a new tab is past the strip's end, and the strip is scrolled to reach it. The strip is W2's to lay out again.
 
-**As built on Apple** (`Page.find` in the WebKit adapter; the bar in `BrowserWindowView`, its state in `BrowserModel`):
+**As built on Apple** (`Page.find` in the WebKit adapter; the bar in `FindBar`, which a browser window and a Quick window ([101](101-the-quick-window.md)) draw, its state in `BrowserModel`):
 
 - WebKit's own find, as the adapter suite found it: it ignores case, goes round from the last match to the first and back, and shows a match by making it the page's selection. Stopping lets go of that selection, asked in a world of the app's own where no script of the page's runs. It says found or not, and no more: the bar says "Not found", or nothing.
-- ⌘F opens the bar, ⌘G and ⇧⌘G go to the next match and the one before, Return goes to the next, Escape closes. The bar takes the keyboard when it opens.
+- ⌘F opens the bar, ⌘G and ⇧⌘G go to the next match and the one before, Return goes to the next, Escape closes. The bar takes the keyboard when it opens, and ⌘F with the bar open gives it back to the field.
+- **The keyboard, found wanting on 2026-12-07** by 101's test of a Quick window's find: the field was given the keyboard in the moment the bar opened, when the system will not give it to a field that is only being made. A browser window gave it a moment later, so that what was typed at once after ⌘F went to the page and was lost; a Quick window, where the page has the keyboard, never did. The field now asks for it again, a moment at a time, until it has it, and a picture of the bar (004) does not ask. The Mac's test of the menus (034) types after Find on Page, and the Quick window's after ⌘F.
 - The find is the tab's it was begun in: another tab coming in front closes the bar and stops the find there, not in the tab that came forward. There is nothing to find in a tab with no page, and the button says so by being off.
 - A picture of the bar must not depend on when the window got round to opening it: the first time, one of four pictures was taken before the bar was there. The catalogue's model starts with its bar open.
 - On an iPhone Apple's audit, run with the bar open, faulted the test page's own small text and the system keyboard's row of suggestions. Neither is the app's: the helper passes over what WebKit's elements and the keyboard's say they are, with the reason beside each.

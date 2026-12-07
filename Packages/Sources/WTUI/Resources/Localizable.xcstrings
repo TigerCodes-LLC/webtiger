@@ -1069,6 +1069,18 @@
         }
       }
     },
+    "catalogue.state.quick_window": {
+      "comment": "Heading in the design catalogue, over the picture of a Quick window: the small window a link from another app opens in, apart from the Spaces, on a Mac (101).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Quick window"
+          }
+        }
+      }
+    },
     "catalogue.state.rules_changed": {
       "comment": "Design catalogue: a state of the rules page.",
       "extractionState": "manual",

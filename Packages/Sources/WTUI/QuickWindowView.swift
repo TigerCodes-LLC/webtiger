@@ -11,6 +11,7 @@
     public struct QuickWindowView: View {
         @State private var model: BrowserModel
         private let session: BrowserSession
+        @FocusState private var findFocused: Bool
         @Environment(\.dismiss) private var dismiss
 
         /// Draws the Quick window the core opened as `windowID`.
@@ -29,6 +30,9 @@
                     PromptBar(prompt: asked) { model.answerPrompt(allow: $0, text: $1, silence: $2, secret: $3) }
                         .id(asked.promptID)
                 }
+                if model.isFinding {
+                    FindBar(model: model, focused: $findFocused)
+                }
                 if model.isZooming {
                     ZoomBar(model: model)
                 }
@@ -36,7 +40,7 @@
                 Pages(model: model, engine: session.engine)
             }
             .navigationTitle(title)
-            .focusedSceneValue(\.quickWindowCommands, QuickWindowCommands(model: model))
+            .focusedSceneValue(\.quickWindowCommands, commands)
             .task { await model.open() }
             // What its page opened in a window of its own (101): each a Quick window too.
             .modifier(OpensQuickWindows(model: model))
@@ -47,6 +51,15 @@
                 }
             }
             .onDisappear { model.close() }
+        }
+
+        /// What the Quick window offers by menu (101): its model, and its find bar with the
+        /// keyboard in it.
+        private var commands: QuickWindowCommands {
+            QuickWindowCommands(model: model) {
+                model.openFind()
+                findFocused = true
+            }
         }
 
         /// The page's title, or, before it has one, its host; the app's name before either.
@@ -62,11 +75,16 @@
 
         private var bar: some View {
             HStack(spacing: Tokens.Space.s) {
-                button(Words.toolbarBack, symbol: "chevron.backward", identifier: "quick-back", enabled: model.pageShown.canGoBack) {
+                ToolbarButton(
+                    title: Words.toolbarBack,
+                    symbol: "chevron.backward",
+                    identifier: "quick-back",
+                    enabled: model.pageShown.canGoBack
+                ) {
                     model.perform(.back)
                 }
-                button(
-                    Words.toolbarForward,
+                ToolbarButton(
+                    title: Words.toolbarForward,
                     symbol: "chevron.forward",
                     identifier: "quick-forward",
                     enabled: model.pageShown.canGoForward
@@ -74,9 +92,16 @@
                     model.perform(.forward)
                 }
                 if model.pageShownIsLoading {
-                    button(Words.toolbarStop, symbol: "xmark", identifier: "quick-stop", enabled: true) { model.perform(.stop) }
+                    ToolbarButton(title: Words.toolbarStop, symbol: "xmark", identifier: "quick-stop", enabled: true) {
+                        model.perform(.stop)
+                    }
                 } else {
-                    button(Words.toolbarReload, symbol: "arrow.clockwise", identifier: "quick-reload", enabled: model.hasPage) {
+                    ToolbarButton(
+                        title: Words.toolbarReload,
+                        symbol: "arrow.clockwise",
+                        identifier: "quick-reload",
+                        enabled: model.hasPage
+                    ) {
                         model.perform(.reload)
                     }
                 }
@@ -144,24 +169,6 @@
             .frame(height: Tokens.Size.progressHeight)
             .background(Tokens.Palette.hairline)
             .accessibilityHidden(true)
-        }
-
-        private func button(
-            _ title: Word,
-            symbol: String,
-            identifier: String,
-            enabled: Bool,
-            action: @escaping () -> Void
-        ) -> some View {
-            Button(action: action) {
-                Label { Text(title) } icon: { Image(systemName: symbol) }
-                    .labelStyle(.iconOnly)
-                    .frame(minWidth: BrowserWindowView.hitSize, minHeight: BrowserWindowView.hitSize)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .disabled(!enabled)
-            .accessibilityIdentifier(identifier)
         }
     }
 #endif

@@ -112,7 +112,7 @@ public struct BrowserWindowView: View {
                         .id(asked.promptID)
                 }
                 if model.isFinding {
-                    findBar
+                    FindBar(model: model, focused: $findFocused, takesTheKeyboard: finding == nil)
                 }
                 if model.isZooming {
                     ZoomBar(model: model)
@@ -152,12 +152,6 @@ public struct BrowserWindowView: View {
             }
         }
         .modifier(OutsideLinks(model: model))
-        // The find bar takes the keyboard when it opens, unless it is only a picture of one.
-        .onChange(of: model.isFinding) { _, isFinding in
-            if finding == nil {
-                findFocused = isFinding
-            }
-        }
         .sheet(isPresented: $showingHistory) { history }
         .modifier(SpacesSheet(model: model, isShown: $showingSpaces, door: door))
         .modifier(SwitcherSheet(model: model, isShown: $showingSwitcher, onSpaces: openSpaces))
@@ -302,76 +296,6 @@ public struct BrowserWindowView: View {
         }
     }
 
-    /// The find bar (010): a field, what was found, the match before and the next, and Done.
-    private var findBar: some View {
-        HStack(spacing: Tokens.Space.s) {
-            HStack(spacing: Tokens.Space.xs) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                TextField(text: $model.findText) {
-                    Text(Words.findField)
-                }
-                .textFieldStyle(.plain)
-                .focused($findFocused)
-                .autocorrectionDisabled()
-                #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    .submitLabel(.search)
-                #endif
-                    // Return goes to the next match, and the keyboard stays in the field.
-                    .onSubmit {
-                        model.findNext()
-                        findFocused = true
-                    }
-                    .accessibilityLabel(Text(Words.findField))
-                    .accessibilityIdentifier("find-field")
-                findOutcome
-            }
-            .padding(.horizontal, Tokens.Space.s)
-            .padding(.vertical, Tokens.Space.xs)
-            .frame(minHeight: Tokens.Size.fieldHeight)
-            .background(Tokens.Palette.fieldFill, in: RoundedRectangle(cornerRadius: Tokens.Radius.field))
-            toolbarButton(Words.findPrevious, symbol: "chevron.up", identifier: "find-previous", enabled: !model.findText.isEmpty) {
-                model.findPrevious()
-            }
-            toolbarButton(Words.findNext, symbol: "chevron.down", identifier: "find-next", enabled: !model.findText.isEmpty) {
-                model.findNext()
-            }
-            Button {
-                model.closeFind()
-            } label: {
-                Text(Words.findDone)
-            }
-            // Neutral, as every button with words is (F14).
-            .buttonStyle(.bordered)
-            .tint(.primary)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityIdentifier("find-done")
-        }
-        .padding(.horizontal, Tokens.Space.m)
-        .frame(minHeight: Tokens.Size.toolbarHeight)
-    }
-
-    /// What was found, in words: how many where the engine counts, and that there is none.
-    @ViewBuilder private var findOutcome: some View {
-        switch model.findOutcome {
-        case .nothing:
-            EmptyView()
-        case .notFound:
-            Text(Words.findNone)
-                .lineLimit(1)
-                .fixedSize()
-                .accessibilityIdentifier("find-outcome")
-        case let .match(current, total):
-            Text(Words.findCount.filled(current, total))
-                .monospacedDigit()
-                .lineLimit(1)
-                .fixedSize()
-                .accessibilityIdentifier("find-outcome")
-        }
-    }
-
     private func toolbarButton(
         _ title: Word,
         symbol: String,
@@ -379,15 +303,7 @@ public struct BrowserWindowView: View {
         enabled: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
-            Label { Text(title) } icon: { Image(systemName: symbol) }
-                .labelStyle(.iconOnly)
-                .frame(minWidth: Self.hitSize, minHeight: Self.hitSize)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.borderless)
-        .disabled(!enabled)
-        .accessibilityIdentifier(identifier)
+        ToolbarButton(title: title, symbol: symbol, identifier: identifier, enabled: enabled, action: action)
     }
 
     /// What this window offers by key and by menu (034): its model, and what only the window

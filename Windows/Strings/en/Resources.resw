@@ -94,6 +94,7 @@
   <data name="catalogue_state_prompt_sign_in" xml:space="preserve"><value>A server asks who is there</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_prompt_sign_in_again" xml:space="preserve"><value>A server asks again, over a connection that is not private</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_prompt_text" xml:space="preserve"><value>A page asks for a word</value><comment>Design catalogue: a state of the window.</comment></data>
+  <data name="catalogue_state_quick_window" xml:space="preserve"><value>A Quick window</value><comment>Heading in the design catalogue, over the picture of a Quick window: the small window a link from another app opens in, apart from the Spaces, on a Mac (101).</comment></data>
   <data name="catalogue_state_rules_changed" xml:space="preserve"><value>Your rules, changed and not saved</value><comment>Design catalogue: a state of the rules page.</comment></data>
   <data name="catalogue_state_rules_none" xml:space="preserve"><value>Your rules, with none yet</value><comment>Design catalogue: a state of the rules page.</comment></data>
   <data name="catalogue_state_rules_refused" xml:space="preserve"><value>Your rules, too long to save</value><comment>Design catalogue: a state of the rules page.</comment></data>

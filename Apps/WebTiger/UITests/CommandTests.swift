@@ -89,6 +89,9 @@ import XCTest
             // Edit: the find bar opens, with the keyboard in it; then there are matches to go to.
             choose("Find on Page", in: "Edit", of: app)
             XCTAssertTrue(app.textFields["find-field"].waitForExistence(timeout: 30), "the find bar")
+            // What is typed next is in the field, and looked for: the page has no such word.
+            app.typeText("zebra")
+            XCTAssertTrue(app.staticTexts["find-outcome"].waitForExistence(timeout: 30), "the keyboard is in the find bar")
             XCTAssertTrue(canChoose("Next Match", in: "Edit", of: app))
 
             // History: the list opens.

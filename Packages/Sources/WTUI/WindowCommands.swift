@@ -36,11 +36,14 @@ public struct WindowCommands {
     }
 }
 
-/// What a Quick window offers the menu bar (101): its model. The items for a page act on its
-/// page; ⌘O moves it into its Space; those for tabs, Spaces and a window's row are grey.
+/// What a Quick window offers the menu bar (101): its model, and its find bar, which only the
+/// window can open with the keyboard in it. The items for a page act on its page; ⌘O moves it
+/// into its Space; those for tabs, Spaces and a window's row are grey.
 @MainActor
 public struct QuickWindowCommands {
     let model: BrowserModel
+    /// The find bar opens, with the keyboard in it.
+    let find: () -> Void
 }
 
 public extension FocusedValues {
@@ -110,7 +113,7 @@ private struct Command: View {
             CommandGroup(replacing: .undoRedo) { UndoItems(window: window) }
             // In the place of the system's own Close, which had ⌘W.
             CommandGroup(replacing: .saveItem) { CloseItems(window: window) }
-            CommandGroup(after: .pasteboard) { FindItems(window: window) }
+            CommandGroup(after: .pasteboard) { FindItems(window: window, quick: quick) }
             CommandGroup(before: .toolbar) { ViewItems(window: window, quick: quick) }
             CommandMenu(Text(Words.menuHistory)) { HistoryItems(window: window, quick: quick) }
             CommandGroup(after: .windowSize) { TabItems(window: window) }
@@ -294,13 +297,22 @@ private struct Command: View {
 
     private struct FindItems: View {
         let window: WindowCommands?
+        let quick: QuickWindowCommands?
 
         var body: some View {
+            // A Quick window's page is found in while it is in front (101).
+            let model = window?.model ?? quick?.model
             Divider()
-            Command(Words.findOpen, "f", enabled: window?.model.hasPage == true) { window?.find() }
-            Command(Words.findNext, "g", enabled: window?.model.isFinding == true) { window?.model.findNext() }
-            Command(Words.findPrevious, "g", [.command, .shift], enabled: window?.model.isFinding == true) {
-                window?.model.findPrevious()
+            Command(Words.findOpen, "f", enabled: model?.hasPage == true) {
+                if let window {
+                    window.find()
+                } else {
+                    quick?.find()
+                }
+            }
+            Command(Words.findNext, "g", enabled: model?.isFinding == true) { model?.findNext() }
+            Command(Words.findPrevious, "g", [.command, .shift], enabled: model?.isFinding == true) {
+                model?.findPrevious()
             }
         }
     }

@@ -179,6 +179,8 @@
     <string name="catalogue_state_prompt_sign_in_again">A server asks again, over a connection that is not private</string>
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_prompt_text">A page asks for a word</string>
+    <!-- Heading in the design catalogue, over the picture of a Quick window: the small window a link from another app opens in, apart from the Spaces, on a Mac (101). -->
+    <string name="catalogue_state_quick_window">A Quick window</string>
     <!-- Design catalogue: a state of the rules page. -->
     <string name="catalogue_state_rules_changed">Your rules, changed and not saved</string>
     <!-- Design catalogue: a state of the rules page. -->

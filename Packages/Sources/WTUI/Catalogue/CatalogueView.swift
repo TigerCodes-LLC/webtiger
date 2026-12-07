@@ -35,6 +35,17 @@ public struct CatalogueView: View {
                             .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile).strokeBorder(Tokens.Palette.hairline))
                     }
                 #endif
+                #if os(macOS)
+                    // A Quick window (101): a window of its own, which only a Mac draws.
+                    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+                        Text(Words.catalogueStateQuickWindow)
+                            .font(.headline)
+                        CatalogueQuickWindow()
+                            .frame(height: CatalogueWindow.height)
+                            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tile))
+                            .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile).strokeBorder(Tokens.Palette.hairline))
+                    }
+                #endif
                 ForEach(CatalogueHistory.allCases) { state in
                     VStack(alignment: .leading, spacing: Tokens.Space.s) {
                         Text(state.title)

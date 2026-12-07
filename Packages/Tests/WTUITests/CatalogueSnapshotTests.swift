@@ -98,6 +98,14 @@ final class CatalogueSnapshotTests: XCTestCase {
         }
     #endif
 
+    #if os(macOS)
+        /// A Quick window (101): the window of its own a link from another app opens in, on a Mac.
+        func testTheQuickWindow() async throws {
+            try skipWithoutPictures()
+            await verify(CatalogueQuickWindow(), size: Self.windowSize, named: "quick-window")
+        }
+    #endif
+
     func testEveryStateOfTheHistoryList() async throws {
         try skipWithoutPictures()
         for state in CatalogueHistory.allCases {

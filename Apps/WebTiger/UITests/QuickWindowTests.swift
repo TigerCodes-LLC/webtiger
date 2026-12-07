@@ -5,8 +5,9 @@
 // window, not loaded again, and the Quick window goes; ⌘W closes it, and nothing is left of it
 // in the Space. Each link has a Quick window of its own. Moved in while another browser window is
 // in front, the window the page went to comes forward. What its page opens, by its script or
-// by a link with a target, opens in a Quick window of its own. Where the page goes, and when the
-// window is closed, are the core's: this is the app as it is put together.
+// by a link with a target, opens in a Quick window of its own. ⌘F finds on its page, in a find
+// bar of its own, and ⌘= makes its page bigger. Where the page goes, and when the window is
+// closed, are the core's: this is the app as it is put together.
 #if os(macOS)
     import AppKit
     import XCTest
@@ -32,6 +33,33 @@
             let waited = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: counted, object: tabs)], timeout: 30)
             XCTAssertEqual(waited, .completed, "tabs: \(tabs.count), not \(count)", line: line)
             return tabs
+        }
+
+        /// Whether an item of the app's menu bar can be chosen, read with its menu open, and the
+        /// menu closed again: read until it says `enabled`, for half a minute at most, as the core
+        /// answers when it answers.
+        private func expect(
+            _ words: String,
+            in menu: String,
+            of app: XCUIApplication,
+            enabled: Bool,
+            _ what: String,
+            line: UInt = #line
+        ) {
+            let title = app.menuBars.menuBarItems[menu]
+            var said = !enabled
+            for _ in 0 ..< 60 {
+                title.click()
+                let item = title.menuItems[words]
+                XCTAssertTrue(item.waitForExistence(timeout: 30), "\(menu) has \(words)", line: line)
+                said = item.isEnabled
+                app.typeKey(.escape, modifierFlags: [])
+                if said == enabled {
+                    break
+                }
+                usleep(500_000)
+            }
+            XCTAssertEqual(said, enabled, what, line: line)
         }
 
         /// A link pressed in another app (031), when WebTiger is not running: the Mac starts it
@@ -207,6 +235,60 @@
             XCTAssertTrue(app.windows["Opened"].waitForExistence(timeout: 30), "the link's page, in a Quick window of its own")
             expectWindows(3, in: app)
             _ = expectTabs(1, in: browser)
+        }
+
+        /// Find on the page (010) and the zoom keys (012) in a Quick window, with the real engine:
+        /// ⌘F opens a find bar in the Quick window, not in the browser window behind it, with the
+        /// keyboard in it; what is on its page is found (WebKit does not count, so nothing is
+        /// said), what is not is said not to be; a press in the page takes the keyboard, and ⌘F
+        /// gives it back; and Esc closes the bar. ⌘= makes its page bigger, as ⌘+ does (the View
+        /// menu's Zoom In takes it), and ⌘0 puts it back: the View menu's Actual Size, grey at
+        /// actual size, says so.
+        func testFindAndTheZoomKeysActOnAQuickWindowsPage() {
+            let app = launch(start: site.url("/"), hand: [site.url("/find")], handEvery: 3)
+            let browser = app.windows["Home"]
+            XCTAssertTrue(browser.waitForExistence(timeout: 30))
+            let quick = app.windows["Find"]
+            XCTAssertTrue(quick.waitForExistence(timeout: 30), "the link's page in a Quick window")
+            expectWindows(2, in: app)
+
+            app.typeKey("f", modifierFlags: .command)
+            let field = quick.textFields["find-field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 30), "the Quick window's find bar opened")
+            XCTAssertFalse(browser.textFields["find-field"].exists, "and not the browser window's")
+            // The keyboard is in the field: what is typed is looked for on the Quick window's page,
+            // which has it, and the page behind has not.
+            app.typeText("needle")
+            let outcome = quick.staticTexts["find-outcome"]
+            XCTAssertFalse(outcome.waitForExistence(timeout: 2), "text that is on the page is not \"not found\"")
+            expect("Next Match", in: "Edit", of: app, enabled: true, "there is a match to go to")
+            app.typeText("zebra")
+            XCTAssertTrue(outcome.waitForExistence(timeout: 30), "text that is not on the page is said not to be")
+            XCTAssertEqual(words(of: outcome), "Not found")
+            audit(app, "a Quick window's find bar")
+            // A press in the page takes the keyboard, and ⌘F gives it back to the field: what is
+            // typed next changes what is in it.
+            XCTAssertEqual(field.value as? String, "needlezebra", "both words went into the field")
+            press(quick.webViews.firstMatch)
+            app.typeKey("f", modifierFlags: .command)
+            app.typeText("s")
+            let changed = NSPredicate(format: "value != %@", "needlezebra")
+            XCTAssertEqual(
+                XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: changed, object: field)], timeout: 30),
+                .completed,
+                "⌘F gave the keyboard back to the find bar"
+            )
+            app.typeKey(.escape, modifierFlags: [])
+            let gone = NSPredicate(format: "exists == false")
+            XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: field)], timeout: 30), .completed)
+
+            // ⌘= makes the page bigger, and ⌘0 puts it back.
+            expect("Actual Size", in: "View", of: app, enabled: false, "the page at actual size")
+            app.typeKey("=", modifierFlags: .command)
+            expect("Actual Size", in: "View", of: app, enabled: true, "⌘= made the page bigger")
+            app.typeKey("0", modifierFlags: .command)
+            expect("Actual Size", in: "View", of: app, enabled: false, "⌘0 put it back")
+            expectWindows(2, in: app)
         }
     }
 #endif

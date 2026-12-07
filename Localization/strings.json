@@ -474,6 +474,7 @@
     "catalogue.state.sites": { "en": "Sites, awake and asleep", "note": "Design catalogue: a state of the window." },
     "catalogue.state.preview": { "en": "A Preview over a Site", "note": "Design catalogue: a state of the window." },
     "catalogue.state.preview_sheet": { "en": "A Preview, as a phone shows it", "note": "Design catalogue: the sheet in which a phone shows a Preview, the page a link in a Site opened (100)." },
+    "catalogue.state.quick_window": { "en": "A Quick window", "note": "Heading in the design catalogue, over the picture of a Quick window: the small window a link from another app opens in, apart from the Spaces, on a Mac (101)." },
     "catalogue.state.waking": { "en": "A tab waking, with its page as it was", "note": "Design catalogue: a state of the window, in which a tab that was asleep is loading and a picture of its page as it was stands where the page will be." },
     "catalogue.state.doing": { "en": "Tabs playing sound and using the camera", "note": "Design catalogue: a state of the window, in which some tabs have a mark after their names for what their pages are doing." },
     "catalogue.state.favourites": { "en": "Favourites, as tiles", "note": "Design catalogue: a state of the window." },

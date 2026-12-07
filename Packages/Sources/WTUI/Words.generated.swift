@@ -448,6 +448,11 @@ enum Words {
     /// Design catalogue: a state of the window.
     static let catalogueStatePromptText = Word(key: "catalogue.state.prompt_text")
 
+    /// A Quick window
+    ///
+    /// Heading in the design catalogue, over the picture of a Quick window: the small window a link from another app opens in, apart from the Spaces, on a Mac (101).
+    static let catalogueStateQuickWindow = Word(key: "catalogue.state.quick_window")
+
     /// Your rules, changed and not saved
     ///
     /// Design catalogue: a state of the rules page.
@@ -2806,6 +2811,7 @@ extension Word {
         "catalogue.state.prompt_sign_in",
         "catalogue.state.prompt_sign_in_again",
         "catalogue.state.prompt_text",
+        "catalogue.state.quick_window",
         "catalogue.state.rules_changed",
         "catalogue.state.rules_none",
         "catalogue.state.rules_refused",
