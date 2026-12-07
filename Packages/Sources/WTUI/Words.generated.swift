@@ -518,6 +518,11 @@ enum Words {
     /// Design catalogue: a state of the list of Spaces.
     static let catalogueStateSpaces = Word(key: "catalogue.state.spaces")
 
+    /// Asked for a Space that is gone
+    ///
+    /// Design catalogue: a state of the list of Spaces, opened by a shortcut of a Space that has been deleted.
+    static let catalogueStateSpacesGone = Word(key: "catalogue.state.spaces_gone")
+
     /// Making a Space
     ///
     /// Design catalogue: a state of the list of Spaces.
@@ -990,7 +995,7 @@ enum Words {
 
     /// That Space isn’t there any more.
     ///
-    /// Said on the page that makes a Space when the Space whose logins it was to share is gone; and on the page that asks which Space a tab is moved to, when the Space chosen is.
+    /// Said on the page that makes a Space when the Space whose logins it was to share is gone; on the page that asks which Space a tab is moved to, when the Space chosen is; and, on Android, by the launcher for a shortcut of a Space that has been deleted, and in the list of Spaces when such a shortcut is used.
     static let errorSpaceUnknown = Word(key: "error.space.unknown")
 
     /// Error code: %@
@@ -1870,7 +1875,7 @@ enum Words {
 
     /// New Private Window
     ///
-    /// Command in the Mac's File menu (Shift-Command-N): open a private window.
+    /// Command in the Mac's File menu (Shift-Command-N): open a private window. Also a shortcut of the app in Android's launcher (shown when the app's icon is touched and held), where there is room for about twenty-five letters.
     static let privateNew = Word(key: "private.new")
 
     /// Nothing it visits is kept on this device.
@@ -1885,7 +1890,7 @@ enum Words {
 
     /// Private Window
     ///
-    /// Name of a private window: the last row of the list of Spaces on a phone (it opens one), the heading of the page that explains it, and what a screen reader says for the chip.
+    /// Name of a private window: the last row of the list of Spaces on a phone (it opens one), the heading of the page that explains it, and what a screen reader says for the chip. Also the short name of the launcher's shortcut that opens one, on Android, as under a shortcut pinned to the home screen: about ten letters.
     static let privateWindow = Word(key: "private.window")
 
     /// Allow
@@ -2260,7 +2265,7 @@ enum Words {
 
     /// Home
     ///
-    /// Name shown for the Space the app made itself, until the person gives it a name. A Space is a set of tabs kept apart from the others, such as home and work.
+    /// Name shown for the Space the app made itself, until the person gives it a name. A Space is a set of tabs kept apart from the others, such as home and work. Also the name of that Space's shortcut in Android's launcher.
     static let spaceHome = Word(key: "space.home")
 
     /// Icon
@@ -2575,7 +2580,7 @@ enum Words {
 
     /// New Tab
     ///
-    /// Button at the end of the strip of tabs, and command (Command-T on a Mac): open an empty tab.
+    /// Button at the end of the strip of tabs, and command (Command-T on a Mac): open an empty tab. Also a shortcut of the app in Android's launcher (shown when the app's icon is touched and held, or pinned to the home screen): there it should be short, about ten letters.
     static let tabsNew = Word(key: "tabs.new")
 
     /// Show Next Tab
@@ -2830,6 +2835,7 @@ extension Word {
         "catalogue.state.space_move_none",
         "catalogue.state.space_move_refused",
         "catalogue.state.spaces",
+        "catalogue.state.spaces_gone",
         "catalogue.state.spaces_new",
         "catalogue.state.spaces_new_shared",
         "catalogue.state.spaces_refused",

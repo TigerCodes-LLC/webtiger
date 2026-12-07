@@ -189,6 +189,8 @@ internal fun Spaces(
     onMove: (RowStep) -> Unit = {},
     /** The way to the private window (037), on a phone: the list's last row. None: no row. */
     private: PrivateWindows? = null,
+    /** A shortcut of the launcher asked for a Space that is gone (103): the list says so, at its top. */
+    gone: Boolean = false,
     making: Boolean = false,
     name: String = "",
     sharingWith: Long? = null,
@@ -248,7 +250,7 @@ internal fun Spaces(
                     onMove = onMove,
                 )
             SpacesPage.LIST ->
-                SpaceList(all, shownId, onShow = onShow, onNew = { page = SpacesPage.NEW }, onRename = { page = SpacesPage.RENAME }, onDone = onDone, private = private)
+                SpaceList(all, shownId, onShow = onShow, onNew = { page = SpacesPage.NEW }, onRename = { page = SpacesPage.RENAME }, onDone = onDone, private = private, gone = gone)
         }
     }
 }
@@ -275,6 +277,7 @@ private fun SpaceList(
     onRename: () -> Unit,
     onDone: () -> Unit,
     private: PrivateWindows? = null,
+    gone: Boolean = false,
 ) {
     Column(modifier = Modifier.padding(horizontal = Tokens.Space.l), verticalArrangement = Arrangement.spacedBy(Tokens.Space.s)) {
         Text(
@@ -284,6 +287,8 @@ private fun SpaceList(
             modifier = Modifier.semantics { heading() },
         )
         Text(text = stringResource(R.string.spaces_detail), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Why the list is open: the Space a shortcut asked for is not there (103).
+        if (gone) Text(text = stringResource(R.string.error_space_unknown), modifier = Modifier.testTag("space-gone"))
     }
     Column(modifier = Modifier.padding(top = Tokens.Space.m)) {
         for (space in spaces) {

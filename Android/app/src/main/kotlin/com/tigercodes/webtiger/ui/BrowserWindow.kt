@@ -271,6 +271,7 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
                 spaces = model.spaces,
                 shownId = model.spaceId,
                 refusal = model.spaceRefusal,
+                gone = model.spaceGoneAsked,
                 onShow = model::showSpace,
                 onMake = model::makeSpace,
                 onEdit = model::editSpace,

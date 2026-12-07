@@ -207,6 +207,8 @@
     <string name="catalogue_state_space_move_refused">Moving a tab to another Space, refused</string>
     <!-- Design catalogue: a state of the list of Spaces. -->
     <string name="catalogue_state_spaces">The list of Spaces</string>
+    <!-- Design catalogue: a state of the list of Spaces, opened by a shortcut of a Space that has been deleted. -->
+    <string name="catalogue_state_spaces_gone">Asked for a Space that is gone</string>
     <!-- Design catalogue: a state of the list of Spaces. -->
     <string name="catalogue_state_spaces_new">Making a Space</string>
     <!-- Design catalogue: a state of the list of Spaces. -->
@@ -395,7 +397,7 @@
     <string name="error_space_rename_failed">The Space couldn’t be changed.</string>
     <!-- Said on the page that makes a Space when the app will not make another: it has its limit of them. -->
     <string name="error_space_too_many">There are as many Spaces as there can be.</string>
-    <!-- Said on the page that makes a Space when the Space whose logins it was to share is gone; and on the page that asks which Space a tab is moved to, when the Space chosen is. -->
+    <!-- Said on the page that makes a Space when the Space whose logins it was to share is gone; on the page that asks which Space a tab is moved to, when the Space chosen is; and, on Android, by the launcher for a shortcut of a Space that has been deleted, and in the list of Spaces when such a shortcut is used. -->
     <string name="error_space_unknown">That Space isn’t there any more.</string>
     <!-- Shown under the start failure heading. %@ is a code such as store.open. -->
     <string name="error_start_detail">Error code: %s</string>
@@ -747,13 +749,13 @@
     <string name="private_hides">It does not hide you from the sites you visit, or from your network.</string>
     <!-- What a private window means: in an empty tab of one, and on the page behind its chip. -->
     <string name="private_keeps">Nothing you visit in this window is kept on this device: no history, and nothing a site stored once the window is closed. Files you save stay.</string>
-    <!-- Command in the Mac's File menu (Shift-Command-N): open a private window. -->
+    <!-- Command in the Mac's File menu (Shift-Command-N): open a private window. Also a shortcut of the app in Android's launcher (shown when the app's icon is touched and held), where there is room for about twenty-five letters. -->
     <string name="private_new">New Private Window</string>
     <!-- Under 'Private Window' in the list of Spaces. -->
     <string name="private_row_detail">Nothing it visits is kept on this device.</string>
     <!-- Said beside 'Private Window' in the list of Spaces when a private window is open already: the row then shows it. -->
     <string name="private_row_open">Open</string>
-    <!-- Name of a private window: the last row of the list of Spaces on a phone (it opens one), the heading of the page that explains it, and what a screen reader says for the chip. -->
+    <!-- Name of a private window: the last row of the list of Spaces on a phone (it opens one), the heading of the page that explains it, and what a screen reader says for the chip. Also the short name of the launcher's shortcut that opens one, on Android, as under a shortcut pinned to the home screen: about ten letters. -->
     <string name="private_window">Private Window</string>
     <!-- Button in a tab's prompt: lets the site use what it asked for, now and when it asks again. -->
     <string name="prompt_allow">Allow</string>
@@ -903,7 +905,7 @@
     <string name="space_delete_detail_shared">Its tabs, Sites, Groups and Archive will be deleted. Its history and logins are another Space’s too, and stay. This can’t be undone.</string>
     <!-- Question asked by the Delete Space button. %@ is the Space's name. -->
     <string name="space_delete_title">Delete “%s”?</string>
-    <!-- Name shown for the Space the app made itself, until the person gives it a name. A Space is a set of tabs kept apart from the others, such as home and work. -->
+    <!-- Name shown for the Space the app made itself, until the person gives it a name. A Space is a set of tabs kept apart from the others, such as home and work. Also the name of that Space's shortcut in Android's launcher. -->
     <string name="space_home">Home</string>
     <!-- Heading over the icons to choose among for a Space, where one is made and where one is edited. The icons are emoji. -->
     <string name="space_icon">Icon</string>
@@ -1029,7 +1031,7 @@
     <string name="tabs_move_up">Move Tab Up</string>
     <!-- Command in the Mac's File menu, after 'Move to Space…', and in the command bar: the tab in front leaves its window and opens in a window of its own, with its page as it was. -->
     <string name="tabs_move_to_new_window">Move Tab to New Window</string>
-    <!-- Button at the end of the strip of tabs, and command (Command-T on a Mac): open an empty tab. -->
+    <!-- Button at the end of the strip of tabs, and command (Command-T on a Mac): open an empty tab. Also a shortcut of the app in Android's launcher (shown when the app's icon is touched and held, or pinned to the home screen): there it should be short, about ten letters. -->
     <string name="tabs_new">New Tab</string>
     <!-- Command in the Mac's Window menu (Control-Tab): bring the next tab in the row in front; from the last, the first. -->
     <string name="tabs_next">Show Next Tab</string>

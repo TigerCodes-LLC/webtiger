@@ -65,6 +65,17 @@
                 <data android:scheme="https" />
             </intent-filter>
         </activity>
+        <!-- The way in for the launcher's shortcuts (103): "New Tab", "New Private Window" and
+             two Spaces, which the app gives the launcher while it is in front (Shortcuts.kt).
+             An alias of the window's activity, so that each reaches the one window, as it is;
+             not exported, so that no other app can start it, and with no filter, so that
+             nothing finds it by what it asks: the launcher starts a shortcut on the app's
+             behalf, which it may do for an activity that is not exported. The window answers
+             what is asked of it by this name only. -->
+        <activity-alias
+            android:name=".FromShortcut"
+            android:exported="false"
+            android:targetActivity=".MainActivity" />
         <!-- For a search for words that are selected in a page (023). The WebView's bar for
              selected text offers "Web search" only when it can see something that answers a
              web search; this is the app's own answerer. It is not exported: no other app sees

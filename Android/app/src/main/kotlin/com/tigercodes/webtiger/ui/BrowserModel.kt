@@ -213,6 +213,8 @@ class BrowserModel(
             // Words another app handed over before there was a window to search in (028).
             wordsWaiting.also { wordsWaiting = null }?.let(::searchFor)
             addressesWaiting.toList().also { addressesWaiting.clear() }.forEach(::openFromOutside)
+            // What the launcher's shortcuts asked before there was a window (103), in order.
+            asksWaiting.toList().also { asksWaiting.clear() }.forEach { it() }
         } catch (_: CoreError) {
             // The core would not open a window: the tab stays empty.
         } finally {
@@ -264,6 +266,46 @@ class BrowserModel(
             return
         }
         session.send(Request(open_address = OpenAddress(window_id = opened.windowId, url = address)))
+    }
+
+    /** What the launcher's shortcuts asked while the window was not open yet: done when it is, in order (103). */
+    private val asksWaiting = mutableListOf<() -> Unit>()
+
+    /**
+     * A shortcut of the launcher asked for a new tab (103): opened as the strip's button opens
+     * one, in front, once the window is open.
+     */
+    fun openTabFromOutside() {
+        if (window == null) {
+            asksWaiting += ::openTabFromOutside
+            return
+        }
+        openTab()
+    }
+
+    /**
+     * A shortcut of the launcher asked for a Space (103): the window is to show it, once it is
+     * open. A Space that is gone (088) is not shown: the list of Spaces is opened instead,
+     * saying so, for another to be chosen. The core's snapshot says when the window shows it.
+     */
+    fun showSpaceFromOutside(id: Long) {
+        val opened = window
+        if (opened == null) {
+            asksWaiting += { showSpaceFromOutside(id) }
+            return
+        }
+        session.scope.launch {
+            try {
+                session.core.request(Request(switch_space = SwitchSpace(window_id = opened.windowId, space_id = id)))
+            } catch (refused: CoreError.Refused) {
+                if (refused.code == "space.unknown") {
+                    openSpaces()
+                    spaceGoneAsked = true
+                }
+            } catch (_: CoreError) {
+                // The core did not answer: the window is as it was.
+            }
+        }
     }
 
     /**
@@ -1130,6 +1172,13 @@ class BrowserModel(
         private set
 
     /**
+     * A shortcut of the launcher asked for a Space that is gone (103), and the list of Spaces
+     * was opened for another to be chosen: the list says so, until it is closed.
+     */
+    var spaceGoneAsked by mutableStateOf(false)
+        private set
+
+    /**
      * Clears what the pages of the Space the window shows kept (089), which the person was
      * asked about and said yes to, and closes the list. What the core would not do, or the
      * shell could not, leaves the list open, with the code in [spaceRefusal]: that the Space
@@ -1238,6 +1287,7 @@ class BrowserModel(
     /** Opens the list of Spaces: asked for anew, with nothing said of an earlier refusal. */
     fun openSpaces() {
         spaceRefusal = null
+        spaceGoneAsked = false
         showingSpaces = true
         askForSpaces()
     }
@@ -1303,6 +1353,7 @@ class BrowserModel(
     /** The list is closed with nothing changed. */
     fun closeSpaces() {
         showingSpaces = false
+        spaceGoneAsked = false
     }
 
     /** The window is to show another Space, and the list is closed. The core's snapshot says when it shows it. */
@@ -1310,6 +1361,7 @@ class BrowserModel(
         val window = windowId ?: return
         session.send(Request(switch_space = SwitchSpace(window_id = window, space_id = id)))
         showingSpaces = false
+        spaceGoneAsked = false
     }
 
     /**

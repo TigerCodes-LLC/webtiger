@@ -34,6 +34,7 @@ import com.tigercodes.webtiger.ui.StartFailed
 import com.tigercodes.webtiger.ui.WindowKeys
 import com.tigercodes.webtiger.webview.AppPermissions
 import com.tigercodes.webtiger.webview.pickerTypes
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     /** The app's own permissions, while this window is their way to ask the system (014). */
@@ -57,6 +58,9 @@ class MainActivity : ComponentActivity() {
             // Whatever the person said: what the app now holds is what counts.
             answered.also { answered = null }?.invoke()
         }
+
+    /** The launcher's shortcuts (103), given while the app is in front. */
+    private val shortcuts by lazy { LauncherShortcuts(applicationContext) }
 
     /** What is given what the system's file picker picked (019): one picker is open at a time. */
     private var picked: ((List<String>) -> Unit)? = null
@@ -102,9 +106,21 @@ class MainActivity : ComponentActivity() {
         }
         val window = ViewModelProvider(this)[WindowHolder::class.java]
         // Started with what another app handed over, words to search for (028) or an address
-        // to open (031): the core is asked once the window is open. Not when the window is
-        // being made again from what it was: it was asked then.
-        if (savedInstanceState == null) session.getOrNull()?.let { running -> handedOver(intent, window.model(running)) }
+        // to open (031), or by a shortcut of the launcher (103): the core is asked once the
+        // window is open. Not when the window is being made again from what it was: it was
+        // asked then.
+        if (savedInstanceState == null) {
+            session.getOrNull()?.let { running ->
+                handedOver(intent, window.model(running))
+                if (Shortcuts.asked(intent) == ShortcutAsk.NewPrivateWindow) {
+                    // The first window opens behind the private one, as it is there when a
+                    // private window is opened from it: its way back names its Space.
+                    val first = window.model(running)
+                    running.scope.launch { first.open() }
+                    window.showPrivate(running)
+                }
+            }
+        }
         // The window is drawn by Compose, inside a view of the app's own that lets the system's
         // Autofill reach the page it shows (032, ui/FillableWindow.kt).
         val drawn =
@@ -114,6 +130,9 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(LocalWindowKeys provides keys) {
                             session.fold(
                                 onSuccess = { running ->
+                                    // The launcher's shortcuts follow the Spaces the first
+                                    // window knows, while the app is in front (103).
+                                    ShortcutsFollowSpaces(window.model(running), running, shortcuts)
                                     // One window at a time (037 §5.3): the private window while
                                     // it is shown, otherwise the first. Each is a window of its
                                     // own, with its own state: neither is drawn as the other.
@@ -147,10 +166,11 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = keys.handle(event) || super.dispatchKeyEvent(event)
 
     /**
-     * What another app handed over while the window is there, words (028) or an address (031):
-     * the window comes forward, and the core is asked. It goes to the app's first window, and
-     * never to a private one (037): when a private window is what is shown, the first window
-     * is shown again, with what was handed over; the private one stays open behind.
+     * What another app handed over while the window is there, words (028) or an address (031),
+     * or what a shortcut of the launcher asks (103): the window comes forward, and the core is
+     * asked. It goes to the app's first window, and never to a private one (037): when a
+     * private window is what is shown, the first window is shown again, with what was handed
+     * over; the private one stays open behind. A shortcut for a private window shows one.
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -158,7 +178,11 @@ class MainActivity : ComponentActivity() {
         if (launch.catalogue) return
         (application as WebTigerApp).session(launch).getOrNull()?.let { running ->
             val window = ViewModelProvider(this)[WindowHolder::class.java]
-            if (handedOver(intent, window.model(running))) window.leavePrivate()
+            if (Shortcuts.asked(intent) == ShortcutAsk.NewPrivateWindow) {
+                window.showPrivate(running)
+            } else if (handedOver(intent, window.model(running))) {
+                window.leavePrivate()
+            }
         }
     }
 
@@ -305,17 +329,28 @@ class MainActivity : ComponentActivity() {
         }
 
         /**
-         * Hands a window's model what an intent carries from another app: words, or an address.
-         * Not when the system is making the window again from the list of recent apps: the
-         * intent it brings then is the one the window was first started with, and what that
-         * carried was handed over the first time.
+         * Hands a window's model what an intent carries from another app: words, or an address;
+         * or what a shortcut of the launcher asks of it (103). Not when the system is making the
+         * window again from the list of recent apps: the intent it brings then is the one the
+         * window was first started with, and what that carried was handed over the first time.
          */
         fun handedOver(intent: Intent?, model: BrowserModel): Boolean {
             if (intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
             searchWords(intent, model)
             openAddress(intent, model)
-            // Whether there was anything to hand over: words, or an address.
-            return (intent?.action == ACTION_SEARCH_WORDS && !intent.getStringExtra(EXTRA_WORDS).isNullOrBlank()) || address(intent) != null
+            // What a shortcut of the launcher asks of the first window (103). A private
+            // window is the activity's to show.
+            val asked = Shortcuts.asked(intent)
+            when (asked) {
+                ShortcutAsk.NewTab -> model.openTabFromOutside()
+                is ShortcutAsk.ShowSpace -> model.showSpaceFromOutside(asked.id)
+                ShortcutAsk.NewPrivateWindow, null -> Unit
+            }
+            // Whether there was anything for the first window: words, an address, or a shortcut's ask.
+            return (intent?.action == ACTION_SEARCH_WORDS && !intent.getStringExtra(EXTRA_WORDS).isNullOrBlank()) ||
+                address(intent) != null ||
+                asked == ShortcutAsk.NewTab ||
+                asked is ShortcutAsk.ShowSpace
         }
 
         /** `--ez webtiger.catalogue true`: the design catalogue instead of a browser (004). Debuggable builds only. */

@@ -951,6 +951,7 @@ internal enum class CatalogueSpaces(@StringRes val title: Int) {
     NEW_SHARED(R.string.catalogue_state_spaces_new_shared),
     REFUSED(R.string.catalogue_state_spaces_refused),
     RENAME(R.string.catalogue_state_spaces_rename),
+    GONE(R.string.catalogue_state_spaces_gone),
     ;
 
     companion object {
@@ -1000,6 +1001,7 @@ internal fun CatalogueSpacesList(state: CatalogueSpaces, modifier: Modifier = Mo
                 spaces = CatalogueSpaces.spaces,
                 shownId = 2,
                 refusal = "space.too_many".takeIf { state == CatalogueSpaces.REFUSED },
+                gone = state == CatalogueSpaces.GONE,
                 onShow = {},
                 onMake = { _, _, _, _ -> },
                 onEdit = { _, _, _, _ -> },
