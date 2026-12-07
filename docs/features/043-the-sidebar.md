@@ -163,6 +163,7 @@ So the rows are now made as they come into view, on the Mac and the iPad (one vi
 ## 9. What is not verified
 
 - **A tablet.** The iPad's sidebar ran on the iPad simulator; Android's in JVM tests at a tablet's width, and never on a device or an emulator at that width (the emulator here is a phone's). No app was run on a tablet.
+- **Found at a tablet's width, not yet mended** (2026-12-06). With the emulator at a tablet's width (`wm density 200`), `AppWindowTest`'s accessibility checks over the catalogue find the Favourites' tiles pressable over 28 dp of their 48. The catalogue's window is short there, and the rows under the tiles are scrolled to bring the tab in front into view, so the first row is partly scrolled away under the tiles. In the screen's accessibility nodes that row still reaches above the list's top, over the tiles' lower 20 dp, and the tiles are reported as what is left. Drawn, nothing overlaps: the list cuts what it draws at its edge. No test at the gate's width can see it, as a phone has no sidebar.
 - **A window made narrow and wide again** (an iPad's in a split; a phone unfolded): the model's test; no app test changes a window's width.
 - **A phone's switcher** (000 §6.4): not built. A phone has the strip.
 - **The choice across a quit, in an app:** tested on the Mac (`QuitTests`, §8), where the app itself is ended and started again on a store on disk. On a touch screen it is not: the iPhone has no switch, and the iPad simulator is not the gate's.
