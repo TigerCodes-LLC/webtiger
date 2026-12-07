@@ -98,6 +98,29 @@ public final class BrowserModel {
         didSet { isPrivate = isPrivate || opensPrivate }
     }
 
+    /// The window draws a Quick window the core has opened (101), by its id, and opens none.
+    /// Set before it opens.
+    var drawsQuickWindow: UInt64? {
+        didSet { isQuick = isQuick || drawsQuickWindow != nil }
+    }
+
+    /// The window is a Quick window (101): one page, apart from the Spaces, in no row.
+    public private(set) var isQuick = false
+    /// The core has closed the window (101): a Quick window moved into its Space, or whose
+    /// tab another window took, whose page closed itself, or whose Space went.
+    public private(set) var isClosedByTheCore = false
+    /// The Quick windows this window is to open (101), by the core's ids: for an address
+    /// from another app, and for what a Quick window's page opened. Taken by the view.
+    public internal(set) var quickWindowsToOpen: [UInt64] = []
+    /// Those this window has asked to be opened already: a snapshot names what its page
+    /// opened until a window draws it.
+    @ObservationIgnored var quickWindowsAsked: Set<UInt64> = []
+    /// A browser window is to be opened (101): a Quick window moved in while no browser window
+    /// was open, whose tab the window opened takes. Taken by the view.
+    public internal(set) var opensABrowserWindow = false
+    /// An address from another app opens in a Quick window (101): on a Mac, which draws one.
+    var drawsQuickWindows = BrowserModel.systemDrawsQuickWindows
+
     /// Why the core would not make a Space, by its code: said on the page that asked.
     public internal(set) var spaceRefusal: String?
     /// The warning before going on past a certificate is open (026): for this failure of the
@@ -193,6 +216,13 @@ public final class BrowserModel {
     /// Opens the window in the core. Call once, when the view appears.
     public func open() async {
         guard window == nil else { return }
+        // A Quick window (101) is the core's already: it is drawn, and nothing more is asked.
+        if let quick = drawsQuickWindow {
+            window = try? await session.drawWindow(quick) { [weak self] snapshot in
+                self?.apply(snapshot)
+            }
+            return
+        }
         window = try? await session.openWindow(private: opensPrivate) { [weak self] snapshot in
             self?.apply(snapshot)
         }
@@ -203,6 +233,7 @@ public final class BrowserModel {
         // window's to open (037).
         if !opensPrivate {
             openWhatWaited()
+            handOver()
         }
         await openWaitingWindows(window?.keptToOpen ?? 0)
     }
@@ -210,7 +241,12 @@ public final class BrowserModel {
     public func close() {
         guard let window else { return }
         self.window = nil
-        session.closeWindow(window)
+        // A window the core has closed is only drawn no more (101).
+        if isClosedByTheCore {
+            session.stopDrawing(window)
+        } else {
+            session.closeWindow(window)
+        }
     }
 
     /// The tab the window's controls act on: the one in front. Until the first snapshot says
@@ -474,63 +510,6 @@ public final class BrowserModel {
         tab.webViewID != 0
     }
 
-    // MARK: Sites (039)
-
-    /// The tab in front can be kept, or is a Site that can be let go: the one command has
-    /// something to do.
-    public var canKeepOrLetGo: Bool {
-        tab.kept || hasPage
-    }
-
-    /// Keeps a tab as a Site, or lets it go when it is one (039). What either means, and
-    /// where the tab then sits, is the core's.
-    public func keepOrLetGo(_ id: UInt64) {
-        let kept = id == tab.tabID ? tab.kept : tabs.first { $0.tabID == id }?.kept ?? false
-        if kept {
-            var letGo = WTLetGoSite()
-            letGo.tabID = id
-            send(.letGoSite(letGo))
-        } else {
-            var keep = WTKeepTab()
-            keep.tabID = id
-            send(.keepTab(keep))
-        }
-    }
-
-    /// The same for the tab in front: what the menu's item and its key ask.
-    public func keepOrLetGoTheTabInFront() {
-        guard let frontTabID, canKeepOrLetGo else { return }
-        keepOrLetGo(frontTabID)
-    }
-
-    /// The words of the command that sends the Site in front back to its home, with its
-    /// name ("Return to Mail"); the words with no name when the tab in front is not a Site
-    /// that is away, for which the command is grey.
-    public var returnWords: String {
-        tab.away ? Self.returnWords(to: tab.siteName) : Words.sitesReturnSite.string()
-    }
-
-    /// "Return to Mail": for a Site by the name it was kept with. A Site kept with no name
-    /// is not named.
-    static func returnWords(to name: String, locale: Locale = .current) -> String {
-        name.isEmpty ? Words.sitesReturnSite.string(locale) : Words.sitesReturn.filled(name, locale: locale)
-    }
-
-    /// Sends a Site back to its home (039). Whether the tab is one that is away is the
-    /// core's to say: for any other it does nothing.
-    public func sendHome(_ id: UInt64) {
-        var send = WTSendSiteHome()
-        send.tabID = id
-        self.send(.sendSiteHome(send))
-    }
-
-    /// The same for the tab in front, when it is a Site that is away: what the menu's item
-    /// and its key ask.
-    public func sendHomeTheTabInFront() {
-        guard let frontTabID, tab.away else { return }
-        sendHome(frontTabID)
-    }
-
     private func apply(_ snapshot: WTWindowSnapshot) {
         // Another tab came in front: what was typed was typed for the tab that was there. (The
         // window's first snapshot names its first tab, and is no switch: what was typed before
@@ -564,6 +543,13 @@ public final class BrowserModel {
         undoKind = snapshot.undo
         undoArrangementKind = snapshot.undoArrangement
         isPrivate = opensPrivate || snapshot.privateWindow
+        isQuick = drawsQuickWindow != nil || snapshot.quickWindow
+        if snapshot.closed {
+            isClosedByTheCore = true
+        }
+        // What a Quick window's page opened in a window of its own (101): each a Quick window,
+        // asked for once.
+        askForQuickWindows(snapshot.openedWindows)
         // The zoom bar is the window's, and says the level of the page shown: with no page
         // there that can be zoomed, it has nothing to say.
         if isZooming, !pageShown.hasZoom {

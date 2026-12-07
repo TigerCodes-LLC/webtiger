@@ -1,0 +1,167 @@
+// A Quick window (101), on a Mac: one page under a bar, apart from the Spaces. The bar has Back,
+// Forward, and Reload or Stop; the page's title and, under it, its address as words, with the
+// padlock or the warning where there is one; and "Open in" the Space, which moves the page into
+// it as a tab. What the page asks is asked under the bar, as in a browser window. The window is
+// the core's: its tab, where it goes and when it is closed are the core's to say.
+#if os(macOS)
+    public import SwiftUI
+    import WTContract
+    import WTDesign
+
+    public struct QuickWindowView: View {
+        @State private var model: BrowserModel
+        private let session: BrowserSession
+        @Environment(\.dismiss) private var dismiss
+
+        /// Draws the Quick window the core opened as `windowID`.
+        public init(session: BrowserSession, windowID: UInt64) {
+            self.session = session
+            let model = BrowserModel(session: session)
+            model.drawsQuickWindow = windowID
+            _model = State(initialValue: model)
+        }
+
+        public var body: some View {
+            VStack(spacing: 0) {
+                bar
+                // What the page asks the person (014): under the bar, as in a browser window.
+                if let asked = model.prompt {
+                    PromptBar(prompt: asked) { model.answerPrompt(allow: $0, text: $1, silence: $2, secret: $3) }
+                        .id(asked.promptID)
+                }
+                if model.isZooming {
+                    ZoomBar(model: model)
+                }
+                progress
+                Pages(model: model, engine: session.engine)
+            }
+            .navigationTitle(title)
+            .focusedSceneValue(\.quickWindowCommands, QuickWindowCommands(model: model))
+            .task { await model.open() }
+            // What its page opened in a window of its own (101): each a Quick window too.
+            .modifier(OpensQuickWindows(model: model))
+            // Moved into its Space, or ended by the core otherwise: the window goes.
+            .onChange(of: model.isClosedByTheCore) { _, closed in
+                if closed {
+                    dismiss()
+                }
+            }
+            .onDisappear { model.close() }
+        }
+
+        /// The page's title, or, before it has one, its host; the app's name before either.
+        private var title: String {
+            if !model.tab.title.isEmpty {
+                return model.tab.title
+            }
+            if !model.tab.address.host.isEmpty {
+                return model.tab.address.host
+            }
+            return Words.appName.string()
+        }
+
+        private var bar: some View {
+            HStack(spacing: Tokens.Space.s) {
+                button(Words.toolbarBack, symbol: "chevron.backward", identifier: "quick-back", enabled: model.pageShown.canGoBack) {
+                    model.perform(.back)
+                }
+                button(
+                    Words.toolbarForward,
+                    symbol: "chevron.forward",
+                    identifier: "quick-forward",
+                    enabled: model.pageShown.canGoForward
+                ) {
+                    model.perform(.forward)
+                }
+                if model.pageShownIsLoading {
+                    button(Words.toolbarStop, symbol: "xmark", identifier: "quick-stop", enabled: true) { model.perform(.stop) }
+                } else {
+                    button(Words.toolbarReload, symbol: "arrow.clockwise", identifier: "quick-reload", enabled: model.hasPage) {
+                        model.perform(.reload)
+                    }
+                }
+                words
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                openIn
+            }
+            .padding(.horizontal, Tokens.Space.m)
+            .padding(.vertical, Tokens.Space.xs)
+            .frame(minHeight: Tokens.Size.toolbarHeight)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(Words.quickLabel))
+        }
+
+        /// The page's title, and under it its address, as the address field would show it: words,
+        /// not a field (D6). The mark says how the page came where there is something to say.
+        private var words: some View {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: title)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("quick-title")
+                HStack(spacing: Tokens.Space.xs) {
+                    if model.tab.address.security == .secure || model.tab.address.security == .insecure {
+                        SecurityMark(security: model.tab.address.security)
+                            .imageScale(.small)
+                    }
+                    Text(verbatim: model.tab.address.display)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("quick-address")
+                }
+            }
+        }
+
+        /// "Open in" the Space, with its colour's mark: the page goes into it as a tab (⌘O).
+        private var openIn: some View {
+            Button {
+                model.moveIntoItsSpace()
+            } label: {
+                HStack(spacing: Tokens.Space.xs) {
+                    if Tokens.SpaceColour.paint(model.spaceColour) != nil {
+                        SpaceMark(colour: model.spaceColour)
+                    }
+                    Text(verbatim: model.openInWords)
+                        .lineLimit(1)
+                }
+                .frame(minHeight: BrowserWindowView.hitSize)
+            }
+            // Neutral, as every button with words is (F14).
+            .buttonStyle(.bordered)
+            .tint(.primary)
+            .disabled(!model.canMoveIntoItsSpace)
+            .accessibilityIdentifier("quick-open-in")
+        }
+
+        private var progress: some View {
+            GeometryReader { geometry in
+                Rectangle()
+                    .fill(Tokens.Palette.accent)
+                    .frame(width: geometry.size.width * (model.isLoading ? max(model.tab.progress, 0.05) : 0))
+                    .animation(.easeOut(duration: 0.2), value: model.tab.progress)
+            }
+            .frame(height: Tokens.Size.progressHeight)
+            .background(Tokens.Palette.hairline)
+            .accessibilityHidden(true)
+        }
+
+        private func button(
+            _ title: Word,
+            symbol: String,
+            identifier: String,
+            enabled: Bool,
+            action: @escaping () -> Void
+        ) -> some View {
+            Button(action: action) {
+                Label { Text(title) } icon: { Image(systemName: symbol) }
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: BrowserWindowView.hitSize, minHeight: BrowserWindowView.hitSize)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .disabled(!enabled)
+            .accessibilityIdentifier(identifier)
+        }
+    }
+#endif

@@ -29,10 +29,16 @@ public final class BrowserSession {
     private var keptWaiting = 0
     /// The tab the next window opened is to have, moved to it from the window it is in (097).
     private var tabForTheNextWindow: UInt64?
+    /// How each browser window that is drawn is brought forward (101), by the window of the
+    /// core's it draws.
+    private var forward: [UInt64: @MainActor () -> Void] = [:]
     private var listening: Task<Void, Never>?
     /// Where the import page has its file from (085): the system's picker in the app started
     /// for real; in fake mode, and in a test, what a suite gave it, or nothing.
     var importSource = ImportSource.given(nil)
+    /// What fake mode hands the app as the system hands it links pressed in other apps (101),
+    /// for the first browser window that is not private to hand over; taken once.
+    var handing: Handing?
     /// What the system says of its memory, passed on to the core (055). `nil` in a session
     /// that does not listen to the system: a test's, and fake mode's.
     private(set) var memory: MemoryWatch?
@@ -131,6 +137,7 @@ public final class BrowserSession {
             // In fake mode nothing of the person's is touched: not their clipboard either.
             let session = BrowserSession(core: core, engine: engine, clipboard: fake ? .ownOfTheApp : .system, preview: preview)
             session.importSource = importSource(fake: fake, environment: environment)
+            session.handing = handed(fake: fake, environment: environment)
             if hearsTheSystemsMemory(fake: fake) {
                 let memory = MemoryWatch(core: core)
                 memory.listen()
@@ -151,6 +158,19 @@ public final class BrowserSession {
         /// put on the screen; with none given, no file. In the app itself, the picker.
         static func importSource(fake: Bool, environment: [String: String]) -> ImportSource {
             fake ? .given(environment["WEBTIGER_FAKE_IMPORT"].map { Data($0.utf8) }) : .picker
+        }
+
+        /// Addresses fake mode hands the app (101), as the system hands it a link pressed in
+        /// another app, which a test cannot have the system do to a copy of the app that is
+        /// running: `WEBTIGER_FAKE_HAND`, with spaces or lines between them, so many seconds
+        /// apart (`WEBTIGER_FAKE_HAND_EVERY`). None without the seconds, and none outside
+        /// fake mode.
+        static func handed(fake: Bool, environment: [String: String]) -> Handing? {
+            let addresses = (environment["WEBTIGER_FAKE_HAND"] ?? "").split(whereSeparator: \.isWhitespace).map(String.init)
+            guard fake, !addresses.isEmpty, let every = Int(environment["WEBTIGER_FAKE_HAND_EVERY"] ?? ""), every > 0 else {
+                return nil
+            }
+            return Handing(addresses: addresses, every: .seconds(every))
         }
 
         /// Fake mode's knobs, as a suite set them in what the app was started with.
@@ -296,17 +316,7 @@ public final class BrowserSession {
         guard case let .windowOpened(opened) = try await core.request(.openWindow(open)) else {
             throw CoreError.refused(code: "response.unexpected", field: "")
         }
-        var subscribe = WTSubscribe()
-        subscribe.window.windowID = opened.windowID
-        guard case let .subscribed(subscribed) = try await core.request(.subscribe(subscribe)) else {
-            throw CoreError.refused(code: "response.unexpected", field: "")
-        }
-        windows[subscribed.subscriptionID] = update
-        // The first snapshot follows the answer at once, and may have been taken off the events
-        // before this was told its subscription's id.
-        if let first = unclaimed.removeValue(forKey: subscribed.subscriptionID) {
-            update(first)
-        }
+        let subscriptionID = try await subscribe(opened.windowID, update: update)
         // The kept windows that wait (096) are the first window's to open, once a run.
         var keptToOpen = 0
         if !asPrivate {
@@ -317,8 +327,38 @@ public final class BrowserSession {
             }
         }
         return OpenedWindow(
-            windowID: opened.windowID, tabID: opened.tabID, subscriptionID: subscribed.subscriptionID, keptToOpen: keptToOpen
+            windowID: opened.windowID, tabID: opened.tabID, subscriptionID: subscriptionID, keptToOpen: keptToOpen
         )
+    }
+
+    /// Draws a window the core has opened already (a Quick window, 101), and delivers its
+    /// snapshots to `update` until it is closed. Its tab is the one its first snapshot names.
+    func drawWindow(_ windowID: UInt64, update: @escaping @MainActor (WTWindowSnapshot) -> Void) async throws -> OpenedWindow {
+        opening += 1
+        defer {
+            opening -= 1
+            if opening == 0 {
+                unclaimed.removeAll()
+            }
+        }
+        let subscriptionID = try await subscribe(windowID, update: update)
+        return OpenedWindow(windowID: windowID, tabID: 0, subscriptionID: subscriptionID)
+    }
+
+    /// Subscribes to a window's snapshots, and hands them to `update`: the first among them.
+    private func subscribe(_ windowID: UInt64, update: @escaping @MainActor (WTWindowSnapshot) -> Void) async throws -> UInt64 {
+        var subscribe = WTSubscribe()
+        subscribe.window.windowID = windowID
+        guard case let .subscribed(subscribed) = try await core.request(.subscribe(subscribe)) else {
+            throw CoreError.refused(code: "response.unexpected", field: "")
+        }
+        windows[subscribed.subscriptionID] = update
+        // The first snapshot follows the answer at once, and may have been taken off the events
+        // before this was told its subscription's id.
+        if let first = unclaimed.removeValue(forKey: subscribed.subscriptionID) {
+            update(first)
+        }
+        return subscribed.subscriptionID
     }
 
     /// The next window opened is to have this tab, moved to it from the window it is in (097).
@@ -333,11 +373,39 @@ public final class BrowserSession {
         return keptWaiting
     }
 
+    /// What fake mode hands the app (101), for the window that asks first; nothing after it.
+    func takeHanding() -> Handing? {
+        defer { handing = nil }
+        return handing
+    }
+
     func closeWindow(_ window: OpenedWindow) {
-        windows[window.subscriptionID] = nil
+        stopDrawing(window)
         var close = WTCloseWindow()
         close.windowID = window.windowID
         _ = core.send(.closeWindow(close))
+    }
+
+    /// The window is drawn no more, and its snapshots go to nobody: for a window the core has
+    /// closed itself (a Quick window, 101), which nobody need ask it to close.
+    func stopDrawing(_ window: OpenedWindow) {
+        windows[window.subscriptionID] = nil
+        forward[window.windowID] = nil
+    }
+
+    /// A browser window says how it is brought forward, once it is drawn (101): by the window
+    /// of the core's it draws.
+    func drawn(_ windowID: UInt64, bringsItForward: @escaping @MainActor () -> Void) {
+        forward[windowID] = bringsItForward
+    }
+
+    /// Brings forward the window that draws a window of the core's (101). False where none
+    /// does.
+    @discardableResult
+    func bringForward(_ windowID: UInt64) -> Bool {
+        guard let bring = forward[windowID] else { return false }
+        bring()
+        return true
     }
 
     private func receive(_ event: WTEvent.OneOf_Kind) {

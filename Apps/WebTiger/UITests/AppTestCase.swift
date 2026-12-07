@@ -34,13 +34,20 @@ class AppTestCase: XCTestCase {
     /// apart, each as a link from another app is opened (063). With `guardRules`, Guard has
     /// those rules, a rule to a line, where fake mode has none (064, 076). With `importFile`,
     /// the import page has that text as the file a person chose (085): the system's picker
-    /// is a dialog of the system's, which no test puts on the screen.
+    /// is a dialog of the system's, which no test puts on the screen. With `hand` and
+    /// `handEvery`, the app is handed those addresses, so many seconds apart, as the system
+    /// hands it a link pressed in another app (101): no test can have the system hand one to
+    /// a copy of the app that is running.
     func launch(
         start: String?, firstRun: Bool = false, icons: Bool = false, clockStep: Int = 0, sleepAfter: Int = 0, liveTabs: Int = 0,
         memoryShortEvery: Int = 0, standardSession: Bool = false, open: [String] = [], openEvery: Int = 0, guardRules: String = "",
-        importFile: String = ""
+        importFile: String = "", hand: [String] = [], handEvery: Int = 0
     ) -> XCUIApplication {
         let app = inFakeMode(start: start, firstRun: firstRun)
+        if !hand.isEmpty {
+            app.launchEnvironment["WEBTIGER_FAKE_HAND"] = hand.joined(separator: " ")
+            app.launchEnvironment["WEBTIGER_FAKE_HAND_EVERY"] = String(handEvery)
+        }
         if !guardRules.isEmpty {
             app.launchEnvironment["WEBTIGER_FAKE_GUARD"] = guardRules
         }

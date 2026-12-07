@@ -144,6 +144,8 @@ public struct BrowserWindowView: View {
         .modifier(OffersWindowCommands(model: model, findFocused: $findFocused, showingHistory: $showingHistory))
         .task { await model.open() }
         .modifier(OpensKeptWindows(model: model))
+        // The Quick windows an address from another app opened (101).
+        .modifier(OpensQuickWindows(model: model))
         .onDisappear {
             if closesWithItsView {
                 model.close()
@@ -192,6 +194,8 @@ public struct BrowserWindowView: View {
         }
         #if os(macOS)
         .navigationTitle(windowTitle)
+        // A Quick window moved into this window's Space brings it forward (101).
+        .modifier(BringsItselfForward(model: model))
         #endif
     }
 
@@ -482,23 +486,8 @@ public struct BrowserWindowView: View {
 
 /// The mark beside the address: how the page came (029).
 private extension BrowserWindowView {
-    @ViewBuilder var securityMark: some View {
-        switch model.fieldSecurity {
-        case .secure:
-            Image(systemName: "lock.fill")
-                .foregroundStyle(Tokens.Palette.secure)
-                .accessibilityLabel(Text(Words.addressSecure))
-                .accessibilityIdentifier("security-secure")
-        case .insecure:
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(Tokens.Palette.insecure)
-                .accessibilityLabel(Text(Words.addressInsecure))
-                .accessibilityIdentifier("security-insecure")
-        case .unspecified, .local, .UNRECOGNIZED:
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        }
+    var securityMark: some View {
+        SecurityMark(security: model.fieldSecurity)
     }
 }
 

@@ -4717,6 +4717,30 @@
         }
       }
     },
+    "quick.label": {
+      "comment": "What a screen reader calls the bar of a Quick window, the small window a link from another app opens in, apart from the Spaces (101).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick window"
+          }
+        }
+      }
+    },
+    "quick.open_in": {
+      "comment": "Command (Command-O, on a Mac) and button of a Quick window, the small window a link from another app opens in, apart from the Spaces (101): the page is moved into the Space whose logins it has, as a tab, in front. %@ is the Space's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in %@"
+          }
+        }
+      }
+    },
     "rules.about": {
       "comment": "Under the heading of the rules page: what a rule is. 'Public filter lists' are the lists ad blockers share, such as EasyList.",
       "extractionState": "manual",

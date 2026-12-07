@@ -36,9 +36,18 @@ public struct WindowCommands {
     }
 }
 
+/// What a Quick window offers the menu bar (101): its model. The items for a page act on its
+/// page; ⌘O moves it into its Space; those for tabs, Spaces and a window's row are grey.
+@MainActor
+public struct QuickWindowCommands {
+    let model: BrowserModel
+}
+
 public extension FocusedValues {
     /// The commands of the browser window in front; none when no browser window is.
     @Entry var windowCommands: WindowCommands?
+    /// The commands of the Quick window in front (101); none when no Quick window is.
+    @Entry var quickWindowCommands: QuickWindowCommands?
 }
 
 /// One command: its words, its key, whether it can be chosen now, and what it asks.
@@ -91,18 +100,19 @@ private struct Command: View {
     /// item is grey but the two that close: those close whatever window is there.
     public struct BrowserCommands: Commands {
         @FocusedValue(\.windowCommands) private var window
+        @FocusedValue(\.quickWindowCommands) private var quick
 
         public init() {}
 
         public var body: some Commands {
-            CommandGroup(after: .newItem) { FileItems(window: window) }
+            CommandGroup(after: .newItem) { FileItems(window: window, quick: quick) }
             // In the place of the system's own Undo and Redo, which had ⌘Z (044).
             CommandGroup(replacing: .undoRedo) { UndoItems(window: window) }
             // In the place of the system's own Close, which had ⌘W.
             CommandGroup(replacing: .saveItem) { CloseItems(window: window) }
             CommandGroup(after: .pasteboard) { FindItems(window: window) }
-            CommandGroup(before: .toolbar) { ViewItems(window: window) }
-            CommandMenu(Text(Words.menuHistory)) { HistoryItems(window: window) }
+            CommandGroup(before: .toolbar) { ViewItems(window: window, quick: quick) }
+            CommandMenu(Text(Words.menuHistory)) { HistoryItems(window: window, quick: quick) }
             CommandGroup(after: .windowSize) { TabItems(window: window) }
         }
 
@@ -176,6 +186,7 @@ private struct Command: View {
 
     private struct FileItems: View {
         let window: WindowCommands?
+        let quick: QuickWindowCommands?
         @Environment(\.openWindow) private var openWindow
 
         var body: some View {
@@ -183,9 +194,16 @@ private struct Command: View {
             Command(Words.privateNew, "n", [.command, .shift], enabled: true) { openWindow(id: BrowserWindowView.privateWindows) }
             Command(Words.tabsNew, "t", enabled: window != nil) { window?.model.openTab() }
             Command(Words.toolbarOpenLocation, "l", enabled: window != nil) { window?.openLocation() }
-            // A Preview over the tab in front (100): kept as a tab, ⌘O; or closed, which Esc does
-            // by the panel's own button, as in every panel of the window.
-            Command(Words.previewKeep, "o", enabled: window?.model.preview != nil) { window?.model.keepPreview() }
+            // A Quick window in front (101): its page moved into its Space as a tab, ⌘O.
+            if let quick {
+                Command(saying: quick.model.openInWords, "o", enabled: quick.model.canMoveIntoItsSpace) {
+                    quick.model.moveIntoItsSpace()
+                }
+            } else {
+                // A Preview over the tab in front (100): kept as a tab, ⌘O; or closed, which Esc
+                // does by the panel's own button, as in every panel of the window.
+                Command(Words.previewKeep, "o", enabled: window?.model.preview != nil) { window?.model.keepPreview() }
+            }
             Button {
                 window?.model.closePreview()
             } label: {
@@ -289,17 +307,20 @@ private struct Command: View {
 
     private struct ViewItems: View {
         let window: WindowCommands?
+        let quick: QuickWindowCommands?
         @Environment(\.layoutDirection) private var direction
 
         var body: some View {
             let model = window?.model
-            let zoom = model?.zoom
-            Command(Words.toolbarReload, "r", enabled: model?.hasPage == true) { model?.perform(.reload) }
-            Command(Words.toolbarStop, ".", enabled: model?.pageShownIsLoading == true) { model?.perform(.stop) }
+            // The items for a page act on a Quick window's page while it is in front (101).
+            let page = model ?? quick?.model
+            let zoom = page?.zoom
+            Command(Words.toolbarReload, "r", enabled: page?.hasPage == true) { page?.perform(.reload) }
+            Command(Words.toolbarStop, ".", enabled: page?.pageShownIsLoading == true) { page?.perform(.stop) }
             Divider()
-            Command(Words.zoomIn, "+", enabled: zoom?.canZoomIn == true) { model?.zoom(.in) }
-            Command(Words.zoomOut, "-", enabled: zoom?.canZoomOut == true) { model?.zoom(.out) }
-            Command(Words.zoomReset, "0", enabled: zoom != nil && zoom?.percent != 100) { model?.zoom(.reset) }
+            Command(Words.zoomIn, "+", enabled: zoom?.canZoomIn == true) { page?.zoom(.in) }
+            Command(Words.zoomOut, "-", enabled: zoom?.canZoomOut == true) { page?.zoom(.out) }
+            Command(Words.zoomReset, "0", enabled: zoom != nil && zoom?.percent != 100) { page?.zoom(.reset) }
             Divider()
             // The tabs down the side, or along the top again (043): ⌃⌘S, as a sidebar is
             // shown and hidden in the Mac's own apps.
@@ -332,11 +353,14 @@ private struct Command: View {
 
     private struct HistoryItems: View {
         let window: WindowCommands?
+        let quick: QuickWindowCommands?
 
         var body: some View {
             let model = window?.model
-            Command(Words.toolbarBack, "[", enabled: model?.pageShown.canGoBack == true) { model?.perform(.back) }
-            Command(Words.toolbarForward, "]", enabled: model?.pageShown.canGoForward == true) { model?.perform(.forward) }
+            // Back and Forward act on a Quick window's page while it is in front (101).
+            let page = model ?? quick?.model
+            Command(Words.toolbarBack, "[", enabled: page?.pageShown.canGoBack == true) { page?.perform(.back) }
+            Command(Words.toolbarForward, "]", enabled: page?.pageShown.canGoForward == true) { page?.perform(.forward) }
             // A Site that has wandered is sent back to its home (039), by its name; grey, and
             // with no name to say, when the tab in front is not one.
             Command(

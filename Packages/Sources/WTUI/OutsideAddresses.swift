@@ -1,7 +1,8 @@
 // A link pressed in another app (031): the system hands the app its address, and the window's
 // model hands it to the core as it was given. Whether it is an address to open, and where it
-// opens, is the core's to say: only an address of the web is opened, in a new tab in front.
-// Nothing is made of it here.
+// opens, is the core's to say: only an address of the web is opened; on a Mac in a Quick window
+// (101), where no link rule sends it to a Space (087), whose tab it then is. Nothing is made of
+// it here.
 import SwiftUI
 import WTContract
 
@@ -32,7 +33,9 @@ struct OutsideLinks: ViewModifier {
 public extension BrowserModel {
     /// The system handed the app an address from outside it. The core is told, with the
     /// window it is for. Before the window is open the address waits, with any others, in
-    /// the order they came: each is a link somebody pressed.
+    /// the order they came: each is a link somebody pressed. Where the app draws Quick windows
+    /// (101) it says so, and opens the one the core answers with: each in the order the core
+    /// answers, which is the order they were sent in.
     func openFromOutside(_ address: String) {
         guard let windowID else {
             addressesWaiting.append(address)
@@ -41,7 +44,13 @@ public extension BrowserModel {
         var open = WTOpenAddress()
         open.windowID = windowID
         open.url = address
-        send(.openAddress(open))
+        open.drawsQuickWindow = drawsQuickWindows
+        let answer = session.core.send(.openAddress(open))
+        guard drawsQuickWindows else { return }
+        Task { [weak self] in
+            guard case let .quickWindowOpened(opened) = try? await answer.value else { return }
+            self?.askForQuickWindows([opened.windowID])
+        }
     }
 
     /// The window is open: what waited for it is handed over, once.

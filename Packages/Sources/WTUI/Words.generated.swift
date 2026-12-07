@@ -1968,6 +1968,16 @@ enum Words {
     /// Button in the bar that shows what a page says, from the page's second message on: this page is shown no more messages until another page loads.
     static let promptSilence = Word(key: "prompt.silence")
 
+    /// Quick window
+    ///
+    /// What a screen reader calls the bar of a Quick window, the small window a link from another app opens in, apart from the Spaces (101).
+    static let quickLabel = Word(key: "quick.label")
+
+    /// Open in %@
+    ///
+    /// Command (Command-O, on a Mac) and button of a Quick window, the small window a link from another app opens in, apart from the Spaces (101): the page is moved into the Space whose logins it has, as a tab, in front. %@ is the Space's name.
+    static let quickOpenIn = Word(key: "quick.open_in")
+
     /// One rule to a line, written as the public filter lists are.
     ///
     /// Under the heading of the rules page: what a rule is. 'Public filter lists' are the lists ad blockers share, such as EasyList.
@@ -3100,6 +3110,8 @@ extension Word {
         "prompt.sign_in.not_private",
         "prompt.sign_in.password",
         "prompt.silence",
+        "quick.label",
+        "quick.open_in",
         "rules.about",
         "rules.cancel",
         "rules.command",

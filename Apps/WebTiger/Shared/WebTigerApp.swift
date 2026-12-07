@@ -50,6 +50,20 @@ struct WebTigerApp: App {
             .defaultSize(width: 1100, height: 760)
             .restorationBehavior(.disabled)
             .handlesExternalEvents(matching: [])
+
+            // Quick windows (101): a link from another app that no rule sends to a Space opens
+            // in one, apart from the Spaces. Each draws the window of the core's it is opened
+            // for. The system opens none as the app starts, puts none back when it starts
+            // again, and hands them nothing from other apps.
+            WindowGroup(id: BrowserWindowView.quickWindows, for: UInt64.self) { $window in
+                if case let .started(session) = launch.outcome, let window {
+                    QuickWindowView(session: session, windowID: window)
+                }
+            }
+            .defaultSize(width: 760, height: 600)
+            .defaultLaunchBehavior(.suppressed)
+            .restorationBehavior(.disabled)
+            .handlesExternalEvents(matching: [])
             // The windows' commands in the menu bar, with their keys (034): one menu bar for
             // every window of the app. They are said on the last kind of window there is:
             // each kind brings the system's own File menu with it, and said on an earlier
