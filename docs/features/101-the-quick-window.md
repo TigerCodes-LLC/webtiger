@@ -145,6 +145,7 @@ Listed here as each step is built.
 
 - [ ] The owner's word on §6.
 - [x] The core (step 1): where an address from outside opens, a Quick window as a window of the core's with one tab, what its page opens, moving it into its Space and closing it; contract 1.89.
+- [x] The gate over the core: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-06: `lint`, `core` (1245, and the strings tool's 24), `unit` (655 on the Mac), `build`, the Mac's UI suite (103), `ios` (630 on the iPhone simulator), the iPhone's UI suite (86), `android` (769 and 45 on the JVM) and `android-device` (282 on the emulator).
 - [ ] The Mac (step 2).
 - [ ] Android (step 3), once its form is chosen.
 - [ ] The gate.
