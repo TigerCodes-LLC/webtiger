@@ -1,10 +1,11 @@
 //! `webtiger`: the command line.
 //!
 //! Its commands import another browser's data: `webtiger import arc` (002),
-//! and `webtiger import chrome`, `edge` and `brave` (098). A command line is
-//! a shell like any other: the core's crates give it codes and counts, and
-//! the words are here. It prints counts and the paths it was given, and
-//! never an address or a title from the data it reads.
+//! `webtiger import chrome`, `edge` and `brave` (098), and `webtiger import
+//! firefox` (102). A command line is a shell like any other: the core's
+//! crates give it codes and counts, and the words are here. It prints counts
+//! and the paths it was given, and never an address or a title from the data
+//! it reads.
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -13,10 +14,19 @@ use std::process::ExitCode;
 use clap::{Args, Parser, Subcommand};
 use wt_import::arc::{Options, default_folder, import};
 use wt_import::chromium::{self, Browser};
+use wt_import::firefox::{self, Names};
 use wt_import::{Portable, Summary};
 
 /// The file `import arc` writes when `--out` is not given.
 const DEFAULT_OUT: &str = "webtiger-arc-import.json";
+
+/// The names given the Groups that Firefox keeps no names for: Firefox's own
+/// words for them, in English, as everything here is said (102 D3).
+const FIREFOX_NAMES: Names<'static> = Names {
+    menu: "Bookmarks Menu",
+    unfiled: "Other Bookmarks",
+    mobile: "Mobile Bookmarks",
+};
 
 #[derive(Parser)]
 #[command(name = "webtiger", version, about = "WebTiger's command line")]
@@ -39,15 +49,17 @@ enum Source {
     /// Arc: Spaces, folders, pinned tabs, Favorites, link rules, legacy Boosts
     Arc(ArcArgs),
     /// Chrome: each profile's bookmarks
-    Chrome(ChromiumArgs),
+    Chrome(BrowserArgs),
     /// Edge: each profile's bookmarks
-    Edge(ChromiumArgs),
+    Edge(BrowserArgs),
     /// Brave: each profile's bookmarks
-    Brave(ChromiumArgs),
+    Brave(BrowserArgs),
+    /// Firefox: each profile's bookmarks
+    Firefox(BrowserArgs),
 }
 
 #[derive(Args)]
-struct ChromiumArgs {
+struct BrowserArgs {
     /// The browser's data folder, or a copy of it [default: where it keeps it on this machine]
     #[arg(long, value_name = "FOLDER")]
     from: Option<PathBuf>,
@@ -96,6 +108,9 @@ fn main() -> ExitCode {
         Command::Import {
             source: Source::Brave(args),
         } => import_chromium(Browser::Brave, &args),
+        Command::Import {
+            source: Source::Firefox(args),
+        } => import_firefox(&args),
     };
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
@@ -155,7 +170,7 @@ fn import_arc(args: &ArcArgs) -> Result<(), Failure> {
     Ok(())
 }
 
-fn import_chromium(browser: Browser, args: &ChromiumArgs) -> Result<(), Failure> {
+fn import_chromium(browser: Browser, args: &BrowserArgs) -> Result<(), Failure> {
     let title = browser_title(browser);
     let folder = match &args.from {
         Some(folder) => folder.clone(),
@@ -185,7 +200,53 @@ fn import_chromium(browser: Browser, args: &ChromiumArgs) -> Result<(), Failure>
         words: format!("{} could not be written", out.display()),
         code: "import.output_unwritable",
     })?;
-    report_chromium(title, &folder, &out, &file.summary());
+    report_browser(
+        title,
+        &folder,
+        &out,
+        &file.summary(),
+        "Not read: passwords, cookies, history and open tabs \
+         (docs/features/098-importing-from-chromium-browsers.md).",
+    );
+    Ok(())
+}
+
+fn import_firefox(args: &BrowserArgs) -> Result<(), Failure> {
+    let folder = match &args.from {
+        Some(folder) => folder.clone(),
+        None => firefox::default_folder().ok_or_else(|| Failure {
+            words: "Firefox's data folder was not found on this machine; name it with --from"
+                .to_owned(),
+            code: "firefox.folder_missing",
+        })?,
+    };
+    let out = args
+        .out
+        .clone()
+        .unwrap_or_else(|| PathBuf::from("webtiger-firefox-import.json"));
+    // Checked before reading, so an import is not made only to be refused.
+    if out.exists() && !args.force {
+        return Err(Failure {
+            words: format!("{} exists; pass --force to replace it", out.display()),
+            code: "import.output_exists",
+        });
+    }
+    let file = firefox::import(&folder, &FIREFOX_NAMES).map_err(|error| Failure {
+        words: firefox_error_words(error.code()).to_owned(),
+        code: error.code(),
+    })?;
+    write_private(&out, &file, args.force).map_err(|()| Failure {
+        words: format!("{} could not be written", out.display()),
+        code: "import.output_unwritable",
+    })?;
+    report_browser(
+        "Firefox",
+        &folder,
+        &out,
+        &file.summary(),
+        "Not read: passwords, cookies, history, open tabs, tags and keywords \
+         (docs/features/102-importing-from-firefox.md).",
+    );
     Ok(())
 }
 
@@ -255,7 +316,8 @@ fn report(folder: &Path, out: &Path, summary: &Summary) {
     }
 }
 
-fn report_chromium(title: &str, folder: &Path, out: &Path, summary: &Summary) {
+/// What an import of a browser's bookmarks found, and what it did not read.
+fn report_browser(title: &str, folder: &Path, out: &Path, summary: &Summary, not_read: &str) {
     let mut lines = vec![
         format!("Read {title}'s data in {}", folder.display()),
         format!(
@@ -278,11 +340,7 @@ fn report_chromium(title: &str, folder: &Path, out: &Path, summary: &Summary) {
             lines.push(format!("  {count} × {}", note_words(code)));
         }
     }
-    lines.push(
-        "Not read: passwords, cookies, history and open tabs \
-         (docs/features/098-importing-from-chromium-browsers.md)."
-            .to_owned(),
-    );
+    lines.push(not_read.to_owned());
     lines.push(format!(
         "Wrote {}. It holds your addresses and titles: keep it somewhere private.",
         out.display()
@@ -310,6 +368,14 @@ fn chromium_error_words(code: &str) -> &'static str {
             "the browser keeps its bookmarks encrypted, with a key the system keeps for you, and \
              this importer does not read them"
         }
+        _ => "the import failed",
+    }
+}
+
+fn firefox_error_words(code: &str) -> &'static str {
+    match code {
+        "firefox.folder_missing" => "there is no such folder",
+        "firefox.no_bookmarks" => "no profile in the folder has bookmarks that can be read",
         _ => "the import failed",
     }
 }
@@ -375,6 +441,23 @@ fn note_words(code: &str) -> &str {
              what came after it is not in it"
         }
         "chromium.profile_empty" => "profile with no bookmarks to read, which is no Space",
+        "firefox.address_not_web" => {
+            "bookmark WebTiger cannot open (Firefox's own pages and queries, local files, scripts)"
+        }
+        "firefox.separator" => "separator, which holds nothing to keep",
+        "firefox.keyword" => {
+            "keyword of a bookmark's, which WebTiger has no place for (the bookmark is kept)"
+        }
+        "firefox.row_unknown" => "bookmark row of a kind this importer does not know",
+        "firefox.too_deep" => "folder nested deeper than 32 levels",
+        "firefox.profiles_unreadable" => "list of profiles that could not be read",
+        "firefox.profile_malformed" => "profile listed without its folder",
+        "firefox.profile_outside" => "profile listed in a folder outside Firefox's, not read",
+        "firefox.places_too_large" => "profile whose places.sqlite is larger than any should be",
+        "firefox.places_unreadable" => {
+            "profile whose places.sqlite could not be read (try again, or with Firefox quit)"
+        }
+        "firefox.profile_empty" => "profile with no bookmarks to read, which is no Space",
         other => other,
     }
 }

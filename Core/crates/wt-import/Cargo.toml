@@ -12,6 +12,9 @@ serde.workspace = true
 serde_json.workspace = true
 # Only web addresses are imported: the same parser the address field uses decides.
 wt-core.workspace = true
+# Firefox keeps its bookmarks in an SQLite database (102): read with the same
+# SQLite the store is, already in the core's library.
+rusqlite.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

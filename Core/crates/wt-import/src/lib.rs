@@ -10,6 +10,7 @@
 pub mod arc;
 pub mod bookmarks;
 pub mod chromium;
+pub mod firefox;
 pub mod portable;
 
 pub use portable::{

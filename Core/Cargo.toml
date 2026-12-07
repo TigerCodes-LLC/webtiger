@@ -34,7 +34,8 @@ psl = "2.1"
 getrandom = "0.4"
 # wt-store: SQLite compiled from the bundled amalgamation, so FTS5 and the
 # version are the same on every platform (the build flags are in
-# .cargo/config.toml).
+# .cargo/config.toml). wt-import reads Firefox's bookmarks with it (102), from
+# a copy of the database Firefox keeps them in.
 rusqlite = { version = "0.41", features = ["bundled"] }
 # wt-ffi: the core's single-threaded runtime, its channels and the host
 # bridge's timeouts. Each crate enables the tokio features it needs.

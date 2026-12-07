@@ -16,6 +16,8 @@ clap.workspace = true
 wt-import.workspace = true
 
 [dev-dependencies]
+# Its tests write a Firefox profile's database of their own (102).
+rusqlite.workspace = true
 tempfile.workspace = true
 
 [lints]
