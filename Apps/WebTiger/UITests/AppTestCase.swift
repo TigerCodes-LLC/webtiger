@@ -84,7 +84,9 @@ class AppTestCase: XCTestCase {
             // and then of this device only, where the suite's site is.
             app.launchEnvironment["WEBTIGER_FAKE_ICONS"] = "1"
         }
+        keepThePointerOffTheButtons(of: app, waiting: false)
         app.launch()
+        keepThePointerOffTheButtons(of: app, waiting: true)
         return app
     }
 
@@ -95,9 +97,11 @@ class AppTestCase: XCTestCase {
     func launch(start: String?, byLink address: URL) -> XCUIApplication {
         // Starting the app the usual way ends the copy the test before left running; being
         // started for an address does not. So that copy is ended here first.
+        keepThePointerOffTheButtons(of: XCUIApplication(), waiting: false)
         endEveryCopy()
         let app = inFakeMode(start: start, firstRun: false)
         app.open(address)
+        keepThePointerOffTheButtons(of: app, waiting: true)
         return app
     }
 
@@ -151,8 +155,33 @@ class AppTestCase: XCTestCase {
             app.launchEnvironment["WEBTIGER_PROFILE_FRESH"] = "1"
         }
         startWithOneWindow(app)
+        keepThePointerOffTheButtons(of: app, waiting: false)
         app.launch()
+        keepThePointerOffTheButtons(of: app, waiting: true)
         return app
+    }
+
+    /// Moves the pointer to the middle of the title bar of the app's window: off the buttons at
+    /// its left, and off the page and the window's controls below. Where the pointer rests on the
+    /// green button, the system's popover for it opens, and holds the keyboard a test then types
+    /// with; and where the app is ended meanwhile and started again, the popover opens on the
+    /// new window, wherever that is (gate 131). So it is moved as a test starts the app: from the
+    /// window the test before left (`waiting` false: only where the app is running, with a
+    /// window), and from the new one, once it is open.
+    private func keepThePointerOffTheButtons(of app: XCUIApplication, waiting: Bool) {
+        #if os(macOS)
+            let window = app.windows.firstMatch
+            if waiting {
+                guard window.waitForExistence(timeout: 30) else {
+                    return
+                }
+            } else {
+                guard app.state == .runningForeground, window.exists else {
+                    return
+                }
+            }
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 12)).hover()
+        #endif
     }
 
     /// Waits for the page titled `title` to be the one on screen.
