@@ -62,6 +62,14 @@ final class GuardPanelTests: AppTestCase {
         let on = app.buttons["guard-on"]
         XCTAssertTrue(on.waitForExistence(timeout: 30), "the mark says Guard is on")
         XCTAssertEqual(on.label, "Guard is on for this site")
+        // What can be pressed reaches back over the mark before it, which is no control, and
+        // not over the address after it, which takes the presses there (078).
+        let field = app.textFields["address-field"]
+        XCTAssertLessThanOrEqual(
+            on.frame.maxX,
+            field.frame.minX + 0.5,
+            "the mark is pressed over the address: \(on.frame) and \(field.frame)"
+        )
         audit(app, "a page with Guard's mark")
         press(on)
         let says = app.staticTexts["guard-says"]

@@ -25,6 +25,7 @@ import com.tigercodes.webtiger.core.v1.GuardSwitch
 import com.tigercodes.webtiger.core.v1.GuardView
 import com.tigercodes.webtiger.core.v1.LoadState
 import com.tigercodes.webtiger.core.v1.Response
+import com.tigercodes.webtiger.design.Tokens
 import com.tigercodes.webtiger.design.WebTigerTheme
 import com.tigercodes.webtiger.webview.FakePages
 import com.tigercodes.webtiger.webview.SystemWebViewEngine
@@ -190,11 +191,17 @@ class GuardTest {
             assertTrue("pressed in ${mark.size.width.toDp()}", mark.size.width.toDp() >= 48.dp)
             assertTrue("pressed in ${mark.size.height.toDp()}", mark.size.height.toDp() >= 48.dp)
         }
-        // And the room it takes from the address: a glyph's. The address begins well within
-        // what can be pressed, and not after it.
+        // And the room it takes from the address: a glyph's, with the row's space either side.
+        // What can be pressed reaches back over the mark before it, which is no control, and not
+        // over the address after it, which would take the presses there.
         val field = compose.onNodeWithTag("address-field").fetchSemanticsNode()
-        val taken = with(density) { (field.positionInRoot.x - mark.positionInRoot.x - mark.size.width / 2f).toDp() }
-        assertTrue("the address begins $taken after the mark's middle", taken < 20.dp)
+        val before = compose.onNodeWithTag("security-secure").fetchSemanticsNode()
+        val fieldStart = field.positionInRoot.x
+        val markEnd = mark.positionInRoot.x + mark.size.width
+        assertTrue("what can be pressed ends ${with(density) { (markEnd - fieldStart).toDp() }} into the address", markEnd <= fieldStart)
+        assertTrue("and begins over the mark before it", mark.positionInRoot.x <= before.positionInRoot.x)
+        val taken = with(density) { (fieldStart - before.positionInRoot.x - before.size.width).toDp() }
+        assertEquals("the address begins a glyph's room and two spaces after the mark before it", (20.dp + Tokens.Space.xs * 2).value, taken.value, 1f)
     }
 
     @Test

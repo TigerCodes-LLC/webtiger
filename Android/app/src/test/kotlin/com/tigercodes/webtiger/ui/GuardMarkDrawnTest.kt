@@ -36,8 +36,8 @@ class GuardMarkDrawnTest {
 
     /**
      * What the mark with `tag` draws in the catalogue's window in `state`, in the room it takes
-     * in the row (a glyph's, about the middle of what can be pressed): how many pixels are not
-     * the field's own fill, and how many of those are in a colour (far from any grey).
+     * in the row (a glyph's, at the end of what can be pressed): how many pixels are not the
+     * field's own fill, and how many of those are in a colour (far from any grey).
      */
     private fun drawn(state: CatalogueState, tag: String): Pair<Int, Int> {
         compose.setContent {
@@ -48,8 +48,8 @@ class GuardMarkDrawnTest {
         val bounds = node.boundsInWindow
         val half = with(node.layoutInfo.density) { 10 * density }
         val picture = Snapshots.picture(compose.activity.window.decorView)
-        val left = (bounds.center.x - half).roundToInt()
-        val right = (bounds.center.x + half).roundToInt()
+        val left = (bounds.right - 2 * half).roundToInt()
+        val right = bounds.right.roundToInt()
         val top = (bounds.center.y - half).roundToInt()
         val bottom = (bounds.center.y + half).roundToInt()
         val ground = picture.getPixel(left, top)

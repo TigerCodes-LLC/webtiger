@@ -121,21 +121,24 @@ class GuardWays(
 
 /**
  * Gives a control less room in its row than it can be pressed in: it is measured as it is, laid
- * out as `width` wide, and stands across that room's middle, over the edges of what is beside
- * it.
+ * out as `width` wide, and ends where that room ends, reaching back over what is before it, which
+ * is to be no control. Nothing after it is reached over: what comes next draws over the room's
+ * end and takes the presses there (standing across the room's middle, the mark lost ten of its
+ * 48 dp to the address, which an accessibility check found in a tablet's window).
  */
 private fun Modifier.inTheRoomOf(width: Dp): Modifier =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
         val room = width.roundToPx()
-        layout(room, placeable.height) { placeable.place((room - placeable.width) / 2, 0) }
+        layout(room, placeable.height) { placeable.placeRelative(room - placeable.width, 0) }
     }
 
 /**
  * The mark in the address row: a shield, quiet while Guard is on for the page, and filled and
  * struck through, in the colour of what a person should notice, while it is off. It opens the
  * panel. There is none where there is no page of a site to speak of. It takes a glyph's room
- * in the row, and can be pressed as any control can: over the mark beside it, which is none.
+ * in the row, and can be pressed as any control can: over the mark before it, which is none, and
+ * not over the address after it.
  */
 @Composable
 internal fun GuardMarkButton(model: BrowserModel) {
@@ -150,13 +153,14 @@ internal fun GuardMarkButton(model: BrowserModel) {
                 .clickable(role = Role.Button, onClick = model::openGuard)
                 .testTag(if (on) "guard-on" else "guard-off")
                 .semantics { contentDescription = words },
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.CenterEnd,
     ) {
+        // The glyph in the middle of its room, which is the end of what can be pressed.
         Icon(
             painter = painterResource(if (on) R.drawable.ic_guard else R.drawable.ic_guard_off),
             contentDescription = null,
             tint = if (on) MaterialTheme.colorScheme.onSurfaceVariant else Tokens.Palette.accent.current,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.padding(end = 1.dp).size(18.dp),
         )
     }
 }

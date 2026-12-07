@@ -13,8 +13,11 @@ import WTDesign
 struct GuardMarkButton: View {
     let model: BrowserModel
 
-    /// The room the mark takes in the row: a glyph's. What can be pressed is larger, and
-    /// reaches over the row's edges and the mark beside it, which is no control.
+    /// The room the mark takes in the row: a glyph's. What can be pressed is larger: it ends
+    /// where the room ends, and reaches back over the mark before it, which is no control, and
+    /// the row's edge. Nothing after it is reached over: the address there takes its own
+    /// presses (standing across the room's middle, the mark reached 8 points into it on a
+    /// phone).
     private static let room: CGFloat = 20
     /// How tall the row's other marks are: the field, without its padding.
     private static let line = Tokens.Size.fieldHeight - 2 * Tokens.Space.xs
@@ -22,13 +25,15 @@ struct GuardMarkButton: View {
     var body: some View {
         if let mark = model.guardMark {
             Button { model.openGuard() } label: {
+                // The glyph in the middle of its room, which is the end of what can be pressed.
                 Image(systemName: mark == .on ? "shield" : "shield.slash.fill")
                     .foregroundStyle(mark == .on ? AnyShapeStyle(.secondary) : AnyShapeStyle(Tokens.Palette.accent))
-                    .frame(minWidth: BrowserWindowView.hitSize, minHeight: BrowserWindowView.hitSize)
+                    .frame(width: Self.room)
+                    .frame(minWidth: BrowserWindowView.hitSize, minHeight: BrowserWindowView.hitSize, alignment: .trailing)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, (Self.room - BrowserWindowView.hitSize) / 2)
+            .padding(.leading, Self.room - BrowserWindowView.hitSize)
             .padding(.vertical, (Self.line - BrowserWindowView.hitSize) / 2)
             .accessibilityLabel(Text(mark == .on ? Words.guardMarkOn : Words.guardMarkOff))
             .accessibilityHint(Text(Words.guardMarkHint))
