@@ -66,6 +66,16 @@ internal object TestSitePages {
                 authorization = "",
             ),
             TestSitePage(
+                path = "/retitled",
+                status = "200 OK",
+                type = "text/html",
+                headers = listOf(listOf(TestSitePiece.Text("Cache-Control: no-store"))),
+                body = listOf(TestSitePiece.Text("<!doctype html><title>Waiting</title><h1>Waiting</h1><script>\nsetTimeout(function () { document.title = 'Retitled'; }, "), TestSitePiece.Query("after", or = "6000"), TestSitePiece.Text(");\n</script>")),
+                bytes = "",
+                delayMilliseconds = 0,
+                authorization = "",
+            ),
+            TestSitePage(
                 path = "/push",
                 status = "200 OK",
                 type = "text/html",

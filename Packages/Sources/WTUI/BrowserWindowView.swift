@@ -10,6 +10,8 @@ import WTDesign
 
 public struct BrowserWindowView: View {
     @State private var model: BrowserModel
+    /// This drawing of the window: the commands it makes are told apart from another's by it.
+    @State private var drawing = WindowDrawing()
     private let session: BrowserSession
     @FocusState private var addressFocused: Bool
     @State private var addressSelection: TextSelection?
@@ -32,6 +34,10 @@ public struct BrowserWindowView: View {
     /// What the find bar is open on from the start: for a picture of the bar.
     private let finding: String?
     @Environment(\.dismiss) private var dismiss
+    #if os(macOS)
+        /// The way words run: the menus say left and right as the window is drawn.
+        @Environment(\.layoutDirection) private var direction
+    #endif
     #if !os(macOS)
         /// How wide the window is, as the system classes it: a sidebar has room in a wide
         /// one (043).
@@ -311,8 +317,9 @@ public struct BrowserWindowView: View {
     /// What this window offers by key and by menu (034): its model, and what only the window
     /// can do.
     private var commands: WindowCommands {
-        WindowCommands(
+        var commands = WindowCommands(
             model: model,
+            drawing: drawing,
             openLocation: { addressFocused = true },
             find: {
                 model.openFind()
@@ -321,6 +328,12 @@ public struct BrowserWindowView: View {
             showHistory: { showingHistory = true },
             closeWindow: { dismiss() }
         )
+        #if os(macOS)
+            // What the menus show of the window, as it is now: the menu bar is made again only
+            // where this has changed (034 §9).
+            commands.state = MenuState(of: model, rightToLeft: direction == .rightToLeft)
+        #endif
+        return commands
     }
 
     /// The least a toolbar button measures: a finger's width on a touch screen, less under a pointer.

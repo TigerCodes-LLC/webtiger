@@ -9,9 +9,16 @@ import WTContract
 
 /// What a browser window offers: its model, which says what can be done now, and the few
 /// things only the window itself can do.
+///
+/// Two are equal where the same drawing of the same window made them, and the menus would show
+/// the same of it: each then does what the other does. The window's view makes them anew every
+/// time it is drawn, closures and all, and the menu bar is made again from them only where they
+/// differ: made again, a menu that is open is made again under the pointer (034 §9).
 @MainActor
-public struct WindowCommands {
+public struct WindowCommands: Equatable {
     let model: BrowserModel
+    /// The drawing of the window that made them: what they do goes to its state.
+    let drawing: WindowDrawing
     /// The keyboard goes to the address field, with the whole address selected.
     let openLocation: () -> Void
     /// The find bar opens, with the keyboard in it.
@@ -20,6 +27,10 @@ public struct WindowCommands {
     let showHistory: () -> Void
     /// The window closes, however many tabs it has.
     let closeWindow: () -> Void
+    #if os(macOS)
+        /// What the Mac's menus show of the window: they read this, and never the model.
+        var state = MenuState()
+    #endif
 
     /// Closes the tab in front. On a window's last tab it closes the window, as it does
     /// everywhere on a Mac: the core's own rule is only that a window is never left empty
@@ -34,17 +45,44 @@ public struct WindowCommands {
             closeWindow()
         }
     }
+
+    public nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        #if os(macOS)
+            guard lhs.state == rhs.state else { return false }
+        #endif
+        return lhs.model === rhs.model && lhs.drawing === rhs.drawing
+    }
 }
 
 /// What a Quick window offers the menu bar (101): its model, and its find bar, which only the
 /// window can open with the keyboard in it. The items for a page act on its page; ⌘O moves it
 /// into its Space; those for tabs, Spaces and a window's row are grey.
 @MainActor
-public struct QuickWindowCommands {
+public struct QuickWindowCommands: Equatable {
     let model: BrowserModel
+    /// The drawing of the window that made them: what they do goes to its state.
+    let drawing: WindowDrawing
     /// The find bar opens, with the keyboard in it.
     let find: () -> Void
+    #if os(macOS)
+        /// What the Mac's menus show of the window: they read this, and never the model.
+        var state = MenuState()
+    #endif
+
+    /// Equal where the same drawing of the same window made them, and the menus would show the
+    /// same of it, as a browser window's are.
+    public nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        #if os(macOS)
+            guard lhs.state == rhs.state else { return false }
+        #endif
+        return lhs.model === rhs.model && lhs.drawing === rhs.drawing
+    }
 }
+
+/// One drawing of a window: made with the window's view, and kept for as long as the view is
+/// drawn. The commands one drawing makes go to its own state (where the keyboard is, which
+/// sheet is open); a view drawn again over the same model is another drawing.
+final class WindowDrawing: Sendable {}
 
 public extension FocusedValues {
     /// The commands of the browser window in front; none when no browser window is.
@@ -115,7 +153,9 @@ private struct Command: View {
             CommandGroup(replacing: .saveItem) { CloseItems(window: window) }
             // In the place of the system's own Page Setup… and Print…, at the foot of the File
             // menu (105).
-            CommandGroup(replacing: .printItem) { PrintItems(model: quick?.model ?? window?.model) }
+            CommandGroup(replacing: .printItem) {
+                PrintItems(model: quick?.model ?? window?.model, canPrint: (quick?.state ?? window?.state)?.canPrint == true)
+            }
             CommandGroup(after: .pasteboard) { FindItems(window: window, quick: quick) }
             CommandGroup(before: .toolbar) { ViewItems(window: window, quick: quick) }
             CommandMenu(Text(Words.menuHistory)) { HistoryItems(window: window, quick: quick) }
@@ -141,13 +181,13 @@ private struct Command: View {
         private let opened = MenuClock.shared
 
         var body: some View {
-            let tree = window?.model.treeUndo
+            let tree = window?.state.treeUndo
             // (Read, so that this is worked out again when a menu opens.)
             let typing = opened.times >= 0 && EditUndo.hasTypingToUndo
             Button {
-                EditUndo.undo(orElse: tree?.action)
+                EditUndo.undo(orElse: window?.model.treeUndo?.action)
             } label: {
-                Text(typing ? Words.undoArrangement : tree?.words ?? Words.undoArrangement)
+                Text(typing ? Words.undoArrangement : tree ?? Words.undoArrangement)
             }
             .keyboardShortcut("z")
             .disabled(!typing && tree == nil)
@@ -168,24 +208,20 @@ private struct Command: View {
         @Environment(\.layoutDirection) private var direction
 
         var body: some View {
-            let several = (window?.model.tabs.count ?? 0) > 1
+            let state = window?.state
+            let several = state?.severalTabs == true
             Divider()
             Command(Words.tabsNext, .tab, .control, enabled: several) { window?.model.stepTab(.next) }
             Command(Words.tabsPrevious, .tab, [.control, .shift], enabled: several) { window?.model.stepTab(.previous) }
-            let front = window?.model.frontTabInTheRow
-            let rightToLeft = direction == .rightToLeft
             // With no window in front the two are listed all the same, grey.
-            let moves = window?.model.movesOfTheTabInFront(rightToLeft: rightToLeft) ?? TabMove.both(
-                atTheSide: false,
-                rightToLeft: rightToLeft
-            )
+            let moves = state?.moves ?? TabMove.both(atTheSide: false, rightToLeft: direction == .rightToLeft)
             ForEach(moves) { move in
                 Button {
                     window?.model.moveTheTabInFront(move.step)
                 } label: {
                     Text(move.words)
                 }
-                .disabled(front.map { window?.model.canMove($0, move.step) == true } != true)
+                .disabled(state?.steps.contains(move.step) != true)
             }
         }
     }
@@ -196,33 +232,34 @@ private struct Command: View {
         @Environment(\.openWindow) private var openWindow
 
         var body: some View {
+            let state = window?.state
             // A private window (037): there with any window in front, or none.
             Command(Words.privateNew, "n", [.command, .shift], enabled: true) { openWindow(id: BrowserWindowView.privateWindows) }
             Command(Words.tabsNew, "t", enabled: window != nil) { window?.model.openTab() }
             Command(Words.toolbarOpenLocation, "l", enabled: window != nil) { window?.openLocation() }
             // A Quick window in front (101): its page moved into its Space as a tab, ⌘O.
             if let quick {
-                Command(saying: quick.model.openInWords, "o", enabled: quick.model.canMoveIntoItsSpace) {
+                Command(saying: quick.state.openInWords, "o", enabled: quick.state.canMoveIntoItsSpace) {
                     quick.model.moveIntoItsSpace()
                 }
             } else {
                 // A Preview over the tab in front (100): kept as a tab, ⌘O; or closed, which Esc
                 // does by the panel's own button, as in every panel of the window.
-                Command(Words.previewKeep, "o", enabled: window?.model.preview != nil) { window?.model.keepPreview() }
+                Command(Words.previewKeep, "o", enabled: state?.hasPreview == true) { window?.model.keepPreview() }
             }
             Button {
                 window?.model.closePreview()
             } label: {
                 Text(Words.previewClose)
             }
-            .disabled(window?.model.preview == nil)
-            Command(Words.tabsReopen, "t", [.command, .shift], enabled: window?.model.canReopenClosedTab == true) {
+            .disabled(state?.hasPreview != true)
+            Command(Words.tabsReopen, "t", [.command, .shift], enabled: state?.canReopenClosedTab == true) {
                 window?.model.reopenClosedTab()
             }
             // One command with two names (039): a tab is kept as a Site, a Site is let go.
             Command(
-                window?.model.tab.kept == true ? Words.sitesLetGo : Words.sitesKeep, "d",
-                enabled: window?.model.canKeepOrLetGo == true
+                state?.kept == true ? Words.sitesLetGo : Words.sitesKeep, "d",
+                enabled: state?.canKeepOrLetGo == true
             ) {
                 window?.model.keepOrLetGoTheTabInFront()
             }
@@ -231,27 +268,27 @@ private struct Command: View {
             Button {
                 window?.model.addOrRemoveTheTabInFrontAsAFavourite()
             } label: {
-                Text(window?.model.tab.favourite == true ? Words.favouritesRemove : Words.favouritesAdd)
+                Text(state?.favourite == true ? Words.favouritesRemove : Words.favouritesAdd)
             }
-            .disabled(window?.model.canFavouriteTheTabInFront != true)
+            .disabled(state?.canFavourite != true)
             // The tab in front is put in a Group, or taken out of one (041).
             Menu {
                 MoveToGroupItems(
-                    groups: window?.model.groups ?? [], current: window?.model.groupOfTheTabInFront ?? 0,
+                    groups: state?.groups ?? [], current: state?.groupOfTheTabInFront ?? 0,
                     move: { window?.model.moveTheTabInFront(toGroup: $0) },
                     new: { window?.model.askForANewGroupForTheTabInFront() }
                 )
             } label: {
                 Text(Words.groupsMove)
             }
-            .disabled(window?.model.canGroupTheTabInFront != true)
+            .disabled(state?.canGroup != true)
             // The tab in front is moved to another Space (090): the page it opens asks which.
             Button {
                 window?.model.askToMoveTheTabInFrontToSpace()
             } label: {
                 Text(Words.spaceMove)
             }
-            .disabled(window?.model.canMoveTheTabInFrontToSpace != true)
+            .disabled(state?.canMoveToSpace != true)
             // The tab in front, to a window of its own (097): the window opened has it.
             Button {
                 window?.model.moveTheTabInFrontToANewWindow()
@@ -259,7 +296,7 @@ private struct Command: View {
             } label: {
                 Text(Words.tabsMoveToNewWindow)
             }
-            .disabled(window?.model.canMoveTheTabInFrontToANewWindow != true)
+            .disabled(state?.canMoveToANewWindow != true)
             Divider()
             // The page that takes in a file an importer wrote (085).
             Button {
@@ -267,7 +304,7 @@ private struct Command: View {
             } label: {
                 Text(Words.importCommand)
             }
-            .disabled(window?.model.canImport != true)
+            .disabled(state?.canImport != true)
         }
     }
 
@@ -302,6 +339,7 @@ private struct Command: View {
     /// window's, or a Quick window's.
     private struct PrintItems: View {
         let model: BrowserModel?
+        let canPrint: Bool
 
         var body: some View {
             Divider()
@@ -310,8 +348,8 @@ private struct Command: View {
             } label: {
                 Text(Words.printSavePdf)
             }
-            .disabled(model?.canPrint != true)
-            Command(Words.printPrint, "p", enabled: model?.canPrint == true) { model?.printThePage() }
+            .disabled(!canPrint)
+            Command(Words.printPrint, "p", enabled: canPrint) { model?.printThePage() }
         }
     }
 
@@ -322,16 +360,17 @@ private struct Command: View {
         var body: some View {
             // A Quick window's page is found in while it is in front (101).
             let model = window?.model ?? quick?.model
+            let state = window?.state ?? quick?.state
             Divider()
-            Command(Words.findOpen, "f", enabled: model?.hasPage == true) {
+            Command(Words.findOpen, "f", enabled: state?.hasPage == true) {
                 if let window {
                     window.find()
                 } else {
                     quick?.find()
                 }
             }
-            Command(Words.findNext, "g", enabled: model?.isFinding == true) { model?.findNext() }
-            Command(Words.findPrevious, "g", [.command, .shift], enabled: model?.isFinding == true) {
+            Command(Words.findNext, "g", enabled: state?.isFinding == true) { model?.findNext() }
+            Command(Words.findPrevious, "g", [.command, .shift], enabled: state?.isFinding == true) {
                 model?.findPrevious()
             }
         }
@@ -344,11 +383,13 @@ private struct Command: View {
 
         var body: some View {
             let model = window?.model
+            let state = window?.state
             // The items for a page act on a Quick window's page while it is in front (101).
             let page = model ?? quick?.model
-            let zoom = page?.zoom
-            Command(Words.toolbarReload, "r", enabled: page?.hasPage == true) { page?.perform(.reload) }
-            Command(Words.toolbarStop, ".", enabled: page?.pageShownIsLoading == true) { page?.perform(.stop) }
+            let shown = state ?? quick?.state
+            let zoom = shown?.zoom
+            Command(Words.toolbarReload, "r", enabled: shown?.hasPage == true) { page?.perform(.reload) }
+            Command(Words.toolbarStop, ".", enabled: shown?.pageIsLoading == true) { page?.perform(.stop) }
             Divider()
             Command(Words.zoomIn, "+", enabled: zoom?.canZoomIn == true) { page?.zoom(.in) }
             Command(Words.zoomOut, "-", enabled: zoom?.canZoomOut == true) { page?.zoom(.out) }
@@ -356,14 +397,14 @@ private struct Command: View {
             Divider()
             // The tabs down the side, or along the top again (043): ⌃⌘S, as a sidebar is
             // shown and hidden in the Mac's own apps.
-            Command(model?.layout == .sidebar ? Words.layoutTop : Words.layoutSide, "s", [.control, .command], enabled: model != nil) {
+            Command(state?.inSidebar == true ? Words.layoutTop : Words.layoutSide, "s", [.control, .command], enabled: model != nil) {
                 model?.switchLayout()
             }
             // Two pages side by side (084): one command with two names, and ⌘\ (094). Grey
             // where there is no room for two, and no split to end.
             Command(
-                model?.isSplit == true ? Words.splitClose : Words.splitOpen, "\\",
-                enabled: model?.isSplit == true || model?.canOpenSplit == true
+                state?.isSplit == true ? Words.splitClose : Words.splitOpen, "\\",
+                enabled: state?.isSplit == true || state?.canOpenSplit == true
             ) {
                 model?.openOrCloseSplit()
             }
@@ -371,12 +412,10 @@ private struct Command: View {
             // drawn (094): ⌥⌘← and ⌥⌘→. Grey where there is none: at either end, and where no
             // split is shown.
             let rightToLeft = direction == .rightToLeft
-            let left = model?.tabBeside(.left, rightToLeft: rightToLeft) != nil
-            let right = model?.tabBeside(.right, rightToLeft: rightToLeft) != nil
-            Command(Words.splitLeft, .leftArrow, [.option, .command], enabled: left) {
+            Command(Words.splitLeft, .leftArrow, [.option, .command], enabled: state?.pageOnTheLeft == true) {
                 model?.usePageBeside(.left, rightToLeft: rightToLeft)
             }
-            Command(Words.splitRight, .rightArrow, [.option, .command], enabled: right) {
+            Command(Words.splitRight, .rightArrow, [.option, .command], enabled: state?.pageOnTheRight == true) {
                 model?.usePageBeside(.right, rightToLeft: rightToLeft)
             }
             Divider()
@@ -391,15 +430,16 @@ private struct Command: View {
             let model = window?.model
             // Back and Forward act on a Quick window's page while it is in front (101).
             let page = model ?? quick?.model
-            Command(Words.toolbarBack, "[", enabled: page?.pageShown.canGoBack == true) { page?.perform(.back) }
-            Command(Words.toolbarForward, "]", enabled: page?.pageShown.canGoForward == true) { page?.perform(.forward) }
+            let shown = window?.state ?? quick?.state
+            Command(Words.toolbarBack, "[", enabled: shown?.canGoBack == true) { page?.perform(.back) }
+            Command(Words.toolbarForward, "]", enabled: shown?.canGoForward == true) { page?.perform(.forward) }
             // A Site that has wandered is sent back to its home (039), by its name; grey, and
             // with no name to say, when the tab in front is not one.
             Command(
-                saying: model?.returnWords ?? Words.sitesReturnSite.string(),
+                saying: window?.state.returnWords ?? Words.sitesReturnSite.string(),
                 "h",
                 [.command, .shift],
-                enabled: model?.tab.away == true
+                enabled: window?.state.away == true
             ) {
                 model?.sendHomeTheTabInFront()
             }

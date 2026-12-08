@@ -64,6 +64,16 @@ enum TestSitePages {
             authorization: ""
         ),
         TestSitePage(
+            path: "/retitled",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>Waiting</title><h1>Waiting</h1><script>\nsetTimeout(function () { document.title = 'Retitled'; }, "), .query("after", or: "6000"), .text(");\n</script>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
             path: "/push",
             status: "200 OK",
             type: "text/html",

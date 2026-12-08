@@ -6,7 +6,7 @@
 | **Phase** | W2 of [000](000-master-plan.md) §9: "keyboard maps per platform", the Mac's, for the commands there are so far |
 | **Contract** | No change |
 | **Builds on** | [005](005-tabs.md): the keys for tabs, which were carried by buttons nobody sees ("the app's menus are W2's"). [008](008-history.md), [010](010-find-in-page.md), [012](012-zoom.md): their keys, carried the same way. [033](033-a-closed-tab-comes-back.md): Reopen Closed Tab |
-| **Last updated** | 2026-11-22 |
+| **Last updated** | 2026-12-08 |
 
 ## 1. User story
 
@@ -58,6 +58,8 @@ On the Mac I look in the menu bar for what a browser can do, and it is there, ea
 
 **New Window** (⌘N) is the system's own item, and stays.
 
+**A menu does not change under the pointer** (since 2026-12-08, D5). The window works out, as it is drawn, what its menus show: each item's words and whether it can be chosen (`MenuState`), and offers that with its commands. The menu bar is made again only where that has changed, or another window is in front; an item reads it, and calls the model only when it is chosen. A window is drawn again with whatever its page does, a title it says or a load under way, and the menu bar used to be made again every time. Made again while it is open, a menu is made again under the pointer: the system does not put its own items back into the Window menu then (Fill, Center, Move & Resize and Full Screen Tile, on this Mac), and every item under them moves up, about a hundred points. A test's click on Show Previous Tab was lost so in gate 135: the item was found where it was, and the menu was made again 15 milliseconds before the click.
+
 ## 4. Decisions
 
 | # | Decision | Why |
@@ -66,6 +68,7 @@ On the Mac I look in the menu bar for what a browser can do, and it is there, ea
 | D2 | The same words as the buttons | One name for one thing: what a button's label says, the menu says |
 | D3 | The Mac only | The menu bar is the Mac's. An iPad's keys work as they did |
 | D4 | The commands are said on the last kind of window the app has (since [037](037-private-windows.md)) | Each kind of window brings the system's own File menu with it. Said on the first of two kinds, the system's Close and Close All came back in the place of Close Tab and Close Window; the tests of §5 found it the first time they ran with private windows |
+| D5 | The menus read what the window works out for them, and not its model (2026-12-08). The window's commands are the same as the last it offered where the same drawing of the same window made them and the menus would show the same | SwiftUI makes the menu bar again whenever what it reads is told it may have changed, and both the model, which is told of every snapshot from the core, and the window's commands, made anew with new closures each time the window is drawn, always said so. A menu made again while open moves under the pointer (§3) |
 
 ## 5. Tests
 
@@ -74,6 +77,9 @@ On the Mac I look in the menu bar for what a browser can do, and it is there, ea
 | The Mac's app (`CommandTests`, 4, fake mode: the real core and real WebKit; only the app's own menus are asked about, each item by its name) | **The menus.** With one page and nothing closed: Reopen Closed Tab, Back, Forward and Next Match are grey. New Tab, from the File menu, opens a tab; in the empty tab Reload, Find on Page and Zoom In are grey. Close Tab closes the tab in front; Reopen Closed Tab brings it back, its page loaded again; Reload asks the site for the page once more; Find on Page opens the find bar with the keyboard in it, so that what is typed next is looked for, and Next Match can then be chosen; History and Downloads opens the lists. **The keys.** ⌘[ goes back, and Back is then grey; ⌘] goes forward; Back and Forward from the History menu do the same; ⌘R asks the site for the page again; ⇧⌘W closes a window that has two tabs. **A window that is no browser's** (the design catalogue) still closes with ⇧⌘W. **Two windows**: ⌘N opens a second, in front; sent to another page, it has a way back and the menu says so; New Tab opens a tab in it and not in the first; ⌘W closes that tab, ⇧⌘W the window; the menu then speaks for the first window, which has no way back, and New Tab opens a tab there |
 | The keys there were | The app's older tests of ⌘T, ⌘W, ⇧⌘T, ⌘L, ⌘F and the rest pass unchanged, with the keys now the menu's |
 | By breaking it | Six parts, each then run against `CommandTests` in the app: Reopen Closed Tab, Back, Reload and Next Match never grey; Close Window closing a tab; Forward going back. All caught |
+| The Swift package (`WindowCommandsTests`, 4 on the Mac, 2 of them on the iPhone simulator too) | The same drawing's commands, made again with closures of their own, are the same; another drawing's over the same model, or another window's, are not; nor are the same drawing's where the menus would show something else. What the menus show of a window stays the same when the page says another title and its load goes on, and changes when the page may no longer be printed |
+| The Mac's app (`CommandTests`, one more) | **An open menu stays as it is while the page changes.** The page `/retitled` of the test site says another title six seconds after it loads. The Window menu is opened before then, and its items counted; the window's own item in it then says the new title, while the menu is still open, and the menu has as many items as it had. Before D5 it had 11 of 46 left (the system's items, and those of their submenus, were gone); with only the window's commands made equal, and the menus still reading the model, it failed the same way, both times it was run |
+| By forcing it (2026-12-08, the change taken out after) | The window drawn again, with nothing changed, 1.22 seconds after each menu opened: between XCUITest's finding an item and its click. Before D5, 12 of 16 such drawings made the open Window menu again, and in one run of four the test of tabs from the menu lost its click as gate 135's had. With D5, none of 16 did, and all four runs passed |
 
 ## 6. What is not verified
 
@@ -83,6 +89,7 @@ On the Mac I look in the menu bar for what a browser can do, and it is there, ea
 - **Open Location from the menu.** ⌘L is pressed by many tests; the item was not clicked.
 - **Other languages.** The menus File, Edit and View are the system's and take its language; the items are the app's words, of which there is English only.
 - **Which window is in front when a person clicks one.** The test's second window was in front because it had just opened; no test brings a window forward by clicking it.
+- **A menu that is open while what it shows does change.** A page that comes to be printable while the File menu is open, say: the menu bar is made again then, and the Window menu loses the system's items as before. Not seen to happen but in the test that forced it.
 - **What a second window keeps.** It starts on the page a new window starts on and is not in the session ([009](009-session-restore.md)): several windows as a feature of their own are still to come.
 
 ## 7. Done checklist

@@ -10,9 +10,13 @@
 
     public struct QuickWindowView: View {
         @State private var model: BrowserModel
+        /// This drawing of the window: the commands it makes are told apart from another's by it.
+        @State private var drawing = WindowDrawing()
         private let session: BrowserSession
         @FocusState private var findFocused: Bool
         @Environment(\.dismiss) private var dismiss
+        /// The way words run: the menus say left and right as the window is drawn.
+        @Environment(\.layoutDirection) private var direction
 
         /// Draws the Quick window the core opened as `windowID`.
         public init(session: BrowserSession, windowID: UInt64) {
@@ -56,10 +60,13 @@
         /// What the Quick window offers by menu (101): its model, and its find bar with the
         /// keyboard in it.
         private var commands: QuickWindowCommands {
-            QuickWindowCommands(model: model) {
+            var commands = QuickWindowCommands(model: model, drawing: drawing) {
                 model.openFind()
                 findFocused = true
             }
+            // What the menus show of the window, as it is now (034 §9).
+            commands.state = MenuState(of: model, rightToLeft: direction == .rightToLeft)
+            return commands
         }
 
         /// The page's title, or, before it has one, its host; the app's name before either.

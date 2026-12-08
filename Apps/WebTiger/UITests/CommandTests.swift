@@ -240,6 +240,25 @@ import XCTest
             XCTAssertEqual(tabs.count, 3, "no tab was opened or closed by any of it")
         }
 
+        /// A menu that is open stays as it is while the page changes (034 §9). The window is
+        /// drawn again as its page says another title; the menus are made again only where
+        /// what they offer has changed. (They were made again each time the window was drawn:
+        /// made again while it was open, the Window menu lost the system's own items, and every
+        /// item under those moved up under the pointer.)
+        func testAnOpenMenuStaysAsItIsWhileThePageChanges() {
+            let app = launch(start: site.url("/retitled"))
+            XCTAssertTrue(pageShows("Waiting", in: app), "the window's page loaded")
+            let menu = app.menuBars.menuBarItems["Window"]
+            menu.click()
+            // The window's own item in the menu says the window's title, as the system keeps it.
+            let items = menu.menuItems
+            XCTAssertTrue(items["Waiting"].waitForExistence(timeout: 30), "the menu is open, with the window in it")
+            let shown = items.count
+            XCTAssertTrue(items["Retitled"].waitForExistence(timeout: 30), "the page said another title while the menu was open")
+            XCTAssertEqual(items.count, shown, "and the menu is as it was, with every item where it was")
+            app.typeKey(.escape, modifierFlags: [])
+        }
+
         /// The system's own Close gave way to Close Tab and Close Window: a window that is not
         /// a browser's must still close by key. The design catalogue is such a window.
         func testAWindowThatIsNoBrowsersStillClosesByKey() {

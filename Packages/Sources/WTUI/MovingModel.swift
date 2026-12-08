@@ -48,7 +48,7 @@ extension BrowserModel {
 
 /// One of the two commands that move a tab a place (045): the step it asks of the core, and
 /// its words.
-struct TabMove: Identifiable {
+struct TabMove: Identifiable, Equatable {
     let step: WTRowStep
     let words: Word
 
