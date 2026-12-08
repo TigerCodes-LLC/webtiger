@@ -1437,6 +1437,14 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 8. While a Preview is shown over a Site, Print… and Save as PDF are its page's, as zoom and Find are ([100](100-preview.md) D9); the design had a Preview's page printed only once kept as a tab (chosen while building, 2026-12-07).
 9. On Android, Print… is in the command bar, and Ctrl+P with a keyboard, as on the iPhone: the window has no menu of commands, and a phone's row of buttons has no room for another. Not chosen: a button of its own in the window's row (chosen while building, 2026-12-08).
 
+**Sharing a page** ([106](106-sharing-a-page.md) §6, put on 2026-12-08; to be built on them):
+
+1. The address shared is without the parts of its query that follow a click (068's list), under Guard's switches for the page's site; where Guard is off there, it is the page's address to the letter. Not chosen: the address as it is, as Safari and Chrome share it.
+2. The page's title goes with the address, as its subject.
+3. On a Mac, Share… is one item of the File menu, which shows the system's picker, and is in the command bar. Not chosen: Safari's submenu of the system's ways to share, which would be made again with each title the page says ([034](034-the-macs-menus.md) D5).
+4. On a phone, an iPad and Android, Share… is in the command bar; no button of its own.
+5. A private window's page may be shared: it is the person's act, and nothing of it is kept.
+
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
 1. The count is of requests refused for the page a tab shows, since its own document was asked for; in the panel; asked, and not pushed.
