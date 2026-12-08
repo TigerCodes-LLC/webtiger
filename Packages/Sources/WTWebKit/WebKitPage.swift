@@ -49,6 +49,7 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
         observe()
         engine.activity.attend(self)
         engine.refused.attend(self)
+        engine.printAsks.attend(self)
         #if os(iOS)
             engine.touches.watch(webView)
         #endif

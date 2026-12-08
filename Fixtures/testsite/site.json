@@ -1123,6 +1123,47 @@
       "type": "application/octet-stream",
       "base64": "//4AQUJD",
       "note": "What is no text, at an address given as a list's (081): six bytes that are no UTF-8."
+    },
+    {
+      "path": "/prints",
+      "title": "Prints",
+      "body": [
+        "<script>",
+        "var loads = 0;",
+        "function loaded() { loads += 1; if (loads === 3) document.title = 'Prints ready'; }",
+        "function ask(which) { document.getElementById(which).contentWindow.postMessage('print', '*'); }",
+        "</script>",
+        "<p><button id=\"print\" onclick=\"print()\">print</button></p>",
+        "<iframe id=\"same\" src=\"/prints-when-told\" onload=\"loaded()\" width=\"200\" height=\"80\"></iframe>",
+        "<iframe id=\"boxed\" sandbox=\"allow-scripts\" src=\"/prints-when-told\" onload=\"loaded()\" width=\"200\" height=\"80\"></iframe>",
+        "<script>",
+        "var other = document.createElement('iframe');",
+        "other.id = 'other'; other.width = 200; other.height = 80; other.onload = loaded;",
+        "other.src = 'http://localhost:' + location.port + '/prints-when-told';",
+        "document.body.appendChild(other);",
+        "</script>"
+      ],
+      "note": "Asks to be printed: by its button, or by `print()` run in it; and from each of its three frames, told to by `ask('same')`, `ask('other')` or `ask('boxed')`: a frame of its own origin, one of another (the same server by its other name, localhost), and one sandboxed with scripts allowed and no origin of its own. Its title says 'Prints ready' once the three have loaded. For a page's own print() (105)."
+    },
+    {
+      "path": "/prints-when-told",
+      "title": "Prints when told",
+      "body": [
+        "<script>",
+        "addEventListener('message', function (told) { if (told.data === 'print') print(); });",
+        "</script>"
+      ],
+      "note": "Calls print() when the page it is a frame of tells it to: /prints holds it three times."
+    },
+    {
+      "path": "/long",
+      "title": "A long page",
+      "body": [
+        "<script>",
+        "for (var line = 1; line <= 160; line += 1) document.write('<p>Line ' + line + ' of a page that is long enough to be printed on several pieces of paper.</p>');",
+        "</script>"
+      ],
+      "note": "160 lines of text, some pages of paper long, whatever the paper. For a page saved as a PDF (105)."
     }
   ],
   "not_found": {

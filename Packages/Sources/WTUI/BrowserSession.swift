@@ -134,6 +134,11 @@ public final class BrowserSession {
                     engine.filePicker = .system
                 }
             #endif
+            // A print shows the system's printing (105). Not in fake mode: nothing of the system's
+            // is shown there, and a print is said to have been closed without printing at once.
+            if !fake {
+                engine.printing = .system
+            }
             let preview = FilePreview()
             let files = filesOpener(fake: config.testMode == .fake, folder: engine.downloadsFolder, preview: preview)
             let core = try NativeCore.start(config: config, host: ShellHost(engine: engine, opener: opener, files: files))

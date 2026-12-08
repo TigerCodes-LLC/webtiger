@@ -1013,6 +1013,36 @@ enum TestSitePages {
             delayMilliseconds: 0,
             authorization: ""
         ),
+        TestSitePage(
+            path: "/prints",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>Prints</title><h1>Prints</h1><script>\nvar loads = 0;\nfunction loaded() { loads += 1; if (loads === 3) document.title = 'Prints ready'; }\nfunction ask(which) { document.getElementById(which).contentWindow.postMessage('print', '*'); }\n</script>\n<p><button id=\"print\" onclick=\"print()\">print</button></p>\n<iframe id=\"same\" src=\"/prints-when-told\" onload=\"loaded()\" width=\"200\" height=\"80\"></iframe>\n<iframe id=\"boxed\" sandbox=\"allow-scripts\" src=\"/prints-when-told\" onload=\"loaded()\" width=\"200\" height=\"80\"></iframe>\n<script>\nvar other = document.createElement('iframe');\nother.id = 'other'; other.width = 200; other.height = 80; other.onload = loaded;\nother.src = 'http://localhost:' + location.port + '/prints-when-told';\ndocument.body.appendChild(other);\n</script>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/prints-when-told",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>Prints when told</title><h1>Prints when told</h1><script>\naddEventListener('message', function (told) { if (told.data === 'print') print(); });\n</script>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
+            path: "/long",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>A long page</title><h1>A long page</h1><script>\nfor (var line = 1; line <= 160; line += 1) document.write('<p>Line ' + line + ' of a page that is long enough to be printed on several pieces of paper.</p>');\n</script>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
     ]
 
     /// What every other path is answered with.

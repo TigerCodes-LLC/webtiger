@@ -79,6 +79,17 @@ public final class WebKitEngine: HostServices {
     /// What each page was kept from fetching, as far as the adapter's own script hears of
     /// it (083).
     let refused = RefusedReports()
+    /// What each page asks of its own print() (105).
+    let printAsks = PrintAsks()
+
+    /// Whether a print shows the system's printing (105). Nothing of the system's is shown
+    /// unless the app itself gives its engine the system's: a print is then said to have been
+    /// shown, and closed without printing, at once.
+    public var printing = Printing.none
+    /// The system's printing, where the engine is given it.
+    private(set) lazy var printer = Printer { [weak self] id, printed in
+        self?.printEnded(id, printed: printed)
+    }
 
     /// How a page's file input is given files (019). Nothing is picked, and nothing of the
     /// system's shown, unless the app itself gives its engine the system's picker.
@@ -187,11 +198,12 @@ public final class WebKitEngine: HostServices {
             }
             return .ack(WTAck())
         case let .webViewDestroy(destroy): return self.destroy(destroy)
-        case .openOutside, .openFile, .showPrint, .savePdf:
+        case .openOutside, .openFile, .savePdf:
             // The System service's, which the shell answers itself (007, 030): opening a
-            // link or a file with another app is nothing to do with a web engine. Printing,
-            // and saving a page as a PDF (105): this adapter has neither yet, and says so.
+            // link or a file with another app is nothing to do with a web engine. Saving a
+            // page as a PDF (105): this adapter has none yet, and says so.
             return failure("host.unsupported")
+        case let .showPrint(show): return showPrint(show)
         case let .webViewFind(find):
             guard let page = pages[find.webViewID] else { return failure("webview.unknown") }
             page.find(find.text, backwards: find.backwards)
@@ -445,6 +457,7 @@ public final class WebKitEngine: HostServices {
         #endif
         activity.listen(in: controller)
         refused.listen(in: controller)
+        printAsks.listen(in: controller)
         if tellingPrivacySignal {
             PrivacySignal.tell(controller)
         }
@@ -517,7 +530,7 @@ public final class WebKitEngine: HostServices {
         return store
     }
 
-    private func failure(_ code: String) -> WTHostResponse.OneOf_Kind {
+    func failure(_ code: String) -> WTHostResponse.OneOf_Kind {
         var error = WTError()
         error.code = code
         return .error(error)
