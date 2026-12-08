@@ -233,6 +233,10 @@ fn run(
             if stopping {
                 break;
             }
+            // What waited on an answer that has come runs before anything is
+            // published: what it changed leaves with the rest, and not only
+            // when the shell next sends something.
+            tokio::task::yield_now().await;
             dispatcher.flush();
         }
         // Leaving drops the dispatcher and, with the LocalSet, every request
