@@ -148,6 +148,12 @@ extension BrowserModel {
         if canMakeLinkRules {
             commands.append(BarCommand(name: "links.rules", words: Words.linksCommand) { [weak self] in self?.openLinkRules() })
         }
+        // The page the window shows, saved as a PDF or printed (105), as at the foot of the
+        // File menu: where the core says it may be.
+        if canPrint {
+            commands.append(BarCommand(name: "page.save_pdf", words: Words.printSavePdf) { [weak self] in self?.saveThePageAsPDF() })
+            commands.append(BarCommand(name: "page.print", words: Words.printPrint) { [weak self] in self?.printThePage() })
+        }
         return commands
     }
 

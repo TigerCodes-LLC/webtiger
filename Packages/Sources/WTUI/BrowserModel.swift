@@ -25,6 +25,8 @@ public final class BrowserModel {
     public private(set) var rowTabs = 0
     /// How the window lays out its tabs (043): the core's word.
     public private(set) var layout: WTLayout = .strip
+    /// The page the window shows may be printed, or saved as a PDF, now (105): the core's word.
+    public private(set) var printable = false
     /// The window is wide enough for a sidebar beside a page (043): a Mac's always; an
     /// iPad's when its window is, which the window says by its size class, never by the
     /// device. A phone's is not.
@@ -535,6 +537,7 @@ public final class BrowserModel {
         favouritesFull = snapshot.favouritesFull
         rowTabs = Int(snapshot.rowTabs)
         layout = snapshot.layout
+        printable = snapshot.printable
         downloadsActive = snapshot.downloadsActive
         spaceID = snapshot.spaceID
         spaceName = snapshot.spaceName

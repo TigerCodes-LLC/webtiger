@@ -759,6 +759,10 @@
     <string name="preview_keep">Open as Tab</string>
     <!-- What a screen reader calls the panel, or on a phone the sheet, that shows a page over a Site, opened by a link pressed in the Site (100). -->
     <string name="preview_label">Preview</string>
+    <!-- Command at the foot of the Mac's File menu (⌘P), and in the list under the address field as a command is typed: shows the system's print panel for the page the window shows. -->
+    <string name="print_print">Print…</string>
+    <!-- Command in the Mac's File menu, above 'Print…', and in the list under the address field as a command is typed: saves the page the window shows as a PDF file, which is listed in Downloads as any download is. It opens no panel: the file goes where downloads go. -->
+    <string name="print_save_pdf">Save as PDF</string>
     <!-- Button on the page behind a private window's chip on a phone: shows the other window again and leaves the private one open. %@ is the name of the Space the other window shows. -->
     <string name="private_back">Back to %s</string>
     <!-- Chip in the strip of tabs of a private window, where an ordinary window names its Space. Short: on a narrow strip only its first letter is shown. -->

@@ -1898,6 +1898,16 @@ enum Words {
     /// What a screen reader calls the panel, or on a phone the sheet, that shows a page over a Site, opened by a link pressed in the Site (100).
     static let previewLabel = Word(key: "preview.label")
 
+    /// Print…
+    ///
+    /// Command at the foot of the Mac's File menu (⌘P), and in the list under the address field as a command is typed: shows the system's print panel for the page the window shows.
+    static let printPrint = Word(key: "print.print")
+
+    /// Save as PDF
+    ///
+    /// Command in the Mac's File menu, above 'Print…', and in the list under the address field as a command is typed: saves the page the window shows as a PDF file, which is listed in Downloads as any download is. It opens no panel: the file goes where downloads go.
+    static let printSavePdf = Word(key: "print.save_pdf")
+
     /// Back to %@
     ///
     /// Button on the page behind a private window's chip on a phone: shows the other window again and leaves the private one open. %@ is the name of the Space the other window shows.
@@ -3181,6 +3191,8 @@ extension Word {
         "preview.close",
         "preview.keep",
         "preview.label",
+        "print.print",
+        "print.save_pdf",
         "private.back",
         "private.chip",
         "private.close",

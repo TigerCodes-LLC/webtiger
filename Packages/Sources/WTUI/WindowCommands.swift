@@ -113,6 +113,9 @@ private struct Command: View {
             CommandGroup(replacing: .undoRedo) { UndoItems(window: window) }
             // In the place of the system's own Close, which had ⌘W.
             CommandGroup(replacing: .saveItem) { CloseItems(window: window) }
+            // In the place of the system's own Page Setup… and Print…, at the foot of the File
+            // menu (105).
+            CommandGroup(replacing: .printItem) { PrintItems(model: quick?.model ?? window?.model) }
             CommandGroup(after: .pasteboard) { FindItems(window: window, quick: quick) }
             CommandGroup(before: .toolbar) { ViewItems(window: window, quick: quick) }
             CommandMenu(Text(Words.menuHistory)) { HistoryItems(window: window, quick: quick) }
@@ -295,6 +298,23 @@ private struct Command: View {
         }
     }
 
+    /// Save as PDF and Print… (105), for the page the window in front shows: a browser
+    /// window's, or a Quick window's.
+    private struct PrintItems: View {
+        let model: BrowserModel?
+
+        var body: some View {
+            Divider()
+            Button {
+                model?.saveThePageAsPDF()
+            } label: {
+                Text(Words.printSavePdf)
+            }
+            .disabled(model?.canPrint != true)
+            Command(Words.printPrint, "p", enabled: model?.canPrint == true) { model?.printThePage() }
+        }
+    }
+
     private struct FindItems: View {
         let window: WindowCommands?
         let quick: QuickWindowCommands?
@@ -455,6 +475,8 @@ struct KeysNobodySees: View {
                 Command(Words.zoomIn, "+", enabled: true) { window.model.zoom(.in) }
                 Command(Words.zoomOut, "-", enabled: true) { window.model.zoom(.out) }
                 Command(Words.zoomReset, "0", enabled: true) { window.model.zoom(.reset) }
+                // ⌘P prints the page the window shows (105), as on a Mac.
+                Command(Words.printPrint, "p", enabled: window.model.canPrint) { window.model.printThePage() }
             #endif
         }
         .opacity(0)

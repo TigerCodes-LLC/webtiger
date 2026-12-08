@@ -4549,6 +4549,30 @@
         }
       }
     },
+    "print.print": {
+      "comment": "Command at the foot of the Mac's File menu (⌘P), and in the list under the address field as a command is typed: shows the system's print panel for the page the window shows.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Print…"
+          }
+        }
+      }
+    },
+    "print.save_pdf": {
+      "comment": "Command in the Mac's File menu, above 'Print…', and in the list under the address field as a command is typed: saves the page the window shows as a PDF file, which is listed in Downloads as any download is. It opens no panel: the file goes where downloads go.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as PDF"
+          }
+        }
+      }
+    },
     "private.back": {
       "comment": "Button on the page behind a private window's chip on a phone: shows the other window again and leaves the private one open. %@ is the name of the Space the other window shows.",
       "extractionState": "manual",
