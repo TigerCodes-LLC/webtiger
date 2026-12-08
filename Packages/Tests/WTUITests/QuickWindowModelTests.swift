@@ -3,9 +3,10 @@
 // in" its Space among that; moved in, the window it went to comes forward, or, with none, a
 // browser window is opened with its tab; closed by the person, the core is asked to close it,
 // and closed by the core, nothing is asked. A browser window asks for a Quick window for an
-// address from another app where the app draws one, and opens the one the core answers with;
-// a Quick window opens each window its page opened, once. Fake mode's addresses are handed over
-// by the first window that is not private, so many seconds apart.
+// address from another app, and for text another app shared (108), where the app draws one,
+// and opens the one the core answers with; a Quick window opens each window its page opened,
+// once. Fake mode's addresses are handed over by the first window that is not private, so many
+// seconds apart.
 import WTContract
 import WTCoreClient
 @testable import WTUI
@@ -17,8 +18,8 @@ final class QuickWindowModelTests: XCTestCase {
     private static let quick: UInt64 = 9
     private static let quickTab: UInt64 = 10
 
-    /// A session over a core that opens window 1, subscribes as 3, answers an address from
-    /// outside with `opened` (or an Ack where that is nil), and a move with `movedTo`.
+    /// A session over a core that opens window 1, subscribes as 3, answers an address or a text
+    /// from outside with `opened` (or an Ack where that is nil), and a move with `movedTo`.
     private func session(opened: WTQuickWindowOpened? = nil, movedTo: UInt64 = 1) -> (BrowserSession, ScriptedCore) {
         let core = ScriptedCore { request in
             switch request {
@@ -31,7 +32,7 @@ final class QuickWindowModelTests: XCTestCase {
                 var subscribed = WTSubscribed()
                 subscribed.subscriptionID = 3
                 return .subscribed(subscribed)
-            case .openAddress:
+            case .openAddress, .openShared:
                 guard let opened else { return .ack(WTAck()) }
                 return .quickWindowOpened(opened)
             case .moveQuickWindow:
@@ -82,6 +83,16 @@ final class QuickWindowModelTests: XCTestCase {
     private func addressesOpened(_ core: ScriptedCore) -> [WTOpenAddress] {
         core.requests.compactMap { request in
             if case let .openAddress(open) = request {
+                open
+            } else {
+                nil
+            }
+        }
+    }
+
+    private func textsShared(_ core: ScriptedCore) -> [WTOpenShared] {
+        core.requests.compactMap { request in
+            if case let .openShared(open) = request {
                 open
             } else {
                 nil
@@ -248,6 +259,35 @@ final class QuickWindowModelTests: XCTestCase {
         await settle { !addressesOpened(core).isEmpty }
         await settle()
         XCTAssertEqual(addressesOpened(core).map(\.drawsQuickWindow), [false])
+        XCTAssertTrue(model.quickWindowsToOpen.isEmpty, "an answer it did not ask for opens nothing")
+    }
+
+    /// Text another app shared, by the Mac's services (108), is handed to the core with the
+    /// window, and whether it draws Quick windows; the one the core answers with is opened, as
+    /// for an address from outside. Where the window draws none, none is opened.
+    func testSharedTextAsksForAQuickWindowAndTheOneTheCoreAnswersWithIsOpened() async {
+        var opened = WTQuickWindowOpened()
+        opened.windowID = 31
+        opened.tabID = 32
+        let (session, core) = session(opened: opened)
+        let model = BrowserModel(session: session)
+        model.drawsQuickWindows = true
+        await model.open()
+
+        _ = model.openingShared("A story https://news.example.com/today.")
+        await settle { !model.quickWindowsToOpen.isEmpty }
+        XCTAssertEqual(textsShared(core).map(\.text), ["A story https://news.example.com/today."])
+        XCTAssertEqual(textsShared(core).map(\.drawsQuickWindow), [true])
+        XCTAssertEqual(textsShared(core).map(\.windowID), [1])
+        XCTAssertEqual(model.quickWindowsToOpen, [31])
+        XCTAssertTrue(addressesOpened(core).isEmpty, "the text is the core's to read")
+
+        model.quickWindowsOpened()
+        model.drawsQuickWindows = false
+        _ = model.openingShared("tigers")
+        await settle { textsShared(core).count == 2 }
+        await settle()
+        XCTAssertEqual(textsShared(core).map(\.drawsQuickWindow), [true, false])
         XCTAssertTrue(model.quickWindowsToOpen.isEmpty, "an answer it did not ask for opens nothing")
     }
 

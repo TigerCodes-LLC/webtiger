@@ -82,6 +82,28 @@ targets:
             UTTypeDescription: A tab or a Group in WebTiger
             UTTypeConformsTo:
               - public.data
+        # The Mac's Services menu (108): what another app's selected text can be handed to
+        # WebTiger for. "Open in WebTiger" shares it (107), and is offered where the system
+        # finds an address in it; "Search With WebTiger" searches for it (028), and is offered
+        # for any text. Each says where it is offered, as Apple's documents ask: otherwise the
+        # system registers a service but does not present it by itself. The titles are the
+        # catalogue's words (Localization/strings.json), which the strings tool checks.
+        NSServices:
+          - NSMenuItem:
+              default: Open in WebTiger
+            NSMessage: openShared
+            NSPortName: WebTiger
+            NSSendTypes:
+              - public.utf8-plain-text
+            NSRequiredContext:
+              NSTextContent: URL
+          - NSMenuItem:
+              default: Search With WebTiger
+            NSMessage: searchWords
+            NSPortName: WebTiger
+            NSSendTypes:
+              - public.utf8-plain-text
+            NSRequiredContext: {}
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tigercodes.webtiger

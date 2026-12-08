@@ -1,14 +1,16 @@
 // What the system asks of the app from outside it (103): a Space shown, a new tab, a private
-// window, an address; asked by the app's intents, and in fake mode by a suite. Each is made of
-// the window that takes what comes from outside (103 §3.2): the first that is open, in the order
-// the windows came in front, which the app keeps itself, as SwiftUI says each window appears
-// active. The core is asked as the window's own command asks it, and its answer is the answer.
-// Nothing is decided here: what opens, and what is refused, are the core's.
+// window, an address; asked by the app's intents, and in fake mode by a suite. On a Mac its
+// Services menu asks two more (108): text another app shared, and words to search for. Each is
+// made of the window that takes what comes from outside (103 §3.2): the first that is open, in
+// the order the windows came in front, which the app keeps itself, as SwiftUI says each window
+// appears active. The core is asked as the window's own command asks it, and its answer is the
+// answer. Nothing is decided here: what opens, and what is refused, are the core's.
 public import SwiftUI
 import WTContract
 import WTCoreClient
 
-/// One of the four things the system can ask of the app from outside it (103 §3.1).
+/// One of the four things the system can ask of the app from outside it (103 §3.1), or of the
+/// two its Services menu asks on a Mac (108).
 public enum OutsideAsk: Equatable, Sendable {
     /// The window is to show this Space, by the core's number for it.
     case showSpace(UInt64)
@@ -18,13 +20,20 @@ public enum OutsideAsk: Equatable, Sendable {
     case privateWindow
     /// This address, as a link pressed in another app is opened (031).
     case address(String)
+    /// Text another app shared, by the Mac's "Open in WebTiger" (108): opened as shared text is
+    /// (107), the first address of the web in it, or else a search for it.
+    case shared(String)
+    /// Words another app's selection gave, by the Mac's "Search With WebTiger" (108): searched
+    /// for, as another app's words are (028).
+    case words(String)
 }
 
 /// What became of an ask from outside (103).
 public enum OutsideAnswer: Equatable, Sendable {
     case done
     /// The core would not, with its code: "space.unknown" for a Space that is gone,
-    /// "address.not_web" for an address that is not of the web.
+    /// "address.not_web" for an address that is not of the web, "search.no_words" for words
+    /// with nothing in them to search for.
     case refused(String)
     /// Nothing was asked of the core: no window came for the ask in time, or the core did not
     /// answer.
@@ -199,6 +208,13 @@ public extension BrowserSession {
             answer = core.send(.switchSpace(show))
         case let .address(address):
             answer = window.openingFromOutside(address)
+        case let .shared(text):
+            answer = window.openingShared(text)
+        case let .words(words):
+            var search = WTSearchWords()
+            search.windowID = windowID
+            search.text = words
+            answer = core.send(.searchWords(search))
         case .privateWindow:
             answer = nil
         }
@@ -224,8 +240,9 @@ struct FakeAsks: Equatable {
 }
 
 extension OutsideAsk {
-    /// An ask as fake mode's knob writes it: `new-tab`, `private-window`, `space:<number>` or
-    /// `address:<address>`. Nothing for anything else.
+    /// An ask as fake mode's knob writes it: `new-tab`, `private-window`, `space:<number>`,
+    /// `address:<address>`, and the Mac's services' `shared:<text>` and `words:<text>` (108),
+    /// whose text is written as in an address (`%20` for a space). Nothing for anything else.
     init?(fake word: String) {
         switch word {
         case "new-tab":
@@ -237,17 +254,30 @@ extension OutsideAsk {
                 self = .showSpace(space)
             } else if word.hasPrefix("address:"), word.count > "address:".count {
                 self = .address(String(word.dropFirst("address:".count)))
+            } else if let text = Self.text(of: word, after: "shared:") {
+                self = .shared(text)
+            } else if let words = Self.text(of: word, after: "words:") {
+                self = .words(words)
             } else {
                 return nil
             }
         }
+    }
+
+    /// What follows `prefix` in fake mode's word, written as in an address. Nil where it is not
+    /// that word, or holds nothing, or is not written so.
+    private static func text(of word: String, after prefix: String) -> String? {
+        guard word.hasPrefix(prefix), let text = String(word.dropFirst(prefix.count)).removingPercentEncoding else {
+            return nil
+        }
+        return text.isEmpty ? nil : text
     }
 }
 
 extension BrowserSession {
     /// What fake mode asks (103): `WEBTIGER_FAKE_ASK`, with spaces or lines between the asks,
     /// so many seconds apart (`WEBTIGER_FAKE_ASK_EVERY`). None without the seconds, none where
-    /// an ask is not one of the four, and none outside fake mode.
+    /// an ask is not one fake mode knows, and none outside fake mode.
     static func fakeAsks(fake: Bool, environment: [String: String]) -> FakeAsks? {
         let words = (environment["WEBTIGER_FAKE_ASK"] ?? "").split(whereSeparator: \.isWhitespace).map(String.init)
         let asks = words.compactMap(OutsideAsk.init(fake:))
@@ -259,11 +289,19 @@ extension BrowserSession {
         return FakeAsks(asks: asks, every: .seconds(every))
     }
 
-    /// Asks what fake mode asks, each in turn, so many seconds apart, as the intents ask it.
+    /// Asks what fake mode asks, each in turn, so many seconds apart, as the intents ask it; on
+    /// a Mac, the services' asks as AppKit hands the app's services what they are for (108).
     func askAsFakeModeDoes(_ fake: FakeAsks) {
         Task { [weak self] in
             for ask in fake.asks {
                 try? await Task.sleep(for: fake.every)
+                #if os(macOS)
+                    // The services' asks are handed to the app's services, as AppKit hands
+                    // them what another app's selection gave (108).
+                    if ServicesOffered.handAsAppKitDoes(ask) {
+                        continue
+                    }
+                #endif
                 _ = await self?.ask(ask)
             }
         }

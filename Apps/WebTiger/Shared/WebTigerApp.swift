@@ -22,6 +22,8 @@ struct WebTigerApp: App {
     #if os(macOS)
         init() {
             BrowserCommands.useTheBrowsersOwnTabs()
+            // The Mac's services (108), given to AppKit as the app finishes launching.
+            ServicesOffered.offerAsTheAppFinishesLaunching()
         }
     #endif
 

@@ -1,8 +1,9 @@
 // A link pressed in another app (031): the system hands the app its address, and the window's
 // model hands it to the core as it was given. Whether it is an address to open, and where it
 // opens, is the core's to say: only an address of the web is opened; on a Mac in a Quick window
-// (101), where no link rule sends it to a Space (087), whose tab it then is. Nothing is made of
-// it here.
+// (101), where no link rule sends it to a Space (087), whose tab it then is. Text another app
+// shared, by the Mac's Services menu (108), is handed on whole in the same way: which address in
+// it is opened, if any, is the core's too. Nothing is made of either here.
 import SwiftUI
 import WTContract
 import WTCoreClient
@@ -52,7 +53,25 @@ public extension BrowserModel {
         open.windowID = windowID
         open.url = address
         open.drawsQuickWindow = drawsQuickWindows
-        let answer = session.core.send(.openAddress(open))
+        return opensTheQuickWindow(session.core.send(.openAddress(open)))
+    }
+
+    /// Text another app shared, as the Mac's "Open in WebTiger" asks it (108): the core is told
+    /// the text as it was given, the window it is for, and whether the app draws Quick windows;
+    /// the Quick window it answers with is opened, as for a link (101). Nil where the window is
+    /// not open: an ask waits for one that is.
+    internal func openingShared(_ text: String) -> CoreAnswer? {
+        guard let windowID else { return nil }
+        var open = WTOpenShared()
+        open.windowID = windowID
+        open.text = text
+        open.drawsQuickWindow = drawsQuickWindows
+        return opensTheQuickWindow(session.core.send(.openShared(open)))
+    }
+
+    /// Where the app draws Quick windows (101), opens the one the core answers with, if it does:
+    /// each in the order the core answers, which is the order they were asked in.
+    private func opensTheQuickWindow(_ answer: CoreAnswer) -> CoreAnswer {
         if drawsQuickWindows {
             Task { [weak self] in
                 guard case let .quickWindowOpened(opened) = try? await answer.value else { return }

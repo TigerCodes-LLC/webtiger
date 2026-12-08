@@ -5173,6 +5173,30 @@
         }
       }
     },
+    "services.open_shared": {
+      "comment": "A service in the Services menu of other apps on a Mac (108), offered where the text selected there has an address in it: WebTiger opens the address, as a link pressed in another app, or searches for the words. Apple's capitals for a menu item.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in WebTiger"
+          }
+        }
+      }
+    },
+    "services.search_words": {
+      "comment": "A service in the Services menu of other apps on a Mac (108), offered for any text selected there: WebTiger searches for it. Apple's capitals for a menu item, as Safari's 'Search With Google'.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search With WebTiger"
+          }
+        }
+      }
+    },
     "share.page": {
       "comment": "Command in the Mac's File menu, above 'Save as PDF', and in the list under the address field as a command is typed: shows the system's ways of sending the page the window shows to another app (Messages, Mail and the like), with its address and its title.",
       "extractionState": "manual",

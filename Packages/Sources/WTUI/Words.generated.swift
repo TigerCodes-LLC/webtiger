@@ -2158,6 +2158,16 @@ enum Words {
     /// In the menu of words that are selected in a page: search for those words, in a new tab. %@ is the search engine's own name, such as Ecosia.
     static let selectionSearchWith = Word(key: "selection.search_with")
 
+    /// Open in WebTiger
+    ///
+    /// A service in the Services menu of other apps on a Mac (108), offered where the text selected there has an address in it: WebTiger opens the address, as a link pressed in another app, or searches for the words. Apple's capitals for a menu item.
+    static let servicesOpenShared = Word(key: "services.open_shared")
+
+    /// Search With WebTiger
+    ///
+    /// A service in the Services menu of other apps on a Mac (108), offered for any text selected there: WebTiger searches for it. Apple's capitals for a menu item, as Safari's 'Search With Google'.
+    static let servicesSearchWords = Word(key: "services.search_words")
+
     /// Share…
     ///
     /// Command in the Mac's File menu, above 'Save as PDF', and in the list under the address field as a command is typed: shows the system's ways of sending the page the window shows to another app (Messages, Mail and the like), with its address and its title.
@@ -3248,6 +3258,8 @@ extension Word {
         "search.question.detail",
         "search.question.title",
         "selection.search_with",
+        "services.open_shared",
+        "services.search_words",
         "share.page",
         "shortcuts.phrase.a_space",
         "shortcuts.phrase.new_tab",

@@ -3,7 +3,11 @@
 // never a private window, a Quick window or one that has closed; an ask that waits for a window,
 // and on a Mac a browser window asked for where none is open; where the app shows one window at
 // a time, the first window shown again for an ask and a private window shown for one; a refusal
-// answered with its code; and fake mode's asks. Nothing is loaded.
+// answered with its code; and fake mode's asks. On a Mac, the services' asks (108), and its
+// services given to AppKit, asking the session. Nothing is loaded.
+#if os(macOS)
+    import AppKit
+#endif
 import Synchronization
 import WTContract
 import WTCoreClient
@@ -40,6 +44,8 @@ final class OutsideAskTests: XCTestCase {
                 return .error(refused)
             case let .openAddress(open) where !open.url.hasPrefix("https://"):
                 throw CoreError.refused(code: "address.not_web", field: "url")
+            case let .searchWords(search) where search.text.allSatisfy(\.isWhitespace):
+                throw CoreError.refused(code: "search.no_words", field: "text")
             case .openAddress, .openTab:
                 return .tabOpened(WTTabOpened())
             default:
@@ -66,6 +72,8 @@ final class OutsideAskTests: XCTestCase {
             case let .openTab(open): "tab in \(open.windowID)"
             case let .switchSpace(show): "space \(show.spaceID) in \(show.windowID)"
             case let .openAddress(open): "\(open.url) in \(open.windowID)"
+            case let .openShared(open): "shared \(open.text) in \(open.windowID)\(open.drawsQuickWindow ? ", Quick" : "")"
+            case let .searchWords(search): "words \(search.text) in \(search.windowID)"
             default: nil
             }
         }
@@ -322,6 +330,34 @@ final class OutsideAskTests: XCTestCase {
         ])
     }
 
+    /// The two asks of the Mac's services (108) are made of the window last in front, as the
+    /// others are: the text shared as it was given, saying whether the app draws Quick windows,
+    /// and the words to search for. The core's refusal of words with nothing in them is the
+    /// answer.
+    func testTheServicesAsksAskTheCoreForSharedTextAndWordsOfTheWindowLastInFront() async {
+        let (session, core) = session()
+        let one = await window(in: session)
+        let two = await window(in: session)
+        session.outside.opened(one)
+        session.outside.opened(two)
+        session.outside.cameInFront(two)
+
+        var answer = await session.ask(.shared("A story https://example.com/story?id=7."))
+        XCTAssertEqual(answer, .done)
+        answer = await session.ask(.words("tigers in the wild"))
+        XCTAssertEqual(answer, .done)
+        answer = await session.ask(.words(" "))
+        XCTAssertEqual(answer, .refused("search.no_words"))
+
+        let quick = BrowserModel.systemDrawsQuickWindows ? ", Quick" : ""
+        XCTAssertEqual(asked(core), [
+            "shared A story https://example.com/story?id=7. in 2\(quick)",
+            "words tigers in the wild in 2",
+            "words   in 2",
+        ])
+        XCTAssertEqual(windowsOpened(core), 2, "no window opened for them")
+    }
+
     func testFakeModesAsksAreReadFromWhatASuiteGaveAndNothingElse() {
         let both = [
             "WEBTIGER_FAKE_ASK": "new-tab private-window\nspace:3 address:https://a.example.com/x?y=1#z",
@@ -332,13 +368,22 @@ final class OutsideAskTests: XCTestCase {
             FakeAsks(asks: [.newTab, .privateWindow, .showSpace(3), .address("https://a.example.com/x?y=1#z")], every: .seconds(2))
         )
         XCTAssertNil(BrowserSession.fakeAsks(fake: false, environment: both), "never outside fake mode")
+        // The Mac's services' asks (108), their text written as in an address.
+        XCTAssertEqual(
+            BrowserSession.fakeAsks(fake: true, environment: [
+                "WEBTIGER_FAKE_ASK": "shared:A%20story%20https://a.example.com/x?y=1. words:tigers%20in%0Athe%20wild",
+                "WEBTIGER_FAKE_ASK_EVERY": "2",
+            ]),
+            FakeAsks(asks: [.shared("A story https://a.example.com/x?y=1."), .words("tigers in\nthe wild")], every: .seconds(2))
+        )
         XCTAssertNil(BrowserSession.fakeAsks(fake: true, environment: ["WEBTIGER_FAKE_ASK": "new-tab"]), "not without the seconds")
         XCTAssertNil(BrowserSession.fakeAsks(fake: true, environment: ["WEBTIGER_FAKE_ASK_EVERY": "2"]), "not without asks")
         XCTAssertNil(BrowserSession.fakeAsks(fake: true, environment: [:]))
-        for words in ["new-tab close-window", "space:0", "space:three", "address:", "new tab", "Space:3", "space:-1"] {
+        let unknown = ["new-tab close-window", "space:0", "space:three", "address:", "new tab", "Space:3", "space:-1"]
+        for words in unknown + ["shared:", "words:", "shared:%ZZ", "Words:tigers"] {
             XCTAssertNil(
                 BrowserSession.fakeAsks(fake: true, environment: ["WEBTIGER_FAKE_ASK": words, "WEBTIGER_FAKE_ASK_EVERY": "2"]),
-                "\(words): none, where an ask is not one of the four"
+                "\(words): none, where an ask is not one fake mode knows"
             )
         }
         XCTAssertNil(
@@ -346,6 +391,47 @@ final class OutsideAskTests: XCTestCase {
             "not with no seconds between them"
         )
     }
+
+    #if os(macOS)
+        /// The Mac's services given to AppKit ask the session; what fake mode asks of them is
+        /// handed to them as AppKit hands it, on a pasteboard of the app's own, and its other
+        /// asks are asked as before. With no services given to AppKit, nothing is asked of them.
+        func testTheServicesGivenToAppKitAskTheSessionAndFakeModeHandsThemItsAsks() async {
+            let (session, core) = session()
+            let one = await window(in: session)
+            session.outside.cameInFront(one)
+            let before = NSApplication.shared.servicesProvider
+            defer { NSApplication.shared.servicesProvider = before }
+
+            NSApplication.shared.servicesProvider = nil
+            XCTAssertTrue(ServicesOffered.handAsAppKitDoes(.words("tigers")), "a services' ask, with no services to hand it to")
+            XCTAssertFalse(ServicesOffered.handAsAppKitDoes(.newTab), "not the services' ask")
+            ServicesOffered.offer(asking: nil)
+            XCTAssertNil(NSApplication.shared.servicesProvider, "no services where the core did not start")
+            func expectAsked(_ count: Int) async {
+                for _ in 0 ..< 100 {
+                    if asked(core).count >= count {
+                        break
+                    }
+                    try? await Task.sleep(for: .milliseconds(20))
+                }
+            }
+            // With none given, fake mode's asks of them go nowhere, as they would from another
+            // app; its other asks are asked as before.
+            session.askAsFakeModeDoes(FakeAsks(asks: [.words("lost"), .newTab], every: .milliseconds(100)))
+            await expectAsked(1)
+            XCTAssertEqual(asked(core), ["tab in 1"])
+
+            ServicesOffered.offer(asking: session)
+            XCTAssertTrue(NSApplication.shared.servicesProvider is ServicesOffered)
+            let asks: [OutsideAsk] = [.shared("A story https://example.com/story."), .words("tigers"), .newTab]
+            session.askAsFakeModeDoes(FakeAsks(asks: asks, every: .milliseconds(100)))
+            await expectAsked(4)
+            XCTAssertEqual(asked(core), [
+                "tab in 1", "shared A story https://example.com/story. in 1, Quick", "words tigers in 1", "tab in 1",
+            ])
+        }
+    #endif
 
     func testFakeModesAsksAreAskedInTurnAsTheIntentsAskThem() async {
         let (session, core) = session()

@@ -3,13 +3,15 @@
 //! names the code asks by, and the apps' String Catalog of the words the
 //! system shows of their intents (103); Android's `strings.xml`, and Windows'
 //! `Resources.resw`. It checks too that the phrases of Apple's App Shortcuts,
-//! which are written in Swift, are the catalogue's. `--check` writes nothing
+//! which are written in Swift, and the titles of the Mac's services, which
+//! `project.yml` writes (108), are the catalogue's. `--check` writes nothing
 //! and fails when a file is stale or is left over. `Tools/strings/generate.sh`
 //! runs it, from `Core/`, so the pinned toolchain builds it.
 
 mod android;
 mod apple;
 mod catalogue;
+mod services;
 mod shortcuts;
 mod windows;
 
@@ -29,6 +31,8 @@ const APPLE_NAMES: &str = "Packages/Sources/WTUI/Words.generated.swift";
 const APPLE_INTENTS: &str = "Apps/WebTiger/Shared/Localizable.xcstrings";
 /// The apps' App Shortcuts, whose phrases are the catalogue's, relative to the repository.
 const APPLE_SHORTCUTS: &str = "Apps/WebTiger/Shared/WebTigerShortcuts.swift";
+/// The apps' project, which writes the Mac's services, whose titles are the catalogue's (108).
+const PROJECT: &str = "project.yml";
 /// Android's resources, relative to the repository: a folder for each language.
 const ANDROID: &str = "Android/app/src/main/res";
 /// Windows' resources, relative to the repository: a folder for each language.
@@ -119,6 +123,9 @@ fn run(mut arguments: impl Iterator<Item = String>) -> Result<String, String> {
     // The phrases the apps' code writes, which no file of this tool's holds.
     let swift = fs::read_to_string(root.join(APPLE_SHORTCUTS)).ok();
     shortcuts::check(APPLE_SHORTCUTS, swift.as_deref(), &catalogue)?;
+    // The titles of the Mac's services, which the project writes.
+    let yaml = fs::read_to_string(root.join(PROJECT)).ok();
+    services::check(PROJECT, yaml.as_deref(), &catalogue)?;
     let stale: Vec<&(PathBuf, String)> = files
         .iter()
         .filter(|(path, text)| {
@@ -232,6 +239,47 @@ mod tests {
             shortcuts::check(APPLE_SHORTCUTS, swift.as_deref(), &catalogue),
             Ok(())
         );
+    }
+
+    #[test]
+    fn the_checked_in_project_writes_the_catalogues_titles_of_services() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+        let text = fs::read_to_string(root.join(CATALOGUE)).unwrap_or_default();
+        let catalogue = catalogue::parse(&text).unwrap_or(Catalogue { entries: vec![] });
+        assert_eq!(services::of(&catalogue).len(), 2);
+        let yaml = fs::read_to_string(root.join(PROJECT)).ok();
+        assert_eq!(
+            services::check(PROJECT, yaml.as_deref(), &catalogue),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn titles_of_services_the_project_does_not_write_stop_the_tool_before_it_writes_anything() {
+        let root = repository(
+            "services",
+            r#"{ "comment": "c", "strings": {
+                "services.open_shared": { "en": "Open in WebTiger", "note": "n" } } }"#,
+        );
+        let problem = run(arguments(&root, false)).err().unwrap_or_default();
+        assert_eq!(
+            problem,
+            "project.yml is not there, and the catalogue has titles of services"
+        );
+        assert!(!root.join(APPLE_CATALOG).exists());
+        let _ = fs::write(
+            root.join(PROJECT),
+            "NSServices:\n  - NSMenuItem:\n      default: Open In WebTiger\n",
+        );
+        let problem = run(arguments(&root, true)).err().unwrap_or_default();
+        assert!(problem.contains("are not the catalogue's"), "{problem}");
+        let _ = fs::write(
+            root.join(PROJECT),
+            "NSServices:\n  - NSMenuItem:\n      default: Open in WebTiger\n",
+        );
+        assert!(run(arguments(&root, false)).is_ok());
+        assert!(run(arguments(&root, true)).is_ok());
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

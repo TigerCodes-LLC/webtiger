@@ -144,8 +144,9 @@ extension SpaceEntity {
 }
 
 public extension BrowserSession {
-    /// The session the app's intents ask (103 §3.4): the app's own, which it gives as it starts.
-    /// None where the core did not start, and then every intent fails.
+    /// The session the app's intents ask (103 §3.4), and on a Mac its services (108): the app's
+    /// own, which it gives as it starts. None where the core did not start, and then every
+    /// intent fails, and no service is offered.
     @MainActor static var forIntents: BrowserSession?
 }
 

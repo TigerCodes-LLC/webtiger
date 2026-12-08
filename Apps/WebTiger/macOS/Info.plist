@@ -51,6 +51,46 @@
 	<string>A site you allow can learn where you are.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>A site you allow can use the microphone.</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Open in WebTiger</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>openShared</string>
+			<key>NSPortName</key>
+			<string>WebTiger</string>
+			<key>NSRequiredContext</key>
+			<dict>
+				<key>NSTextContent</key>
+				<string>URL</string>
+			</dict>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.utf8-plain-text</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Search With WebTiger</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>searchWords</string>
+			<key>NSPortName</key>
+			<string>WebTiger</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.utf8-plain-text</string>
+			</array>
+		</dict>
+	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>

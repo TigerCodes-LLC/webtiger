@@ -106,6 +106,22 @@ final class AskedFromOutsideTests: AppTestCase {
             expectWindows(1, in: app)
             expectTabsByWindow([2], in: app, "the window opened, with the new tab")
         }
+
+        /// Text shared by "Open in WebTiger" in another app's Services menu (108), handed to the
+        /// app's services by fake mode as AppKit hands it: the test site's page, among words and
+        /// with a stop after it, opens in a Quick window, as a link from another app does, and
+        /// the browser window is as it was. The services were given to AppKit as the app
+        /// finished launching: with none, nothing would be asked.
+        func testTextSharedByTheServicesMenuOpensItsAddressInAQuickWindow() {
+            let shared = "A%20page%20worth%20reading:%20\(site.url("/landed"))."
+            let app = launch(start: site.url("/"), ask: ["shared:\(shared)"], askEvery: 8)
+            XCTAssertTrue(app.windows["Home"].waitForExistence(timeout: 30), "the window the app opened with")
+
+            let quick = app.windows["Landed"]
+            XCTAssertTrue(quick.waitForExistence(timeout: 30), "the page, in a window of its own")
+            expectWindows(2, in: app)
+            expectTabsByWindow([0, 1], in: app, "a Quick window has no tabs, and the browser window is as it was")
+        }
     #else
         /// A private window asked for is shown in the first window's place; a new tab asked for
         /// while it is shown shows the first window again, with the new tab, and the private
