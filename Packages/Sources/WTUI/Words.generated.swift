@@ -1548,6 +1548,11 @@ enum Words {
     /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Firefox is a browser's name, not translated.
     static let importSourceFirefox = Word(key: "import.source.firefox")
 
+    /// From Safari
+    ///
+    /// On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Safari is a browser's name, not translated.
+    static let importSourceSafari = Word(key: "import.source.safari")
+
     /// Import
     ///
     /// Heading of the import page.
@@ -3106,6 +3111,7 @@ extension Word {
         "import.source.chrome",
         "import.source.edge",
         "import.source.firefox",
+        "import.source.safari",
         "import.title",
         "import.unnamed",
         "in_the_clear.proceed",

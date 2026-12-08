@@ -3709,6 +3709,18 @@
         }
       }
     },
+    "import.source.safari": {
+      "comment": "On the page that takes in a file another browser's importer wrote and makes it into Spaces, once the file is read: the browser the file came from. Safari is a browser's name, not translated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Safari"
+          }
+        }
+      }
+    },
     "import.title": {
       "comment": "Heading of the import page.",
       "extractionState": "manual",
