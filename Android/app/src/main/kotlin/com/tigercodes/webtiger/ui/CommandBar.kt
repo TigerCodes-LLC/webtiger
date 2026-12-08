@@ -74,6 +74,9 @@ internal fun BrowserModel.barCommands(): List<BarCommand> {
     if (canImport) commands += BarCommand("import.open", R.string.import_command, ::openImport)
     // The page of link rules (087): where a link from another app opens. Not in a private window.
     if (canMakeLinkRules) commands += BarCommand("links.rules", R.string.links_command, ::openLinkRules)
+    // The page the window shows, printed (105): where the core says it may be now. There is no
+    // Save as PDF of the window's own: the system's printing has it among its printers.
+    if (canPrint) commands += BarCommand("page.print", R.string.print_print, ::printThePage)
     // The tab in front among the others: a place along the row, the next and the one before.
     if (front != null) {
         // A Favourite's tile is in a row wherever the tabs are.

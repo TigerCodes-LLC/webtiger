@@ -42,6 +42,7 @@ import com.tigercodes.webtiger.core.v1.NavigationCommand
 import com.tigercodes.webtiger.core.v1.OpenAddress
 import com.tigercodes.webtiger.core.v1.OpenTab
 import com.tigercodes.webtiger.core.v1.Pane
+import com.tigercodes.webtiger.core.v1.PrintPage
 import com.tigercodes.webtiger.core.v1.ProceedPastCertificate
 import com.tigercodes.webtiger.core.v1.PromptView
 import com.tigercodes.webtiger.core.v1.QueryGuardRefused
@@ -147,6 +148,13 @@ class BrowserModel(
 
     /** How many downloads of the window's Space are coming (013): the core's count. */
     var downloadsActive by mutableStateOf(0)
+        private set
+
+    /**
+     * Whether the page the window shows may be printed now (105): the core says so of a page of
+     * the web that has committed, while nothing else is printed in the window.
+     */
+    var printable by mutableStateOf(false)
         private set
 
     private var fieldText by mutableStateOf(typing.orEmpty())
@@ -335,6 +343,19 @@ class BrowserModel(
 
     /** The tab whose page the window's commands for a page act on: none before the window knows its first tab. */
     private val pageShownTabId: Long? get() = preview?.tab_id ?: frontTabId
+
+    /** Whether Print… can be chosen (105): where the core says the page the window shows may be printed now. */
+    val canPrint: Boolean get() = printable && pageShownTabId != null
+
+    /**
+     * Prints the page the window shows (105), a Preview's while one is shown: the core asks for
+     * the system's printing. Nothing where it cannot be printed now.
+     */
+    fun printThePage() {
+        if (!canPrint) return
+        val shown = pageShownTabId ?: return
+        session.send(Request(print_page = PrintPage(tab_id = shown)))
+    }
 
     /** Whether the page the window's commands for a page act on is loading. */
     val pageShownIsLoading: Boolean get() = pageShown.load_state == LoadState.LOAD_STATE_LOADING
@@ -1595,6 +1616,7 @@ class BrowserModel(
         rowTabs = snapshot.row_tabs
         layout = snapshot.layout
         downloadsActive = snapshot.downloads_active
+        printable = snapshot.printable
         spaceId = snapshot.space_id
         spaceName = snapshot.space_name
         spaceColour = snapshot.space_colour

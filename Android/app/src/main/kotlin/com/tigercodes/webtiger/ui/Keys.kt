@@ -75,6 +75,9 @@ internal sealed interface KeyCommand {
 
     /** Close the Preview over the tab in front (100). */
     data object ClosePreview : KeyCommand
+
+    /** Print the page the window shows (105): the system's printing. */
+    data object Print : KeyCommand
 }
 
 /** The keys that are the tab at a place: Ctrl+1 is the first. */
@@ -136,6 +139,7 @@ internal fun keyCommand(key: Key, ctrl: Boolean, shift: Boolean, alt: Boolean, m
                 Key.Backslash -> KeyCommand.SplitView
                 // A Preview kept as a tab (100), as ⌘O keeps one on a Mac.
                 Key.O -> KeyCommand.KeepPreview
+                Key.P -> KeyCommand.Print
                 else -> PLACES.indexOf(key).takeIf { it >= 0 }?.let { KeyCommand.TabAt(it + 1) }
             }
     }
@@ -205,5 +209,6 @@ internal fun BrowserModel.perform(command: KeyCommand, openLocation: () -> Unit,
         KeyCommand.PageRight -> usePageBeside(PageSide.RIGHT, windowDoes.rightToLeft)
         KeyCommand.KeepPreview -> keepPreview()
         KeyCommand.ClosePreview -> closePreview()
+        KeyCommand.Print -> printThePage()
     }
 }
