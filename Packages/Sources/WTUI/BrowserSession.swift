@@ -45,13 +45,24 @@ public final class BrowserSession {
     /// The windows asks from outside the app are made of (103), in the order they came in
     /// front, and on a Mac the windows the app's scene is to open for them.
     public let outside = OutsideAsks()
+    /// How a window's Share… shares a page (106): the system's own way in the app, and a
+    /// clipboard of the app's own in fake mode and in every session a test makes.
+    let sharing: PageSharing
 
     /// A session over a core that is already running. Tests pass a `ScriptedCore`. A link is
-    /// copied to a clipboard of the app's own unless the session is given the system's (018).
+    /// copied to a clipboard of the app's own unless the session is given the system's (018),
+    /// and a page shared goes there too unless it is given the system's sharing (106).
     /// `preview`: what the session's opener of files shows a file in, where it has one (030).
-    public init(core: any CoreClient, engine: WebKitEngine, clipboard: LinkClipboard = .ownOfTheApp, preview: FilePreview = FilePreview()) {
+    public init(
+        core: any CoreClient,
+        engine: WebKitEngine,
+        clipboard: LinkClipboard = .ownOfTheApp,
+        sharing: PageSharing = .ownOfTheApp,
+        preview: FilePreview = FilePreview()
+    ) {
         self.core = core
         self.engine = engine
+        self.sharing = sharing
         self.preview = preview
         engine.linkMenu = .words(copyingTo: clipboard, cleanedBy: core)
         // A Site's link to another site opens a Preview over it (100): a panel where the
@@ -122,28 +133,19 @@ public final class BrowserSession {
             let engine = WebKitEngine(
                 downloads: downloads, deviceAccess: deviceAccess(fake: fake), webData: webData(fake: fake), ruleLists: ruleLists
             )
-            engine.iconFetching = iconFetching(fake: fake, environment: environment)
-            // A list a person added to Guard (081) is fetched when the core asks for it:
-            // from the web by the app started for real, and in fake mode from this device
-            // only, where a suite's lists are (the core asks for no other there).
-            engine.listFetching = fake ? .thisDevice : .web
-            #if os(macOS)
-                // A page's file input opens the system's picker (019). Not in fake mode: its
-                // engine picks nothing, and shows nothing of the system's.
-                if config.testMode != .fake {
-                    engine.filePicker = .system
-                }
-            #endif
-            // A print shows the system's printing (105). Not in fake mode: nothing of the system's
-            // is shown there, and a print is said to have been closed without printing at once.
-            if !fake {
-                engine.printing = .system
-            }
+            giveTheSystemsWays(to: engine, fake: fake, environment: environment)
             let preview = FilePreview()
             let files = filesOpener(fake: config.testMode == .fake, folder: engine.downloadsFolder, preview: preview)
             let core = try NativeCore.start(config: config, host: ShellHost(engine: engine, opener: opener, files: files))
-            // In fake mode nothing of the person's is touched: not their clipboard either.
-            let session = BrowserSession(core: core, engine: engine, clipboard: fake ? .ownOfTheApp : .system, preview: preview)
+            // In fake mode nothing of the person's is touched: not their clipboard either. Nor
+            // is anything of the system's shown to share a page (106).
+            let session = BrowserSession(
+                core: core,
+                engine: engine,
+                clipboard: fake ? .ownOfTheApp : .system,
+                sharing: fake ? .ownOfTheApp : .system,
+                preview: preview
+            )
             session.importSource = importSource(fake: fake, environment: environment)
             session.handing = handed(fake: fake, environment: environment)
             if let asks = fakeAsks(fake: fake, environment: environment) {
@@ -155,6 +157,28 @@ public final class BrowserSession {
                 session.memory = memory
             }
             return session
+        }
+
+        /// The engine's ways to what is beyond the app: the web's and the system's for real,
+        /// and in fake mode this device's alone, with nothing of the system's shown.
+        static func giveTheSystemsWays(to engine: WebKitEngine, fake: Bool, environment: [String: String]) {
+            engine.iconFetching = iconFetching(fake: fake, environment: environment)
+            // A list a person added to Guard (081) is fetched when the core asks for it:
+            // from the web by the app started for real, and in fake mode from this device
+            // only, where a suite's lists are (the core asks for no other there).
+            engine.listFetching = fake ? .thisDevice : .web
+            #if os(macOS)
+                // A page's file input opens the system's picker (019). Not in fake mode: its
+                // engine picks nothing, and shows nothing of the system's.
+                if !fake {
+                    engine.filePicker = .system
+                }
+            #endif
+            // A print shows the system's printing (105). Not in fake mode: nothing of the system's
+            // is shown there, and a print is said to have been closed without printing at once.
+            if !fake {
+                engine.printing = .system
+            }
         }
 
         /// Whether the system's word that it is short of memory is passed on to the core

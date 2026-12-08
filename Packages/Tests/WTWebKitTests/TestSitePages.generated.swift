@@ -64,6 +64,16 @@ enum TestSitePages {
             authorization: ""
         ),
         TestSitePage(
+            path: "/to-share",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>A page to share</title><h1>A page to share</h1>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
             path: "/retitled",
             status: "200 OK",
             type: "text/html",

@@ -152,9 +152,10 @@ private struct Command: View {
             // In the place of the system's own Close, which had ⌘W.
             CommandGroup(replacing: .saveItem) { CloseItems(window: window) }
             // In the place of the system's own Page Setup… and Print…, at the foot of the File
-            // menu (105).
+            // menu (105), with Share… above them (106).
             CommandGroup(replacing: .printItem) {
-                PrintItems(model: quick?.model ?? window?.model, canPrint: (quick?.state ?? window?.state)?.canPrint == true)
+                let state = quick?.state ?? window?.state
+                PageItems(model: quick?.model ?? window?.model, canShare: state?.canShare == true, canPrint: state?.canPrint == true)
             }
             CommandGroup(after: .pasteboard) { FindItems(window: window, quick: quick) }
             CommandGroup(before: .toolbar) { ViewItems(window: window, quick: quick) }
@@ -335,14 +336,23 @@ private struct Command: View {
         }
     }
 
-    /// Save as PDF and Print… (105), for the page the window in front shows: a browser
-    /// window's, or a Quick window's.
-    private struct PrintItems: View {
+    /// Share… (106), Save as PDF and Print… (105), for the page the window in front shows: a
+    /// browser window's, or a Quick window's. Share… asks no more of the menus than whether there
+    /// is something to share: what it shares, title and all, is read as it is chosen, and the
+    /// menu bar is not made again for each title a page says (034 D5).
+    private struct PageItems: View {
         let model: BrowserModel?
+        let canShare: Bool
         let canPrint: Bool
 
         var body: some View {
             Divider()
+            Button {
+                model?.shareThePage()
+            } label: {
+                Text(Words.sharePage)
+            }
+            .disabled(!canShare)
             Button {
                 model?.saveThePageAsPDF()
             } label: {

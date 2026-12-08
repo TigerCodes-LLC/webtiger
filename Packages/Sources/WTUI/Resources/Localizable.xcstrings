@@ -5173,6 +5173,18 @@
         }
       }
     },
+    "share.page": {
+      "comment": "Command in the Mac's File menu, above 'Save as PDF', and in the list under the address field as a command is typed: shows the system's ways of sending the page the window shows to another app (Messages, Mail and the like), with its address and its title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share…"
+          }
+        }
+      }
+    },
     "shortcuts.phrase.a_space": {
       "comment": "What a person can say to Siri, or type in Spotlight, on the iPhone and the iPad, to be asked which Space to show. ${applicationName} is the app's name, which the system puts in: keep it as it is written.",
       "extractionState": "manual",

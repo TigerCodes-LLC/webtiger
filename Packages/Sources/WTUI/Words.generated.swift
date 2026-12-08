@@ -2158,6 +2158,11 @@ enum Words {
     /// In the menu of words that are selected in a page: search for those words, in a new tab. %@ is the search engine's own name, such as Ecosia.
     static let selectionSearchWith = Word(key: "selection.search_with")
 
+    /// Share…
+    ///
+    /// Command in the Mac's File menu, above 'Save as PDF', and in the list under the address field as a command is typed: shows the system's ways of sending the page the window shows to another app (Messages, Mail and the like), with its address and its title.
+    static let sharePage = Word(key: "share.page")
+
     /// Open a Space in ${applicationName}
     ///
     /// What a person can say to Siri, or type in Spotlight, on the iPhone and the iPad, to be asked which Space to show. ${applicationName} is the app's name, which the system puts in: keep it as it is written.
@@ -3243,6 +3248,7 @@ extension Word {
         "search.question.detail",
         "search.question.title",
         "selection.search_with",
+        "share.page",
         "shortcuts.phrase.a_space",
         "shortcuts.phrase.new_tab",
         "shortcuts.phrase.private_window",

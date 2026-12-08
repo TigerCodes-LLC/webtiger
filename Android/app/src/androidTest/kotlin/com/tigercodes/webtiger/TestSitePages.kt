@@ -66,6 +66,16 @@ internal object TestSitePages {
                 authorization = "",
             ),
             TestSitePage(
+                path = "/to-share",
+                status = "200 OK",
+                type = "text/html",
+                headers = listOf(listOf(TestSitePiece.Text("Cache-Control: no-store"))),
+                body = listOf(TestSitePiece.Text("<!doctype html><title>A page to share</title><h1>A page to share</h1>")),
+                bytes = "",
+                delayMilliseconds = 0,
+                authorization = "",
+            ),
+            TestSitePage(
                 path = "/retitled",
                 status = "200 OK",
                 type = "text/html",

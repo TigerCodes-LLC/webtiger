@@ -27,6 +27,9 @@ public final class BrowserModel {
     public private(set) var layout: WTLayout = .strip
     /// The page the window shows may be printed, or saved as a PDF, now (105): the core's word.
     public private(set) var printable = false
+    /// What the page the window shows would be shared as (106): its address and its title, as
+    /// the core says them. `nil` where it may not be shared.
+    public private(set) var share: WTShareView?
     /// The window is wide enough for a sidebar beside a page (043): a Mac's always; an
     /// iPad's when its window is, which the window says by its size class, never by the
     /// device. A phone's is not.
@@ -538,6 +541,7 @@ public final class BrowserModel {
         rowTabs = Int(snapshot.rowTabs)
         layout = snapshot.layout
         printable = snapshot.printable
+        share = snapshot.hasShare ? snapshot.share : nil
         downloadsActive = snapshot.downloadsActive
         spaceID = snapshot.spaceID
         spaceName = snapshot.spaceName

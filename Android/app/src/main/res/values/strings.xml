@@ -863,6 +863,8 @@
     <string name="search_question_title">Where should your searches go?</string>
     <!-- In the menu of words that are selected in a page: search for those words, in a new tab. %@ is the search engine's own name, such as Ecosia. -->
     <string name="selection_search_with">Search with %s</string>
+    <!-- Command in the Mac's File menu, above 'Save as PDF', and in the list under the address field as a command is typed: shows the system's ways of sending the page the window shows to another app (Messages, Mail and the like), with its address and its title. -->
+    <string name="share_page">Share…</string>
     <!-- What a person can say to Siri, or type in Spotlight, on the iPhone and the iPad, to be asked which Space to show. ${applicationName} is the app's name, which the system puts in: keep it as it is written. -->
     <string name="shortcuts_phrase_a_space">Open a Space in ${applicationName}</string>
     <!-- What a person can say to Siri, or type in Spotlight, on the iPhone and the iPad, to open a new tab. ${applicationName} is the app's name, which the system puts in: keep it as it is written. -->

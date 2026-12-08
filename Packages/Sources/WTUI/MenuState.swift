@@ -18,6 +18,7 @@
         var canGoForward = false
         var zoom: WTZoomView?
         var canPrint = false
+        var canShare = false
         var isFinding = false
 
         // The tab in front, and the window's row.
@@ -66,6 +67,7 @@
             canGoForward = page.canGoForward
             zoom = model.zoom
             canPrint = model.canPrint
+            canShare = model.canShare
             isFinding = model.isFinding
             hasPreview = model.preview != nil
             canReopenClosedTab = model.canReopenClosedTab

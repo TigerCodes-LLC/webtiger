@@ -36,6 +36,11 @@
       "title": "Landed"
     },
     {
+      "path": "/to-share",
+      "title": "A page to share",
+      "note": "A page to share with another app (106): opened with what follows a click in its query, it is shared without it. Its title has the word a person types for the command, so that a history row says the list is the one for that word."
+    },
+    {
       "path": "/retitled",
       "title": "Waiting",
       "body": [
