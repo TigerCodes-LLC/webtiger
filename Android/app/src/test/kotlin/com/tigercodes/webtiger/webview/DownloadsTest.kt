@@ -57,7 +57,8 @@ class DownloadsTest {
             asks.add(Triple(url, userAgent, loginSet))
             answers.add(answer)
         }
-    private val engine = SystemWebViewEngine(pages, fetcher, asker = asker) { later.add(it) }.also { it.attach(core) }
+    // Named: a lambda after the parentheses goes to the engine's last parameter, whichever that is.
+    private val engine = SystemWebViewEngine(pages, fetcher, asker = asker, later = { later.add(it) }).also { it.attach(core) }
 
     private val notes = DownloadOffer(url = "https://example.com/notes", userAgent = "Agent/1", suggestedName = "notes.txt", mimeType = "text/plain", length = 26)
 
