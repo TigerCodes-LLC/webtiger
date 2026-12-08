@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; nothing built.** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **The core and the contract built (step 1, contract 1.91); no system offers Share… yet.** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "share in and out". This is the "out": a page sent from WebTiger to another app, by the system's own way of sharing. The "in", another app sharing an address or words with WebTiger, is a feature of its own (§2) |
 | **Builds on** | [068](068-link-cleaning.md): an address without what follows a click, and Guard's switches over it. [105](105-printing-and-pdf.md): the page the window shows, and a screen of the system's that fake mode never shows. [018](018-link-in-new-tab.md): the app's own clipboard in fake mode. [048](048-the-command-bar.md): the command bar. [034](034-the-macs-menus.md): the Mac's menus. [037](037-private-windows.md): what a private window keeps |
 | **Last updated** | 2026-12-08 |
@@ -30,7 +30,7 @@ Not in it:
 
 ### 3.1 What may be shared
 
-- **A page of the web whose address has committed:** an `http` or `https` page, once the address field shows its address as the page's ([001](001-foundations.md): the address field never lies). Not an empty tab, nor a page that is not the web's (`about:blank`), nor a failure in a page's place, a certificate's error ([021](021-certificate-errors.md)), or an address on its way.
+- **A page of the web whose address has committed,** while the address field shows that address as the page's ([001](001-foundations.md): the address field never lies): an `http` or `https` page. Not an empty tab, nor a page that is not the web's (`about:blank`), nor a failure in a page's place, a certificate's error ([021](021-certificate-errors.md)), or a page whose renderer has gone. Nor while an address the person typed or chose is on its way: the field shows that address until its page commits, and what is shared is the page the field says, or nothing. A load the page starts by itself leaves the page's own address in the field, and the page is shared, as a page still loading may be printed (105 D6).
 - **The page the window shows,** as for printing (105 §3.1): its tab in front; in split view, the page that has the focus; over a Site, its Preview's page while there is one; in a Quick window ([101](101-the-quick-window.md)), its one page.
 - **It is awake.** A tab asleep ([053](053-a-tab-sleeps-by-itself.md)) wakes as it comes in front; until its page has committed again, its address is on its way, and nothing is shared.
 - **In a private window too** (D5): sharing is the person's own act, as saving a file is there (105 D7). Nothing of it is kept.
@@ -80,9 +80,9 @@ Contract 1.91, adding only:
 
 ## 7. Tests
 
-Planned.
+The core's are written (step 1); the rest are planned.
 
-- **The core** (through `FakeShell`): what may be shared (a committed page of the web; not an empty tab, `about:blank`, a failure, a certificate's error, an address on its way, a tab waking); the page the window shows (a Preview's, a split's page in use, a Quick window's); a private window's; the address without what follows a click, and to the letter where Guard is off for the site or there is nothing to take out; the title, or the site where there is none.
+- **The core** (through `FakeShell`): what may be shared (a committed page of the web, and one loading something by itself; not an empty tab, `about:blank`, a failure, a certificate's error, a renderer gone, an address the person sent on its way over a page, a tab waking); the page the window shows (a Preview's, a split's page in use, a Quick window's; not a tab behind); a private window's; the address without what follows a click, and to the letter where Guard is off for the site (by the site's switch, the Space's or everywhere's) or there is nothing to take out; the title, trimmed, or the site where there is none; the window told again when the title or a switch changes.
 - **The window's model, on Apple's systems and on Android** (against a scripted core): Share… offered where the core says what to share and not otherwise, and handed what the core said; fake mode's way puts it on the app's own clipboard.
 - **The UI suites:** on a Mac, File > Share… there for a page and grey for an empty tab; Share… in the command bar in fake mode, the page's address without its tracking parameter on the app's own clipboard. On the iPhone, the command bar's Share… for a page and not for an empty tab. On Android, on a device in fake mode, the same, read from the session's own clipboard, with nothing started.
 - **The words:** the command's ("Share…"), in `Localization/strings.json`.
@@ -95,7 +95,7 @@ Planned.
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The core and the contract (step 1).
+- [x] The core and the contract (step 1): contract 1.91; `share.rs` in `wt-app`, 11 tests; 9 mutants of the rule, each caught by the test meant for it.
 - [ ] Apple's systems (step 2).
 - [ ] Android (step 3).
 - [ ] The gate over each step.

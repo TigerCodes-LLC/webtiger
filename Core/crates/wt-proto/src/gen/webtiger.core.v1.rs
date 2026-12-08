@@ -601,6 +601,26 @@ pub struct WindowSnapshot {
     /// its Print and Save as PDF unavailable where it may not.
     #[prost(bool, tag = "21")]
     pub printable: bool,
+    /// Since 1.91. What the page the window shows would be shared as (106),
+    /// for a shell's Share…: the page the window shows as for `printable`.
+    /// Absent where it may not be shared: no page of the web has committed
+    /// there, or the field shows an address on its way and not the page's. A
+    /// shell makes its Share… unavailable then.
+    #[prost(message, optional, tag = "22")]
+    pub share: ::core::option::Option<ShareView>,
+}
+/// A page as it is shared with another app (106).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ShareView {
+    /// The address to share: the page's, without the parts of its query that
+    /// follow a click (068) where Guard is on for its site, and otherwise as
+    /// it is.
+    #[prost(string, tag = "1")]
+    pub url: ::prost::alloc::string::String,
+    /// The page's title as its tab shows it, or its site where it has none: the
+    /// subject of what is shared. Never anything of the address but its site.
+    #[prost(string, tag = "2")]
+    pub title: ::prost::alloc::string::String,
 }
 /// Since 1.88. Keeps a window's Preview as a tab of its row (100): where a
 /// link of the tab it came from, opened in a tab of its own, would go, and in

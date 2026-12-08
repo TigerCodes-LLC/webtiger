@@ -1285,11 +1285,45 @@ public nonisolated struct WTWindowSnapshot: @unchecked Sendable {
     set {_uniqueStorage()._printable = newValue}
   }
 
+  /// Since 1.91. What the page the window shows would be shared as (106),
+  /// for a shell's Share…: the page the window shows as for `printable`.
+  /// Absent where it may not be shared: no page of the web has committed
+  /// there, or the field shows an address on its way and not the page's. A
+  /// shell makes its Share… unavailable then.
+  public var share: WTShareView {
+    get {_storage._share ?? WTShareView()}
+    set {_uniqueStorage()._share = newValue}
+  }
+  /// Returns true if `share` has been explicitly set.
+  public var hasShare: Bool {_storage._share != nil}
+  /// Clears the value of `share`. Subsequent reads from it will return its default value.
+  public mutating func clearShare() {_uniqueStorage()._share = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// A page as it is shared with another app (106).
+public nonisolated struct WTShareView: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The address to share: the page's, without the parts of its query that
+  /// follow a click (068) where Guard is on for its site, and otherwise as
+  /// it is.
+  public var url: String = String()
+
+  /// The page's title as its tab shows it, or its site where it has none: the
+  /// subject of what is shared. Never anything of the address but its site.
+  public var title: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// Since 1.88. Keeps a window's Preview as a tab of its row (100): where a
@@ -5345,7 +5379,7 @@ nonisolated extension WTIcon: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".WindowSnapshot"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0\u{1}printable\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0\u{1}printable\0\u{1}share\0")
 
   fileprivate class _StorageClass {
     var _windowID: UInt64 = 0
@@ -5369,6 +5403,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
     var _closed: Bool = false
     var _openedWindows: [UInt64] = []
     var _printable: Bool = false
+    var _share: WTShareView? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5400,6 +5435,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       _closed = source._closed
       _openedWindows = source._openedWindows
       _printable = source._printable
+      _share = source._share
     }
   }
 
@@ -5439,6 +5475,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         case 19: try { try decoder.decodeSingularBoolField(value: &_storage._closed) }()
         case 20: try { try decoder.decodeRepeatedUInt64Field(value: &_storage._openedWindows) }()
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._printable) }()
+        case 22: try { try decoder.decodeSingularMessageField(value: &_storage._share) }()
         default: break
         }
       }
@@ -5514,6 +5551,9 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       if _storage._printable != false {
         try visitor.visitSingularBoolField(value: _storage._printable, fieldNumber: 21)
       }
+      try { if let v = _storage._share {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5544,10 +5584,46 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         if _storage._closed != rhs_storage._closed {return false}
         if _storage._openedWindows != rhs_storage._openedWindows {return false}
         if _storage._printable != rhs_storage._printable {return false}
+        if _storage._share != rhs_storage._share {return false}
         return true
       }
       if !storagesAreEqual {return false}
     }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTShareView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ShareView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}url\0\u{1}title\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.title) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.url.isEmpty {
+      try visitor.visitSingularStringField(value: self.url, fieldNumber: 1)
+    }
+    if !self.title.isEmpty {
+      try visitor.visitSingularStringField(value: self.title, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTShareView, rhs: WTShareView) -> Bool {
+    if lhs.url != rhs.url {return false}
+    if lhs.title != rhs.title {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

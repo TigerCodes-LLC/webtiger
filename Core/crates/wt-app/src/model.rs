@@ -13,8 +13,8 @@ use wt_core::{
 use wt_proto::v1::{
     AddressView, AwakePage, AwakeTab, DialogKind, DialogPrompt, DownloadPrompt, EngineKind,
     FindView, GroupSummary, IconNamed, KeepAwake, Layout, LoadState, NavigationFailed, PagePicture,
-    Pane, PermissionKind, PermissionPrompt, PromptView, SignInPrompt, TabSummary, TabView,
-    WindowSnapshot, ZoomView, address_view, engine_event, prompt_view,
+    Pane, PermissionKind, PermissionPrompt, PromptView, ShareView, SignInPrompt, TabSummary,
+    TabView, WindowSnapshot, ZoomView, address_view, engine_event, prompt_view,
 };
 use wt_store::{SavedGroup, SavedTab, Space};
 
@@ -573,6 +573,19 @@ impl Tab {
                 .committed
                 .as_ref()
                 .is_some_and(|page| matches!(page.scheme(), "http" | "https"))
+    }
+
+    /// What `page`, the tab's, is called where it is printed or shared (105
+    /// §3.2, 106 §3.2): its title as its tab shows it, or its site where it
+    /// has none. Never the address, which can hold what a person typed, or
+    /// a token.
+    fn page_name<'a>(&'a self, page: &'a Address) -> &'a str {
+        let title = self.title.trim();
+        if title.is_empty() {
+            page.site().unwrap_or_default()
+        } else {
+            title
+        }
     }
 
     /// Whether the web view the tab has is one whose state is withheld
@@ -2096,14 +2109,7 @@ impl State {
         let (window, web_view) = self.may_print(tab_id)?;
         let tab = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
         let page = tab.committed.as_ref().ok_or("print.no_page")?;
-        // Its title as its tab shows it, or its site: never the address,
-        // which can hold what a person typed, or a token (105 §3.2).
-        let title = tab.title.trim();
-        let name = if title.is_empty() {
-            page.site().unwrap_or_default()
-        } else {
-            title
-        };
+        let name = tab.page_name(page);
         // The system keeps a list of what it printed: a private window adds
         // nothing of its pages to it (105 D3).
         let job_name = if self.is_private(tab.login_set) {
@@ -2119,6 +2125,25 @@ impl State {
             url: page.as_str().to_owned(),
             name: name.to_owned(),
             job_name,
+        })
+    }
+
+    /// What the page a window shows would be shared as (106): its address,
+    /// without what follows a click (068) where Guard is on for its site,
+    /// and its name. `None` where it may not be shared: the page the window
+    /// shows is no page of the web that has committed, or the field shows
+    /// an address on its way and not the page's (106 §3.1).
+    fn share_view(&self, window_id: WindowId) -> Option<ShareView> {
+        let tab = self.tabs.get(&self.page_shown(window_id)?)?;
+        let page = tab.committed.as_ref()?;
+        if !tab.has_printable_page() || tab.shown() != Some(page) {
+            return None;
+        }
+        let (guarded, _) = self.guard.for_page(tab.space, tab.login_set, tab.site());
+        let cleaned = if guarded { page.cleaned() } else { None };
+        Some(ShareView {
+            url: cleaned.as_ref().unwrap_or(page).as_str().to_owned(),
+            title: tab.page_name(page).to_owned(),
         })
     }
 
@@ -6723,6 +6748,7 @@ impl State {
             printable: self
                 .page_shown(window_id)
                 .is_some_and(|tab| self.may_print(tab).is_ok()),
+            share: self.share_view(window_id),
         })
     }
 
@@ -6763,6 +6789,7 @@ impl State {
             printable: self
                 .page_shown(window_id)
                 .is_some_and(|tab| self.may_print(tab).is_ok()),
+            share: self.share_view(window_id),
             ..WindowSnapshot::default()
         })
     }
