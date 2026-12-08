@@ -13,7 +13,7 @@ import WTContract
 /// Two are equal where the same drawing of the same window made them, and the menus would show
 /// the same of it: each then does what the other does. The window's view makes them anew every
 /// time it is drawn, closures and all, and the menu bar is made again from them only where they
-/// differ: made again, a menu that is open is made again under the pointer (034 §9).
+/// differ: made again, a menu that is open is made again under the pointer (034 D5).
 @MainActor
 public struct WindowCommands: Equatable {
     let model: BrowserModel

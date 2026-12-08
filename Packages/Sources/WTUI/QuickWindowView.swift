@@ -64,7 +64,7 @@
                 model.openFind()
                 findFocused = true
             }
-            // What the menus show of the window, as it is now (034 §9).
+            // What the menus show of the window, as it is now (034 D5).
             commands.state = MenuState(of: model, rightToLeft: direction == .rightToLeft)
             return commands
         }

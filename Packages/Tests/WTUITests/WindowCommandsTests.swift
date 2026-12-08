@@ -1,4 +1,4 @@
-// The commands a window offers the menu bar (034 §9): which are the same. A window's view makes
+// The commands a window offers the menu bar (034 D5): which are the same. A window's view makes
 // them anew each time it is drawn, closures and all, and the menu bar is made again from them
 // only where they are not the same as before: so a menu that is open is not made again under the
 // pointer whenever the window is drawn.

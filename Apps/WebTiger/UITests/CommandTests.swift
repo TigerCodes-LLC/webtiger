@@ -240,7 +240,7 @@ import XCTest
             XCTAssertEqual(tabs.count, 3, "no tab was opened or closed by any of it")
         }
 
-        /// A menu that is open stays as it is while the page changes (034 §9). The window is
+        /// A menu that is open stays as it is while the page changes (034 D5). The window is
         /// drawn again as its page says another title; the menus are made again only where
         /// what they offer has changed. (They were made again each time the window was drawn:
         /// made again while it was open, the Window menu lost the system's own items, and every

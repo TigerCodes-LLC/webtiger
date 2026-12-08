@@ -330,7 +330,7 @@ public struct BrowserWindowView: View {
         )
         #if os(macOS)
             // What the menus show of the window, as it is now: the menu bar is made again only
-            // where this has changed (034 §9).
+            // where this has changed (034 D5).
             commands.state = MenuState(of: model, rightToLeft: direction == .rightToLeft)
         #endif
         return commands

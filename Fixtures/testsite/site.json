@@ -43,7 +43,7 @@
         "setTimeout(function () { document.title = 'Retitled'; }, {query:after|6000});",
         "</script>"
       ],
-      "note": "Says another title of itself after a while: ?after= milliseconds, six seconds unless given. A change that comes to the window by itself, while a test has a menu open (034 §9)."
+      "note": "Says another title of itself after a while: ?after= milliseconds, six seconds unless given. A change that comes to the window by itself, while a test has a menu open (034 D5)."
     },
     {
       "path": "/push",

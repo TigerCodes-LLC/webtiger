@@ -1,4 +1,4 @@
-// What the Mac's menus show of the window in front (034 §9): each item's words, and whether it
+// What the Mac's menus show of the window in front (034 D5): each item's words, and whether it
 // can be chosen. Worked out from the window's model as the window is drawn; the menu bar is made
 // again only where it has changed.
 //
