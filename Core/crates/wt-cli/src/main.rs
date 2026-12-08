@@ -1,8 +1,8 @@
 //! `webtiger`: the command line.
 //!
 //! Its commands import another browser's data: `webtiger import arc` (002),
-//! `webtiger import chrome`, `edge` and `brave` (098), and `webtiger import
-//! firefox` (102). A command line is a shell like any other: the core's
+//! `webtiger import chrome`, `edge` and `brave` (098), `webtiger import
+//! firefox` (102) and `webtiger import safari` (104). A command line is a shell like any other: the core's
 //! crates give it codes and counts, and the words are here. It prints counts
 //! and the paths it was given, and never an address or a title from the data
 //! it reads.
@@ -14,19 +14,34 @@ use std::process::ExitCode;
 use clap::{Args, Parser, Subcommand};
 use wt_import::arc::{Options, default_folder, import};
 use wt_import::chromium::{self, Browser};
-use wt_import::firefox::{self, Names};
-use wt_import::{Portable, Summary};
+use wt_import::{Portable, Summary, firefox, safari};
 
 /// The file `import arc` writes when `--out` is not given.
 const DEFAULT_OUT: &str = "webtiger-arc-import.json";
 
 /// The names given the Groups that Firefox keeps no names for: Firefox's own
 /// words for them, in English, as everything here is said (102 D3).
-const FIREFOX_NAMES: Names<'static> = Names {
+const FIREFOX_NAMES: firefox::Names<'static> = firefox::Names {
     menu: "Bookmarks Menu",
     unfiled: "Other Bookmarks",
     mobile: "Mobile Bookmarks",
 };
+
+/// The names given the places Safari keeps no names for, and its Space: its
+/// own words for them, in English, and for the bookmarks in no folder
+/// Firefox's (104 D3).
+const SAFARI_NAMES: safari::Names<'static> = safari::Names {
+    space: "Safari",
+    menu: "Bookmarks Menu",
+    reading_list: "Reading List",
+    other: "Other Bookmarks",
+};
+
+/// What a Space is of a browser that has profiles, for one and for more.
+const PROFILES: (&str, &str) = (
+    "profile, a Space with logins of its own",
+    "profiles, each a Space with logins of its own",
+);
 
 #[derive(Parser)]
 #[command(name = "webtiger", version, about = "WebTiger's command line")]
@@ -56,6 +71,8 @@ enum Source {
     Brave(BrowserArgs),
     /// Firefox: each profile's bookmarks
     Firefox(BrowserArgs),
+    /// Safari: its bookmarks and its Reading List
+    Safari(SafariArgs),
 }
 
 #[derive(Args)]
@@ -64,6 +81,19 @@ struct BrowserArgs {
     #[arg(long, value_name = "FOLDER")]
     from: Option<PathBuf>,
     /// The file to write [default: webtiger-<browser>-import.json]
+    #[arg(long, value_name = "FILE")]
+    out: Option<PathBuf>,
+    /// Replace the output file if it exists
+    #[arg(long)]
+    force: bool,
+}
+
+#[derive(Args)]
+struct SafariArgs {
+    /// Safari's Bookmarks.plist, or its folder [default: where Safari keeps it on this machine]
+    #[arg(long, value_name = "FILE")]
+    from: Option<PathBuf>,
+    /// The file to write [default: webtiger-safari-import.json]
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
     /// Replace the output file if it exists
@@ -111,6 +141,9 @@ fn main() -> ExitCode {
         Command::Import {
             source: Source::Firefox(args),
         } => import_firefox(&args),
+        Command::Import {
+            source: Source::Safari(args),
+        } => import_safari(&args),
     };
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
@@ -201,8 +234,8 @@ fn import_chromium(browser: Browser, args: &BrowserArgs) -> Result<(), Failure> 
         code: "import.output_unwritable",
     })?;
     report_browser(
-        title,
-        &folder,
+        &format!("Read {title}'s data in {}", folder.display()),
+        PROFILES,
         &out,
         &file.summary(),
         "Not read: passwords, cookies, history and open tabs \
@@ -240,12 +273,61 @@ fn import_firefox(args: &BrowserArgs) -> Result<(), Failure> {
         code: "import.output_unwritable",
     })?;
     report_browser(
-        "Firefox",
-        &folder,
+        &format!("Read Firefox's data in {}", folder.display()),
+        PROFILES,
         &out,
         &file.summary(),
         "Not read: passwords, cookies, history, open tabs, tags and keywords \
          (docs/features/102-importing-from-firefox.md).",
+    );
+    Ok(())
+}
+
+fn import_safari(args: &SafariArgs) -> Result<(), Failure> {
+    // Where no file is named, Safari's own is read; where that is not there, these words.
+    let not_found = || Failure {
+        words: "Safari's bookmarks were not found on this machine; name the file with --from"
+            .to_owned(),
+        code: "safari.file_missing",
+    };
+    let path = match &args.from {
+        Some(path) => path.clone(),
+        None => safari::default_file().ok_or_else(not_found)?,
+    };
+    let out = args
+        .out
+        .clone()
+        .unwrap_or_else(|| PathBuf::from("webtiger-safari-import.json"));
+    // Checked before reading, so an import is not made only to be refused.
+    if out.exists() && !args.force {
+        return Err(Failure {
+            words: format!("{} exists; pass --force to replace it", out.display()),
+            code: "import.output_exists",
+        });
+    }
+    let file = safari::import(&path, &SAFARI_NAMES).map_err(|error| {
+        if args.from.is_none() && error.code() == "safari.file_missing" {
+            return not_found();
+        }
+        Failure {
+            words: safari_error_words(error.code()).to_owned(),
+            code: error.code(),
+        }
+    })?;
+    write_private(&out, &file, args.force).map_err(|()| Failure {
+        words: format!("{} could not be written", out.display()),
+        code: "import.output_unwritable",
+    })?;
+    report_browser(
+        &format!("Read Safari's bookmarks in {}", path.display()),
+        (
+            "Space, with logins of its own",
+            "Spaces, each with logins of its own",
+        ),
+        &out,
+        &file.summary(),
+        "Not read: history, passwords, cookies, Tab Groups and open tabs \
+         (docs/features/104-importing-from-safari.md).",
     );
     Ok(())
 }
@@ -316,18 +398,13 @@ fn report(folder: &Path, out: &Path, summary: &Summary) {
     }
 }
 
-/// What an import of a browser's bookmarks found, and what it did not read.
-fn report_browser(title: &str, folder: &Path, out: &Path, summary: &Summary, not_read: &str) {
+/// What an import of a browser's bookmarks found, and what it did not read:
+/// `read` says what was read where, and `spaces` what a Space is, for one
+/// and for more.
+fn report_browser(read: &str, spaces: (&str, &str), out: &Path, summary: &Summary, not_read: &str) {
     let mut lines = vec![
-        format!("Read {title}'s data in {}", folder.display()),
-        format!(
-            "  {}",
-            counted(
-                summary.spaces,
-                "profile, a Space with logins of its own",
-                "profiles, each a Space with logins of its own"
-            )
-        ),
+        read.to_owned(),
+        format!("  {}", counted(summary.spaces, spaces.0, spaces.1)),
         format!(
             "  {}, {}",
             counted(summary.groups, "folder", "folders"),
@@ -376,6 +453,25 @@ fn firefox_error_words(code: &str) -> &'static str {
     match code {
         "firefox.folder_missing" => "there is no such folder",
         "firefox.no_bookmarks" => "no profile in the folder has bookmarks that can be read",
+        _ => "the import failed",
+    }
+}
+
+fn safari_error_words(code: &str) -> &'static str {
+    match code {
+        "safari.file_missing" => "there is no such file, nor a folder with Bookmarks.plist in it",
+        "safari.not_permitted" => {
+            "the system did not let this program read the file. On a Mac, Safari's bookmarks are \
+             read only by an app with Full Disk Access (System Settings, Privacy & Security): \
+             give it to the app you run this in, or export them from Safari (File, Export, \
+             Bookmarks…) and open that file on WebTiger's import page"
+        }
+        "safari.too_large" => "the file is larger than any of Safari's bookmarks files should be",
+        "safari.unreadable" => {
+            "the file is not Safari's own bookmarks file, in a form this importer reads (a file \
+             of bookmarks Safari exported is opened on WebTiger's import page)"
+        }
+        "safari.no_bookmarks" => "the file has no bookmarks that can be read",
         _ => "the import failed",
     }
 }
@@ -458,6 +554,14 @@ fn note_words(code: &str) -> &str {
             "profile whose places.sqlite could not be read (try again, or with Firefox quit)"
         }
         "firefox.profile_empty" => "profile with no bookmarks to read, which is no Space",
+        "safari.address_not_web" => {
+            "bookmark WebTiger cannot open (local files, scripts, and other addresses not of the \
+             web)"
+        }
+        "safari.item_unknown" => "bookmark row of a kind this importer does not know",
+        "safari.item_malformed" => "bookmark row not in a form this importer understands",
+        "safari.item_repeated" => "bookmark row listed more than once, read once",
+        "safari.too_deep" => "folder nested deeper than 32 levels",
         other => other,
     }
 }

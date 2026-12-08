@@ -11,7 +11,9 @@ pub mod arc;
 pub mod bookmarks;
 pub mod chromium;
 pub mod firefox;
+mod plist;
 pub mod portable;
+pub mod safari;
 
 pub use portable::{
     Archived, Icon, LinkRule, LoginSet, Match, Node, Note, Portable, PortableError, RunAt, Source,

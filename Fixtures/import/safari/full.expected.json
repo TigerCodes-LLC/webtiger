@@ -1,0 +1,87 @@
+{
+  "format": "webtiger.portable",
+  "version": 1,
+  "source": {
+    "app": "safari"
+  },
+  "login_sets": [
+    {
+      "key": "safari",
+      "name": "Safari"
+    }
+  ],
+  "spaces": [
+    {
+      "name": "Safari",
+      "login_set": "safari",
+      "sites": [
+        {
+          "kind": "site",
+          "title": "News",
+          "address": "https://news.example.com/"
+        },
+        {
+          "kind": "group",
+          "name": "Tools",
+          "children": [
+            {
+              "kind": "site",
+              "title": "Café ☕ shop",
+              "address": "https://shop.example.com/cart"
+            }
+          ]
+        },
+        {
+          "kind": "group",
+          "name": "Bookmarks Menu",
+          "children": [
+            {
+              "kind": "site",
+              "title": "Docs",
+              "address": "https://docs.example.com/guide"
+            }
+          ]
+        },
+        {
+          "kind": "group",
+          "name": "Travel",
+          "children": [
+            {
+              "kind": "site",
+              "title": "Maps",
+              "address": "https://maps.example.com/"
+            }
+          ]
+        },
+        {
+          "kind": "group",
+          "name": "Reading List",
+          "children": [
+            {
+              "kind": "site",
+              "title": "A long read",
+              "address": "https://read.example.com/story"
+            }
+          ]
+        },
+        {
+          "kind": "group",
+          "name": "Other Bookmarks",
+          "children": [
+            {
+              "kind": "site",
+              "title": "Weather",
+              "address": "https://weather.example.com/"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "code": "safari.address_not_web",
+      "count": 1
+    }
+  ]
+}

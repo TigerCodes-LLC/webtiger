@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- WebTiger's test of its reader of binary property lists (104): every kind
+     Safari's bookmarks file uses. kinds.plist beside it is this file as Apple's
+     own tool writes it: plutil -convert binary1 -o kinds.plist kinds.xml
+     (macOS 27.2). -->
+<plist version="1.0">
+<dict>
+  <key>ascii</key><string>Children</string>
+  <key>utf16</key><string>Café ☕ news 🐯</string>
+  <key>long</key><string>A title of twenty-nine bytes.</string>
+  <key>one</key><integer>1</integer>
+  <key>byte</key><integer>200</integer>
+  <key>two</key><integer>300</integer>
+  <key>four</key><integer>70000</integer>
+  <key>eight</key><integer>5000000000</integer>
+  <key>negative</key><integer>-2</integer>
+  <key>largest</key><integer>18446744073709551615</integer>
+  <key>real</key><real>1.5</real>
+  <key>date</key><date>2001-01-01T00:00:01Z</date>
+  <key>yes</key><true/>
+  <key>no</key><false/>
+  <key>data</key><data>AAEC</data>
+  <key>list</key>
+  <array>
+    <string>item 1</string><string>item 2</string><string>item 3</string><string>item 4</string>
+    <string>item 5</string><string>item 6</string><string>item 7</string><string>item 8</string>
+    <string>item 9</string><string>item 10</string><string>item 11</string><string>item 12</string>
+    <string>item 13</string><string>item 14</string><string>item 15</string><string>item 16</string>
+  </array>
+  <key>shared</key>
+  <array><string>Children</string><string>Children</string></array>
+</dict>
+</plist>

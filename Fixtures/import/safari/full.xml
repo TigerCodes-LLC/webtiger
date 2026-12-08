@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- WebTiger's test of its importer from Safari (104): a made-up file in the
+     shape Safari keeps its bookmarks in, holding no person's bookmarks.
+     full/Bookmarks.plist is this file as Apple's own tool writes it:
+     plutil -convert binary1 -o full/Bookmarks.plist full.xml (macOS 27.2). -->
+<plist version="1.0">
+<dict>
+  <key>Children</key>
+  <array>
+    <dict>
+      <key>Title</key><string>History</string>
+      <key>WebBookmarkIdentifier</key><string>History</string>
+      <key>WebBookmarkType</key><string>WebBookmarkTypeProxy</string>
+      <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000001</string>
+    </dict>
+    <dict>
+      <key>Children</key>
+      <array>
+        <dict>
+          <key>URIDictionary</key><dict><key>title</key><string>News</string></dict>
+          <key>URLString</key><string>https://news.example.com/</string>
+          <key>WebBookmarkType</key><string>WebBookmarkTypeLeaf</string>
+          <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000002</string>
+        </dict>
+        <dict>
+          <key>Children</key>
+          <array>
+            <dict>
+              <key>URIDictionary</key><dict><key>title</key><string>Café ☕ shop</string></dict>
+              <key>URLString</key><string>https://shop.example.com/cart</string>
+              <key>WebBookmarkType</key><string>WebBookmarkTypeLeaf</string>
+              <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000003</string>
+            </dict>
+          </array>
+          <key>Title</key><string>Tools</string>
+          <key>WebBookmarkType</key><string>WebBookmarkTypeList</string>
+          <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000004</string>
+        </dict>
+        <dict>
+          <key>URIDictionary</key><dict><key>title</key><string>Make it bigger</string></dict>
+          <key>URLString</key><string>javascript:void(document.body.style.zoom=2)</string>
+          <key>WebBookmarkType</key><string>WebBookmarkTypeLeaf</string>
+          <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000005</string>
+        </dict>
+      </array>
+      <key>Title</key><string>BookmarksBar</string>
+      <key>WebBookmarkType</key><string>WebBookmarkTypeList</string>
+      <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000006</string>
+    </dict>
+    <dict>
+      <key>Children</key>
+      <array>
+        <dict>
+          <key>URIDictionary</key><dict><key>title</key><string>Docs</string></dict>
+          <key>URLString</key><string>https://docs.example.com/guide</string>
+          <key>WebBookmarkType</key><string>WebBookmarkTypeLeaf</string>
+          <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000007</string>
+        </dict>
+      </array>
+      <key>Title</key><string>BookmarksMenu</string>
+      <key>WebBookmarkType</key><string>WebBookmarkTypeList</string>
+      <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000008</string>
+    </dict>
+    <dict>
+      <key>Children</key>
+      <array>
+        <dict>
+          <key>URIDictionary</key><dict><key>title</key><string>Maps</string></dict>
+          <key>URLString</key><string>https://maps.example.com/</string>
+          <key>WebBookmarkType</key><string>WebBookmarkTypeLeaf</string>
+          <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000009</string>
+        </dict>
+      </array>
+      <key>Title</key><string>Travel</string>
+      <key>WebBookmarkType</key><string>WebBookmarkTypeList</string>
+      <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000010</string>
+    </dict>
+    <dict>
+      <key>URIDictionary</key><dict><key>title</key><string>Weather</string></dict>
+      <key>URLString</key><string>https://weather.example.com/</string>
+      <key>WebBookmarkType</key><string>WebBookmarkTypeLeaf</string>
+      <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000011</string>
+    </dict>
+    <dict>
+      <key>Children</key>
+      <array>
+        <dict>
+          <key>ReadingList</key>
+          <dict>
+            <key>DateAdded</key><date>2026-11-30T09:00:00Z</date>
+            <key>PreviewText</key><string>The first lines of a long story.</string>
+          </dict>
+          <key>URIDictionary</key><dict><key>title</key><string>A long read</string></dict>
+          <key>URLString</key><string>https://read.example.com/story</string>
+          <key>WebBookmarkType</key><string>WebBookmarkTypeLeaf</string>
+          <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000012</string>
+        </dict>
+      </array>
+      <key>Title</key><string>com.apple.ReadingList</string>
+      <key>WebBookmarkType</key><string>WebBookmarkTypeList</string>
+      <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000013</string>
+    </dict>
+  </array>
+  <key>Title</key><string></string>
+  <key>WebBookmarkFileVersion</key><integer>1</integer>
+  <key>WebBookmarkType</key><string>WebBookmarkTypeList</string>
+  <key>WebBookmarkUUID</key><string>00000000-0000-4000-8000-000000000000</string>
+</dict>
+</plist>
