@@ -1452,6 +1452,13 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 3. The core finds the address and chooses between opening it and searching (`OpenShared`). Not chosen: the shell choosing, and sending one of the two requests there are.
 4. On Android, the share sheet names it "WebTiger", with the app's icon, once. Not chosen: a name of its own, or a second entry for a private window.
 
+**The Mac's Services menu** ([108](108-the-macs-services.md) §6, put on 2026-12-08; to be built on them):
+
+1. Two services: "Open in WebTiger", with sharing in's rule (107), and "Search With WebTiger", with the rule for another app's words (028). Not chosen: one service with sharing in's rule, or "Search With WebTiger" alone.
+2. "Open in WebTiger" is offered where the selection has an address in it, and "Search With WebTiger" for any text, as Safari offers its own. Not chosen: both for any text.
+3. Both are offered from the start, as Apple's documents ask. Not chosen: registered only, until the person turns them on in the system's settings.
+4. An iPhone's and an iPad's share sheet: a share extension of the app's, whose way to the app's window is the owner's to choose. Nothing is designed for it yet.
+
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
 1. The count is of requests refused for the page a tab shows, since its own document was asked for; in the panel; asked, and not pushed.

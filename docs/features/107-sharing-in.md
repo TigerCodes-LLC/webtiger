@@ -17,7 +17,7 @@ In a news app on my Android phone I am reading an article and press Share. WebTi
 
 **Not in:**
 
-- **Apple's systems.** The Mac takes text from other apps by its Services menu, and an iPhone or an iPad by a share extension: a small program of its own that the app carries, which the system runs in the other app's place. Each is a step of its own, after this one; the core's rule (§3) is theirs too.
+- **Apple's systems.** The Mac takes text from other apps by its Services menu ([108](108-the-macs-services.md)), and an iPhone or an iPad by a share extension: a small program of its own that the app carries, which the system runs in the other app's place. Each is a step of its own, after this one; the core's rule (§3) is theirs too.
 - **Anything but text:** a file, a picture, several things at once (`ACTION_SEND_MULTIPLE`, or a stream). The share sheet does not offer WebTiger for them.
 - **The subject** another app gives what it shares (a page's title, often). Nothing of the text but the address, or the words, is used.
 - **A choice of where it opens:** a private window, another Space. It opens where a link from another app opens: by the link rules, or in the window's Space.
@@ -89,7 +89,7 @@ Recommendations, put to the owner in 000 §11.1 and built on until they say othe
 
 ## 8. What is not verified
 
-- **The share sheet itself**, on any device: no test may show it. By hand, on the emulator, the system's list of who answers a "send" of plain text is to be read, and the entry started the way the system starts it.
+- **The share sheet itself**, on any device: no test may show it, and it was not shown by hand either. **By hand, on the emulator (Android 16), on 2026-12-08, with its network off:** the system's list of who answers a "send" of plain text named WebTiger's entry, the app's only activity in it, among ten; none of the app's answered a "send" of a page's markup, or of several texts at once. Started as the system starts the app chosen in the sheet, with a headline and an address with a stop after it, the entry brought the window forward with the address, without the stop, in a new tab in front, and was gone: the app's task held the window alone. Started so again with the app stopped, it started the window, which put the session back and opened the address, out of its brackets, in a third tab. The addresses were the loopback's, on a port where nothing listens.
 - **What real apps share.** Some share an address alone, some a headline and an address, some a sentence around it; the rule is tested on such texts, not on what a given app sends.
 - **A search itself**, on a device (028 §8).
 - **Apple's systems:** not built (§2).
@@ -99,5 +99,5 @@ Recommendations, put to the owner in 000 §11.1 and built on until they say othe
 - [ ] The owner's word on §6.
 - [x] The core and the contract (step 1): `Address::first_web_in`, with its table of 38 texts in `wt-core`; `OpenShared`, answered by the code that answers `OpenAddress` and `SearchWords`, with five tests through `FakeShell` (`wt-app/tests/open_shared.rs`). Thirteen mutants of the rule and of the request, each killed by the test meant for it.
 - [x] Android (step 2): `SharedTextActivity` in the manifest for a "send" of plain text; the window's `ACTION_OPEN_SHARED`; the model's `openShared`, with what waits for the window. On the JVM, nine tests (`SharedTextTest`) and one through the real core (`ThroughTheCoreTest`); on a device, one (`AppSharedTextTest`). Fifteen mutants of the entry, the window, the model and the manifest, each killed by the test meant for it.
-- [ ] The gate over each step.
-- [ ] 000's W7 paragraph and 001, as each step is built.
+- [x] The gate over each step: Steps 1 and 2's, gate 139, on 2026-12-08, every stage on its first run: `lint`, `core` (1335, 6 of them new, and the strings tool's 30), `unit` (707 on the Mac), `build`, the Mac's UI suite (118), `ios` (678 on the iPhone simulator), the iPhone's UI suite (89), `android` (806 and 45 on the JVM, 10 new, as Gradle's cache had them from a run before the commits over the same inputs) and `android-device` (295 on the emulator, 1 new).
+- [x] 000's W7 paragraph and 001, as each step is built.
