@@ -2,6 +2,7 @@
 package com.tigercodes.webtiger.ui
 
 import android.content.Context
+import com.tigercodes.webtiger.R
 import com.tigercodes.webtiger.core.CoreClient
 import com.tigercodes.webtiger.core.CoreError
 import com.tigercodes.webtiger.core.NativeCore
@@ -22,6 +23,7 @@ import com.tigercodes.webtiger.core.v1.WindowSnapshot
 import com.tigercodes.webtiger.core.v1.WindowTopic
 import com.tigercodes.webtiger.webview.AppFiles
 import com.tigercodes.webtiger.webview.AppPermissions
+import com.tigercodes.webtiger.webview.AppPrinter
 import com.tigercodes.webtiger.webview.DownloadPlace
 import com.tigercodes.webtiger.webview.ListFetching
 import com.tigercodes.webtiger.webview.NoFiles
@@ -116,6 +118,11 @@ class BrowserSession(
      * Null where nothing may start it: fake mode, and every session a test makes.
      */
     val files: AppFiles? = null,
+    /**
+     * The app's printer (105), for a window to give the way to the system's printing by. Null
+     * where nothing may start it: fake mode, and every session a test makes.
+     */
+    val printer: AppPrinter? = null,
 ) {
     private val windows = HashMap<Long, (WindowSnapshot) -> Unit>()
 
@@ -224,6 +231,10 @@ class BrowserSession(
             // picks nothing, and starts nothing of the system's.
             val files = AppFiles().takeIf { !launch.fake }
             val engine = SystemWebViewEngine(application, downloadPlace(launch), permissions, files ?: NoFiles)
+            // A print shows the system's printing (105). Not in fake mode: its engine shows
+            // nothing of the system's, and says at once that a print closed without printing.
+            val printer = if (launch.fake) null else AppPrinter(application.getString(R.string.app_name))
+            engine.printer = printer
             // A list a person added to Guard (081) is fetched when the core asks for it: from
             // the web by the app started for real, and in fake mode from this device only,
             // where a suite's lists are (the core asks for no other there).
@@ -249,7 +260,7 @@ class BrowserSession(
             val opensFiles = if (launch.fake) FileOpener.nothing else SystemFileOpener(application)
             val core = NativeCore.start(config, ShellHost(engine, opener, opensFiles), Dispatchers.Main)
             val clipboard = if (launch.fake) MemoryClipboard() else SystemClipboard(application)
-            val session = BrowserSession(core, engine, MainScope(), permissions.takeIf { mayAskTheSystem(launch) }, clipboard, files)
+            val session = BrowserSession(core, engine, MainScope(), permissions.takeIf { mayAskTheSystem(launch) }, clipboard, files, printer)
             if (hearsTheSystemsMemory(launch)) {
                 session.memory = MemoryWatch.of(application, session.scope, session::memoryShort).also(application::registerComponentCallbacks)
             }

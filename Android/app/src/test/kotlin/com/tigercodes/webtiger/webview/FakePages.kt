@@ -1,6 +1,7 @@
 // Pages with no WebView behind them, for the tests of everything above the WebView.
 package com.tigercodes.webtiger.webview
 
+import android.print.PrintDocumentAdapter
 import android.view.View
 import com.tigercodes.webtiger.core.v1.NavigationCommand
 
@@ -104,6 +105,15 @@ internal class FakePage(
     override fun save(url: String) {
         saved.add(url)
         host.download(id, DownloadOffer(url = url, userAgent = "Agent/1", suggestedName = "", mimeType = "", length = 0, chosen = true))
+    }
+
+    /** The names its document for printing was asked for under, in order (105). */
+    val documentsAsked = ArrayList<String>()
+
+    /** A fake page has no document to print: a printer it is asked of is given none. */
+    override fun printDocument(name: String): PrintDocumentAdapter? {
+        documentsAsked.add(name)
+        return null
     }
 
     override fun close() {

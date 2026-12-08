@@ -4,6 +4,8 @@ package com.tigercodes.webtiger
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
+import android.print.PrintJob
+import android.print.PrintManager
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.webkit.MimeTypeMap
@@ -33,6 +35,7 @@ import com.tigercodes.webtiger.ui.PrivateWindows
 import com.tigercodes.webtiger.ui.StartFailed
 import com.tigercodes.webtiger.ui.WindowKeys
 import com.tigercodes.webtiger.webview.AppPermissions
+import com.tigercodes.webtiger.webview.AppPrinter
 import com.tigercodes.webtiger.webview.pickerTypes
 import kotlinx.coroutines.launch
 
@@ -48,6 +51,9 @@ class MainActivity : ComponentActivity() {
      * comes in front and when it leaves. Null in fake mode, whose session listens to nothing.
      */
     private var memory: MemoryWatch? = null
+
+    /** The app's printer (105), while this window gives the way to start the system's printing: not in fake mode. */
+    private var printer: AppPrinter? = null
 
     /** What is told when the system's dialog has been answered: one question is up at a time. */
     private var answered: (() -> Unit)? = null
@@ -104,6 +110,16 @@ class MainActivity : ComponentActivity() {
             val types = pickerTypes(asked.kinds, MimeTypeMap.getSingleton()::getMimeTypeFromExtension).toTypedArray()
             if (asked.several) picksSeveral.launch(types) else picksOne.launch(types)
         }
+        // The system's printing (105): this window is how it is started, as Android prints from
+        // an activity only, and the print is said closed when the window is in front again. Not
+        // in fake mode, whose session has no printer to start it with.
+        printer =
+            session.getOrNull()?.printer?.also { own ->
+                own.starter = { document, name ->
+                    val job: PrintJob? = getSystemService(PrintManager::class.java)?.print(name, document, null)
+                    job?.let { made -> { AppPrinter.printed(made) } }
+                }
+            }
         val window = ViewModelProvider(this)[WindowHolder::class.java]
         // Started with what another app handed over, words to search for (028) or an address
         // to open (031), or by a shortcut of the launcher (103): the core is asked once the
@@ -196,12 +212,23 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // The system's printing is shown over the window: the window is in front again once it
+        // has gone (105 §3.6).
+        printer?.printingClosed()
+    }
+
     override fun onDestroy() {
         // The window goes, and the system's dialog with it: nobody can be asked from here, and
         // a question that was up is answered by what the app holds.
         permissions?.asker = null
         permissions = null
         answered.also { answered = null }?.invoke()
+        // And its printing: nothing can be printed from here, and a print that was open is closed.
+        printer?.starter = null
+        printer?.printingClosed()
+        printer = null
         super.onDestroy()
     }
 

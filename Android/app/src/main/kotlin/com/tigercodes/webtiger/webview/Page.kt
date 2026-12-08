@@ -2,6 +2,7 @@
 // the JVM without the second.
 package com.tigercodes.webtiger.webview
 
+import android.print.PrintDocumentAdapter
 import android.view.View
 import com.tigercodes.webtiger.core.NavigationVerdict
 import com.tigercodes.webtiger.core.PreviewVerdict
@@ -67,6 +68,12 @@ internal interface Page {
      * no more than `mostBytes` bytes. Null when it has none to give, or none that small.
      */
     fun picture(mostWide: Int, mostBytes: Int): Pictured?
+
+    /**
+     * The page's document for printing (105 §3.6), named `name`, as the WebView makes it: the
+     * page laid out in pages when the system asks. Null where there is no WebView to make it.
+     */
+    fun printDocument(name: String): PrintDocumentAdapter?
 
     /** Destroys the web view and releases what it held. */
     fun close()

@@ -20,6 +20,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
+import android.print.PrintDocumentAdapter
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -320,6 +321,8 @@ internal class WebViewPage(
      */
     override fun picture(mostWide: Int, mostBytes: Int): Pictured? = webView?.let { Pictures.of(it, mostWide, mostBytes) }
 
+    override fun printDocument(name: String): PrintDocumentAdapter? = webView?.createPrintDocumentAdapter(name)
+
     /**
      * Hands the WebView a state, which it takes or does not, and says by the list it gives
      * back. One it took is loading the page the state is at: when that is `url`, the page the
@@ -522,6 +525,22 @@ internal class WebViewPage(
     }
 
     /**
+     * Has the adapter hear a page's own print() (105 §3.4): a script in every page and frame
+     * says the page asked, and the WebView says whose document's script it was. The ask is
+     * taken up in its turn, after the commit of the page it is of. A WebView that cannot be
+     * given a script, or an ear for one, leaves print() doing nothing, as the WebView does.
+     */
+    private fun listenForPrintAsks(view: WebView) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        WebViewCompat.addWebMessageListener(view, PrintAsks.NAME, setOf("*")) { _, message, origin, mainFrame, _ ->
+            PrintAsks.parse(message.data.orEmpty(), origin.toString(), mainFrame)?.let { asked ->
+                inTurn { if (view === webView) host.report(EngineEvent(web_view_id = id, print_asked = asked)) }
+            }
+        }
+        WebViewCompat.addDocumentStartJavaScript(view, PrintAsks.SCRIPT, setOf("*"))
+    }
+
+    /**
      * Puts the adapter's script, and its ear, in every page and frame of a web view (052),
      * where the WebView can be given them. One that cannot leaves the adapter deaf, which
      * [PageDoing] takes the careful way. What a frame says is taken up in its turn, like what
@@ -577,6 +596,7 @@ internal class WebViewPage(
         view.webChromeClient = Chrome()
         listenForDoings(view)
         listenForPresses(view)
+        listenForPrintAsks(view)
         if (privacySignal) PrivacySignal.tell(view)
         // A frame of another site than the page's has no storage of its site's own (071): the
         // WebView does not keep it apart, so a script of the adapter's does, in the frames the

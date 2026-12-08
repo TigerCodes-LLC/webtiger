@@ -44,8 +44,10 @@ import com.tigercodes.webtiger.core.v1.LinkOpenRequested
 import com.tigercodes.webtiger.core.v1.NavigationCommand
 import com.tigercodes.webtiger.core.v1.NewWindowRequested
 import com.tigercodes.webtiger.core.v1.PermissionKind
+import com.tigercodes.webtiger.core.v1.PrintEnded
 import com.tigercodes.webtiger.core.v1.Request
 import com.tigercodes.webtiger.core.v1.SearchRequested
+import com.tigercodes.webtiger.core.v1.ShowPrint
 import com.tigercodes.webtiger.core.v1.WebViewCommand
 import com.tigercodes.webtiger.core.v1.WebViewCreate
 import com.tigercodes.webtiger.core.v1.WebViewLoad
@@ -73,6 +75,8 @@ class SystemWebViewEngine internal constructor(
     asker: Asker = NoAsker,
     /** Runs something a moment later, on the main thread: how the downloads' progress is asked after. */
     private val later: (() -> Unit) -> Unit = {},
+    /** Runs something once the answer being given has gone, on the main thread: how a print that shows nothing is said to have closed. */
+    private val afterTheAnswer: (() -> Unit) -> Unit = { it() },
 ) : HostServices {
     /**
      * An engine over this device's WebView. Its downloads go to the app's own folder unless it
@@ -91,10 +95,19 @@ class SystemWebViewEngine internal constructor(
         files,
         SystemAsker(),
         Handler(Looper.getMainLooper()).let { main -> { tick: () -> Unit -> main.postDelayed(tick, DOWNLOAD_PACE_MS) } },
+        Handler(Looper.getMainLooper()).let { main -> { then: () -> Unit -> main.post(then) } },
     )
 
     /** What pages ask to use of the device's (014), while the core has not said. */
     private val permissions = Permissions(system) { event -> core?.report(event) }
+
+    /**
+     * How a page is printed (105 §3.6): the system's printing, which only the app itself,
+     * started for real, gives. Null, as in every engine a test makes and in fake mode's, for
+     * nothing of the system's: a print is answered as shown, and said to have been closed
+     * without printing once the answer has gone.
+     */
+    var printer: Printer? = null
 
     /** Downloads: what is being fetched for a page, and what waits for the core's word. */
     private val downloads = Downloads(fetcher, asker) { event -> core?.report(event) }
@@ -262,8 +275,11 @@ class SystemWebViewEngine internal constructor(
         val fetch = request.fetch
         val deleteLoginSet = request.login_set_delete
         val clearLoginSet = request.login_set_clear
+        val print = request.show_print
         val response =
             when {
+                // The system's printing for a page (105).
+                print != null -> showPrint(print)
                 // A Space's data is cleared (089).
                 clearLoginSet != null -> clearLoginSet(clearLoginSet)
                 // The last Space that had a login set went (088).
@@ -378,6 +394,25 @@ class SystemWebViewEngine internal constructor(
         val private = asked.login_set?.ephemeral == true || loginSet in thrownAway
         if (private || !isUuid(loginSet)) return failure("login_set.unknown")
         return if (factory.cleared(loginSet)) done else failure("login_set.kept")
+    }
+
+    /**
+     * The system's printing for a web view's page (105), which the core has decided may be
+     * printed now. Answered once it is shown, or with a code where it cannot be; its closing is
+     * said as an event, printed or not, and even where the web view has gone since.
+     */
+    private fun showPrint(show: ShowPrint): HostResponse {
+        val page = pages[show.web_view_id] ?: return failure("webview.unknown")
+        val id = show.web_view_id
+        val closed: (Boolean) -> Unit = { printed -> core?.report(EngineEvent(web_view_id = id, print_ended = PrintEnded(printed = printed))) }
+        val printing = printer
+        if (printing == null) {
+            // Nothing of the system's (fake mode): shown, and closed without printing, once the
+            // answer has gone.
+            afterTheAnswer { closed(false) }
+            return done
+        }
+        return if (printing.print(page::printDocument, show.job_name, closed)) done else failure("print.failed")
     }
 
     private fun deleteLoginSet(asked: LoginSetDelete): HostResponse {
