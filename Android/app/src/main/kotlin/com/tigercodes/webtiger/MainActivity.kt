@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.tigercodes.webtiger.design.WebTigerTheme
+import com.tigercodes.webtiger.ui.AppSharer
 import com.tigercodes.webtiger.ui.BrowserModel
 import com.tigercodes.webtiger.ui.BrowserSession
 import com.tigercodes.webtiger.ui.BrowserWindow
@@ -54,6 +55,7 @@ class MainActivity : ComponentActivity() {
 
     /** The app's printer (105), while this window gives the way to start the system's printing: not in fake mode. */
     private var printer: AppPrinter? = null
+    private var sharer: AppSharer? = null
 
     /** What is told when the system's dialog has been answered: one question is up at a time. */
     private var answered: (() -> Unit)? = null
@@ -120,6 +122,9 @@ class MainActivity : ComponentActivity() {
                     job?.let { made -> { AppPrinter.printed(made) } }
                 }
             }
+        // The system's share sheet (106): this window is how it is started. Not in fake mode,
+        // whose session has no sharer: a page shared there goes to the session's own clipboard.
+        sharer = session.getOrNull()?.sharer?.also { own -> own.starter = { chooser -> startActivity(chooser) } }
         val window = ViewModelProvider(this)[WindowHolder::class.java]
         // Started with what another app handed over, words to search for (028) or an address
         // to open (031), or by a shortcut of the launcher (103): the core is asked once the
@@ -229,6 +234,9 @@ class MainActivity : ComponentActivity() {
         printer?.starter = null
         printer?.printingClosed()
         printer = null
+        // And its sharing: nothing can be shared from here.
+        sharer?.starter = null
+        sharer = null
         super.onDestroy()
     }
 

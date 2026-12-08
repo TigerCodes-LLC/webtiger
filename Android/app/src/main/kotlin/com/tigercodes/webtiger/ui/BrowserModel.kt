@@ -35,6 +35,7 @@ import com.tigercodes.webtiger.core.v1.MoveTabToSpace
 import com.tigercodes.webtiger.core.v1.MoveToGroup
 import com.tigercodes.webtiger.core.v1.RemoveGroup
 import com.tigercodes.webtiger.core.v1.RenameGroup
+import com.tigercodes.webtiger.core.v1.ShareView
 import com.tigercodes.webtiger.core.v1.ShutGroup
 import com.tigercodes.webtiger.core.v1.LoadInTheClear
 import com.tigercodes.webtiger.core.v1.LoadState
@@ -155,6 +156,13 @@ class BrowserModel(
      * the web that has committed, while nothing else is printed in the window.
      */
     var printable by mutableStateOf(false)
+        private set
+
+    /**
+     * What the page the window shows would be shared as (106): its address and its title, as the
+     * core says them; null where it may not be shared.
+     */
+    var share by mutableStateOf<ShareView?>(null)
         private set
 
     private var fieldText by mutableStateOf(typing.orEmpty())
@@ -355,6 +363,21 @@ class BrowserModel(
         if (!canPrint) return
         val shown = pageShownTabId ?: return
         session.send(Request(print_page = PrintPage(tab_id = shown)))
+    }
+
+    /** Whether Share… can be chosen (106): where the core says what the page the window shows would be shared as. */
+    val canShare: Boolean get() = share != null
+
+    /**
+     * Shares the page the window shows as the core said it (106): the system's share sheet,
+     * started from the window. In fake mode, and in every session a test makes, the address goes
+     * to the session's own clipboard instead, and nothing is started. The core is asked nothing:
+     * which app took the page, or that the person thought better of it, is the person's.
+     */
+    fun shareThePage() {
+        val share = share ?: return
+        val sharer = session.sharer
+        if (sharer != null) sharer.share(share.url, share.title) else session.clipboard.copy(share.url)
     }
 
     /** Whether the page the window's commands for a page act on is loading. */
@@ -1617,6 +1640,7 @@ class BrowserModel(
         layout = snapshot.layout
         downloadsActive = snapshot.downloads_active
         printable = snapshot.printable
+        share = snapshot.share
         spaceId = snapshot.space_id
         spaceName = snapshot.space_name
         spaceColour = snapshot.space_colour

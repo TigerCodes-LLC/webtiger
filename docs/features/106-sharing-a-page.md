@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **The core and the contract built (step 1, contract 1.91); no system offers Share… yet.** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Built (steps 1 to 3, contract 1.91): Share… in the Mac's File menu and in the command bar on every system.** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "share in and out". This is the "out": a page sent from WebTiger to another app, by the system's own way of sharing. The "in", another app sharing an address or words with WebTiger, is a feature of its own (§2) |
 | **Builds on** | [068](068-link-cleaning.md): an address without what follows a click, and Guard's switches over it. [105](105-printing-and-pdf.md): the page the window shows, and a screen of the system's that fake mode never shows. [018](018-link-in-new-tab.md): the app's own clipboard in fake mode. [048](048-the-command-bar.md): the command bar. [034](034-the-macs-menus.md): the Mac's menus. [037](037-private-windows.md): what a private window keeps |
 | **Last updated** | 2026-12-08 |
@@ -43,8 +43,8 @@ Not in it:
 
 ### 3.3 On Apple's systems
 
-- **A Mac:** Share… in the File menu, above Save as PDF, and in the command bar: each shows the system's picker of the ways to share (`NSSharingServicePicker`), at the top of the window, with the address and the title as its subject. Grey where nothing may be shared. Not a submenu of those ways, as Safari has (D3): it would carry the page's title, and the menu bar would be made again with every title the page says ([034](034-the-macs-menus.md) D5); one item needs to know only whether there is something to share.
-- **The iPhone and the iPad:** Share… in the command bar shows the system's share sheet (`UIActivityViewController`): a sheet on an iPhone, and on an iPad a popover from the address field.
+- **A Mac:** Share… in the File menu, above Save as PDF, and in the command bar: each shows the system's picker of the ways to share (`NSSharingServicePicker`) at the top of the page, under the window's bar, with the title at its head and as the subject of the way chosen. Grey where nothing may be shared. Not a submenu of those ways, as Safari has (D3): it would carry the page's title, and the menu bar would be made again with every title the page says ([034](034-the-macs-menus.md) D5); one item needs to know only whether there is something to share.
+- **The iPhone and the iPad:** Share… in the command bar shows the system's share sheet (`UIActivityViewController`), with the title at its head and as a mail's subject: a sheet on an iPhone, and on an iPad a popover from the top of the page, under the address field.
 
 ### 3.4 On Android
 
@@ -80,23 +80,24 @@ Contract 1.91, adding only:
 
 ## 7. Tests
 
-The core's are written (step 1); the rest are planned.
+All are written: the core's in step 1, the shells' in steps 2 and 3.
 
 - **The core** (through `FakeShell`): what may be shared (a committed page of the web, and one loading something by itself; not an empty tab, `about:blank`, a failure, a certificate's error, a renderer gone, an address the person sent on its way over a page, a tab waking); the page the window shows (a Preview's, a split's page in use, a Quick window's; not a tab behind); a private window's; the address without what follows a click, and to the letter where Guard is off for the site (by the site's switch, the Space's or everywhere's) or there is nothing to take out; the title, trimmed, or the site where there is none; the window told again when the title or a switch changes.
-- **The window's model, on Apple's systems and on Android** (against a scripted core): Share… offered where the core says what to share and not otherwise, and handed what the core said; fake mode's way puts it on the app's own clipboard.
-- **The UI suites:** on a Mac, File > Share… there for a page and grey for an empty tab; Share… in the command bar in fake mode, the page's address without its tracking parameter on the app's own clipboard. On the iPhone, the command bar's Share… for a page and not for an empty tab. On Android, on a device in fake mode, the same, read from the session's own clipboard, with nothing started.
+- **The window's model, on Apple's systems and on Android** (against a scripted core): Share… offered where the core says what to share and not otherwise, and handed what the core said, and the core asked nothing; fake mode's way puts it on the app's own clipboard. On a Mac, the menus change with whether there is something to share, and not with its title (034 D5). On Android, what the system's share sheet is handed: the address as text, and the title as the subject and at the sheet's head; and nothing started where there is no window to start it from.
+- **The UI suites:** on a Mac, File > Share… there for a page and grey for an empty tab; on every system, the command bar's Share… for a page and not for an empty tab, and in fake mode nothing of the system's shown, no other app started, and the page as it was. The app's own clipboard is not another process's to read: that what is shared is the address without what follows a click is the core's test, and that the window hands over what the core said is the model's. On Android, on a device in fake mode, the same, and what was shared, read from the session's own clipboard: the page's address without what follows a click.
 - **The words:** the command's ("Share…"), in `Localization/strings.json`.
 
 ## 8. What is not verified
 
-- **The system's sharing,** on every system: seen by hand, never by a test.
+- **The system's sharing,** on every system: seen by hand, never by a test. On Apple's systems the code that shows it is written (the Mac's picker, the iPhone's and the iPad's share sheet) and no test runs it; where the picker and the iPad's popover stand, at the top of the page, has not been seen by hand yet. On Android it was seen by hand on the emulator (Android 16) on 2026-12-08, with the app started for real on data of its own and no network, and the test site's page to share served to it over adb and opened as a link from another app, which takes out what follows a click as it comes in (068): Share… in the command bar showed the system's share sheet, headed "Sharing link", with the page's title over its address; closed with Back, nothing was shared and the window was in front again, on its page.
 - **What each app that takes a page does with its title.**
+- **The page to share in the test site** (`/to-share`) is opened in the apps' suites with what follows a click in its address. On Android the suite reads what was shared from the session's own clipboard; on Apple's systems the app's own clipboard is not the suite's to read, and the suite sees only that nothing of the system's was shown.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
 - [x] The core and the contract (step 1): contract 1.91; `share.rs` in `wt-app`, 11 tests; 9 mutants of the rule, each caught by the test meant for it.
-- [ ] Apple's systems (step 2).
-- [ ] Android (step 3).
+- [x] Apple's systems (step 2): Share… in the Mac's File menu and in the command bar on a Mac, an iPhone and an iPad; the system's picker on a Mac and its share sheet on an iPhone and an iPad, not yet seen (§8); 4 tests of the window's model on the Mac, 3 of them on the iPhone simulator; 2 UI tests on the Mac, 1 on the iPhone; 6 mutants of the window's part, each caught by the test meant for it.
+- [x] Android (step 3): Share… in the command bar, and the system's share sheet started from the window; 4 tests on the JVM, 1 UI test on the emulator; 8 mutants, each caught by the test meant for it; the share sheet seen by hand on the emulator (§8).
 - [ ] The gate over each step. Step 1's, gate 137, on 2026-12-08, every stage on its first run: `lint`, `core` (1329, 11 of them new, and the strings tool's 30), `unit` (703 on the Mac), `build`, the Mac's UI suite (116), `ios` (675 on the iPhone simulator), the iPhone's UI suite (88), `android` (792 and 45 on the JVM, as Gradle's cache had them from a run before the commit over the same inputs, the core's library among them) and `android-device` (293 on the emulator).
 - [ ] 000's W7 paragraph and 001, as each step is built.

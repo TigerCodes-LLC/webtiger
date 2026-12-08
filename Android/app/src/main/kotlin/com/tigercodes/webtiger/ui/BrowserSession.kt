@@ -123,6 +123,12 @@ class BrowserSession(
      * where nothing may start it: fake mode, and every session a test makes.
      */
     val printer: AppPrinter? = null,
+    /**
+     * The app's way to the system's share sheet (106), for a window to give the way to start it
+     * by. Null where nothing may start it: fake mode, and every session a test makes, whose
+     * windows put what they share on the session's own clipboard.
+     */
+    val sharer: AppSharer? = null,
 ) {
     private val windows = HashMap<Long, (WindowSnapshot) -> Unit>()
 
@@ -260,7 +266,10 @@ class BrowserSession(
             val opensFiles = if (launch.fake) FileOpener.nothing else SystemFileOpener(application)
             val core = NativeCore.start(config, ShellHost(engine, opener, opensFiles), Dispatchers.Main)
             val clipboard = if (launch.fake) MemoryClipboard() else SystemClipboard(application)
-            val session = BrowserSession(core, engine, MainScope(), permissions.takeIf { mayAskTheSystem(launch) }, clipboard, files, printer)
+            // A page is shared with the system's share sheet (106). Not in fake mode: there it
+            // goes to the session's own clipboard, and nothing is started.
+            val sharer = if (launch.fake) null else AppSharer()
+            val session = BrowserSession(core, engine, MainScope(), permissions.takeIf { mayAskTheSystem(launch) }, clipboard, files, printer, sharer)
             if (hearsTheSystemsMemory(launch)) {
                 session.memory = MemoryWatch.of(application, session.scope, session::memoryShort).also(application::registerComponentCallbacks)
             }

@@ -74,6 +74,9 @@ internal fun BrowserModel.barCommands(): List<BarCommand> {
     if (canImport) commands += BarCommand("import.open", R.string.import_command, ::openImport)
     // The page of link rules (087): where a link from another app opens. Not in a private window.
     if (canMakeLinkRules) commands += BarCommand("links.rules", R.string.links_command, ::openLinkRules)
+    // The page the window shows, shared with another app (106): where the core says what it
+    // would be shared as.
+    if (canShare) commands += BarCommand("page.share", R.string.share_page, ::shareThePage)
     // The page the window shows, printed (105): where the core says it may be now. There is no
     // Save as PDF of the window's own: the system's printing has it among its printers.
     if (canPrint) commands += BarCommand("page.print", R.string.print_print, ::printThePage)
