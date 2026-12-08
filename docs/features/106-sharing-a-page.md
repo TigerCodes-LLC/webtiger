@@ -98,5 +98,5 @@ The core's are written (step 1); the rest are planned.
 - [x] The core and the contract (step 1): contract 1.91; `share.rs` in `wt-app`, 11 tests; 9 mutants of the rule, each caught by the test meant for it.
 - [ ] Apple's systems (step 2).
 - [ ] Android (step 3).
-- [ ] The gate over each step.
+- [ ] The gate over each step. Step 1's, gate 137, on 2026-12-08, every stage on its first run: `lint`, `core` (1329, 11 of them new, and the strings tool's 30), `unit` (703 on the Mac), `build`, the Mac's UI suite (116), `ios` (675 on the iPhone simulator), the iPhone's UI suite (88), `android` (792 and 45 on the JVM, as Gradle's cache had them from a run before the commit over the same inputs, the core's library among them) and `android-device` (293 on the emulator).
 - [ ] 000's W7 paragraph and 001, as each step is built.
