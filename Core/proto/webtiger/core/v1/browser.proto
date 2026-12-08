@@ -1329,6 +1329,22 @@ message OpenAddress {
   bool draws_quick_window = 3;
 }
 
+// Since 1.92. Text another app shared with WebTiger (107), handed over as
+// it was given. The first address of the web in it is opened as OpenAddress
+// opens one: a word that, without the marks that wrap a word or end a
+// sentence, is an address of the web (http or https, whole, with a host).
+// With none, the text is searched for as SearchWords searches for words.
+// Nothing else of the text is used. Answered as each is: TabOpened, or
+// QuickWindowOpened; "window.unknown"; "window.private", as nothing from
+// outside opens in a private window (037); "search.no_words" where the text
+// has no address and no words. A refusal opens nothing.
+message OpenShared {
+  uint64 window_id = 1;
+  string text = 2 [(wt.redact) = true];
+  // As OpenAddress's (101): where the address opens in a Quick window.
+  bool draws_quick_window = 3;
+}
+
 // Since 1.89. The answer to OpenAddress where the address opened in a
 // Quick window (101): a window of the core's with one tab, of a Space, in
 // no row and kept nowhere. The shell opens a window for it and subscribes

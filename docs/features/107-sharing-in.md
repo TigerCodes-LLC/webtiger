@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; nothing built yet.** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Step 1 built (contract 1.92): the core's rule, `OpenShared`.** Android's share sheet (step 2) is next. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "share in and out". This is the "in": another app sharing a page, or some words, with WebTiger by the system's own way of sharing. The "out" is [106](106-sharing-a-page.md) |
 | **Builds on** | [031](031-links-from-other-apps.md): an address from another app, opened as a link pressed there; with [087](087-link-rules.md)'s rules, [068](068-link-cleaning.md)'s cleaning and [101](101-the-quick-window.md)'s Quick window. [028](028-search-from-other-apps.md): another app's words, always searched for, and the way Android's window is handed what comes from outside |
 | **Last updated** | 2026-12-08 |
@@ -33,7 +33,7 @@ In a news app on my Android phone I am reading an article and press Share. WebTi
 - **That address is opened exactly as a link from another app is (031):** in the Space a link rule names for it (087), or in a new tab after the tab in front, in front, in the Space the window shows; without what follows a click where Guard is on for that Space (068); in a Quick window where the shell draws one and no rule names a Space (101). The same answers, and the same refusals.
 - **With no address of the web in it, the text is searched for exactly as another app's words are (028):** tidied, cut at 500 characters, always a search with the engine the person chose, in a new tab in front. Nothing left of it is refused (`search.no_words`), and nothing opens.
 - **An address that is not whole is a word.** `example.com`, `www.example.com` and `javascript:alert(1)` are not addresses of the web: shared alone, each is searched for, as 028 searches for it.
-- A window the core does not have is refused (`window.unknown`), and that is said first.
+- A window the core does not have is refused (`window.unknown`), and that is said first. Nothing from outside opens in a private window (037): what is shared for one is refused (`window.private`), as a link and words from another app are.
 
 **What is shared is another app's.** Any app on the device can share any text with WebTiger: that is what being in the share sheet means. So nothing is done with it but opening an address of the web, as any app can already have WebTiger do (031), or a search, as any app can already ask for (028). It is never run, never written in a log, and kept only as the visit it becomes.
 
@@ -45,14 +45,17 @@ Added; nothing is changed or removed.
 // browser.proto
 // Since 1.92. Text another app shared with WebTiger (107), handed over as
 // it was given. The first address of the web in it is opened as OpenAddress
-// opens one; with none, the text is searched for as SearchWords searches
-// for words. Answered as each is: TabOpened, or QuickWindowOpened;
-// "window.unknown"; "search.no_words" where the text has no address and
-// no words.
+// opens one: a word that, without the marks that wrap a word or end a
+// sentence, is an address of the web (http or https, whole, with a host).
+// With none, the text is searched for as SearchWords searches for words.
+// Nothing else of the text is used. Answered as each is: TabOpened, or
+// QuickWindowOpened; "window.unknown"; "window.private", as nothing from
+// outside opens in a private window (037); "search.no_words" where the text
+// has no address and no words. A refusal opens nothing.
 message OpenShared {
   uint64 window_id = 1;
   string text = 2 [(wt.redact) = true];
-  // As OpenAddress's (101).
+  // As OpenAddress's (101): where the address opens in a Quick window.
   bool draws_quick_window = 3;
 }
 ```
@@ -94,7 +97,7 @@ Recommendations, put to the owner in 000 §11.1 and built on until they say othe
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The core and the contract (step 1).
+- [x] The core and the contract (step 1): `Address::first_web_in`, with its table of 38 texts in `wt-core`; `OpenShared`, answered by the code that answers `OpenAddress` and `SearchWords`, with five tests through `FakeShell` (`wt-app/tests/open_shared.rs`). Thirteen mutants of the rule and of the request, each killed by the test meant for it.
 - [ ] Android (step 2).
 - [ ] The gate over each step.
 - [ ] 000's W7 paragraph and 001, as each step is built.

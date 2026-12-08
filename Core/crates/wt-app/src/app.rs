@@ -19,12 +19,13 @@ use wt_proto::v1::{
     CloseWindow, EndSplit, EngineEvent, EngineKind, FindInPage, ForgetHistory, GroupMade,
     HistoryEntry, HistoryPage, KeepTab, LetGoSite, LinkOpenRequested, LoginSet, MakeGroup,
     MoveGroup, MoveTab, MoveToGroup, NavigationCommand, OfferedCommand, OpenAddress, OpenOutside,
-    OpenTab, OpenWindow, OutsideLinkRequested, PutBeside, QueryHistory, RemoveGroup, RowPart,
-    RowStep, SearchRequested, SearchWords, SecureFirstRequested, SendSiteHome, SetFavourite,
-    SetSplitShares, SplitMade, SplitTab, StepTab, SubmitAddress, SuggestAddresses, TabCommand,
-    TabOpened, Undo, UndoArrangement, WebViewCommand, WebViewCreate, WebViewDestroy, WebViewFind,
-    WebViewLoad, WebViewRestore, WebViewSetZoom, WindowOpened, WindowSnapshot, ZoomChange,
-    ZoomPage, engine_event, forget_history, host_request, move_tab, request, response, step_tab,
+    OpenShared, OpenTab, OpenWindow, OutsideLinkRequested, PutBeside, QueryHistory, RemoveGroup,
+    RowPart, RowStep, SearchRequested, SearchWords, SecureFirstRequested, SendSiteHome,
+    SetFavourite, SetSplitShares, SplitMade, SplitTab, StepTab, SubmitAddress, SuggestAddresses,
+    TabCommand, TabOpened, Undo, UndoArrangement, WebViewCommand, WebViewCreate, WebViewDestroy,
+    WebViewFind, WebViewLoad, WebViewRestore, WebViewSetZoom, WindowOpened, WindowSnapshot,
+    ZoomChange, ZoomPage, engine_event, forget_history, host_request, move_tab, request, response,
+    step_tab,
 };
 use wt_store::{ClosedTab, MAX_SUGGESTIONS, SavedTab, Space, Store};
 
@@ -326,6 +327,7 @@ impl App {
             request::Kind::LoadInTheClear(load) => self.load_in_the_clear(&load),
             request::Kind::SearchWords(asked) => self.search_words(&asked),
             request::Kind::OpenAddress(asked) => self.open_address(&asked),
+            request::Kind::OpenShared(asked) => self.open_shared(&asked),
             request::Kind::Undo(undo) => self.undo(&undo),
             request::Kind::StepTab(step) => self.step_tab(&step),
             request::Kind::KeepTab(keep) => answer(self.keep_tab(&keep)),
@@ -887,6 +889,25 @@ impl App {
             return self.open_in_quick_window(window, address);
         }
         self.open_in_front(window, front, address)
+    }
+
+    /// Text another app shared with WebTiger (107). The first address of the
+    /// web among its words is opened as a link from another app is (031),
+    /// and nothing else of the text is used; with none, the text is searched
+    /// for as another app's words are (028). The same answers and refusals
+    /// as each, and a window that is not there is said first by both.
+    fn open_shared(&self, asked: &OpenShared) -> AppFuture {
+        match Address::first_web_in(&asked.text) {
+            Some(address) => self.open_address(&OpenAddress {
+                window_id: asked.window_id,
+                url: address.as_str().to_owned(),
+                draws_quick_window: asked.draws_quick_window,
+            }),
+            None => self.search_words(&SearchWords {
+                window_id: asked.window_id,
+                text: asked.text.clone(),
+            }),
+        }
     }
 
     /// The window an address from outside is opened in when nobody names

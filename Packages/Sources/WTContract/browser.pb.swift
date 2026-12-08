@@ -3032,6 +3032,32 @@ public nonisolated struct WTOpenAddress: Sendable {
   public init() {}
 }
 
+/// Since 1.92. Text another app shared with WebTiger (107), handed over as
+/// it was given. The first address of the web in it is opened as OpenAddress
+/// opens one: a word that, without the marks that wrap a word or end a
+/// sentence, is an address of the web (http or https, whole, with a host).
+/// With none, the text is searched for as SearchWords searches for words.
+/// Nothing else of the text is used. Answered as each is: TabOpened, or
+/// QuickWindowOpened; "window.unknown"; "window.private", as nothing from
+/// outside opens in a private window (037); "search.no_words" where the text
+/// has no address and no words. A refusal opens nothing.
+public nonisolated struct WTOpenShared: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var windowID: UInt64 = 0
+
+  public var text: String = String()
+
+  /// As OpenAddress's (101): where the address opens in a Quick window.
+  public var drawsQuickWindow: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// Since 1.89. The answer to OpenAddress where the address opened in a
 /// Quick window (101): a window of the core's with one tab, of a Space, in
 /// no row and kept nowhere. The shell opens a window for it and subscribes
@@ -8238,6 +8264,46 @@ nonisolated extension WTOpenAddress: SwiftProtobuf.Message, SwiftProtobuf._Messa
   public static func ==(lhs: WTOpenAddress, rhs: WTOpenAddress) -> Bool {
     if lhs.windowID != rhs.windowID {return false}
     if lhs.url != rhs.url {return false}
+    if lhs.drawsQuickWindow != rhs.drawsQuickWindow {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTOpenShared: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".OpenShared"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}text\0\u{3}draws_quick_window\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.windowID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.text) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.drawsQuickWindow) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.windowID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.windowID, fieldNumber: 1)
+    }
+    if !self.text.isEmpty {
+      try visitor.visitSingularStringField(value: self.text, fieldNumber: 2)
+    }
+    if self.drawsQuickWindow != false {
+      try visitor.visitSingularBoolField(value: self.drawsQuickWindow, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTOpenShared, rhs: WTOpenShared) -> Bool {
+    if lhs.windowID != rhs.windowID {return false}
+    if lhs.text != rhs.text {return false}
     if lhs.drawsQuickWindow != rhs.drawsQuickWindow {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

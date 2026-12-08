@@ -105,6 +105,17 @@ impl Address {
             .filter(|address| matches!(address.scheme(), "http" | "https"))
     }
 
+    /// The first address of the web in a text another app shared (107): the
+    /// first of its words that, without the marks that wrap a word or end a
+    /// sentence, is an address of the web ([`Address::web`]). A word is what
+    /// lies between white space. `None` where no word is one: the text is
+    /// then words, and nothing of it is mended into an address.
+    #[must_use]
+    pub fn first_web_in(text: &str) -> Option<Address> {
+        text.split_whitespace()
+            .find_map(|word| Address::web(unwrapped(word)))
+    }
+
     /// The whole address, normalised.
     #[must_use]
     pub fn as_str(&self) -> &str {
@@ -464,6 +475,37 @@ fn has_known_suffix(lower: &str) -> bool {
     }
 }
 
+/// A word of a shared text without the marks that wrap it or end a sentence
+/// (107): opening brackets and quotes at its start, and closing ones and the
+/// marks of a sentence's end at its end. A closing bracket stays where the
+/// word opens one of its own, as an address may (`…/Mercury_(planet)`).
+fn unwrapped(word: &str) -> &str {
+    let mut word = word.trim_start_matches(['(', '[', '<', '"', '\'', '“', '‘', '«']);
+    // The brackets the word opens and closes, counted once: each closing one
+    // taken off its end is one fewer.
+    let (rounds_opened, squares_opened) = (word.matches('(').count(), word.matches('[').count());
+    let (mut rounds_closed, mut squares_closed) =
+        (word.matches(')').count(), word.matches(']').count());
+    while let Some(last) = word.chars().next_back() {
+        let wraps = match last {
+            '.' | ',' | ';' | ':' | '!' | '?' | '"' | '\'' | '>' | '”' | '’' | '»' => true,
+            ')' => rounds_opened < rounds_closed,
+            ']' => squares_opened < squares_closed,
+            _ => false,
+        };
+        let Some(rest) = word.strip_suffix(last).filter(|_| wraps) else {
+            break;
+        };
+        match last {
+            ')' => rounds_closed = rounds_closed.saturating_sub(1),
+            ']' => squares_closed = squares_closed.saturating_sub(1),
+            _ => {}
+        }
+        word = rest;
+    }
+    word
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -524,6 +566,84 @@ mod tests {
             "webtiger://open?url=https://example.com/",
         ] {
             assert_eq!(web(not_web), None, "{not_web:?}");
+        }
+    }
+
+    #[test]
+    fn the_first_address_of_the_web_in_a_shared_text_is_found_among_its_words() {
+        let first =
+            |text: &str| Address::first_web_in(text).map(|address| address.as_str().to_owned());
+        let story = Some("https://news.example.com/story");
+        let mercury = Some("https://en.wikipedia.org/wiki/Mercury_(planet)");
+        for (text, found) in [
+            ("https://news.example.com/story", story),
+            ("A headline https://news.example.com/story", story),
+            ("https://news.example.com/story, a headline", story),
+            (
+                "A headline\nhttps://news.example.com/story\nShared from an app",
+                story,
+            ),
+            // The marks that wrap a word or end a sentence are not the
+            // address's.
+            ("(https://news.example.com/story)", story),
+            ("See <https://news.example.com/story>.", story),
+            ("\"https://news.example.com/story\",", story),
+            ("'https://news.example.com/story';", story),
+            ("“https://news.example.com/story”", story),
+            ("‘https://news.example.com/story’", story),
+            ("«https://news.example.com/story»", story),
+            ("[https://news.example.com/story]", story),
+            ("Read this: https://news.example.com/story!", story),
+            ("Is it https://news.example.com/story?", story),
+            ("It is https://news.example.com/story...", story),
+            // A bracket of its own stays.
+            ("https://en.wikipedia.org/wiki/Mercury_(planet)", mercury),
+            (
+                "(see https://en.wikipedia.org/wiki/Mercury_(planet))",
+                mercury,
+            ),
+            ("https://en.wikipedia.org/wiki/Mercury_(planet).", mercury),
+            (
+                "https://example.com/list[1]",
+                Some("https://example.com/list[1]"),
+            ),
+            // The first of two; `http` too, as it is given.
+            (
+                "https://first.example.com/ and https://second.example.com/",
+                Some("https://first.example.com/"),
+            ),
+            (
+                "http://plain.example.com/page",
+                Some("http://plain.example.com/page"),
+            ),
+            // After words that are not addresses of the web.
+            (
+                "ftp://files.example.com/a or javascript:alert(1) or https://news.example.com/story",
+                story,
+            ),
+            ("example.com https://news.example.com/story", story),
+        ] {
+            assert_eq!(first(text).as_deref(), found, "{text:?}");
+        }
+        // No address of the web: the text is words.
+        for words in [
+            "",
+            "   \n\t",
+            "tigers in the wild",
+            "example.com",
+            "www.example.com/page",
+            "news.example.com/story",
+            "javascript:alert(1)",
+            "data:text/html,<p>hello",
+            "file:///etc/passwd",
+            "mailto:somebody@example.com",
+            "ftp://files.example.com/a",
+            "about:blank",
+            "https://",
+            "(https://)",
+            "https:// example.com",
+        ] {
+            assert_eq!(first(words), None, "{words:?}");
         }
     }
 
