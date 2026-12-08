@@ -75,7 +75,7 @@ The system's `DownloadManager` is no longer used. A fetcher of the adapter's own
 - **A download while the app is in the background, or closed.** It goes on while the app's process lives; nothing was measured of how long the system lets that be.
 - **The device's Downloads by a test.** No test writes where a person's files are (013): that path (`MediaStore`) was seen by hand, once.
 - **A WebView with no profiles** (an older one). There every login set shares one cookie store (003), and the fetcher reads that store: not run.
-- **What a site makes of a fetch with no referring address**, and a download that needs a sign-in the browser was asked for ([017](017-http-sign-in.md)): neither is sent, as before.
+- **What a site makes of a fetch with no referring address**, and a download that needs a sign-in the browser was asked for ([017](017-sign-in-prompts.md)): neither is sent, as before.
 - **A phone of Apple's**: the WebKit test passed on the Mac and on the iPhone simulator.
 
 ## 8. Done checklist
