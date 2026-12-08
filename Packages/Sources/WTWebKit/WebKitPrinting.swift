@@ -97,8 +97,11 @@ final class Printer: NSObject {
     /// Where the closing of a panel is said: the web view, and whether it printed.
     private let ended: @MainActor (UInt64, Bool) -> Void
     #if os(macOS)
-        /// The web view each print operation that is open is of.
-        private var open: [ObjectIdentifier: UInt64] = [:]
+        /// The print operations that are open, each held until it is done (so that no other is
+        /// taken for it), with the web view it is of.
+        private var open: [ObjectIdentifier: (operation: NSPrintOperation, webView: UInt64)] = [:]
+        /// The PDFs that are being made, each held until it is done, with what is to be told then.
+        private var saving: [ObjectIdentifier: (operation: NSPrintOperation, done: @MainActor (Bool) -> Void)] = [:]
     #endif
 
     init(ended: @escaping @MainActor (UInt64, Bool) -> Void) {
@@ -128,14 +131,48 @@ final class Printer: NSObject {
             operation.showsPrintPanel = true
             operation.showsProgressPanel = true
             operation.printPanel.options.formUnion([.showsPaperSize, .showsOrientation, .showsScaling, .showsPreview])
-            open[ObjectIdentifier(operation)] = id
+            open[ObjectIdentifier(operation)] = (operation, id)
             operation.runModal(for: window, delegate: self, didRun: #selector(printed(_:success:contextInfo:)), contextInfo: nil)
             return true
         }
 
-        @objc private func printed(_ operation: NSPrintOperation, success: Bool, contextInfo _: UnsafeMutableRawPointer?) {
-            guard let id = open.removeValue(forKey: ObjectIdentifier(operation)) else { return }
-            ended(id, success)
+        /// Said when the panel was closed and what it printed is done, on the thread the
+        /// operation finished on, which is one of its own when it printed: the rest is done on
+        /// the main actor.
+        @objc private nonisolated func printed(_ operation: NSPrintOperation, success: Bool, contextInfo _: UnsafeMutableRawPointer?) {
+            let which = ObjectIdentifier(operation)
+            Task { @MainActor in
+                guard let printed = self.open.removeValue(forKey: which) else { return }
+                self.ended(printed.webView, success)
+            }
+        }
+
+        /// Saves a web view's page as a PDF at `place` (105 §3.3): the print operation, on the
+        /// system's paper, told to save to the file, with neither its panel nor its progress
+        /// shown. `done` is told whether it was made. False where it cannot be begun: a web view
+        /// that is in no window.
+        func savePDF(of webView: WKWebView, to place: URL, done: @escaping @MainActor (Bool) -> Void) -> Bool {
+            guard let window = webView.window else { return false }
+            let info = (NSPrintInfo.shared.copy() as? NSPrintInfo) ?? NSPrintInfo()
+            info.jobDisposition = .save
+            info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = place
+            let operation = webView.printOperation(with: info)
+            operation.jobTitle = place.deletingPathExtension().lastPathComponent
+            operation.view?.frame = webView.bounds
+            operation.showsPrintPanel = false
+            operation.showsProgressPanel = false
+            saving[ObjectIdentifier(operation)] = (operation, done)
+            operation.runModal(for: window, delegate: self, didRun: #selector(saved(_:success:contextInfo:)), contextInfo: nil)
+            return true
+        }
+
+        /// Said when the PDF is made, on a thread of the operation's own (with no panel, it runs
+        /// on one): the rest is done on the main actor.
+        @objc private nonisolated func saved(_ operation: NSPrintOperation, success: Bool, contextInfo _: UnsafeMutableRawPointer?) {
+            let which = ObjectIdentifier(operation)
+            Task { @MainActor in
+                self.saving.removeValue(forKey: which)?.done(success)
+            }
         }
     #else
         /// Shows the system's printing for a web view's page: from the page on an iPad, as a
@@ -156,8 +193,60 @@ final class Printer: NSObject {
             }
             return controller.present(animated: true, completionHandler: closed)
         }
+
+        /// Saves a web view's page as a PDF at `place` (105 §3.3): the page laid out in pages by
+        /// its print formatter, on the region's paper, drawn once the answer has gone. `done` is
+        /// told whether it was made.
+        func savePDF(of webView: WKWebView, to place: URL, done: @escaping @MainActor (Bool) -> Void) -> Bool {
+            let pages = PaperPages()
+            pages.addPrintFormatter(webView.viewPrintFormatter(), startingAtPageAt: 0)
+            Task { @MainActor in
+                done((try? pages.pdf().write(to: place)) != nil)
+            }
+            return true
+        }
     #endif
 }
+
+#if os(iOS)
+    /// A page laid out in pages on paper (105 §3.3), with a margin of half an inch all round. The
+    /// system says no paper of its own here, as a Mac's printing does: US Letter in the regions
+    /// that use it, and A4 everywhere else.
+    final class PaperPages: UIPrintPageRenderer {
+        /// The regions whose paper is US Letter, as the Unicode locale data (CLDR) has them, and
+        /// the system's ICU says.
+        static let letterRegions: Set<String> = ["BZ", "CA", "CL", "CO", "CR", "GT", "MX", "NI", "PA", "PH", "PR", "SV", "US", "VE"]
+
+        /// A region's paper, in points: US Letter where it is used, A4 everywhere else, and where
+        /// the system names no region.
+        static func paper(for region: String?) -> CGRect {
+            letterRegions.contains(region ?? "")
+                ? CGRect(x: 0, y: 0, width: 612, height: 792)
+                : CGRect(x: 0, y: 0, width: 595.28, height: 841.89)
+        }
+
+        private let paper = PaperPages.paper(for: Locale.current.region?.identifier)
+
+        override var paperRect: CGRect {
+            paper
+        }
+
+        override var printableRect: CGRect {
+            paper.insetBy(dx: 36, dy: 36)
+        }
+
+        /// The pages, as a PDF.
+        func pdf() -> Data {
+            UIGraphicsPDFRenderer(bounds: paper).pdfData { context in
+                prepare(forDrawingPages: NSRange(location: 0, length: numberOfPages))
+                for page in 0 ..< numberOfPages {
+                    context.beginPage()
+                    drawPage(at: page, in: context.pdfContextBounds)
+                }
+            }
+        }
+    }
+#endif
 
 extension WebKitEngine {
     /// The system's panel for a web view's page (105), which the core has decided may be printed
@@ -173,6 +262,31 @@ extension WebKitEngine {
             return .ack(WTAck())
         }
         return printer.show(webView, id: id, named: show.jobName) ? .ack(WTAck()) : failure("print.failed")
+    }
+
+    /// Saves a web view's page as a PDF (105 §3.3), a download the shell named: answered once
+    /// begun; it ends as a download does. A file of that name already there is not touched: the
+    /// PDF is given the next free name.
+    func savePDF(_ save: WTSavePdf) -> WTHostResponse.OneOf_Kind {
+        guard let webView = webView(for: save.webViewID) else { return failure("webview.unknown") }
+        let id = save.downloadID
+        guard let place = downloads.beginPDF(id, of: save.webViewID, named: save.fileName) else {
+            return failure("download.failed")
+        }
+        let begun = printer.savePDF(of: webView, to: place) { [weak self] made in
+            self?.downloads.pdfEnded(id, made: made)
+        }
+        guard begun else {
+            downloads.pdfNotBegun(id)
+            return failure("print.failed")
+        }
+        return .ack(WTAck())
+    }
+
+    /// A name for a download of the shell's own (105): a page the person saves as a PDF, which
+    /// is named before the core is asked, as every download is the shell's to name.
+    public func newDownloadID() -> UInt64 {
+        downloads.nameOne()
     }
 
     /// A panel shown for a web view's page was closed.

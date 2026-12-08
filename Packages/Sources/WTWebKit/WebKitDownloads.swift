@@ -31,6 +31,15 @@ final class Downloads: NSObject, WKDownloadDelegate {
     private var coming: [UInt64: Coming] = [:]
     /// The downloads the person chose in a menu, until they are reported as such.
     private var personsOwn: Set<UInt64> = []
+    /// A page being saved as a PDF (105 §3.3): the web view, and where.
+    private struct Making {
+        let webView: UInt64
+        let destination: URL
+        var dropped = false
+    }
+
+    /// The pages being saved as PDFs, by their downloads' ids.
+    private var making: [UInt64: Making] = [:]
 
     /// How often, at most, a download's progress is passed on.
     private static let pace: TimeInterval = 0.25
@@ -51,6 +60,13 @@ final class Downloads: NSObject, WKDownloadDelegate {
         download.delegate = self
     }
 
+    /// A name for a download of the shell's own, a page saved as a PDF (105): the next number,
+    /// as WebKit's downloads are named, so that no two downloads share one.
+    func nameOne() -> UInt64 {
+        named += 1
+        return named
+    }
+
     /// The core's word: the download starts, saved under `name`. False for a download that is
     /// not waiting for one.
     func start(_ id: UInt64, named name: String) -> Bool {
@@ -68,7 +84,51 @@ final class Downloads: NSObject, WKDownloadDelegate {
             stopping.download.cancel { [weak self] _ in
                 Task { @MainActor in self?.ended(id, code: "download.cancelled") }
             }
+        } else if making[id] != nil {
+            // A PDF is made in one piece: what was made of it goes when it is done.
+            making[id]?.dropped = true
         }
+    }
+
+    // MARK: A page saved as a PDF
+
+    /// A page is to be saved as a PDF called `name` (105 §3.3): where it goes, held from now as
+    /// a download that is coming. Nil where it can go nowhere, or the id is a download's already.
+    func beginPDF(_ id: UInt64, of webView: UInt64, named name: String) -> URL? {
+        guard making[id] == nil, coming[id] == nil, asked[id] == nil, let destination = place(for: name) else { return nil }
+        making[id] = Making(webView: webView, destination: destination)
+        return destination
+    }
+
+    /// The page's PDF was not begun after all: nothing of it is held, and nothing is said.
+    func pdfNotBegun(_ id: UInt64) {
+        making[id] = nil
+    }
+
+    /// A page's PDF has been made, or could not be: said as a download's end is, one not made as
+    /// a file that could not be saved. One the core dropped meanwhile goes, and nothing more is
+    /// said of it.
+    func pdfEnded(_ id: UInt64, made: Bool) {
+        guard let pdf = making.removeValue(forKey: id) else { return }
+        let kept = made && !pdf.dropped && FileManager.default.fileExists(atPath: pdf.destination.path)
+        guard kept else {
+            try? FileManager.default.removeItem(at: pdf.destination)
+            guard !pdf.dropped else { return }
+            var gone = WTDownloadFailed()
+            gone.downloadID = id
+            gone.code = "download.disk"
+            report(pdf.webView, .downloadFailed(gone))
+            return
+        }
+        var done = WTDownloadFinished()
+        done.downloadID = id
+        done.fileName = pdf.destination.lastPathComponent
+        report(pdf.webView, .downloadFinished(done))
+    }
+
+    /// Whether a page is being saved as a PDF under this id.
+    func isMakingPDF(_ id: UInt64) -> Bool {
+        making[id] != nil
     }
 
     // MARK: WKDownloadDelegate
@@ -173,7 +233,8 @@ final class Downloads: NSObject, WKDownloadDelegate {
     }
 
     /// Where a file called `name` is saved: in the folder, under that name, or with " (2)" and
-    /// so on when the name is taken by a file or by a download that is coming. The name is the
+    /// so on when the name is taken by a file or by a download that is coming (a PDF being
+    /// made is one). The name is the
     /// core's and has no folder in it; it is held to that here all the same.
     private func place(for name: String) -> URL? {
         let name = (name as NSString).lastPathComponent
@@ -187,7 +248,8 @@ final class Downloads: NSObject, WKDownloadDelegate {
         let stem = (name as NSString).deletingPathExtension
         var place = folder.appendingPathComponent(name)
         var number = 2
-        while FileManager.default.fileExists(atPath: place.path) || coming.values.contains(where: { $0.destination == place }) {
+        while FileManager.default.fileExists(atPath: place.path) || coming.values.contains(where: { $0.destination == place })
+            || making.values.contains(where: { $0.destination == place }) {
             guard number < 10000 else { return nil }
             place = folder.appendingPathComponent(ending.isEmpty ? "\(stem) (\(number))" : "\(stem) (\(number)).\(ending)")
             number += 1
