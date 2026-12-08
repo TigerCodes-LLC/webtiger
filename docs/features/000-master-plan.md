@@ -1416,6 +1416,15 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 5. Profiles in the order `profiles.ini` numbers them.
 6. The command line first, as 098 did.
 
+**Importing from Safari** ([104](104-importing-from-safari.md) §6, put on 2026-12-07; to be built on them):
+
+1. One Space with its own logins; the favourites bar its Sites, its folders Groups; the Bookmarks Menu, the Reading List and each other folder at the top a Group each; the bookmarks at the top that are in no folder a Group.
+2. The Reading List comes, as a Group.
+3. The places Safari keeps no names for, and the Space, are named by whoever runs the importer: the command line, in English.
+4. Bookmarks and the Reading List only: no history, passwords, cookies, Tab Groups, open tabs or icons.
+5. Where macOS refuses Safari's folder, the command says so, and names Full Disk Access and Safari's own export as the two ways.
+6. A reader of Apple's binary property lists, written in the core: no new dependency.
+
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
 1. The count is of requests refused for the page a tab shows, since its own document was asked for; in the panel; asked, and not pushed.
