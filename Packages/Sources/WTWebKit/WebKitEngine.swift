@@ -186,25 +186,7 @@ public final class WebKitEngine: HostServices {
             case .unspecified, .UNRECOGNIZED: return failure("webview.bad_command")
             }
             return .ack(WTAck())
-        case let .webViewDestroy(destroy):
-            // What its page was asking goes with it: refused, while WebKit can be told.
-            permissions.drop(webViewID: destroy.webViewID)
-            dialogs.drop(webViewID: destroy.webViewID)
-            signIns.drop(webViewID: destroy.webViewID)
-            files.drop(webViewID: destroy.webViewID)
-            icons.drop(webViewID: destroy.webViewID)
-            certificates.dropped(destroy.webViewID)
-            if let page = pages.removeValue(forKey: destroy.webViewID) {
-                // A web view whose picture is being drawn (059) is closed when it is drawn:
-                // it is the tab's no longer from now, and WebKit has it a moment more.
-                page.close()
-                if page.isPrivate, !pages.values.contains(where: { $0.isPrivate && $0.loginSet == page.loginSet }) {
-                    // A private login set is kept in memory and nowhere else: with its last
-                    // web view gone, letting go of its store is what forgets it.
-                    privateStores[page.loginSet] = nil
-                }
-            }
-            return .ack(WTAck())
+        case let .webViewDestroy(destroy): return self.destroy(destroy)
         case .openOutside, .openFile, .showPrint, .savePdf:
             // The System service's, which the shell answers itself (007, 030): opening a
             // link or a file with another app is nothing to do with a web engine. Printing,
@@ -429,6 +411,29 @@ public final class WebKitEngine: HostServices {
         return .ack(WTAck())
     }
 
+    /// A web view the core is done with: what its page was asking goes with it, and the web
+    /// view is closed; a private login set's store with its last web view.
+    private func destroy(_ destroy: WTWebViewDestroy) -> WTHostResponse.OneOf_Kind {
+        // What its page was asking goes with it: refused, while WebKit can be told.
+        permissions.drop(webViewID: destroy.webViewID)
+        dialogs.drop(webViewID: destroy.webViewID)
+        signIns.drop(webViewID: destroy.webViewID)
+        files.drop(webViewID: destroy.webViewID)
+        icons.drop(webViewID: destroy.webViewID)
+        certificates.dropped(destroy.webViewID)
+        if let page = pages.removeValue(forKey: destroy.webViewID) {
+            // A web view whose picture is being drawn (059) is closed when it is drawn:
+            // it is the tab's no longer from now, and WebKit has it a moment more.
+            page.close()
+            if page.isPrivate, !pages.values.contains(where: { $0.isPrivate && $0.loginSet == page.loginSet }) {
+                // A private login set is kept in memory and nowhere else: with its last
+                // web view gone, letting go of its store is what forgets it.
+                privateStores[page.loginSet] = nil
+            }
+        }
+        return .ack(WTAck())
+    }
+
     /// Gives a web view's `userContentController` the adapter's own scripts and its ear for
     /// what they say; and Global Privacy Control (069), when the core says the web view's
     /// pages are told it.
@@ -516,30 +521,6 @@ public final class WebKitEngine: HostServices {
         var error = WTError()
         error.code = code
         return .error(error)
-    }
-
-    /// An engine error as one of the contract's codes. The error's own text never leaves the shell.
-    public nonisolated static func code(for error: NSError) -> String {
-        if error.domain == "WebKitErrorDomain" {
-            // 102: "Frame load interrupted", which is how a refused or replaced load ends.
-            return error.code == 102 ? "net.cancelled" : "net.failed"
-        }
-        guard error.domain == NSURLErrorDomain else { return "net.failed" }
-        switch error.code {
-        case NSURLErrorCancelled: return "net.cancelled"
-        case NSURLErrorNotConnectedToInternet, NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff: return "net.offline"
-        case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed: return "net.dns"
-        case NSURLErrorCannotConnectToHost, NSURLErrorNetworkConnectionLost: return "net.connect"
-        case NSURLErrorTimedOut: return "net.timeout"
-        // A certificate that is not trusted says why (021), where WebKit says. One that is
-        // another site's it calls untrusted, like one that signs itself.
-        case NSURLErrorServerCertificateUntrusted, NSURLErrorServerCertificateHasUnknownRoot: return "net.tls.untrusted"
-        case NSURLErrorServerCertificateHasBadDate, NSURLErrorServerCertificateNotYetValid: return "net.tls.date"
-        case NSURLErrorSecureConnectionFailed, NSURLErrorClientCertificateRejected, NSURLErrorClientCertificateRequired,
-             NSURLErrorAppTransportSecurityRequiresSecureConnection:
-            return "net.tls"
-        default: return "net.failed"
-        }
     }
 
     func report(_ id: UInt64, _ kind: WTEngineEvent.OneOf_Kind) {
