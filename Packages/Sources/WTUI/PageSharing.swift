@@ -54,11 +54,11 @@ enum SystemSharing {
             )
         }
 
-        /// Gives the way the person chose the page's title, as its subject: a mail's. AppKit
-        /// tells a picker's delegate on the main thread, which its protocol does not say: the
-        /// conformance checks it as it is told.
-        @MainActor
-        private final class Subject: NSObject, @preconcurrency NSSharingServicePickerDelegate {
+        /// Gives the way the person chose the page's title, as its subject: a mail's. AppKit does
+        /// not say on which thread it tells a picker's delegate, and it has told a delegate of
+        /// its printing on one of its own (105): the subject is given where it is told, before
+        /// the way chosen is performed, and only letting the delegate go waits for the main actor.
+        private final class Subject: NSObject, NSSharingServicePickerDelegate, Sendable {
             let title: String
 
             init(title: String) {
@@ -67,7 +67,11 @@ enum SystemSharing {
 
             func sharingServicePicker(_: NSSharingServicePicker, didChoose service: NSSharingService?) {
                 service?.subject = title
-                SystemSharing.subject = nil
+                Task { @MainActor in
+                    if SystemSharing.subject === self {
+                        SystemSharing.subject = nil
+                    }
+                }
             }
         }
     #else
