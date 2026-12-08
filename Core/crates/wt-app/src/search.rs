@@ -64,6 +64,9 @@ impl App {
         // all the same, and the person is asked again at the next.
         let _ = self.store.borrow_mut().set_setting(SETTING, engine.id);
         self.search.set((engine, true));
+        // The first run's question of the default browser waits for this
+        // one (109): every window is told again.
+        self.state.borrow_mut().every_window_is_dirty();
         Ok(response::Kind::Ack(Ack {}))
     }
 }

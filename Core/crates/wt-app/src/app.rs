@@ -113,6 +113,9 @@ pub struct App {
     pub(crate) host: Rc<dyn Host>,
     /// Where searches go (020), and whether the person chose it.
     pub(crate) search: Rc<Cell<(&'static SearchEngine, bool)>>,
+    /// The default browser (109): what the shell said of the system, and
+    /// whether the person answered the first run's question.
+    pub(crate) default_browser: Rc<Cell<crate::default_browser::DefaultBrowser>>,
     /// A person's own rules for Guard (066), as they were set; and who is
     /// told when they change.
     pub(crate) guard_rules: Rc<RefCell<Rc<str>>>,
@@ -197,6 +200,9 @@ impl App {
         }
         // Where searches go (020): what the store has of a choice, if any.
         let search = crate::search::kept(&store.borrow(), options.search_settled);
+        // The default browser's question (109): whether it was answered.
+        let default_browser =
+            crate::default_browser::DefaultBrowser::kept(&store.borrow(), options.search_settled);
         // A person's own rules for Guard (066): what the store has kept; or,
         // in fake mode, a suite's.
         let guard_rules: Rc<str> = match options.guard_rules {
@@ -228,6 +234,7 @@ impl App {
             new_login_set: options.new_login_set,
             host,
             search: Rc::new(Cell::new(search)),
+            default_browser: Rc::new(Cell::new(default_browser)),
             guard_rules: Rc::new(RefCell::new(guard_rules)),
             guard_sink: Rc::new(RefCell::new(None)),
             rule_lists: options.rule_lists,
@@ -310,6 +317,9 @@ impl App {
             request::Kind::ForgetHistory(forget) => answer(self.forget_history(&forget)),
             request::Kind::QuerySearch(_) => answer(Ok(self.search_settings())),
             request::Kind::ChooseSearchEngine(choice) => answer(self.choose_search_engine(&choice)),
+            request::Kind::SayDefaultBrowser(said) => answer(Ok(self.say_default_browser(&said))),
+            request::Kind::MakeDefaultBrowser(_) => answer(self.make_default_browser()),
+            request::Kind::DeclineDefaultBrowser(_) => answer(Ok(self.decline_default_browser())),
             request::Kind::QuerySpaces(_) => answer(Ok(self.query_spaces())),
             request::Kind::CreateSpace(create) => answer(self.create_space(&create)),
             request::Kind::RenameSpace(rename) => answer(self.rename_space(&rename)),
@@ -1124,6 +1134,11 @@ impl App {
         // window is told with it.
         if self.learn_asked_icons() {
             snapshot = self.state.borrow().window_snapshot(window);
+        }
+        // What it says of the default browser (109), which is the whole
+        // app's: nothing in a Quick window, which is for one link.
+        if let Some(snapshot) = snapshot.as_mut().filter(|snapshot| !snapshot.quick_window) {
+            snapshot.default_browser = self.default_browser_view();
         }
         // What the page shown asks the person is before them from the
         // snapshot that first has it (014): the Preview's while the window

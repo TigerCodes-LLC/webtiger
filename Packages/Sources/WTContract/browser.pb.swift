@@ -370,6 +370,58 @@ public nonisolated enum WTDownloadState: SwiftProtobuf.Enum, Swift.CaseIterable 
 
 }
 
+public nonisolated enum WTDefaultBrowserState: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+
+  /// Nothing said; or a state this core does not know. Taken as unavailable:
+  /// nothing is asked or offered.
+  case unspecified // = 0
+
+  /// Links of the web open in WebTiger.
+  case isDefault // = 1
+
+  /// They open in another app, or the system asks each time; and the system
+  /// lets WebTiger ask to be the default.
+  case notDefault // = 2
+
+  /// The system lets WebTiger neither be the default nor ask.
+  case unavailable // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .isDefault
+    case 2: self = .notDefault
+    case 3: self = .unavailable
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .isDefault: return 1
+    case .notDefault: return 2
+    case .unavailable: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [WTDefaultBrowserState] = [
+    .unspecified,
+    .isDefault,
+    .notDefault,
+    .unavailable,
+  ]
+
+}
+
 /// How short of memory the system says it is (055).
 public nonisolated enum WTMemoryLevel: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
@@ -1299,6 +1351,19 @@ public nonisolated struct WTWindowSnapshot: @unchecked Sendable {
   /// Clears the value of `share`. Subsequent reads from it will return its default value.
   public mutating func clearShare() {_uniqueStorage()._share = nil}
 
+  /// Since 1.93. Whether WebTiger asks, or offers, to be the browser that
+  /// links of the web open in (109): the whole app's, said in every window
+  /// that shows a Space and in a private window. Absent where there is
+  /// nothing to ask or offer, and in a Quick window, which is for one link.
+  public var defaultBrowser: WTDefaultBrowserView {
+    get {_storage._defaultBrowser ?? WTDefaultBrowserView()}
+    set {_uniqueStorage()._defaultBrowser = newValue}
+  }
+  /// Returns true if `defaultBrowser` has been explicitly set.
+  public var hasDefaultBrowser: Bool {_storage._defaultBrowser != nil}
+  /// Clears the value of `defaultBrowser`. Subsequent reads from it will return its default value.
+  public mutating func clearDefaultBrowser() {_uniqueStorage()._defaultBrowser = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1320,6 +1385,29 @@ public nonisolated struct WTShareView: Sendable {
   /// The page's title as its tab shows it, or its site where it has none: the
   /// subject of what is shared. Never anything of the address but its site.
   public var title: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.93. What a window says of the default browser (109), where the
+/// shell has said that WebTiger is not the default, and may ask to be.
+public nonisolated struct WTDefaultBrowserView: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The first run's question is to be asked over the window now: nobody has
+  /// answered it, and where searches go has been chosen or kept (020). Make
+  /// Default answers it with MakeDefaultBrowser; Not Now, or closing it any
+  /// other way, with DeclineDefaultBrowser.
+  public var ask: Bool = false
+
+  /// The command bar's Make WebTiger the Default Browser is to be offered
+  /// (048), whatever the question's answer was. Chosen, it is
+  /// MakeDefaultBrowser.
+  public var offer: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3058,6 +3146,55 @@ public nonisolated struct WTOpenShared: Sendable {
   public init() {}
 }
 
+/// What the system says of the browser that links of the web open in, as
+/// the shell reads it: as the app starts, each time it comes to the front,
+/// and when the system's question closes. The core keeps it for the run,
+/// and never in the store: it is the system's. Every window whose
+/// DefaultBrowserView it changes is told again. Answered with Ack.
+public nonisolated struct WTSayDefaultBrowser: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var state: WTDefaultBrowserState = .unspecified
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// The person asks for WebTiger to be the default browser, by the first
+/// run's question or the command bar's command. The question is answered
+/// from then, and that is kept. Answered with Ack, after which the shell asks
+/// the system its own way; the core is not told what the person says to the
+/// system, and the shell says what the system says afterwards
+/// (SayDefaultBrowser). Refused, changing nothing: "default_browser.already"
+/// where the shell has said WebTiger is the default;
+/// "default_browser.unavailable" where it has said the system does not let
+/// it ask, or has said nothing.
+public nonisolated struct WTMakeDefaultBrowser: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Not Now, to the first run's question of the default browser, or the
+/// question closed any other way: it is answered, and that is kept. Nothing
+/// else changes. Answered with Ack.
+public nonisolated struct WTDeclineDefaultBrowser: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// Since 1.89. The answer to OpenAddress where the address opened in a
 /// Quick window (101): a window of the core's with one tab, of a Space, in
 /// no row and kept nowhere. The shell opens a window for it and subscribes
@@ -4381,6 +4518,10 @@ nonisolated extension WTDownloadState: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DOWNLOAD_STATE_UNSPECIFIED\0\u{1}DOWNLOAD_STATE_COMING\0\u{1}DOWNLOAD_STATE_FINISHED\0\u{1}DOWNLOAD_STATE_FAILED\0")
 }
 
+nonisolated extension WTDefaultBrowserState: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DEFAULT_BROWSER_STATE_UNSPECIFIED\0\u{1}DEFAULT_BROWSER_STATE_IS_DEFAULT\0\u{1}DEFAULT_BROWSER_STATE_NOT_DEFAULT\0\u{1}DEFAULT_BROWSER_STATE_UNAVAILABLE\0")
+}
+
 nonisolated extension WTMemoryLevel: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0MEMORY_LEVEL_UNSPECIFIED\0\u{1}MEMORY_LEVEL_SHORT\0\u{1}MEMORY_LEVEL_VERY_SHORT\0")
 }
@@ -5405,7 +5546,7 @@ nonisolated extension WTIcon: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".WindowSnapshot"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0\u{1}printable\0\u{1}share\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0\u{1}printable\0\u{1}share\0\u{3}default_browser\0")
 
   fileprivate class _StorageClass {
     var _windowID: UInt64 = 0
@@ -5430,6 +5571,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
     var _openedWindows: [UInt64] = []
     var _printable: Bool = false
     var _share: WTShareView? = nil
+    var _defaultBrowser: WTDefaultBrowserView? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5462,6 +5604,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       _openedWindows = source._openedWindows
       _printable = source._printable
       _share = source._share
+      _defaultBrowser = source._defaultBrowser
     }
   }
 
@@ -5502,6 +5645,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         case 20: try { try decoder.decodeRepeatedUInt64Field(value: &_storage._openedWindows) }()
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._printable) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._share) }()
+        case 23: try { try decoder.decodeSingularMessageField(value: &_storage._defaultBrowser) }()
         default: break
         }
       }
@@ -5580,6 +5724,9 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       try { if let v = _storage._share {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
       } }()
+      try { if let v = _storage._defaultBrowser {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5611,6 +5758,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         if _storage._openedWindows != rhs_storage._openedWindows {return false}
         if _storage._printable != rhs_storage._printable {return false}
         if _storage._share != rhs_storage._share {return false}
+        if _storage._defaultBrowser != rhs_storage._defaultBrowser {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -5650,6 +5798,41 @@ nonisolated extension WTShareView: SwiftProtobuf.Message, SwiftProtobuf._Message
   public static func ==(lhs: WTShareView, rhs: WTShareView) -> Bool {
     if lhs.url != rhs.url {return false}
     if lhs.title != rhs.title {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTDefaultBrowserView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DefaultBrowserView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ask\0\u{1}offer\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.ask) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.offer) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.ask != false {
+      try visitor.visitSingularBoolField(value: self.ask, fieldNumber: 1)
+    }
+    if self.offer != false {
+      try visitor.visitSingularBoolField(value: self.offer, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTDefaultBrowserView, rhs: WTDefaultBrowserView) -> Bool {
+    if lhs.ask != rhs.ask {return false}
+    if lhs.offer != rhs.offer {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8305,6 +8488,74 @@ nonisolated extension WTOpenShared: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if lhs.windowID != rhs.windowID {return false}
     if lhs.text != rhs.text {return false}
     if lhs.drawsQuickWindow != rhs.drawsQuickWindow {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTSayDefaultBrowser: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SayDefaultBrowser"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.state) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.state != .unspecified {
+      try visitor.visitSingularEnumField(value: self.state, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTSayDefaultBrowser, rhs: WTSayDefaultBrowser) -> Bool {
+    if lhs.state != rhs.state {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTMakeDefaultBrowser: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MakeDefaultBrowser"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTMakeDefaultBrowser, rhs: WTMakeDefaultBrowser) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTDeclineDefaultBrowser: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DeclineDefaultBrowser"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTDeclineDefaultBrowser, rhs: WTDeclineDefaultBrowser) -> Bool {
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

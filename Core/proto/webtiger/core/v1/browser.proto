@@ -416,6 +416,11 @@ message WindowSnapshot {
   // there, or the field shows an address on its way and not the page's. A
   // shell makes its Share… unavailable then.
   ShareView share = 22;
+  // Since 1.93. Whether WebTiger asks, or offers, to be the browser that
+  // links of the web open in (109): the whole app's, said in every window
+  // that shows a Space and in a private window. Absent where there is
+  // nothing to ask or offer, and in a Quick window, which is for one link.
+  DefaultBrowserView default_browser = 23;
 }
 
 // A page as it is shared with another app (106).
@@ -427,6 +432,20 @@ message ShareView {
   // The page's title as its tab shows it, or its site where it has none: the
   // subject of what is shared. Never anything of the address but its site.
   string title = 2 [(wt.redact) = true];
+}
+
+// Since 1.93. What a window says of the default browser (109), where the
+// shell has said that WebTiger is not the default, and may ask to be.
+message DefaultBrowserView {
+  // The first run's question is to be asked over the window now: nobody has
+  // answered it, and where searches go has been chosen or kept (020). Make
+  // Default answers it with MakeDefaultBrowser; Not Now, or closing it any
+  // other way, with DeclineDefaultBrowser.
+  bool ask = 1;
+  // The command bar's Make WebTiger the Default Browser is to be offered
+  // (048), whatever the question's answer was. Chosen, it is
+  // MakeDefaultBrowser.
+  bool offer = 2;
 }
 
 // Since 1.88. Keeps a window's Preview as a tab of its row (100): where a
@@ -1344,6 +1363,46 @@ message OpenShared {
   // As OpenAddress's (101): where the address opens in a Quick window.
   bool draws_quick_window = 3;
 }
+
+// The default browser (109). Since 1.93.
+
+// What the system says of the browser that links of the web open in, as
+// the shell reads it: as the app starts, each time it comes to the front,
+// and when the system's question closes. The core keeps it for the run,
+// and never in the store: it is the system's. Every window whose
+// DefaultBrowserView it changes is told again. Answered with Ack.
+message SayDefaultBrowser {
+  DefaultBrowserState state = 1;
+}
+
+enum DefaultBrowserState {
+  // Nothing said; or a state this core does not know. Taken as unavailable:
+  // nothing is asked or offered.
+  DEFAULT_BROWSER_STATE_UNSPECIFIED = 0;
+  // Links of the web open in WebTiger.
+  DEFAULT_BROWSER_STATE_IS_DEFAULT = 1;
+  // They open in another app, or the system asks each time; and the system
+  // lets WebTiger ask to be the default.
+  DEFAULT_BROWSER_STATE_NOT_DEFAULT = 2;
+  // The system lets WebTiger neither be the default nor ask.
+  DEFAULT_BROWSER_STATE_UNAVAILABLE = 3;
+}
+
+// The person asks for WebTiger to be the default browser, by the first
+// run's question or the command bar's command. The question is answered
+// from then, and that is kept. Answered with Ack, after which the shell asks
+// the system its own way; the core is not told what the person says to the
+// system, and the shell says what the system says afterwards
+// (SayDefaultBrowser). Refused, changing nothing: "default_browser.already"
+// where the shell has said WebTiger is the default;
+// "default_browser.unavailable" where it has said the system does not let
+// it ask, or has said nothing.
+message MakeDefaultBrowser {}
+
+// Not Now, to the first run's question of the default browser, or the
+// question closed any other way: it is answered, and that is kept. Nothing
+// else changes. Answered with Ack.
+message DeclineDefaultBrowser {}
 
 // Since 1.89. The answer to OpenAddress where the address opened in a
 // Quick window (101): a window of the core's with one tab, of a Space, in

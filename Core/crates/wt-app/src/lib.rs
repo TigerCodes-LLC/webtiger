@@ -15,6 +15,7 @@
 
 mod app;
 mod certificates;
+mod default_browser;
 mod dialogs;
 mod dispatch;
 mod downloads;

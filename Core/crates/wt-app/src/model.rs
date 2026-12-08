@@ -5651,7 +5651,7 @@ impl State {
     }
 
     /// What every window is told may have changed.
-    fn every_window_is_dirty(&mut self) {
+    pub(crate) fn every_window_is_dirty(&mut self) {
         self.dirty.extend(self.windows.keys().copied());
     }
 
@@ -6749,6 +6749,8 @@ impl State {
                 .page_shown(window_id)
                 .is_some_and(|tab| self.may_print(tab).is_ok()),
             share: self.share_view(window_id),
+            // What it says of the default browser is the whole app's: the app says it (109).
+            default_browser: None,
         })
     }
 

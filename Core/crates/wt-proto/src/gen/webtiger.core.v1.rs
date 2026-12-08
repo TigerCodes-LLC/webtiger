@@ -608,6 +608,12 @@ pub struct WindowSnapshot {
     /// shell makes its Share… unavailable then.
     #[prost(message, optional, tag = "22")]
     pub share: ::core::option::Option<ShareView>,
+    /// Since 1.93. Whether WebTiger asks, or offers, to be the browser that
+    /// links of the web open in (109): the whole app's, said in every window
+    /// that shows a Space and in a private window. Absent where there is
+    /// nothing to ask or offer, and in a Quick window, which is for one link.
+    #[prost(message, optional, tag = "23")]
+    pub default_browser: ::core::option::Option<DefaultBrowserView>,
 }
 /// A page as it is shared with another app (106).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -621,6 +627,22 @@ pub struct ShareView {
     /// subject of what is shared. Never anything of the address but its site.
     #[prost(string, tag = "2")]
     pub title: ::prost::alloc::string::String,
+}
+/// Since 1.93. What a window says of the default browser (109), where the
+/// shell has said that WebTiger is not the default, and may ask to be.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DefaultBrowserView {
+    /// The first run's question is to be asked over the window now: nobody has
+    /// answered it, and where searches go has been chosen or kept (020). Make
+    /// Default answers it with MakeDefaultBrowser; Not Now, or closing it any
+    /// other way, with DeclineDefaultBrowser.
+    #[prost(bool, tag = "1")]
+    pub ask: bool,
+    /// The command bar's Make WebTiger the Default Browser is to be offered
+    /// (048), whatever the question's answer was. Chosen, it is
+    /// MakeDefaultBrowser.
+    #[prost(bool, tag = "2")]
+    pub offer: bool,
 }
 /// Since 1.88. Keeps a window's Preview as a tab of its row (100): where a
 /// link of the tab it came from, opened in a tab of its own, would go, and in
@@ -1752,6 +1774,32 @@ pub struct OpenShared {
     #[prost(bool, tag = "3")]
     pub draws_quick_window: bool,
 }
+/// What the system says of the browser that links of the web open in, as
+/// the shell reads it: as the app starts, each time it comes to the front,
+/// and when the system's question closes. The core keeps it for the run,
+/// and never in the store: it is the system's. Every window whose
+/// DefaultBrowserView it changes is told again. Answered with Ack.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SayDefaultBrowser {
+    #[prost(enumeration = "DefaultBrowserState", tag = "1")]
+    pub state: i32,
+}
+/// The person asks for WebTiger to be the default browser, by the first
+/// run's question or the command bar's command. The question is answered
+/// from then, and that is kept. Answered with Ack, after which the shell asks
+/// the system its own way; the core is not told what the person says to the
+/// system, and the shell says what the system says afterwards
+/// (SayDefaultBrowser). Refused, changing nothing: "default_browser.already"
+/// where the shell has said WebTiger is the default;
+/// "default_browser.unavailable" where it has said the system does not let
+/// it ask, or has said nothing.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MakeDefaultBrowser {}
+/// Not Now, to the first run's question of the default browser, or the
+/// question closed any other way: it is answered, and that is kept. Nothing
+/// else changes. Answered with Ack.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeclineDefaultBrowser {}
 /// Since 1.89. The answer to OpenAddress where the address opened in a
 /// Quick window (101): a window of the core's with one tab, of a Space, in
 /// no row and kept nowhere. The shell opens a window for it and subscribes
@@ -2820,6 +2868,44 @@ impl DownloadState {
             "DOWNLOAD_STATE_COMING" => Some(Self::Coming),
             "DOWNLOAD_STATE_FINISHED" => Some(Self::Finished),
             "DOWNLOAD_STATE_FAILED" => Some(Self::Failed),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DefaultBrowserState {
+    /// Nothing said; or a state this core does not know. Taken as unavailable:
+    /// nothing is asked or offered.
+    Unspecified = 0,
+    /// Links of the web open in WebTiger.
+    IsDefault = 1,
+    /// They open in another app, or the system asks each time; and the system
+    /// lets WebTiger ask to be the default.
+    NotDefault = 2,
+    /// The system lets WebTiger neither be the default nor ask.
+    Unavailable = 3,
+}
+impl DefaultBrowserState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "DEFAULT_BROWSER_STATE_UNSPECIFIED",
+            Self::IsDefault => "DEFAULT_BROWSER_STATE_IS_DEFAULT",
+            Self::NotDefault => "DEFAULT_BROWSER_STATE_NOT_DEFAULT",
+            Self::Unavailable => "DEFAULT_BROWSER_STATE_UNAVAILABLE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "DEFAULT_BROWSER_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "DEFAULT_BROWSER_STATE_IS_DEFAULT" => Some(Self::IsDefault),
+            "DEFAULT_BROWSER_STATE_NOT_DEFAULT" => Some(Self::NotDefault),
+            "DEFAULT_BROWSER_STATE_UNAVAILABLE" => Some(Self::Unavailable),
             _ => None,
         }
     }
@@ -4325,7 +4411,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4569,6 +4655,13 @@ pub mod request {
         /// Since 1.92
         #[prost(message, tag = "92")]
         OpenShared(super::OpenShared),
+        /// Since 1.93
+        #[prost(message, tag = "93")]
+        SayDefaultBrowser(super::SayDefaultBrowser),
+        #[prost(message, tag = "94")]
+        MakeDefaultBrowser(super::MakeDefaultBrowser),
+        #[prost(message, tag = "95")]
+        DeclineDefaultBrowser(super::DeclineDefaultBrowser),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.

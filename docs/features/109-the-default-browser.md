@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; nothing built yet.** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **The core's part is built (step 1, contract 1.93):** what the shell says of the system, the first run's question asked once and the command offered, the answer kept. The shells are steps 2 and 3. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "default-browser flows". It is also the first run's fourth choice (000 §6.3): "make WebTiger the default browser" |
 | **Builds on** | [031](031-links-from-other-apps.md): WebTiger answers the system's request to show an address of the web, and so is among the browsers the system knows. [020](020-search-engine.md): the first run's question of where searches go, and how a first-run question is kept. [048](048-the-command-bar.md): the command bar's commands. [101](101-the-quick-window.md): a window that is for one link |
 | **Last updated** | 2026-12-08 |
@@ -137,7 +137,7 @@ Contract 1.93, adding only:
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The core and the contract (step 1).
+- [x] The core and the contract (step 1): contract 1.93; `default_browser.rs` in `wt-app`, 8 tests through `FakeShell`; 21 mutants of the rule, its wiring and the search choice's telling of the windows, each caught by the test meant for it.
 - [ ] Android (step 2).
 - [ ] Apple's systems (step 3).
 - [ ] The gate over each step.
