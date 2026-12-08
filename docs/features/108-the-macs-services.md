@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; nothing built yet.** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Built (no contract change): the two services in the Mac app's `Info.plist`, the app's object given to AppKit as it finishes launching, and fake mode's handing to it.** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise; the iPhone's and the iPad's share sheet are not built (§2) |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "share in and out", on a Mac. What [107](107-sharing-in.md) and [028](028-search-from-other-apps.md) do on Android, done by the Mac's own way of handing what is selected in one app to another: its Services menu |
 | **Builds on** | [107](107-sharing-in.md): text another app shares, and the core's rule for it (`OpenShared`). [028](028-search-from-other-apps.md): another app's words, always searched for (`SearchWords`). [103](103-shortcuts-from-outside.md): what the system asks of the app from outside it, and the window that takes it. [101](101-the-quick-window.md): on a Mac, an address from another app opens in a Quick window |
 | **Last updated** | 2026-12-08 |
@@ -91,8 +91,8 @@ Recommendations, put to the owner in 000 §11.1 and built on until they say othe
 ## 8. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The words, `project.yml` and the strings tool's check.
-- [ ] The app's object, the two asks, and fake mode's.
-- [ ] Unit tests, the strings tool's test, and the Mac's UI test.
-- [ ] 000's W7 paragraph and §11.1, 001, 103's list of asks.
-- [ ] The gate.
+- [x] The words, `project.yml` and the strings tool's check.
+- [x] The app's object, the two asks, and fake mode's.
+- [x] Unit tests, the strings tool's test, and the Mac's UI test. Thirty-five mutants, each caught by the test meant for it: 26 of the app's part, against the three Swift suites on the Mac, and 9 of the strings tool's check, against its own tests. One survived a first run (fake mode asking the session itself where it hands the services' asks to AppKit's object), and a test of fake mode with no object given, when nothing is asked, was added for it; the strings tool's nine were run again from the tool's own folder, after a first run that had not built them. And 2 of the app's launch, against the Mac's UI test, each caught.
+- [x] 000's W7 paragraph and §11.1, 001, 103's list of asks, and fake mode's in the repository's notes for contributors.
+- [x] The gate: gate 140, on 2026-12-08, every stage on its first run: `lint`, `core` (1335, and the strings tool's 34, 4 of them new), `unit` (715 on the Mac, 8 new), `build`, the Mac's UI suite (119, 1 new), `ios` (680 on the iPhone simulator, 2 new), the iPhone's UI suite (89), `android` (806 and 45 on the JVM, the 45 as Gradle's cache had them from a run before the commit over the same inputs) and `android-device` (295 on the emulator).
