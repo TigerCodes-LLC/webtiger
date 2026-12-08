@@ -20,7 +20,7 @@ In it:
 
 Not in it:
 
-- **Sharing in:** another app sharing an address or words with WebTiger, by Android's share sheet, an iPhone's, or the Mac's Services menu. What other apps hand over today comes by other ways ([028](028-search-from-other-apps.md), [031](031-links-from-other-apps.md)); the rest is a feature of its own, after this one.
+- **Sharing in:** another app sharing an address or words with WebTiger, by Android's share sheet, an iPhone's, or the Mac's Services menu. What other apps hand over today comes by other ways ([028](028-search-from-other-apps.md), [031](031-links-from-other-apps.md)); the rest is a feature of its own, [107](107-sharing-in.md).
 - **A link's address shared from its menu** (a link pressed and held). Only the page.
 - **Several tabs, a selection, a picture,** or the page as a file (a PDF is [105](105-printing-and-pdf.md)'s).
 - **A button in the window** for it, on any system.
