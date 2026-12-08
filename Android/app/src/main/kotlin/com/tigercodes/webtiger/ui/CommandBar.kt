@@ -74,6 +74,9 @@ internal fun BrowserModel.barCommands(): List<BarCommand> {
     if (canImport) commands += BarCommand("import.open", R.string.import_command, ::openImport)
     // The page of link rules (087): where a link from another app opens. Not in a private window.
     if (canMakeLinkRules) commands += BarCommand("links.rules", R.string.links_command, ::openLinkRules)
+    // WebTiger as the browser that links from other apps open in (109 §3.4): where the core
+    // says it is not, and may ask. The system's settings of default apps, where the person picks (D4).
+    if (offersDefaultBrowser) commands += BarCommand("default_browser.make", R.string.default_browser_command) { makeDefaultBrowser(DefaultBrowserWay.SETTINGS) }
     // The page the window shows, shared with another app (106): where the core says what it
     // would be shared as.
     if (canShare) commands += BarCommand("page.share", R.string.share_page, ::shareThePage)

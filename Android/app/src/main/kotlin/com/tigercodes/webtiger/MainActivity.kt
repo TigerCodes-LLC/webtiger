@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.tigercodes.webtiger.design.WebTigerTheme
+import com.tigercodes.webtiger.ui.AppDefaultBrowser
 import com.tigercodes.webtiger.ui.AppSharer
 import com.tigercodes.webtiger.ui.BrowserModel
 import com.tigercodes.webtiger.ui.BrowserSession
@@ -33,8 +34,10 @@ import com.tigercodes.webtiger.ui.LaunchOptions
 import com.tigercodes.webtiger.ui.LocalWindowKeys
 import com.tigercodes.webtiger.ui.MemoryWatch
 import com.tigercodes.webtiger.ui.PrivateWindows
+import com.tigercodes.webtiger.ui.StandInBrowser
 import com.tigercodes.webtiger.ui.StartFailed
 import com.tigercodes.webtiger.ui.WindowKeys
+import com.tigercodes.webtiger.ui.standInSays
 import com.tigercodes.webtiger.webview.AppPermissions
 import com.tigercodes.webtiger.webview.AppPrinter
 import com.tigercodes.webtiger.webview.pickerTypes
@@ -56,6 +59,19 @@ class MainActivity : ComponentActivity() {
     /** The app's printer (105), while this window gives the way to start the system's printing: not in fake mode. */
     private var printer: AppPrinter? = null
     private var sharer: AppSharer? = null
+
+    /** The system's browser role (109), while this window gives the ways to ask for it: not in fake mode. */
+    private var browserRole: AppDefaultBrowser? = null
+
+    /** Says to the core what the system says of the default browser (109 §3.6). Null where the core did not start. */
+    private var saysDefaultBrowser: (() -> Unit)? = null
+
+    /** The system's own question for its browser role, which Android starts for a result only. */
+    private val asksForTheRole =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            // Whatever the person said: what the system says now is what counts.
+            saysDefaultBrowser?.invoke()
+        }
 
     /** What is told when the system's dialog has been answered: one question is up at a time. */
     private var answered: (() -> Unit)? = null
@@ -125,6 +141,17 @@ class MainActivity : ComponentActivity() {
         // The system's share sheet (106): this window is how it is started. Not in fake mode,
         // whose session has no sharer: a page shared there goes to the session's own clipboard.
         sharer = session.getOrNull()?.sharer?.also { own -> own.starter = { chooser -> startActivity(chooser) } }
+        // The system's browser role (109 §3.6): this window is how it is asked for, by the
+        // system's own question or its settings of default apps. Not in fake mode, whose stand-in
+        // answers by itself, and says what this launch asked it to: each window a suite starts
+        // says for itself, whatever one before it said.
+        browserRole =
+            (session.getOrNull()?.systemBrowser as? AppDefaultBrowser)?.also { own ->
+                own.questioner = { question -> asksForTheRole.launch(question) }
+                own.starter = { screen -> startActivity(screen) }
+            }
+        if (savedInstanceState == null) (session.getOrNull()?.systemBrowser as? StandInBrowser)?.says = standInSays(launch)
+        saysDefaultBrowser = session.getOrNull()?.let { running -> running::sayDefaultBrowser }
         val window = ViewModelProvider(this)[WindowHolder::class.java]
         // Started with what another app handed over, words to search for (028), an address
         // to open (031) or text it shared (107), or by a shortcut of the launcher (103): the
@@ -222,6 +249,9 @@ class MainActivity : ComponentActivity() {
         // The system's printing is shown over the window: the window is in front again once it
         // has gone (105 §3.6).
         printer?.printingClosed()
+        // What the system says of the default browser (109 §3.6): it may have changed while the
+        // window was behind, in the system's settings, by its question, or by another browser's.
+        saysDefaultBrowser?.invoke()
     }
 
     override fun onDestroy() {
@@ -237,6 +267,11 @@ class MainActivity : ComponentActivity() {
         // And its sharing: nothing can be shared from here.
         sharer?.starter = null
         sharer = null
+        // And its ways to the system's browser role: nothing can be asked from here.
+        browserRole?.questioner = null
+        browserRole?.starter = null
+        browserRole = null
+        saysDefaultBrowser = null
         super.onDestroy()
     }
 
@@ -314,6 +349,14 @@ class MainActivity : ComponentActivity() {
          * alone: the core is told nothing of it.
          */
         const val EXTRA_FAKE_IMPORT = "webtiger.fake.import"
+
+        /**
+         * `--es webtiger.fake.default_browser no`: fake mode's stand-in for the system says that
+         * WebTiger is not the default browser, and may ask to be (109 §3.8). Without it, or with
+         * any other value, it says that WebTiger is the default. It is this window's launch's:
+         * the core is told only what the stand-in says.
+         */
+        const val EXTRA_FAKE_DEFAULT_BROWSER = "webtiger.fake.default_browser"
 
         /**
          * Where a window's import page has its file from: the system's picker in the app
@@ -444,6 +487,7 @@ class MainActivity : ComponentActivity() {
                 deviceLimits = intent.getBooleanExtra(EXTRA_FAKE_DEVICE_LIMITS, false),
                 guardRules = intent.getStringExtra(EXTRA_FAKE_GUARD).orEmpty(),
                 importFile = intent.getStringExtra(EXTRA_FAKE_IMPORT),
+                notDefaultBrowser = intent.getStringExtra(EXTRA_FAKE_DEFAULT_BROWSER) == "no",
             )
         }
     }

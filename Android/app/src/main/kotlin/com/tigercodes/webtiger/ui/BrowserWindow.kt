@@ -259,6 +259,15 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
             )
         }
+        // The default browser (109 §3.3): over the window, once where searches go is answered,
+        // where the core says to ask. At the first run only, and once.
+        if (model.asksDefaultBrowser) {
+            DefaultBrowserQuestion(
+                onMake = { model.makeDefaultBrowser(DefaultBrowserWay.QUESTION) },
+                onNotNow = model::declineDefaultBrowser,
+                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+            )
+        }
         // The switcher (047): over the window, where there is no room for a sidebar, and under
         // the pages that are opened from it. The system's Back puts it away.
         if (model.showingSwitcher && !model.hasRoomForSidebar) {

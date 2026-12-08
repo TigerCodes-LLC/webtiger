@@ -16,6 +16,8 @@ import com.tigercodes.webtiger.core.v1.ClosePreview
 import com.tigercodes.webtiger.core.v1.CloseTab
 import com.tigercodes.webtiger.core.v1.ColourSpace
 import com.tigercodes.webtiger.core.v1.CreateSpace
+import com.tigercodes.webtiger.core.v1.DeclineDefaultBrowser
+import com.tigercodes.webtiger.core.v1.DefaultBrowserView
 import com.tigercodes.webtiger.core.v1.DeleteSpace
 import com.tigercodes.webtiger.core.v1.ForgetSpaceData
 import com.tigercodes.webtiger.core.v1.DialogKind
@@ -29,6 +31,7 @@ import com.tigercodes.webtiger.core.v1.KeepPreview
 import com.tigercodes.webtiger.core.v1.KeepTab
 import com.tigercodes.webtiger.core.v1.Layout
 import com.tigercodes.webtiger.core.v1.LetGoSite
+import com.tigercodes.webtiger.core.v1.MakeDefaultBrowser
 import com.tigercodes.webtiger.core.v1.MakeGroup
 import com.tigercodes.webtiger.core.v1.MoveSpace
 import com.tigercodes.webtiger.core.v1.MoveTabToSpace
@@ -986,6 +989,52 @@ class BrowserModel(
         isChangingSearch = false
     }
 
+    // The default browser (109)
+
+    /**
+     * What the core says of the default browser: whether the first run's question is to be
+     * asked, and whether the command is offered. Null where it says nothing: where WebTiger is
+     * the default, or may not ask, or the system has not been read yet.
+     */
+    var defaultBrowser by mutableStateOf<DefaultBrowserView?>(null)
+        private set
+
+    /** The question was answered in this window: it is not shown again while the core takes the answer down. */
+    private var hasAnsweredDefaultBrowser by mutableStateOf(false)
+
+    /**
+     * The first run's question is over the window (109 §3.3): where the core says to ask, and
+     * only once where searches go is no longer asked, as the first run's questions come one at
+     * a time.
+     */
+    val asksDefaultBrowser: Boolean get() = defaultBrowser?.ask == true && !hasAnsweredDefaultBrowser && !asksWhereSearchesGo
+
+    /** Whether "Make WebTiger the Default Browser" can be chosen (109 §3.4): where the core says to offer it. */
+    val offersDefaultBrowser: Boolean get() = defaultBrowser?.offer == true
+
+    /**
+     * Make Default (109 §3.2), from the question or the command: the core is told, and once it
+     * has said yes the system is asked, by the question's way or the command's. A refusal asks
+     * nothing.
+     */
+    fun makeDefaultBrowser(way: DefaultBrowserWay) {
+        hasAnsweredDefaultBrowser = true
+        session.scope.launch {
+            try {
+                session.core.request(Request(make_default_browser = MakeDefaultBrowser()))
+            } catch (_: CoreError) {
+                return@launch
+            }
+            session.askToBeDefaultBrowser(way)
+        }
+    }
+
+    /** Not Now (109 §3.2), and the question closed any other way (D3): it is answered, and the system is asked nothing. */
+    fun declineDefaultBrowser() {
+        hasAnsweredDefaultBrowser = true
+        session.send(Request(decline_default_browser = DeclineDefaultBrowser()))
+    }
+
     // Going on past a certificate (026 §6)
 
     /** The load in front failed for its site's certificate, and the core says it may be gone on with. */
@@ -1662,6 +1711,7 @@ class BrowserModel(
         downloadsActive = snapshot.downloads_active
         printable = snapshot.printable
         share = snapshot.share
+        defaultBrowser = snapshot.default_browser
         spaceId = snapshot.space_id
         spaceName = snapshot.space_name
         spaceColour = snapshot.space_colour

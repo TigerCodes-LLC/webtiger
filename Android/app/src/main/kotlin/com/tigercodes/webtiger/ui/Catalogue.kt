@@ -55,6 +55,7 @@ import com.tigercodes.webtiger.core.ScriptedCore
 import com.tigercodes.webtiger.core.v1.Ack
 import com.tigercodes.webtiger.core.v1.AddressSuggestion
 import com.tigercodes.webtiger.core.v1.AddressView
+import com.tigercodes.webtiger.core.v1.DefaultBrowserView
 import com.tigercodes.webtiger.core.v1.DialogKind
 import com.tigercodes.webtiger.core.v1.DialogPrompt
 import com.tigercodes.webtiger.core.v1.DownloadEntry
@@ -134,6 +135,9 @@ internal enum class CatalogueState(@StringRes val title: Int) {
     PROMPT_TEXT(R.string.catalogue_state_prompt_text),
     SEARCH_QUESTION(R.string.catalogue_state_search_question),
     SEARCH_CHANGE(R.string.catalogue_state_search_change),
+
+    /** The first run's question of the default browser (109), once where searches go is answered. */
+    DEFAULT_BROWSER_QUESTION(R.string.catalogue_state_default_browser_question),
     LINK_MENU(R.string.catalogue_state_link_menu),
     PICTURE_MENU(R.string.catalogue_state_picture_menu),
     PICTURE_LINK_MENU(R.string.catalogue_state_picture_link_menu),
@@ -239,9 +243,10 @@ internal enum class CatalogueState(@StringRes val title: Int) {
         get() {
             val tab =
                 when (this) {
-                    // An empty tab, under the list of search engines in the two states that show it;
-                    // and beside the page there was, in use, as "Split View" leaves a window (084).
-                    EMPTY, SEARCH_QUESTION, SEARCH_CHANGE, SPLIT_NEW -> TabView(tab_id = 2, load_state = LoadState.LOAD_STATE_IDLE)
+                    // An empty tab, under the list of search engines in the two states that show it,
+                    // and under the question of the default browser (109); and beside the page
+                    // there was, in use, as "Split View" leaves a window (084).
+                    EMPTY, SEARCH_QUESTION, SEARCH_CHANGE, DEFAULT_BROWSER_QUESTION, SPLIT_NEW -> TabView(tab_id = 2, load_state = LoadState.LOAD_STATE_IDLE)
                     // Two pages side by side (084): the one in use, and one with nothing to draw
                     // yet; or three (093). In a window with no room for them, the page in use alone.
                     SPLIT, SPLIT_SHARED, SPLIT_THREE -> page("https://notes.example.com/", "notes.example.com").copy(title = "Notes")
@@ -468,6 +473,9 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, panes = listOf(there, Pane(tab_id = tab.tab_id, load_state = tab.load_state)), row_tabs = rowTabs)
             } else if (this == PREVIEW) {
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, row_tabs = rowTabs, preview = A_PREVIEW)
+            } else if (this == DEFAULT_BROWSER_QUESTION) {
+                // A first run where WebTiger is not the default and may ask, as a core says it.
+                WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, row_tabs = rowTabs, default_browser = DefaultBrowserView(ask = true, offer = true))
             } else {
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, row_tabs = rowTabs)
             }

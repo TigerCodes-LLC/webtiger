@@ -203,6 +203,11 @@ enum Words {
     /// Design catalogue: the Library with the list of tabs that are awake shown, with tabs in it.
     static let catalogueStateAwakeList = Word(key: "catalogue.state.awake_list")
 
+    /// The first run asks to be the default browser
+    ///
+    /// Design catalogue: a state of the window.
+    static let catalogueStateDefaultBrowserQuestion = Word(key: "catalogue.state.default_browser_question")
+
     /// Tabs playing sound and using the camera
     ///
     /// Design catalogue: a state of the window, in which some tabs have a mark after their names for what their pages are doing.
@@ -622,6 +627,31 @@ enum Words {
     ///
     /// Heading of the warning shown before a person can go on to a site whose certificate isn't trusted.
     static let certificateWarningTitle = Word(key: "certificate.warning.title")
+
+    /// Make WebTiger the Default Browser
+    ///
+    /// Command in the list under the address field as a command is typed, while WebTiger is not the browser links open in: asks the system to make it so, in the system's own way.
+    static let defaultBrowserCommand = Word(key: "default_browser.command")
+
+    /// Make Default
+    ///
+    /// Button of the first run's question of the default browser: asks the system to make WebTiger the browser links open in. The system then asks the person in its own words.
+    static let defaultBrowserMake = Word(key: "default_browser.make")
+
+    /// Not Now
+    ///
+    /// Button of the first run's question of the default browser: leaves the system's browser as it is. The question is not asked again.
+    static let defaultBrowserNotNow = Word(key: "default_browser.not_now")
+
+    /// Links you open in other apps will open in WebTiger. Your system asks you first, and you can change it at any time in its settings.
+    ///
+    /// Under the heading of the first run's question of the default browser.
+    static let defaultBrowserQuestionDetail = Word(key: "default_browser.question.detail")
+
+    /// Make WebTiger your default browser?
+    ///
+    /// Heading of the first run's second question, after the one of where searches go: whether links the person opens in other apps should open in WebTiger.
+    static let defaultBrowserQuestionTitle = Word(key: "default_browser.question.title")
 
     /// Downloading
     ///
@@ -2867,6 +2897,7 @@ extension Word {
         "catalogue.state.archive_list",
         "catalogue.state.awake_empty",
         "catalogue.state.awake_list",
+        "catalogue.state.default_browser_question",
         "catalogue.state.doing",
         "catalogue.state.downloads_empty",
         "catalogue.state.downloads_list",
@@ -2951,6 +2982,11 @@ extension Word {
         "certificate.warning",
         "certificate.warning.only_if",
         "certificate.warning.title",
+        "default_browser.command",
+        "default_browser.make",
+        "default_browser.not_now",
+        "default_browser.question.detail",
+        "default_browser.question.title",
         "downloads.active",
         "downloads.clear",
         "downloads.coming",

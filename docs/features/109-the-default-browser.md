@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **The core's part is built (step 1, contract 1.93):** what the shell says of the system, the first run's question asked once and the command offered, the answer kept. The shells are steps 2 and 3. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **The core's part and Android's are built (steps 1 and 2, contract 1.93):** what the shell says of the system, the first run's question asked once and the command offered, the answer kept; on Android, the system's browser role read, and asked for by the system's own question from the first run's question and by its settings of default apps from the command. Apple's systems are step 3. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "default-browser flows". It is also the first run's fourth choice (000 §6.3): "make WebTiger the default browser" |
 | **Builds on** | [031](031-links-from-other-apps.md): WebTiger answers the system's request to show an address of the web, and so is among the browsers the system knows. [020](020-search-engine.md): the first run's question of where searches go, and how a first-run question is kept. [048](048-the-command-bar.md): the command bar's commands. [101](101-the-quick-window.md): a window that is for one link |
 | **Last updated** | 2026-12-08 |
@@ -133,12 +133,13 @@ Contract 1.93, adding only:
 - **The Mac's dialog.** Seeing it means changing the browser of the Mac it runs on, or saying no to the system: never in a test, and not on a person's own Mac without their word. Whether a Mac changes `https` with `http`, and whether it asks once or twice, has not been seen.
 - **The iPhone and the iPad:** not built (§3.7).
 - **What a device maker's Android does** with the browser role beyond what the emulator shows.
+- **Android's question once refused for good.** Android stops showing its question for a role once a person has refused it and asked it not to ask again (D4): not seen, as the emulator's question has no such choice the first time it is asked.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
 - [x] The core and the contract (step 1): contract 1.93; `default_browser.rs` in `wt-app`, 8 tests through `FakeShell`; 21 mutants of the rule, its wiring and the search choice's telling of the windows, each caught by the test meant for it.
-- [ ] Android (step 2).
+- [x] Android (step 2): the system's browser role read (`RoleManager`) and asked for, by the system's own question from the first run's question and by its settings of default apps from the command (D4); said as the window starts and each time it resumes; the question over the window after the one of where searches go, and the command after Link Rules; fake mode's stand-in, and its launch's word (`webtiger.fake.default_browser`). Tests: 14 on the JVM (11 of the model, the session, the system's role through Robolectric's and the stand-in; 3 of the question drawn in a window), the launch's word in the launch options' test, and the catalogue's two pictures of the question; the device test, three runs alone, with a second launch that says again for itself; 33 mutants on the JVM and 2 of the window on the emulator, each caught by the test meant for it. Seen by hand on the emulator (Android 16, Chrome the default): at the app's first real run, the question after the one of where searches go; Make Default brought up the system's own question for the role, which Cancel left as it was and "Set as default" answered by making WebTiger the browser; the command opened the system's Default apps, where picking WebTiger made it the browser; once it was, the command was offered no more. Chrome was put back as the browser afterwards.
 - [ ] Apple's systems (step 3).
 - [ ] The gate over each step.
 - [ ] 000's W7 paragraph and 001, as each step is built.

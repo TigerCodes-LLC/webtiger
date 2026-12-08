@@ -17,6 +17,7 @@ import com.tigercodes.webtiger.core.v1.MemoryShort
 import com.tigercodes.webtiger.core.v1.OpenWindow
 import com.tigercodes.webtiger.core.v1.Platform
 import com.tigercodes.webtiger.core.v1.Request
+import com.tigercodes.webtiger.core.v1.SayDefaultBrowser
 import com.tigercodes.webtiger.core.v1.Subscribe
 import com.tigercodes.webtiger.core.v1.TestMode
 import com.tigercodes.webtiger.core.v1.WindowSnapshot
@@ -93,6 +94,12 @@ data class LaunchOptions(
      * in the place of the system's picker (085). Null: fake mode has no file to choose.
      */
     val importFile: String? = null,
+    /**
+     * Fake mode: the stand-in for the system says that WebTiger is not the default browser,
+     * and may ask to be (109 §3.8). Otherwise it says that WebTiger is the default: nothing is
+     * asked or offered.
+     */
+    val notDefaultBrowser: Boolean = false,
 )
 
 /**
@@ -129,6 +136,12 @@ class BrowserSession(
      * windows put what they share on the session's own clipboard.
      */
     val sharer: AppSharer? = null,
+    /**
+     * What the system says of the default browser, and how it is asked (109): the system's
+     * browser role, for a window to give the ways to its screens by. A stand-in in fake mode,
+     * and in every session a test makes, which answers by itself and starts nothing.
+     */
+    val systemBrowser: SystemBrowser = StandInBrowser(),
 ) {
     private val windows = HashMap<Long, (WindowSnapshot) -> Unit>()
 
@@ -217,6 +230,25 @@ class BrowserSession(
         send(Request(memory_short = MemoryShort(level = level)))
     }
 
+    /**
+     * Says to the core what the system says of the browser that links of the web open in
+     * (109 §3.1): as a window starts, each time it is in front again, and after the system was
+     * asked. Nothing is waited for.
+     */
+    internal fun sayDefaultBrowser() {
+        send(Request(say_default_browser = SayDefaultBrowser(state = systemBrowser.state())))
+    }
+
+    /**
+     * Asks the system to make WebTiger the default browser, its way (109 §3.6), once the core
+     * has said yes; and says what the system says then. The stand-in answers at once; the
+     * system, once its screen has closed and the window is in front again, when it is said
+     * again.
+     */
+    internal fun askToBeDefaultBrowser(way: DefaultBrowserWay) {
+        if (systemBrowser.ask(way)) sayDefaultBrowser()
+    }
+
     private fun receive(event: Event) {
         val snapshot = event.snapshot ?: return
         val window = snapshot.window ?: return
@@ -269,7 +301,18 @@ class BrowserSession(
             // A page is shared with the system's share sheet (106). Not in fake mode: there it
             // goes to the session's own clipboard, and nothing is started.
             val sharer = if (launch.fake) null else AppSharer()
-            val session = BrowserSession(core, engine, MainScope(), permissions.takeIf { mayAskTheSystem(launch) }, clipboard, files, printer, sharer)
+            val session =
+                BrowserSession(
+                    core,
+                    engine,
+                    MainScope(),
+                    permissions.takeIf { mayAskTheSystem(launch) },
+                    clipboard,
+                    files,
+                    printer,
+                    sharer,
+                    systemBrowser(launch, application),
+                )
             if (hearsTheSystemsMemory(launch)) {
                 session.memory = MemoryWatch.of(application, session.scope, session::memoryShort).also(application::registerComponentCallbacks)
             }
@@ -282,6 +325,15 @@ class BrowserSession(
          * knob for the core to be told by.
          */
         internal fun hearsTheSystemsMemory(launch: LaunchOptions): Boolean = !launch.fake
+
+        /**
+         * What the default browser is read from and asked by (109): the system's browser role.
+         * Not in fake mode: a suite's run must not go by which browser its device has, and no
+         * test may put a screen of the system's up. There a stand-in says what the launch asked
+         * it to, and answers yes when it is asked (109 §3.8).
+         */
+        internal fun systemBrowser(launch: LaunchOptions, context: Context): SystemBrowser =
+            if (launch.fake) StandInBrowser(standInSays(launch)) else AppDefaultBrowser(context)
 
         /**
          * What the core is started with. In fake mode the store is in memory, so no folder is

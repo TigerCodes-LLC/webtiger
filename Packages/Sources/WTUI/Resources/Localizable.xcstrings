@@ -481,6 +481,18 @@
         }
       }
     },
+    "catalogue.state.default_browser_question": {
+      "comment": "Design catalogue: a state of the window.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first run asks to be the default browser"
+          }
+        }
+      }
+    },
     "catalogue.state.doing": {
       "comment": "Design catalogue: a state of the window, in which some tabs have a mark after their names for what their pages are doing.",
       "extractionState": "manual",
@@ -1485,6 +1497,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Going on isn’t safe"
+          }
+        }
+      }
+    },
+    "default_browser.command": {
+      "comment": "Command in the list under the address field as a command is typed, while WebTiger is not the browser links open in: asks the system to make it so, in the system's own way.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make WebTiger the Default Browser"
+          }
+        }
+      }
+    },
+    "default_browser.make": {
+      "comment": "Button of the first run's question of the default browser: asks the system to make WebTiger the browser links open in. The system then asks the person in its own words.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make Default"
+          }
+        }
+      }
+    },
+    "default_browser.not_now": {
+      "comment": "Button of the first run's question of the default browser: leaves the system's browser as it is. The question is not asked again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Now"
+          }
+        }
+      }
+    },
+    "default_browser.question.detail": {
+      "comment": "Under the heading of the first run's question of the default browser.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links you open in other apps will open in WebTiger. Your system asks you first, and you can change it at any time in its settings."
+          }
+        }
+      }
+    },
+    "default_browser.question.title": {
+      "comment": "Heading of the first run's second question, after the one of where searches go: whether links the person opens in other apps should open in WebTiger.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make WebTiger your default browser?"
           }
         }
       }

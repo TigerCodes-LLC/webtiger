@@ -114,6 +114,19 @@ class LaunchOptionsTest {
             LaunchOptions(),
             MainActivity.launchOptions(Intent(Intent.ACTION_MAIN).putExtra(MainActivity.EXTRA_FAKE_IMPORT, "{}"), debuggable = true),
         )
+        // And the stand-in for the system's default browser (109): not the default where the
+        // launch says no, and the default for any other word, for none, and outside fake mode.
+        assertEquals(
+            LaunchOptions(fake = true, notDefaultBrowser = true),
+            MainActivity.launchOptions(fake().putExtra(MainActivity.EXTRA_FAKE_DEFAULT_BROWSER, "no"), debuggable = true),
+        )
+        assertEquals(LaunchOptions(fake = true), MainActivity.launchOptions(fake().putExtra(MainActivity.EXTRA_FAKE_DEFAULT_BROWSER, "yes"), debuggable = true))
+        assertEquals(LaunchOptions(fake = true), MainActivity.launchOptions(fake().putExtra(MainActivity.EXTRA_FAKE_DEFAULT_BROWSER, "No"), debuggable = true))
+        assertEquals(
+            "without fake mode the system is the system",
+            LaunchOptions(),
+            MainActivity.launchOptions(Intent(Intent.ACTION_MAIN).putExtra(MainActivity.EXTRA_FAKE_DEFAULT_BROWSER, "no"), debuggable = true),
+        )
         // And the device's own limit of live tabs, for a run of the app as it is (063).
         assertEquals(
             LaunchOptions(fake = true, deviceLimits = true),

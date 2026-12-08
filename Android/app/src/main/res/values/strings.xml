@@ -81,6 +81,8 @@
     <string name="catalogue_state_awake_empty">What is awake, nothing</string>
     <!-- Design catalogue: the Library with the list of tabs that are awake shown, with tabs in it. -->
     <string name="catalogue_state_awake_list">What is awake</string>
+    <!-- Design catalogue: a state of the window. -->
+    <string name="catalogue_state_default_browser_question">The first run asks to be the default browser</string>
     <!-- Design catalogue: a state of the window, in which some tabs have a mark after their names for what their pages are doing. -->
     <string name="catalogue_state_doing">Tabs playing sound and using the camera</string>
     <!-- Design catalogue: a state of the Downloads list. -->
@@ -249,6 +251,16 @@
     <string name="certificate_warning_only_if">Go on only if you know why this site’s certificate isn’t trusted, such as a router or a device of your own.</string>
     <!-- Heading of the warning shown before a person can go on to a site whose certificate isn't trusted. -->
     <string name="certificate_warning_title">Going on isn’t safe</string>
+    <!-- Command in the list under the address field as a command is typed, while WebTiger is not the browser links open in: asks the system to make it so, in the system's own way. -->
+    <string name="default_browser_command">Make WebTiger the Default Browser</string>
+    <!-- Button of the first run's question of the default browser: asks the system to make WebTiger the browser links open in. The system then asks the person in its own words. -->
+    <string name="default_browser_make">Make Default</string>
+    <!-- Button of the first run's question of the default browser: leaves the system's browser as it is. The question is not asked again. -->
+    <string name="default_browser_not_now">Not Now</string>
+    <!-- Under the heading of the first run's question of the default browser. -->
+    <string name="default_browser_question_detail">Links you open in other apps will open in WebTiger. Your system asks you first, and you can change it at any time in its settings.</string>
+    <!-- Heading of the first run's second question, after the one of where searches go: whether links the person opens in other apps should open in WebTiger. -->
+    <string name="default_browser_question_title">Make WebTiger your default browser?</string>
     <!-- Accessibility value of the History and Downloads button while a download is coming. -->
     <string name="downloads_active">Downloading</string>
     <!-- Button in the Downloads list that takes every download off the list. The files stay where they are. -->
