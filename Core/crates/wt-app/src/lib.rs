@@ -32,6 +32,7 @@ mod model;
 mod permissions;
 mod pictures;
 mod preview;
+mod print;
 mod quick_window;
 mod search;
 mod signin;
@@ -55,4 +56,5 @@ pub use import::{
 };
 pub use lists::{LISTS_FIRST_LOOK, LISTS_LOOK_EVERY};
 pub use permissions::PROMPT_DELAY;
+pub use print::PRINT_WAITS;
 pub use tidying::TIDY_LOOK_EVERY;

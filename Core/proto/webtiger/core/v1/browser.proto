@@ -403,6 +403,13 @@ message WindowSnapshot {
   // shell has subscribed to yet: a shell draws a window for each, as for
   // QuickWindowOpened.
   repeated uint64 opened_windows = 20;
+  // Since 1.90. Whether the page the window shows may be printed, or saved
+  // as a PDF, now (105): a page of the web that has committed, in a window
+  // where nothing is being printed or saved so. The page the window shows
+  // is its Preview's where it has one, a Quick window's one page, and the
+  // tab in front otherwise (in a split, the page in use). A shell makes
+  // its Print and Save as PDF unavailable where it may not.
+  bool printable = 21;
 }
 
 // Since 1.88. Keeps a window's Preview as a tab of its row (100): where a
@@ -1969,4 +1976,30 @@ message LinkRuleAdded {
 // Takes a rule away. Answered with Ack; "link_rule.unknown".
 message RemoveLinkRule {
   uint64 id = 1;
+}
+
+// Printing (105). Since 1.90.
+
+// Prints the page a tab shows: the core asks the shell for the system's
+// panel (ShowPrint), and nothing else is printed in the tab's window until
+// the shell says the panel was closed (PrintEnded). Answered Ack once the
+// panel is shown, or with the shell's code where it could not be. Refused:
+// "print.no_page" where the page may not be printed
+// (WindowSnapshot.printable), "print.busy" where something is being printed
+// or saved as a PDF in the tab's window, "tab.unknown".
+message PrintPage {
+  uint64 tab_id = 1;
+}
+
+// Saves the page a tab shows as a PDF, which is a download (105 §3.3).
+// `download_id` is the shell's own name for the download it will be, as in
+// DownloadRequested: the core writes the download's record under a name it
+// makes from the page's title, asks the shell for the file (SavePdf), and
+// the download ends as any does. Answered Ack once the shell has begun,
+// or with the shell's code where it could not begin (the download then
+// ends as failed). Refused as PrintPage is, and "download.exists" where
+// the shell's name is of a download that is coming.
+message SavePageAsPdf {
+  uint64 tab_id = 1;
+  uint64 download_id = 2;
 }

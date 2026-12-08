@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; not built.** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise. |
+| **Status** | **The core and the contract built (step 1); the shells designed, and not built.** The core says which page may be printed, names the job and the file, makes a PDF a download, and honours a page's own asks within §3.4's limits (contract 1.90). No shell prints yet: each answers the core's two host requests with `host.unsupported` until its step. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise. |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "print and PDF". [016](016-page-dialogs.md) §2 left printing for later; [034](034-the-macs-menus.md) §2 lists print among the commands there were not yet |
 | **Builds on** | [013](013-downloads.md): a file's name, the place downloads go, their records and their list. [016](016-page-dialogs.md): what a page asks of the person, and when it is shown. [006](006-new-windows.md): a page that closes the tab it opened. [037](037-private-windows.md): what a private window keeps. [084](084-split-view.md): the page that has the focus. [048](048-the-command-bar.md): the command bar |
 | **Last updated** | 2026-12-07 |
@@ -15,7 +15,7 @@ On my Mac I press ⌘P on my bank's statement, and the system's print panel come
 
 In it:
 
-- **The person's two commands,** Print… and Save as PDF, for the page the window shows. On a Mac, in the File menu (⌘P for Print…) and the command bar ([048](048-the-command-bar.md)); on the iPhone and the iPad, in the command bar, since a phone's row of buttons has no room for two more; on Android, Print… in the menu and the command bar, and the system's printing saves a PDF itself (§3.6).
+- **The person's two commands,** Print… and Save as PDF, for the page the window shows: over a Site, its Preview's page while there is one, as zoom and Find are the Preview's ([100](100-preview.md) D9). On a Mac, in the File menu (⌘P for Print…) and the command bar ([048](048-the-command-bar.md)); on the iPhone and the iPad, in the command bar, since a phone's row of buttons has no room for two more; on Android, Print… in the menu and the command bar, and the system's printing saves a PDF itself (§3.6).
 - **A page's own `window.print()`,** which neither engine acts on for an app (§3.4), honoured within limits.
 - **The core decides** which page may be printed, the names of the job and of the file, and which of a page's asks are honoured.
 
@@ -23,7 +23,6 @@ Not in it:
 
 - **A print preview of WebTiger's own,** and choices beyond the system's panel. Page ranges, copies and paper are the panel's. Headers and footers are not printed, and nor are backgrounds: WebKit's `shouldPrintBackgrounds` keeps its default, which is Safari's.
 - **A frame printed alone.** The engines' public interfaces print the whole page: a frame's ask, where it is honoured, prints the page it is in.
-- **A Preview's page** ([100](100-preview.md)): printed once it is kept as a tab.
 - **On Android, Save as PDF as a command of its own.** The WebView gives its pages to the system's printing and to nothing else through a public interface (§3.6).
 - **Several tabs at once, or a selection.**
 - **Windows.** No code is written for it until it can be built there.
@@ -32,21 +31,23 @@ Not in it:
 
 ### 3.1 What may be printed
 
-- **A page of the web that has committed:** an `http` or `https` page, once the address field shows it as the page's ([001](001-foundations.md): the address field never lies). Not a tab with no page yet, nor anything the app draws in a page's place: a failure, a certificate's error ([021](021-certificate-errors.md)).
+- **A page of the web that has committed:** an `http` or `https` page, once the address field shows it as the page's ([001](001-foundations.md): the address field never lies). Not a tab with no page yet, nor a page that is not the web's (`about:blank`), nor anything the app draws in a page's place: a failure, a certificate's error ([021](021-certificate-errors.md)), a page whose renderer has gone. Nor a tab asleep, or on its way back from a sleep ([053](053-sleeping-tabs.md), [059](059-a-sleeping-tabs-picture.md)): no page has committed in its web view yet, whatever its picture shows.
 - **While it is still loading,** as Safari and Chrome allow: the engine prints what is there.
-- **The page the window shows:** its tab in front; in split view, the page that has the focus, as ⌘L and ⌘F take it; in a Quick window ([101](101-the-quick-window.md)), its one page.
-- **One at a time in a window.** While a print, or a PDF being made, is open in a window, the commands there are refused (`print.busy`), and a page's ask is dropped.
-- **Said in the window's snapshot:** whether the page in front may be printed (`printable`), so that a shell makes its commands unavailable without asking. Asked all the same, the core refuses with `print.no_page`.
+- **The page the window shows:** its tab in front; in split view, the page that has the focus, as ⌘L and ⌘F take it; over a Site, its Preview's page while there is one ([100](100-preview.md) D9: what is done to a page is done to the page in sight), and the Site's page again once the Preview is gone; in a Quick window ([101](101-the-quick-window.md)), its one page.
+- **One at a time in a window, and a page one job at a time.** While a print, or a PDF being made, is open in a window, the commands there are refused (`print.busy`), and a page's ask is dropped. A tab moved to another window while its page is printed ([097](097-a-tab-moved-to-another-window.md); with the same logins its page goes with it, alive) is not printed there until that print is closed: a WebView prints one job at a time (§3.6), and no engine is asked for two of one page. The window it is in says when it may be. A print ends when the shell says its panel was closed (`PrintEnded`), a PDF when its download ends; and either when its page's tab is closed meanwhile, or loses its web view (moved to a Space of other logins, [090](090-a-tab-moved-to-another-space.md)), which leaves the window free to print.
+- **Said in the window's snapshot:** whether the page the window shows may be printed now (`printable`), so that a shell makes its commands unavailable without asking. Asked all the same, the core refuses with `print.no_page`, or `print.busy`.
 
 ### 3.2 The names
 
 - **The job's name,** which the system shows in its panel and keeps in its list of jobs, is the page's title as its tab shows it; where it has none, its site (the registrable domain). Never the whole address: an address can hold what a person typed, or a token.
 - **In a private window, the job has no name of the page's** (decision D3): the system keeps a list of what it printed, and a private window must not add a page's title to it. The shell names the job with a word of its own, "WebTiger".
-- **The PDF's file** is named as the job is, made safe by 013 §4's rules, and ending `.pdf`. Where a file of that name is there already, the shell adds " (2)", as for a download.
+- **The PDF's file** is named by the page as the job is, in a private window too: the person saves the file, as they save any file in one, and keeps it or not; what D3 keeps a private page's title from is the system's own list. The name is made safe by 013 §4's rules (`page_file_name` in `wt-core`): a slash in a title is no folder, and is kept as a dash; it ends `.pdf`, unless it ends so already (a PDF's own page is titled by its file); where nothing of the title is left, it is named as a download with nothing suggested is. Where a file of that name is there already, the shell adds " (2)", as for a download.
 
 ### 3.3 Save as PDF is a download
 
 The core writes a download's record, as 013 does for a file a page offers: named as §3.2 says, of kind `application/pdf`, from the page's site, in the list of the window's login set (a private window's in its own list, in memory, never written: 037). The download is named by the shell, as every download is (its own number, given in the request), and the core asks the shell to save the page as that file (`SavePdf`). The shell has its engine lay the page out in pages, as for printing, on the system's paper (A4 or US Letter, as the system says), writes the PDF into the system's place for downloads (in fake mode, a folder of the engine's own among the temporary files, as 013's are), and says how it ended as for any download: `DownloadFinished`, with the name it was saved under, or `DownloadFailed`, with a code. The person finds it in Downloads, opens it from there ([030](030-open-a-download.md)), and takes it off the list as any other.
+
+The person asked for it: nobody is asked whether the site may download ([015](015-first-download.md)), and no page's limit of a download a second counts it ([013](013-downloads.md) §2), as for a file chosen in a menu ([022](022-context-menus.md) §3). A name of the shell's that is of a download it has already asked about, coming or waiting for the person, is refused (`download.exists`). Where the shell cannot begin, the download ends as failed, and the request is refused with the shell's code.
 
 ### 3.4 A page's own print()
 
@@ -55,15 +56,15 @@ Neither engine does anything with a page's `window.print()` for an app, through 
 The core honours an ask, by asking the shell for its panel as Print… does, only when all of these hold:
 
 1. **The tab is the one its window shows** (in front, or the focused page of a split): the person sees the page that asked. A tab behind is not kept waiting, as its dialogs are (016): its ask is dropped.
-2. **The ask is from the page's top frame, or from a frame of the page's own site.** Never from a frame of another site (an advertisement's), nor from an origin that is no site's (a sandboxed frame, which HTML forbids to print without `allow-modals`).
-3. **Nothing else is open in the window:** no print, no PDF being made, no page dialog.
-4. **The page has not asked too often.** After a page's first ask, each must come a while after the last print it asked for was closed: 2 seconds for its second, third and fourth, then 4, 8 and 16, and 32 from then on. The count begins again when the person prints. These are Chromium's waits, kept for the same reason (a page that asks in a loop must leave the person time to leave it); here they are measured from the panel's closing rather than from the ask, since a page's `print()` here does not wait for the panel (below), and begun again by another page as well.
+2. **The ask is from the page's top frame, or from a frame of the page's own site.** Never from a frame of another site (an advertisement's), nor from an origin that is no site's (a sandboxed frame, which HTML forbids to print without `allow-modals`). The origin the engine says must be of the page's site, scheme and all (`https://cdn.example.com` for a page of `https://www.example.com`; not `http://www.example.com`): a top frame's is the page's own, unless the ask is of a page that has gone.
+3. **Nothing else is open in the window:** no print, no PDF being made, and nothing a page asks the person ([014](014-permissions.md)'s prompts, [016](016-page-dialogs.md)'s dialogs, [017](017-http-sign-in.md)'s sign-ins) in any page the window draws: the other panes of a split, and a Preview.
+4. **The page has not asked too often.** After a page's first ask, each must come a while after the last print it asked for was closed: 2 seconds for its second, third and fourth, then 4, 8 and 16, and 32 from then on. The count begins again when the person prints, whoever asked for the panel. A print the person asked for themselves, closed without printing, changes nothing of the page's count or its wait. These are Chromium's waits, kept for the same reason (a page that asks in a loop must leave the person time to leave it); here they are measured from the panel's closing rather than from the ask, since a page's `print()` here does not wait for the panel (below), and begun again by another page as well.
 
-A dropped ask is said to nobody. The page is not told, and nothing of it is logged; the core counts it, for the wait.
+A dropped ask is said to nobody: the page is not told, and nothing of it is logged. Nor is it counted: only the asks honoured are, as in Chromium, so a page that asks in a tight loop has the panel at each wait's end, not at a wait made longer by every ask.
 
 **`print()` returns at once.** In a browser it waits until the panel is closed; an adapter's script cannot make a page wait. Two things follow:
 
-- **A page that closes itself after asking** (`print(); close();`, common in a receipt opened in a window of its own) is closed only when its print is done: the core holds the close (006) until the shell says the panel was closed.
+- **A page that closes itself after asking** (`print(); close();`, common in a receipt opened in a window of its own) is closed only when its print is done: the core holds the close (006) until the shell says the panel was closed, and, while its PDF is made, until the PDF's download ends; in whichever window its tab is by then. A tab moved meanwhile to a Space of other logins arrives there asleep, with nothing of the page that asked, and is not closed.
 - **A page that changes itself just after asking** (a class put on for printing, and taken off on the next line) is printed as it is when the engine lays it out. Not mended; said in §8.
 
 ### 3.5 On Apple's systems
@@ -81,7 +82,7 @@ A dropped ask is said to nobody. The page is not told, and nothing of it is logg
 
 ### 3.7 Fake mode
 
-No test may put a dialog of the system's on the screen, or start another app: the print panel and the system's printing on Apple's systems are such dialogs, and Android's printing is another app. So **fake mode never shows them.** Print… and an honoured ask are answered by the shell at once, as a panel closed without printing (`print.cancelled`). The UI suites test the commands and Save as PDF from end to end; the adapter suite tests Print's operation itself, run to a file with no panel; the panels are seen by hand (§8). Save as PDF in fake mode writes into fake mode's folder for downloads, as any download does there.
+No test may put a dialog of the system's on the screen, or start another app: the print panel and the system's printing on Apple's systems are such dialogs, and Android's printing is another app. So **fake mode never shows them.** Print… and an honoured ask are answered by the shell at once, as a panel shown (`Ack`) and closed without printing (`PrintEnded`, not printed). The UI suites test the commands and Save as PDF from end to end; the adapter suite tests Print's operation itself, run to a file with no panel; the panels are seen by hand (§8). Save as PDF in fake mode writes into fake mode's folder for downloads, as any download does there.
 
 ## 4. The contract
 
@@ -89,12 +90,15 @@ Contract 1.90, adding only:
 
 | What | Kind | What it carries |
 |---|---|---|
-| `PrintPage` | Request | `tab_id`. Answered `Ack`, and the core asks for the panel (`ShowPrint`); or refused: `print.no_page`, `print.busy`, `tab.unknown` |
-| `SavePageAsPdf` | Request | `tab_id`, and `download_id`: the shell's own name for the download it will be, as in `DownloadRequested` (013). Answered `Ack`, and the core writes the download's record and asks for the file (`SavePdf`); or refused as `PrintPage` is |
-| `ShowPrint` | Host request | `web_view_id`, `job_name` (redacted; empty in a private window). Answered when the panel is closed: `Ack` where it printed, else a code (`print.cancelled`, `print.failed`) |
+| `PrintPage` | Request | `tab_id`. The core asks for the panel (`ShowPrint`), and nothing else is printed in the window until the shell says it was closed. Answered `Ack` once the panel is shown, or with the shell's code where it could not be; refused: `print.no_page`, `print.busy`, `tab.unknown` |
+| `SavePageAsPdf` | Request | `tab_id`, and `download_id`: the shell's own name for the download it will be, as in `DownloadRequested` (013). The core writes the download's record and asks for the file (`SavePdf`). Answered `Ack` once the shell has begun, or with its code where it could not (the download then ends as failed); refused as `PrintPage` is, and `download.exists` |
+| `ShowPrint` | Host request | `web_view_id`, `job_name` (redacted; empty in a private window). Answered `Ack` once the panel is shown, or `print.failed`; its closing is an event |
 | `SavePdf` | Host request | `download_id`, `web_view_id`, `file_name` (redacted). Answered `Ack` once begun; it ends as a download does, with `DownloadFinished` or `DownloadFailed` |
 | `PrintAsked` | Engine event | `origin` (redacted), and whether the frame that asked is the page's top frame (`top_frame`). Its web view is the event's |
-| `WindowSnapshot.printable` | Field | Whether the page in front may be printed |
+| `PrintEnded` | Engine event | `printed`: the panel `ShowPrint` asked for was closed, the page printed or not. Its web view is the event's, said even where it has been destroyed since |
+| `WindowSnapshot.printable` | Field | Whether the page the window shows may be printed now |
+
+Changed from the design as it stood before it was built: `ShowPrint` was to be answered when the panel was closed. The core gives every host request thirty seconds (`HOST_TIMEOUT`), since a shell that is alive answers in milliseconds, and a person may leave a panel open for as long as they like; so the panel's closing is an event of its own, as a download's end is.
 
 ## 5. In what order
 
@@ -112,20 +116,23 @@ Contract 1.90, adding only:
 | D4 | Save as PDF on Android | Through the system's printing only, whose printers include "Save as PDF" | None other exists without hidden interfaces |
 | D5 | An ask from a frame of another site | Dropped: an advertisement's frame cannot bring the panel | Honoured, the whole page printed |
 | D6 | A page that is still loading | May be printed | Refused until it has loaded |
+| D7 | A PDF saved from a private window (chosen while building) | Named by the page's title, as in any other: the person keeps the file or not, as any file saved in one; D3 keeps the title from the system's list only | Named "WebTiger", as its job is |
+| D8 | A Preview's page (chosen while building) | Printed while it is shown, as zoom and Find are its own (100 D9) | Printed only once kept as a tab, as this design had it |
 
 ## 7. Tests
 
-Planned; this section says what is tested once it is built.
+Step 1's, built; the rest planned.
 
-- **The core** (`FakeShell`): what may be printed (a committed page of the web, while loading too; not a new tab, an error, a page of the app's own); the page that has the focus in a split; one at a time. The names: the title, the site where there is none, never the address; "WebTiger" in a private window; the PDF's name by 013's rules, and its record in the login set's list, or a private window's. A page's asks: each of the four conditions, the waits (2, 2, 2, 4, 8, 16, then 32 seconds) and their count begun again by a print and by another page; a close held while its print is open.
+- **The core** (`Core/crates/wt-app/tests/print.rs`, 26, through `FakeShell`): a page of the web in front is printed with the system's panel, one thing at a time (a second print and a PDF refused `print.busy` while it is open; free again once it is closed, printed or not); what is no committed page of the web may not be printed (an empty tab, a failed load over a page, a certificate's error, a tab there is none of); nor a page that is not the web's (`about:blank`), nor one whose renderer has gone; nor a tab asleep, or on its way back from a sleep with the shell slow to begin, until its page arrives; a page still loading may be, and a tab behind may not; of a split the page in use, and not the other; over a Site its Preview's page, and the Site's once the Preview is closed; a Quick window's one page; a tab closed while its page is printed leaves its window free; a tab moved to another window while its page is printed is not printed there, by the person or at its own ask, until that print is closed, and the window it is in then says it may be, with nothing more asked of it; a panel that cannot be shown is said (`print.failed`), and nothing is printing. The names: the title, trimmed, or the site where there is none, never the address; nothing in a private window. Save as PDF: a download of `application/pdf` from the page, named by its title, coming while it is made and nothing else printed meanwhile, ended as the shell says (finished under the shell's name, or failed); a private window's on its own list; one the shell cannot begin ends as failed; a name of a download coming, or waiting for the person, is refused. A page's asks: from its top frame and a frame of its own site, and never another site's, no site's, the site's in the clear, or a host that only ends like the page's; only from the page the window shows, with nothing else open (the person's print, a dialog in the page, in a split's other pane, in a Preview); the waits, from the panel's closing, to the millisecond (2, 2, 2, 4, 8, 16, 32, then 32 again); dropped asks not counted; the count begun again by a print and by another page; the person's own print holding up nothing; a close held while its print is open, and while its PDF is made, and in another window than the print's where its tab has gone there meanwhile; a page moved to other logins meanwhile not closed; an ask whose panel cannot be shown leaving the window free, and counted.
+- **The core's own** (`print.rs`'s, 1): the waits, by how many asks were honoured. **`wt-core`'s** (1): a page's file's name, by what it is called (`page_file_name`).
+- **Mutants** (step 1's, on 2026-12-07): 49 changes to its code, one at a time, each against the tests that should see it (the printing tests and `print.rs`'s own; `wt-core`'s for the file's name). 48 were caught; the compiler would have refused one more as first written, and it was written again so that it compiled. The one that lived notes no time at an honoured ask: the panel's closing notes one before any ask is weighed again, so no test can tell. It is kept so that a page whose print ended unseen is not shut out. One had lived once a page was printed one job at a time (the window's own rule, which the page's hid where both were of one page), and a test was added for it: another page brought in front in a window while one is printed.
 - **The adapter suite** (Apple, real WebKit, against pages of the test site that are several pages long, that ask to print from their top frame, from a frame of their own site, of another site and in a sandbox): Save as PDF writes a PDF of more than one page, of the system's paper (PDFKit counts and measures); Print's operation, run to a file with no panel, the same; each ask reaches the adapter with its origin and whether its frame is the top one. On Android, on a device: each ask reaches the listener; the print adapter is made for the job's name, with the system's printing never opened.
 - **The UI suites** (the Mac, the iPhone, Android): the commands are there for a page and unavailable for a new tab; Save as PDF ends in Downloads under the title's name; Print… in fake mode opens nothing.
 - **The words:** the commands' and `error.print.*`, one line each in `Localization/strings.json`.
 
 ## 8. What is not verified
 
-Planned; filled in as it is built.
-
+- **The shells:** no shell prints yet (steps 2 and 3).
 - **The system's panels and printing,** on every system: seen by hand, never by a test.
 - **A real printer.**
 - **A page that changes itself just after asking** (§3.4).
@@ -134,8 +141,8 @@ Planned; filled in as it is built.
 ## 9. Done checklist
 
 - [ ] The owner's word on §6.
-- [ ] The core and the contract (step 1).
+- [x] The core and the contract (step 1): contract 1.90; `print.rs` in `wt-app`, the model's rules, the PDF as a download; 26 + 2 tests; 49 mutants.
 - [ ] Apple's adapter, the Mac, the iPhone and the iPad (step 2).
 - [ ] Android (step 3).
 - [ ] The gate over each step.
-- [ ] 000's W7 paragraph and 001, as each step is built.
+- [ ] 000's W7 paragraph and 001, as each step is built (step 1's written).

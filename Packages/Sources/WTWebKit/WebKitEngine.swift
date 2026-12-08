@@ -205,9 +205,10 @@ public final class WebKitEngine: HostServices {
                 }
             }
             return .ack(WTAck())
-        case .openOutside, .openFile:
+        case .openOutside, .openFile, .showPrint, .savePdf:
             // The System service's, which the shell answers itself (007, 030): opening a
-            // link or a file with another app is nothing to do with a web engine.
+            // link or a file with another app is nothing to do with a web engine. Printing,
+            // and saving a page as a PDF (105): this adapter has neither yet, and says so.
             return failure("host.unsupported")
         case let .webViewFind(find):
             guard let page = pages[find.webViewID] else { return failure("webview.unknown") }

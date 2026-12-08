@@ -593,6 +593,14 @@ pub struct WindowSnapshot {
     /// QuickWindowOpened.
     #[prost(uint64, repeated, tag = "20")]
     pub opened_windows: ::prost::alloc::vec::Vec<u64>,
+    /// Since 1.90. Whether the page the window shows may be printed, or saved
+    /// as a PDF, now (105): a page of the web that has committed, in a window
+    /// where nothing is being printed or saved so. The page the window shows
+    /// is its Preview's where it has one, a Quick window's one page, and the
+    /// tab in front otherwise (in a split, the page in use). A shell makes
+    /// its Print and Save as PDF unavailable where it may not.
+    #[prost(bool, tag = "21")]
+    pub printable: bool,
 }
 /// Since 1.88. Keeps a window's Preview as a tab of its row (100): where a
 /// link of the tab it came from, opened in a tab of its own, would go, and in
@@ -2500,6 +2508,33 @@ pub struct RemoveLinkRule {
     #[prost(uint64, tag = "1")]
     pub id: u64,
 }
+/// Prints the page a tab shows: the core asks the shell for the system's
+/// panel (ShowPrint), and nothing else is printed in the tab's window until
+/// the shell says the panel was closed (PrintEnded). Answered Ack once the
+/// panel is shown, or with the shell's code where it could not be. Refused:
+/// "print.no_page" where the page may not be printed
+/// (WindowSnapshot.printable), "print.busy" where something is being printed
+/// or saved as a PDF in the tab's window, "tab.unknown".
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PrintPage {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+}
+/// Saves the page a tab shows as a PDF, which is a download (105 §3.3).
+/// `download_id` is the shell's own name for the download it will be, as in
+/// DownloadRequested: the core writes the download's record under a name it
+/// makes from the page's title, asks the shell for the file (SavePdf), and
+/// the download ends as any does. Answered Ack once the shell has begun,
+/// or with the shell's code where it could not begin (the download then
+/// ends as failed). Refused as PrintPage is, and "download.exists" where
+/// the shell's name is of a download that is coming.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SavePageAsPdf {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+    #[prost(uint64, tag = "2")]
+    pub download_id: u64,
+}
 /// The layout of a window (043). Since 1.33.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -3124,7 +3159,7 @@ pub struct EngineEvent {
     pub web_view_id: u64,
     #[prost(
         oneof = "engine_event::Kind",
-        tags = "2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30"
+        tags = "2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32"
     )]
     pub kind: ::core::option::Option<engine_event::Kind>,
 }
@@ -3204,6 +3239,11 @@ pub mod engine_event {
         PreviewRequested(super::PreviewRequested),
         #[prost(message, tag = "30")]
         PreviewCameBack(super::PreviewCameBack),
+        /// Since 1.90
+        #[prost(message, tag = "31")]
+        PrintAsked(super::PrintAsked),
+        #[prost(message, tag = "32")]
+        PrintEnded(super::PrintEnded),
     }
 }
 /// Since 1.45. What the adapter knows of the page that would keep its tab
@@ -3651,11 +3691,33 @@ pub struct PreviewCameBack {
     #[prost(string, tag = "1")]
     pub url: ::prost::alloc::string::String,
 }
+/// Since 1.90. A page called `window.print()` (105 §3.4), which the adapter's
+/// script made an ask. `origin` is the origin of the frame that asked, as the
+/// engine says it (`scheme://host`, with a port that is not the scheme's;
+/// "null" for an origin that is no site's, a sandboxed frame's), and
+/// `top_frame` whether that frame is the page's top frame. The core decides
+/// whether the person is shown the panel; the page is told nothing either
+/// way.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PrintAsked {
+    #[prost(string, tag = "1")]
+    pub origin: ::prost::alloc::string::String,
+    #[prost(bool, tag = "2")]
+    pub top_frame: bool,
+}
+/// Since 1.90. The panel ShowPrint asked for is closed (105): the page was
+/// printed, or the person closed it without printing. Said for the web view
+/// ShowPrint named, even where it has been destroyed since.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PrintEnded {
+    #[prost(bool, tag = "1")]
+    pub printed: bool,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostRequest {
     #[prost(
         oneof = "host_request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25"
     )]
     pub kind: ::core::option::Option<host_request::Kind>,
 }
@@ -3725,6 +3787,11 @@ pub mod host_request {
         /// Since 1.79
         #[prost(message, tag = "23")]
         LoginSetClear(super::LoginSetClear),
+        /// Since 1.90
+        #[prost(message, tag = "24")]
+        ShowPrint(super::ShowPrint),
+        #[prost(message, tag = "25")]
+        SavePdf(super::SavePdf),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4155,6 +4222,37 @@ pub struct LoginSetClear {
     #[prost(message, optional, tag = "1")]
     pub login_set: ::core::option::Option<LoginSet>,
 }
+/// Shows the system's panel for printing a web view's page, over the page's
+/// window. `job_name` is what the system is to call the job, made by the
+/// core: empty where the page's own must not be said (a private window's),
+/// and the shell names the job with a word of its own. Answered Ack once the
+/// panel is shown, or "print.failed" where it cannot be. When the panel is
+/// closed, the shell says so (PrintEnded): a person may keep it open for as
+/// long as they like, and a host request is answered at once. A shell that
+/// shows no panel (fake mode) answers Ack, and says at once that the panel
+/// was closed without printing.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ShowPrint {
+    #[prost(uint64, tag = "1")]
+    pub web_view_id: u64,
+    #[prost(string, tag = "2")]
+    pub job_name: ::prost::alloc::string::String,
+}
+/// Saves a web view's page as a PDF, laid out in pages as for printing, into
+/// the system's place for downloads under `file_name`: the core's, safe to
+/// write as it is, with " (2)" and so on added where it is taken. The
+/// download `download_id` names is the shell's own, from SavePageAsPdf.
+/// Answered Ack once begun; the download then ends as any does, with
+/// DownloadFinished or DownloadFailed.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SavePdf {
+    #[prost(uint64, tag = "1")]
+    pub download_id: u64,
+    #[prost(uint64, tag = "2")]
+    pub web_view_id: u64,
+    #[prost(string, tag = "3")]
+    pub file_name: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Envelope {
     /// A request's id, chosen by the shell, correlates its response; a request
@@ -4188,7 +4286,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4424,6 +4522,11 @@ pub mod request {
         /// Since 1.89
         #[prost(message, tag = "89")]
         MoveQuickWindow(super::MoveQuickWindow),
+        /// Since 1.90
+        #[prost(message, tag = "90")]
+        PrintPage(super::PrintPage),
+        #[prost(message, tag = "91")]
+        SavePageAsPdf(super::SavePageAsPdf),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.

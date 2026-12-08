@@ -60,6 +60,9 @@ message HostRequest {
     LoginSetDelete login_set_delete = 22;
     // Since 1.79
     LoginSetClear login_set_clear = 23;
+    // Since 1.90
+    ShowPrint show_print = 24;
+    SavePdf save_pdf = 25;
   }
 }
 
@@ -418,4 +421,32 @@ message LoginSetDelete {
 // which is never cleared so.
 message LoginSetClear {
   LoginSet login_set = 1;
+}
+
+// Printing (105). Since 1.90.
+
+// Shows the system's panel for printing a web view's page, over the page's
+// window. `job_name` is what the system is to call the job, made by the
+// core: empty where the page's own must not be said (a private window's),
+// and the shell names the job with a word of its own. Answered Ack once the
+// panel is shown, or "print.failed" where it cannot be. When the panel is
+// closed, the shell says so (PrintEnded): a person may keep it open for as
+// long as they like, and a host request is answered at once. A shell that
+// shows no panel (fake mode) answers Ack, and says at once that the panel
+// was closed without printing.
+message ShowPrint {
+  uint64 web_view_id = 1;
+  string job_name = 2 [(wt.redact) = true];
+}
+
+// Saves a web view's page as a PDF, laid out in pages as for printing, into
+// the system's place for downloads under `file_name`: the core's, safe to
+// write as it is, with " (2)" and so on added where it is taken. The
+// download `download_id` names is the shell's own, from SavePageAsPdf.
+// Answered Ack once begun; the download then ends as any does, with
+// DownloadFinished or DownloadFailed.
+message SavePdf {
+  uint64 download_id = 1;
+  uint64 web_view_id = 2;
+  string file_name = 3 [(wt.redact) = true];
 }

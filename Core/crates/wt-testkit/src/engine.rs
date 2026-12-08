@@ -11,9 +11,9 @@ use wt_proto::v1::{
     LinkOpenRequested, NamedIcon, NavigationCommand, NavigationCommitted, NavigationFailed,
     NavigationFinished, NavigationStarted, NewWindowRequested, OutsideLinkRequested,
     PageActivityChanged, PermissionKind, PermissionRequested, PermissionWithdrawn, PreviewCameBack,
-    PreviewRequested, ProgressChanged, RendererGone, SearchRequested, SecureFirstRequested,
-    SignInRequested, TitleChanged, WebViewPicture, WebViewState, engine_event, host_request,
-    host_response,
+    PreviewRequested, PrintAsked, PrintEnded, ProgressChanged, RendererGone, SearchRequested,
+    SecureFirstRequested, SignInRequested, TitleChanged, WebViewPicture, WebViewState,
+    engine_event, host_request, host_response,
 };
 
 /// A page of the scripted web.
@@ -202,6 +202,17 @@ pub struct FakeEngine {
     /// This shell's engine clears no store: `LoginSetClear` is answered
     /// with "login_set.kept".
     pub clears_no_login_set: bool,
+    /// Every print panel this shell was asked to show (105), in order: the
+    /// web view and the job's name. It shows none: a test says when each is
+    /// closed, as a shell would (`print_ended`).
+    pub prints: Vec<(u64, String)>,
+    /// This shell cannot show a print panel: `ShowPrint` is answered with
+    /// "print.failed".
+    pub cannot_print: bool,
+    /// Every page this shell was asked to save as a PDF (105), in order: its
+    /// name for the download, the web view, and the file's name. It saves
+    /// nothing: a test says how each download ended, as a shell would.
+    pub pdfs: Vec<(u64, u64, String)>,
 }
 
 impl FakeEngine {
@@ -248,6 +259,9 @@ impl FakeEngine {
             keeps_login_sets: false,
             login_set_clears: Vec::new(),
             clears_no_login_set: false,
+            prints: Vec::new(),
+            cannot_print: false,
+            pdfs: Vec::new(),
         }
     }
 
@@ -739,6 +753,26 @@ impl FakeEngine {
                 });
                 (ack, found.into_iter().collect())
             }
+            // The panel is shown: a test says when it is closed.
+            Kind::ShowPrint(show) => {
+                if !self.web_views.contains_key(&show.web_view_id) {
+                    return (error("webview.unknown"), Vec::new());
+                }
+                self.prints.push((show.web_view_id, show.job_name));
+                if self.cannot_print {
+                    return (error("print.failed"), Vec::new());
+                }
+                (ack, Vec::new())
+            }
+            // Begun: this shell saves nothing, and a test says how it ended.
+            Kind::SavePdf(save) => {
+                if !self.web_views.contains_key(&save.web_view_id) {
+                    return (error("webview.unknown"), Vec::new());
+                }
+                self.pdfs
+                    .push((save.download_id, save.web_view_id, save.file_name));
+                (ack, Vec::new())
+            }
         }
     }
 
@@ -1091,6 +1125,26 @@ impl FakeEngine {
                 user_asked: true,
             }),
         )
+    }
+
+    /// A web view's page called `print()` (105), from a frame of `origin`:
+    /// its top frame, or another.
+    #[must_use]
+    pub fn print_asked(id: u64, origin: &str, top_frame: bool) -> EngineEvent {
+        event(
+            id,
+            engine_event::Kind::PrintAsked(PrintAsked {
+                origin: origin.to_owned(),
+                top_frame,
+            }),
+        )
+    }
+
+    /// The print panel shown for a web view's page was closed (105):
+    /// printed, or not.
+    #[must_use]
+    pub fn print_ended(id: u64, printed: bool) -> EngineEvent {
+        event(id, engine_event::Kind::PrintEnded(PrintEnded { printed }))
     }
 
     /// A download has got so far.

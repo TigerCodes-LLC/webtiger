@@ -213,6 +213,31 @@ impl App {
     /// Starts a download: its record is written, and the shell is asked to
     /// fetch it under the core's name.
     fn start_download(&self, shell_id: u64, wanted: Wanted) {
+        let name = wanted.name.clone();
+        if !self.write_download(shell_id, wanted) {
+            // Nothing is saved that the list cannot say.
+            self.drop_download(shell_id);
+            return;
+        }
+        let starting = self
+            .host
+            .request(host_request::Kind::DownloadStart(DownloadStart {
+                download_id: shell_id,
+                file_name: name,
+            }));
+        // Asked already. A shell that will not start it has no download:
+        // it ended, and the list says so.
+        let app = self.clone();
+        tokio::task::spawn_local(async move {
+            if starting.await.is_err() {
+                app.download_ended(shell_id, FAILED, None);
+            }
+        });
+    }
+
+    /// Writes a download's record, and holds the download as coming: its
+    /// list says so. False where the store refused it.
+    fn write_download(&self, shell_id: u64, wanted: Wanted) -> bool {
         let Wanted {
             web_view,
             login_set,
@@ -231,9 +256,7 @@ impl App {
             self.clock.now(),
         );
         let Ok(record) = written else {
-            // Nothing is saved that the list cannot say.
-            self.drop_download(shell_id);
-            return;
+            return false;
         };
         self.downloads.borrow_mut().insert(
             shell_id,
@@ -246,20 +269,48 @@ impl App {
             },
         );
         self.publish_downloads(login_set);
-        let starting = self
-            .host
-            .request(host_request::Kind::DownloadStart(DownloadStart {
-                download_id: shell_id,
-                file_name: name,
-            }));
-        // Asked already. A shell that will not start it has no download:
-        // it ended, and the list says so.
-        let app = self.clone();
-        tokio::task::spawn_local(async move {
-            if starting.await.is_err() {
-                app.download_ended(shell_id, FAILED, None);
-            }
-        });
+        true
+    }
+
+    /// Writes the record of a page that is to be saved as a file, a PDF
+    /// (105 §3.3), as a download the shell names, coming from the page's
+    /// address: in its login set's list, which for a private window is its
+    /// own (037). Nobody is asked, and no page's limit counts it: the person
+    /// asked for it (022 §3). Refused where the shell's name is of a
+    /// download it has asked about already, or the store refuses.
+    pub(crate) fn begin_pdf(
+        &self,
+        shell_id: u64,
+        web_view: WebViewId,
+        login_set: LoginSetId,
+        url: &str,
+        name: &str,
+        mime_type: &str,
+    ) -> Result<(), AppError> {
+        if self.downloads.borrow().contains_key(&shell_id)
+            || self.waiting.borrow().contains_key(&shell_id)
+        {
+            return Err(AppError::new("download.exists").field("download_id"));
+        }
+        let wanted = Wanted {
+            web_view,
+            login_set,
+            url: url.to_owned(),
+            name: name.to_owned(),
+            mime_type: mime_type.to_owned(),
+            expected: 0,
+        };
+        if self.write_download(shell_id, wanted) {
+            Ok(())
+        } else {
+            Err(AppError::new(FAILED))
+        }
+    }
+
+    /// The shell could not begin a page's PDF (105 §3.3): its download has
+    /// ended, as failed.
+    pub(crate) fn pdf_not_begun(&self, shell_id: u64) {
+        self.download_ended(shell_id, FAILED, None);
     }
 
     /// Whether a web view's page may start a download now: it must be a
@@ -303,6 +354,8 @@ impl App {
             self.clock.now(),
         );
         self.publish_downloads(ended.login_set);
+        // A page's PDF (105): its window may print again.
+        self.pdf_ended(shell_id);
     }
 
     /// Tells the shell to drop a download: one that is not to start, or one

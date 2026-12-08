@@ -127,7 +127,9 @@ impl Expected {
             | host_request::Kind::GuardRuleList(_)
             | host_request::Kind::Fetch(_)
             | host_request::Kind::LoginSetDelete(_)
-            | host_request::Kind::LoginSetClear(_) => Expected::Ack,
+            | host_request::Kind::LoginSetClear(_)
+            | host_request::Kind::ShowPrint(_)
+            | host_request::Kind::SavePdf(_) => Expected::Ack,
             host_request::Kind::WebViewSaveState(_) => Expected::State,
             host_request::Kind::WebViewSnapshot(_) => Expected::Picture,
         }

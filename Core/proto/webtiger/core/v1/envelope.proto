@@ -1,6 +1,6 @@
 // WebTiger Core ↔ shell contract (docs/features/000-master-plan.md §5.5,
 // docs/features/001-foundations.md §4).
-// Contract version: 1.89 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
+// Contract version: 1.90 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
 //   1.1  Tabs: OpenTab, CloseTab, ActivateTab, TabOpened; WindowSnapshot.tabs.
 //   1.2  A page that asks for a new window: NewWindowRequested, CloseRequested;
 //        web view ids with their top bit set are the shell's.
@@ -216,6 +216,9 @@ message Request {
     ClosePreview close_preview = 88;
     // Since 1.89
     MoveQuickWindow move_quick_window = 89;
+    // Since 1.90
+    PrintPage print_page = 90;
+    SavePageAsPdf save_page_as_pdf = 91;
   }
 }
 

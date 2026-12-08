@@ -375,6 +375,8 @@ impl App {
             request::Kind::KeepPreview(keep) => self.keep_preview(&keep),
             request::Kind::ClosePreview(close) => self.close_preview(&close),
             request::Kind::MoveQuickWindow(asked) => self.move_quick_window(&asked),
+            request::Kind::PrintPage(print) => self.print_page(&print),
+            request::Kind::SavePageAsPdf(save) => self.save_page_as_pdf(&save),
             request::Kind::Ping(_)
             | request::Kind::Subscribe(_)
             | request::Kind::Unsubscribe(_)
@@ -413,6 +415,16 @@ impl App {
         }
         if let engine_event::Kind::PreviewCameBack(asked) = kind {
             self.preview_came_back(web_view, &asked);
+            return;
+        }
+        // A page that asks to be printed, and a print's panel closed (105):
+        // nothing of the tab's page changes by either.
+        if let engine_event::Kind::PrintAsked(asked) = kind {
+            self.print_asked(web_view, &asked);
+            return;
+        }
+        if let engine_event::Kind::PrintEnded(ended) = kind {
+            self.print_ended(web_view, ended.printed);
             return;
         }
         // A download's reports are about the download (013), whatever has
@@ -1074,7 +1086,7 @@ impl App {
 
     /// [`App::wake`], for where nobody waits for the loads: a failure shows
     /// in the tab.
-    fn wake_in_the_background(&self) {
+    pub(crate) fn wake_in_the_background(&self) {
         for loading in self.wake() {
             tokio::task::spawn_local(async move {
                 let _ = loading.await;

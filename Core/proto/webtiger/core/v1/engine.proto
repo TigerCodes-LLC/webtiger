@@ -78,6 +78,9 @@ message EngineEvent {
     // Since 1.88
     PreviewRequested preview_requested = 29;
     PreviewCameBack preview_came_back = 30;
+    // Since 1.90
+    PrintAsked print_asked = 31;
+    PrintEnded print_ended = 32;
   }
 }
 
@@ -455,4 +458,23 @@ message PreviewRequested {
 // the Preview, and loads the address in the tab it came from.
 message PreviewCameBack {
   string url = 1 [(wt.redact) = true];
+}
+
+// Since 1.90. A page called `window.print()` (105 §3.4), which the adapter's
+// script made an ask. `origin` is the origin of the frame that asked, as the
+// engine says it (`scheme://host`, with a port that is not the scheme's;
+// "null" for an origin that is no site's, a sandboxed frame's), and
+// `top_frame` whether that frame is the page's top frame. The core decides
+// whether the person is shown the panel; the page is told nothing either
+// way.
+message PrintAsked {
+  string origin = 1 [(wt.redact) = true];
+  bool top_frame = 2;
+}
+
+// Since 1.90. The panel ShowPrint asked for is closed (105): the page was
+// printed, or the person closed it without printing. Said for the web view
+// ShowPrint named, even where it has been destroyed since.
+message PrintEnded {
+  bool printed = 1;
 }

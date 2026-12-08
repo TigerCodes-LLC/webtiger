@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::rc::Rc;
 
+use tokio::time::Instant;
 use wt_core::words::{all_found, typed_words};
 use wt_core::{
     ACTUAL_SIZE, Address, GroupId, IdMint, LoginSetId, PreviewRole, Security, SpaceId, TabId,
@@ -392,6 +393,53 @@ pub(crate) struct Tab {
     /// its page still. `None` once the page has arrived, or has failed, or
     /// the tab was sent somewhere else: the picture is held by nothing then.
     waking: Option<Rc<PagePicture>>,
+    /// How the page's asks to be printed have gone (105 §3.4). Of the page:
+    /// they go when another commits.
+    print_asks: PrintAsks,
+}
+
+/// How a page's asks to be printed have gone (105 §3.4): how many were
+/// honoured since the person last printed it, and when the last of their
+/// panels was closed (while it is open, when it was asked for).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct PrintAsks {
+    honoured: u32,
+    since: Option<Instant>,
+}
+
+/// A page that may be printed now (105 §3.1), with what the shell is told
+/// of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Printable {
+    pub(crate) tab: TabId,
+    pub(crate) window: WindowId,
+    pub(crate) web_view: WebViewId,
+    pub(crate) login_set: LoginSetId,
+    /// The page's address: where a PDF of it is from.
+    pub(crate) url: String,
+    /// What the page is called (105 §3.2): its title, or its site where it
+    /// has none. Never its address.
+    pub(crate) name: String,
+    /// What the system is to call the job: the page's name, and nothing in
+    /// a private window.
+    pub(crate) job_name: String,
+}
+
+/// What is being printed in a window, or saved as a PDF (105 §3.1): one
+/// thing at a time. The tab whose page it is, and the web view the page had
+/// then.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Printing {
+    tab: TabId,
+    web_view: WebViewId,
+    /// The download a PDF is being made as, by the shell's name for it; or
+    /// `None` for the system's panel.
+    pdf: Option<u64>,
+    /// The page asked for it, by calling `print()` (105 §3.4).
+    by_page: bool,
+    /// The page asked to close its tab meanwhile (`print(); close();`): the
+    /// tab is closed when this ends.
+    close_held: bool,
 }
 
 /// What a page is doing that would keep its tab awake, as far as an engine's
@@ -510,7 +558,21 @@ impl Tab {
             user_loads: 0,
             withheld: None,
             waking: None,
+            print_asks: PrintAsks::default(),
         }
+    }
+
+    /// Whether the tab shows a page of the web that may be printed (105
+    /// §3.1): one that has committed, of `http` or `https`, with nothing the
+    /// app draws in its place (a failure, a certificate's error, a renderer
+    /// that is gone). A tab asleep, or on its way back from a sleep, has no
+    /// such page: none has committed in its web view yet.
+    fn has_printable_page(&self) -> bool {
+        self.load != Load::Failed
+            && self
+                .committed
+                .as_ref()
+                .is_some_and(|page| matches!(page.scheme(), "http" | "https"))
     }
 
     /// Whether the web view the tab has is one whose state is withheld
@@ -832,9 +894,11 @@ impl Tab {
                 // A page came of what the person asked for: what the page
                 // then starts is the page's.
                 self.own_load = false;
-                // And a new page has said nothing yet.
+                // And a new page has said nothing yet, nor asked to be
+                // printed (105 §3.4).
                 self.spoke = false;
                 self.silenced = false;
+                self.print_asks = PrintAsks::default();
                 self.had_page = true;
                 self.pending = None;
                 self.passable = None;
@@ -970,6 +1034,9 @@ impl Tab {
             // A link for a Preview, or back out of one, is the app's (100).
             | Kind::PreviewRequested(_)
             | Kind::PreviewCameBack(_)
+            // And a page's ask to be printed, and a print's end (105).
+            | Kind::PrintAsked(_)
+            | Kind::PrintEnded(_)
             // An icon is the app's to keep, and the store's (046); and one
             // a page names is the app's to ask for.
             | Kind::IconReceived(_)
@@ -1514,6 +1581,8 @@ struct Window {
     /// A Quick window has no rows; `space` is the Space whose logins it
     /// has. `None` for every other window.
     quick: Option<Quick>,
+    /// What is being printed in it, or saved as a PDF (105).
+    printing: Option<Printing>,
 }
 
 /// A Quick window's own (101): its one tab, in no row and kept nowhere; the
@@ -1768,6 +1837,7 @@ impl State {
                 layout,
                 preview: None,
                 quick: None,
+                printing: None,
             },
         );
         self.dirty.insert(window);
@@ -1954,6 +2024,222 @@ impl State {
         self.private
             .iter()
             .any(|space| space.login_set == login_set)
+    }
+
+    /// The tab whose page a window shows (105 §3.1): its Preview's, drawn
+    /// over the tab in front, where it has one; a Quick window's one tab;
+    /// and otherwise the tab in front of the row it shows, which in a split
+    /// is the page in use. `None` for no such window.
+    pub(crate) fn page_shown(&self, window_id: WindowId) -> Option<TabId> {
+        let window = self.windows.get(&window_id)?;
+        if let Some(preview) = &window.preview {
+            return Some(preview.tab);
+        }
+        if let Some(quick) = &window.quick {
+            return Some(quick.tab);
+        }
+        window.shown().map(|row| row.front)
+    }
+
+    /// The tabs whose pages a window draws (105 §3.4): those of the split in
+    /// front, or the tab in front alone, or a Quick window's one tab; and a
+    /// Preview's, over them.
+    fn pages_drawn(window: &Window) -> Vec<TabId> {
+        let mut drawn = match &window.quick {
+            Some(quick) => vec![quick.tab],
+            None => window.shown().map(shown_together).unwrap_or_default(),
+        };
+        drawn.extend(window.preview.as_ref().map(|preview| preview.tab));
+        drawn
+    }
+
+    /// What is being printed in a window, or saved as a PDF (105), while it
+    /// is: of a page whose web view is its tab's still. (Of one that has
+    /// gone, nothing is being printed any longer.)
+    fn printing_in<'a>(&self, window: &'a Window) -> Option<&'a Printing> {
+        window
+            .printing
+            .as_ref()
+            .filter(|printing| self.web_views.get(&printing.web_view) == Some(&printing.tab))
+    }
+
+    /// Whether a page is being printed, or saved as a PDF, in any window
+    /// (105 §3.1): in the one it was printed from, where its tab has gone
+    /// to another since (097).
+    fn is_printing(&self, web_view: WebViewId) -> bool {
+        self.windows.values().any(|window| {
+            self.printing_in(window)
+                .is_some_and(|printing| printing.web_view == web_view)
+        })
+    }
+
+    /// Whether a tab's page may be printed now (105 §3.1): it is the page
+    /// its window shows, a page of the web that has committed, and nothing
+    /// is being printed in the window, nor this page anywhere. Its window
+    /// and web view; or the code to refuse with.
+    fn may_print(&self, tab_id: TabId) -> Result<(WindowId, WebViewId), &'static str> {
+        let tab = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
+        let window = self.windows.get(&tab.window).ok_or("tab.unknown")?;
+        if self.page_shown(tab.window) != Some(tab_id) || !tab.has_printable_page() {
+            return Err("print.no_page");
+        }
+        let web_view = tab.web_view.ok_or("print.no_page")?;
+        if self.printing_in(window).is_some() || self.is_printing(web_view) {
+            return Err("print.busy");
+        }
+        Ok((tab.window, web_view))
+    }
+
+    /// A tab's page as it may be printed now (105), with its names; or the
+    /// code to refuse with, as [`State::may_print`] says.
+    pub(crate) fn printable(&self, tab_id: TabId) -> Result<Printable, &'static str> {
+        let (window, web_view) = self.may_print(tab_id)?;
+        let tab = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
+        let page = tab.committed.as_ref().ok_or("print.no_page")?;
+        // Its title as its tab shows it, or its site: never the address,
+        // which can hold what a person typed, or a token (105 §3.2).
+        let title = tab.title.trim();
+        let name = if title.is_empty() {
+            page.site().unwrap_or_default()
+        } else {
+            title
+        };
+        // The system keeps a list of what it printed: a private window adds
+        // nothing of its pages to it (105 D3).
+        let job_name = if self.is_private(tab.login_set) {
+            String::new()
+        } else {
+            name.to_owned()
+        };
+        Ok(Printable {
+            tab: tab_id,
+            window,
+            web_view,
+            login_set: tab.login_set,
+            url: page.as_str().to_owned(),
+            name: name.to_owned(),
+            job_name,
+        })
+    }
+
+    /// Begins printing a page, or saving it as a PDF, as the download the
+    /// shell names `pdf` (105): nothing else is printed in its window until
+    /// it ends.
+    pub(crate) fn begin_printing(&mut self, page: &Printable, pdf: Option<u64>, by_page: bool) {
+        if let Some(window) = self.windows.get_mut(&page.window) {
+            window.printing = Some(Printing {
+                tab: page.tab,
+                web_view: page.web_view,
+                pdf,
+                by_page,
+                close_held: false,
+            });
+            self.dirty.insert(page.window);
+        }
+    }
+
+    /// A page asked to be printed, from a frame of `origin` (105 §3.4). The
+    /// page to print where the ask is honoured: the page is the one its
+    /// window shows, and may be printed; the frame that asked is of the
+    /// page's own site; nothing the page asks the person is shown in the
+    /// window; and the page has waited long enough since the last print it
+    /// asked for was closed. Counted when it is honoured, and only then.
+    pub(crate) fn print_asked(
+        &mut self,
+        web_view: WebViewId,
+        origin: &str,
+        now: Instant,
+    ) -> Option<Printable> {
+        let tab_id = self.tab_id_of(web_view)?;
+        let page = self.printable(tab_id).ok()?;
+        let tab = self.tabs.get(&tab_id)?;
+        // Of the page's own site: never a frame of another's (an
+        // advertisement's), nor one of no site's (a sandboxed frame, whose
+        // origin is "null"). The top frame's is the page's own, unless the
+        // ask is of a page that has gone.
+        let asker = Address::web(origin)?;
+        let committed = tab.committed.as_ref()?;
+        if asker.scheme() != committed.scheme() || asker.site() != committed.site() {
+            return None;
+        }
+        let window = self.windows.get(&page.window)?;
+        let asking = Self::pages_drawn(window)
+            .iter()
+            .filter_map(|drawn| self.tabs.get(drawn))
+            .any(|drawn| !drawn.prompts.is_empty());
+        if asking {
+            return None;
+        }
+        let asks = tab.print_asks;
+        if let Some(wait) = crate::print::wait_before(asks.honoured) {
+            let waited = asks
+                .since
+                .is_some_and(|since| now.saturating_duration_since(since) >= wait);
+            if !waited {
+                return None;
+            }
+        }
+        // Noted when it is honoured, as well as when its panel is closed:
+        // the closing replaces it before any ask is weighed again, and a
+        // page whose print ended unseen is not shut out for want of it.
+        if let Some(tab) = self.tabs.get_mut(&tab_id) {
+            tab.print_asks = PrintAsks {
+                honoured: asks.honoured.saturating_add(1),
+                since: Some(now),
+            };
+        }
+        Some(page)
+    }
+
+    /// The panel a web view's page was being printed with is closed (105),
+    /// and the window may print again. Printed, the page's asks are counted
+    /// from none again; not printed, a page that asked for it waits from
+    /// now. The tab to close, where its page asked to close it meanwhile.
+    pub(crate) fn print_ended(
+        &mut self,
+        web_view: WebViewId,
+        printed: bool,
+        now: Instant,
+    ) -> Option<TabId> {
+        let printing =
+            self.end_printing(|printing| printing.pdf.is_none() && printing.web_view == web_view)?;
+        let still = self.web_views.get(&printing.web_view) == Some(&printing.tab);
+        if let Some(tab) = self.tabs.get_mut(&printing.tab).filter(|_| still) {
+            if printed {
+                tab.print_asks = PrintAsks::default();
+            } else if printing.by_page {
+                tab.print_asks.since = Some(now);
+            }
+        }
+        (still && printing.close_held).then_some(printing.tab)
+    }
+
+    /// The download a page's PDF was being made as has ended (105 §3.3), and
+    /// its window may print again. The tab to close, where its page asked to
+    /// close it meanwhile.
+    pub(crate) fn pdf_ended(&mut self, download: u64) -> Option<TabId> {
+        let printing = self.end_printing(|printing| printing.pdf == Some(download))?;
+        let still = self.web_views.get(&printing.web_view) == Some(&printing.tab);
+        (still && printing.close_held).then_some(printing.tab)
+    }
+
+    /// Takes what a window was printing, where it is what `which` says.
+    fn end_printing(&mut self, which: impl Fn(&Printing) -> bool) -> Option<Printing> {
+        let (window_id, window) = self
+            .windows
+            .iter_mut()
+            .find(|(_, window)| window.printing.as_ref().is_some_and(&which))?;
+        let printing = window.printing.take();
+        self.dirty.insert(*window_id);
+        // Its tab may be in another window by now (097), which may print it
+        // again from now.
+        if let Some(tab) = printing
+            .as_ref()
+            .and_then(|printing| self.tabs.get(&printing.tab))
+        {
+            self.dirty.insert(tab.window);
+        }
+        printing
     }
 
     /// The window is a private one (037).
@@ -3299,6 +3585,7 @@ impl State {
                 layout,
                 preview: None,
                 quick: None,
+                printing: None,
             },
         );
         self.move_tab_to_window(tab_id, window, None)?;
@@ -5534,6 +5821,7 @@ impl State {
                 rows: BTreeMap::new(),
                 layout,
                 preview: None,
+                printing: None,
                 quick: Some(Quick {
                     tab,
                     from,
@@ -5841,7 +6129,21 @@ impl State {
     /// opened is not a page's to close.
     fn close_requested(&mut self, web_view: WebViewId) -> Option<WebViewId> {
         let tab_id = *self.web_views.get(&web_view)?;
-        if !self.tabs.get(&tab_id)?.opened_by_page {
+        let tab = self.tabs.get(&tab_id)?;
+        if !tab.opened_by_page {
+            return None;
+        }
+        // A page that is being printed, or saved as a PDF (105 §3.4), is
+        // closed when that ends: `print(); close();` would otherwise close
+        // it from under its print. Wherever it is printed: its tab may have
+        // gone to another window since (097).
+        if let Some(printing) = self
+            .windows
+            .values_mut()
+            .filter_map(|window| window.printing.as_mut())
+            .find(|printing| printing.web_view == web_view)
+        {
+            printing.close_held = true;
             return None;
         }
         self.close_tab(tab_id).flatten()
@@ -6418,6 +6720,9 @@ impl State {
             quick_window: false,
             closed: false,
             opened_windows: Vec::new(),
+            printable: self
+                .page_shown(window_id)
+                .is_some_and(|tab| self.may_print(tab).is_ok()),
         })
     }
 
@@ -6455,6 +6760,9 @@ impl State {
             space_icon: space.icon.clone(),
             quick_window: true,
             opened_windows: quick.opened.iter().map(|opened| opened.get()).collect(),
+            printable: self
+                .page_shown(window_id)
+                .is_some_and(|tab| self.may_print(tab).is_ok()),
             ..WindowSnapshot::default()
         })
     }

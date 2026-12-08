@@ -304,6 +304,23 @@ public nonisolated struct WTEngineEvent: Sendable {
     set {kind = .previewCameBack(newValue)}
   }
 
+  /// Since 1.90
+  public var printAsked: WTPrintAsked {
+    get {
+      if case .printAsked(let v)? = kind {return v}
+      return WTPrintAsked()
+    }
+    set {kind = .printAsked(newValue)}
+  }
+
+  public var printEnded: WTPrintEnded {
+    get {
+      if case .printEnded(let v)? = kind {return v}
+      return WTPrintEnded()
+    }
+    set {kind = .printEnded(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -350,6 +367,9 @@ public nonisolated struct WTEngineEvent: Sendable {
     /// Since 1.88
     case previewRequested(WTPreviewRequested)
     case previewCameBack(WTPreviewCameBack)
+    /// Since 1.90
+    case printAsked(WTPrintAsked)
+    case printEnded(WTPrintEnded)
 
   }
 
@@ -1014,13 +1034,49 @@ public nonisolated struct WTPreviewCameBack: Sendable {
   public init() {}
 }
 
+/// Since 1.90. A page called `window.print()` (105 §3.4), which the adapter's
+/// script made an ask. `origin` is the origin of the frame that asked, as the
+/// engine says it (`scheme://host`, with a port that is not the scheme's;
+/// "null" for an origin that is no site's, a sandboxed frame's), and
+/// `top_frame` whether that frame is the page's top frame. The core decides
+/// whether the person is shown the panel; the page is told nothing either
+/// way.
+public nonisolated struct WTPrintAsked: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var origin: String = String()
+
+  public var topFrame: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.90. The panel ShowPrint asked for is closed (105): the page was
+/// printed, or the person closed it without printing. Said for the web view
+/// ShowPrint named, even where it has been destroyed since.
+public nonisolated struct WTPrintEnded: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var printed: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "webtiger.core.v1"
 
 nonisolated extension WTEngineEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EngineEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_view_id\0\u{3}navigation_started\0\u{3}navigation_committed\0\u{3}navigation_finished\0\u{3}navigation_failed\0\u{3}address_changed\0\u{3}title_changed\0\u{3}progress_changed\0\u{3}history_changed\0\u{3}renderer_gone\0\u{3}new_window_requested\0\u{3}close_requested\0\u{3}outside_link_requested\0\u{3}find_result\0\u{3}download_requested\0\u{3}download_progress\0\u{3}download_finished\0\u{3}download_failed\0\u{3}permission_requested\0\u{3}permission_withdrawn\0\u{3}dialog_requested\0\u{3}sign_in_requested\0\u{3}link_open_requested\0\u{3}search_requested\0\u{3}icon_received\0\u{3}icon_named\0\u{3}page_activity_changed\0\u{3}secure_first_requested\0\u{3}preview_requested\0\u{3}preview_came_back\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_view_id\0\u{3}navigation_started\0\u{3}navigation_committed\0\u{3}navigation_finished\0\u{3}navigation_failed\0\u{3}address_changed\0\u{3}title_changed\0\u{3}progress_changed\0\u{3}history_changed\0\u{3}renderer_gone\0\u{3}new_window_requested\0\u{3}close_requested\0\u{3}outside_link_requested\0\u{3}find_result\0\u{3}download_requested\0\u{3}download_progress\0\u{3}download_finished\0\u{3}download_failed\0\u{3}permission_requested\0\u{3}permission_withdrawn\0\u{3}dialog_requested\0\u{3}sign_in_requested\0\u{3}link_open_requested\0\u{3}search_requested\0\u{3}icon_received\0\u{3}icon_named\0\u{3}page_activity_changed\0\u{3}secure_first_requested\0\u{3}preview_requested\0\u{3}preview_came_back\0\u{3}print_asked\0\u{3}print_ended\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1406,6 +1462,32 @@ nonisolated extension WTEngineEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
           self.kind = .previewCameBack(v)
         }
       }()
+      case 31: try {
+        var v: WTPrintAsked?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .printAsked(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .printAsked(v)
+        }
+      }()
+      case 32: try {
+        var v: WTPrintEnded?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .printEnded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .printEnded(v)
+        }
+      }()
       default: break
       }
     }
@@ -1535,6 +1617,14 @@ nonisolated extension WTEngineEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .previewCameBack?: try {
       guard case .previewCameBack(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
+    }()
+    case .printAsked?: try {
+      guard case .printAsked(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
+    }()
+    case .printEnded?: try {
+      guard case .printEnded(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
     }()
     case nil: break
     }
@@ -2631,6 +2721,71 @@ nonisolated extension WTPreviewCameBack: SwiftProtobuf.Message, SwiftProtobuf._M
 
   public static func ==(lhs: WTPreviewCameBack, rhs: WTPreviewCameBack) -> Bool {
     if lhs.url != rhs.url {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTPrintAsked: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PrintAsked"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}origin\0\u{3}top_frame\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.origin) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.topFrame) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.origin.isEmpty {
+      try visitor.visitSingularStringField(value: self.origin, fieldNumber: 1)
+    }
+    if self.topFrame != false {
+      try visitor.visitSingularBoolField(value: self.topFrame, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTPrintAsked, rhs: WTPrintAsked) -> Bool {
+    if lhs.origin != rhs.origin {return false}
+    if lhs.topFrame != rhs.topFrame {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTPrintEnded: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PrintEnded"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}printed\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.printed) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.printed != false {
+      try visitor.visitSingularBoolField(value: self.printed, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTPrintEnded, rhs: WTPrintEnded) -> Bool {
+    if lhs.printed != rhs.printed {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

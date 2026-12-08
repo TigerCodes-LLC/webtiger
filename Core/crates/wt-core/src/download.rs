@@ -36,6 +36,25 @@ pub fn download_file_name(suggested: &str, address: &str, mime_type: &str) -> St
     shorten(&name)
 }
 
+/// The name to save a page under as a file of its own, such as a PDF of it
+/// (105 §3.2): what the page is called, made safe as a suggested name is,
+/// and ending as its kind of file says, whatever dots are in it already. A
+/// slash in it is no folder: it is kept, as a dash. Where nothing of it is
+/// left, the page is named as a download with nothing suggested is.
+#[must_use]
+pub fn page_file_name(name: &str, address: &str, mime_type: &str) -> String {
+    let kept = clean(&name.replace(['/', '\\'], "-"));
+    let named = match ending_of(mime_type) {
+        Some(ending)
+            if !kept.is_empty() && !kept.to_lowercase().ends_with(&format!(".{ending}")) =>
+        {
+            format!("{kept}.{ending}")
+        }
+        _ => kept,
+    };
+    download_file_name(&named, address, mime_type)
+}
+
 /// A suggested name with everything unsafe taken out of it. Empty when
 /// nothing is left.
 fn clean(suggested: &str) -> String {
@@ -311,6 +330,32 @@ mod tests {
         assert_eq!(kind("blob", "application/octet-stream"), "blob");
         assert_eq!(kind("report.docx", "application/pdf"), "report.docx");
         assert_eq!(kind("CON", "text/plain"), "CON_.txt");
+    }
+
+    #[test]
+    fn a_page_is_named_by_what_it_is_called_and_ends_as_its_kind_says() {
+        let page = "https://shop.example.com/orders/42?token=secret";
+        let pdf = |name: &str| page_file_name(name, page, "application/pdf");
+        assert_eq!(pdf("Your order"), "Your order.pdf");
+        // A dot in a name is not an ending; an ending of the kind's own is.
+        assert_eq!(pdf("Version 1.2 notes"), "Version 1.2 notes.pdf");
+        assert_eq!(pdf("report.PDF"), "report.PDF");
+        // A slash is no folder, and what a name may not hold is taken out.
+        assert_eq!(pdf("Q3 / Q4: results"), "Q3 - Q4 results.pdf");
+        assert_eq!(pdf(r"C:\temp\x"), "C-temp-x.pdf");
+        assert_eq!(pdf("  .hidden  "), "hidden.pdf");
+        assert_eq!(pdf("CON"), "CON_.pdf");
+        // With nothing of it left, as a download with nothing suggested.
+        assert_eq!(pdf("???"), "42.pdf");
+        assert_eq!(pdf(""), "42.pdf");
+        assert_eq!(
+            page_file_name("<>", "https://shop.example.com/", "application/pdf"),
+            "download.pdf"
+        );
+        // Long, it is cut in the name and not in its ending.
+        let long = pdf(&"a".repeat(300));
+        assert_eq!(long.len(), 200);
+        assert!(long.ends_with("a.pdf"));
     }
 
     #[test]

@@ -19,7 +19,7 @@ pub use address::{
     Address, AddressError, Input, Security, classify, registrable_domain_of, search_address,
 };
 pub use clock::{Clock, ManualClock, SystemClock, Timestamp};
-pub use download::download_file_name;
+pub use download::{download_file_name, page_file_name};
 pub use guard::{GuardSwitches, SaidBy, SwitchesSay};
 pub use id::{GroupId, IdMint, LoginSetId, SpaceId, SubscriptionId, TabId, WebViewId, WindowId};
 pub use link_rule::{

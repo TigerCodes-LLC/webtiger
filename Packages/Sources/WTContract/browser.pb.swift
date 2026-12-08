@@ -1274,6 +1274,17 @@ public nonisolated struct WTWindowSnapshot: @unchecked Sendable {
     set {_uniqueStorage()._openedWindows = newValue}
   }
 
+  /// Since 1.90. Whether the page the window shows may be printed, or saved
+  /// as a PDF, now (105): a page of the web that has committed, in a window
+  /// where nothing is being printed or saved so. The page the window shows
+  /// is its Preview's where it has one, a Quick window's one page, and the
+  /// tab in front otherwise (in a split, the page in use). A shell makes
+  /// its Print and Save as PDF unavailable where it may not.
+  public var printable: Bool {
+    get {_storage._printable}
+    set {_uniqueStorage()._printable = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4237,6 +4248,47 @@ public nonisolated struct WTRemoveLinkRule: Sendable {
   public init() {}
 }
 
+/// Prints the page a tab shows: the core asks the shell for the system's
+/// panel (ShowPrint), and nothing else is printed in the tab's window until
+/// the shell says the panel was closed (PrintEnded). Answered Ack once the
+/// panel is shown, or with the shell's code where it could not be. Refused:
+/// "print.no_page" where the page may not be printed
+/// (WindowSnapshot.printable), "print.busy" where something is being printed
+/// or saved as a PDF in the tab's window, "tab.unknown".
+public nonisolated struct WTPrintPage: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Saves the page a tab shows as a PDF, which is a download (105 §3.3).
+/// `download_id` is the shell's own name for the download it will be, as in
+/// DownloadRequested: the core writes the download's record under a name it
+/// makes from the page's title, asks the shell for the file (SavePdf), and
+/// the download ends as any does. Answered Ack once the shell has begun,
+/// or with the shell's code where it could not begin (the download then
+/// ends as failed). Refused as PrintPage is, and "download.exists" where
+/// the shell's name is of a download that is coming.
+public nonisolated struct WTSavePageAsPdf: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
+
+  public var downloadID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "webtiger.core.v1"
@@ -5293,7 +5345,7 @@ nonisolated extension WTIcon: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".WindowSnapshot"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0\u{1}printable\0")
 
   fileprivate class _StorageClass {
     var _windowID: UInt64 = 0
@@ -5316,6 +5368,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
     var _quickWindow: Bool = false
     var _closed: Bool = false
     var _openedWindows: [UInt64] = []
+    var _printable: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5346,6 +5399,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       _quickWindow = source._quickWindow
       _closed = source._closed
       _openedWindows = source._openedWindows
+      _printable = source._printable
     }
   }
 
@@ -5384,6 +5438,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         case 18: try { try decoder.decodeSingularBoolField(value: &_storage._quickWindow) }()
         case 19: try { try decoder.decodeSingularBoolField(value: &_storage._closed) }()
         case 20: try { try decoder.decodeRepeatedUInt64Field(value: &_storage._openedWindows) }()
+        case 21: try { try decoder.decodeSingularBoolField(value: &_storage._printable) }()
         default: break
         }
       }
@@ -5456,6 +5511,9 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       if !_storage._openedWindows.isEmpty {
         try visitor.visitPackedUInt64Field(value: _storage._openedWindows, fieldNumber: 20)
       }
+      if _storage._printable != false {
+        try visitor.visitSingularBoolField(value: _storage._printable, fieldNumber: 21)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5485,6 +5543,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         if _storage._quickWindow != rhs_storage._quickWindow {return false}
         if _storage._closed != rhs_storage._closed {return false}
         if _storage._openedWindows != rhs_storage._openedWindows {return false}
+        if _storage._printable != rhs_storage._printable {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -10165,6 +10224,71 @@ nonisolated extension WTRemoveLinkRule: SwiftProtobuf.Message, SwiftProtobuf._Me
 
   public static func ==(lhs: WTRemoveLinkRule, rhs: WTRemoveLinkRule) -> Bool {
     if lhs.id != rhs.id {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTPrintPage: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PrintPage"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTPrintPage, rhs: WTPrintPage) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTSavePageAsPdf: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SavePageAsPdf"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{3}download_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.downloadID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    if self.downloadID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.downloadID, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTSavePageAsPdf, rhs: WTSavePageAsPdf) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.downloadID != rhs.downloadID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -243,6 +243,23 @@ public nonisolated struct WTHostRequest: Sendable {
     set {kind = .loginSetClear(newValue)}
   }
 
+  /// Since 1.90
+  public var showPrint: WTShowPrint {
+    get {
+      if case .showPrint(let v)? = kind {return v}
+      return WTShowPrint()
+    }
+    set {kind = .showPrint(newValue)}
+  }
+
+  public var savePdf: WTSavePdf {
+    get {
+      if case .savePdf(let v)? = kind {return v}
+      return WTSavePdf()
+    }
+    set {kind = .savePdf(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -285,6 +302,9 @@ public nonisolated struct WTHostRequest: Sendable {
     case loginSetDelete(WTLoginSetDelete)
     /// Since 1.79
     case loginSetClear(WTLoginSetClear)
+    /// Since 1.90
+    case showPrint(WTShowPrint)
+    case savePdf(WTSavePdf)
 
   }
 
@@ -977,13 +997,58 @@ public nonisolated struct WTLoginSetClear: Sendable {
   fileprivate var _loginSet: WTLoginSet? = nil
 }
 
+/// Shows the system's panel for printing a web view's page, over the page's
+/// window. `job_name` is what the system is to call the job, made by the
+/// core: empty where the page's own must not be said (a private window's),
+/// and the shell names the job with a word of its own. Answered Ack once the
+/// panel is shown, or "print.failed" where it cannot be. When the panel is
+/// closed, the shell says so (PrintEnded): a person may keep it open for as
+/// long as they like, and a host request is answered at once. A shell that
+/// shows no panel (fake mode) answers Ack, and says at once that the panel
+/// was closed without printing.
+public nonisolated struct WTShowPrint: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var webViewID: UInt64 = 0
+
+  public var jobName: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Saves a web view's page as a PDF, laid out in pages as for printing, into
+/// the system's place for downloads under `file_name`: the core's, safe to
+/// write as it is, with " (2)" and so on added where it is taken. The
+/// download `download_id` names is the shell's own, from SavePageAsPdf.
+/// Answered Ack once begun; the download then ends as any does, with
+/// DownloadFinished or DownloadFailed.
+public nonisolated struct WTSavePdf: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var downloadID: UInt64 = 0
+
+  public var webViewID: UInt64 = 0
+
+  public var fileName: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "webtiger.core.v1"
 
 nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0\u{1}fetch\0\u{3}login_set_delete\0\u{3}login_set_clear\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0\u{1}fetch\0\u{3}login_set_delete\0\u{3}login_set_clear\0\u{3}show_print\0\u{3}save_pdf\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1290,6 +1355,32 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
           self.kind = .loginSetClear(v)
         }
       }()
+      case 24: try {
+        var v: WTShowPrint?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .showPrint(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .showPrint(v)
+        }
+      }()
+      case 25: try {
+        var v: WTSavePdf?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .savePdf(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .savePdf(v)
+        }
+      }()
       default: break
       }
     }
@@ -1392,6 +1483,14 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .loginSetClear?: try {
       guard case .loginSetClear(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+    }()
+    case .showPrint?: try {
+      guard case .showPrint(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+    }()
+    case .savePdf?: try {
+      guard case .savePdf(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
     }()
     case nil: break
     }
@@ -2515,6 +2614,81 @@ nonisolated extension WTLoginSetClear: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
   public static func ==(lhs: WTLoginSetClear, rhs: WTLoginSetClear) -> Bool {
     if lhs._loginSet != rhs._loginSet {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTShowPrint: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ShowPrint"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_view_id\0\u{3}job_name\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.webViewID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.jobName) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.webViewID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.webViewID, fieldNumber: 1)
+    }
+    if !self.jobName.isEmpty {
+      try visitor.visitSingularStringField(value: self.jobName, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTShowPrint, rhs: WTShowPrint) -> Bool {
+    if lhs.webViewID != rhs.webViewID {return false}
+    if lhs.jobName != rhs.jobName {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTSavePdf: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SavePdf"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}download_id\0\u{3}web_view_id\0\u{3}file_name\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.downloadID) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.webViewID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.fileName) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.downloadID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.downloadID, fieldNumber: 1)
+    }
+    if self.webViewID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.webViewID, fieldNumber: 2)
+    }
+    if !self.fileName.isEmpty {
+      try visitor.visitSingularStringField(value: self.fileName, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTSavePdf, rhs: WTSavePdf) -> Bool {
+    if lhs.downloadID != rhs.downloadID {return false}
+    if lhs.webViewID != rhs.webViewID {return false}
+    if lhs.fileName != rhs.fileName {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

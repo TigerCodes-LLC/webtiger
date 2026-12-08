@@ -222,6 +222,9 @@ class AdapterTestCase: XCTestCase {
             // to the site its link was pressed in (100).
             case .previewRequested: "preview"
             case .previewCameBack: "preview came back"
+            // A page's print(), and a print's panel closed (105).
+            case .printAsked: "print asked"
+            case let .printEnded(ended): ended.printed ? "printed" : "not printed"
             // An engine that hands over a page's icon (046). WebKit hands none.
             case .iconReceived: "icon"
             // What the page is doing that keeps its tab awake (052).
