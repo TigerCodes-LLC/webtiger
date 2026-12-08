@@ -100,5 +100,5 @@ Version 1 (002 §6), unchanged: one Space and one login set; its Sites the favou
 - [ ] The owner's word on §6.
 - [x] The core and the command line (step 1).
 - [x] The import page's words (step 2).
-- [ ] The gate.
-- [ ] 000's W7 paragraph and 001, as each step is built.
+- [x] The gate over both steps: every stage of `Tools/test.sh all` green, and `android-device`, on 2026-12-07: `lint`, `core` (1289, and the strings tool's 30), `unit` (684 on the Mac), `build`, the Mac's UI suite (112), `ios` (658 on the iPhone simulator), the iPhone's UI suite (87), `android` (783 and 45 on the JVM) and `android-device` (288 on the emulator).
+- [x] 000's W7 paragraph and 001, as each step is built.
