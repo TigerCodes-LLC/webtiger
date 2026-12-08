@@ -41,6 +41,7 @@ import com.tigercodes.webtiger.core.v1.LoadInTheClear
 import com.tigercodes.webtiger.core.v1.LoadState
 import com.tigercodes.webtiger.core.v1.NavigationCommand
 import com.tigercodes.webtiger.core.v1.OpenAddress
+import com.tigercodes.webtiger.core.v1.OpenShared
 import com.tigercodes.webtiger.core.v1.OpenTab
 import com.tigercodes.webtiger.core.v1.Pane
 import com.tigercodes.webtiger.core.v1.PrintPage
@@ -229,6 +230,7 @@ class BrowserModel(
             // Words another app handed over before there was a window to search in (028).
             wordsWaiting.also { wordsWaiting = null }?.let(::searchFor)
             addressesWaiting.toList().also { addressesWaiting.clear() }.forEach(::openFromOutside)
+            sharedWaiting.toList().also { sharedWaiting.clear() }.forEach(::openShared)
             // What the launcher's shortcuts asked before there was a window (103), in order.
             asksWaiting.toList().also { asksWaiting.clear() }.forEach { it() }
         } catch (_: CoreError) {
@@ -282,6 +284,25 @@ class BrowserModel(
             return
         }
         session.send(Request(open_address = OpenAddress(window_id = opened.windowId, url = address)))
+    }
+
+    /** Texts other apps shared while the window was not open yet: handed on when it is, in order (107). */
+    private val sharedWaiting = mutableListOf<String>()
+
+    /**
+     * Another app shared text with WebTiger (107): a page's address, often with words around
+     * it, or only words. The core is told, with the window it is for, and the text as it was
+     * shared: whether there is an address in it to open, or words to search for, and where
+     * either opens, is the core's. Nothing is made of it here. The window draws no Quick window.
+     */
+    fun openShared(text: String) {
+        val opened = window
+        if (opened == null) {
+            // Each of them is something somebody shared: none is dropped for a later one.
+            sharedWaiting += text
+            return
+        }
+        session.send(Request(open_shared = OpenShared(window_id = opened.windowId, text = text)))
     }
 
     /** What the launcher's shortcuts asked while the window was not open yet: done when it is, in order (103). */

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Step 1 built (contract 1.92): the core's rule, `OpenShared`.** Android's share sheet (step 2) is next. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Built on Android (steps 1 and 2, contract 1.92): the core's rule, `OpenShared`, and WebTiger in Android's share sheet.** Apple's systems are later steps. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "share in and out". This is the "in": another app sharing a page, or some words, with WebTiger by the system's own way of sharing. The "out" is [106](106-sharing-a-page.md) |
 | **Builds on** | [031](031-links-from-other-apps.md): an address from another app, opened as a link pressed there; with [087](087-link-rules.md)'s rules, [068](068-link-cleaning.md)'s cleaning and [101](101-the-quick-window.md)'s Quick window. [028](028-search-from-other-apps.md): another app's words, always searched for, and the way Android's window is handed what comes from outside |
 | **Last updated** | 2026-12-08 |
@@ -98,6 +98,6 @@ Recommendations, put to the owner in 000 §11.1 and built on until they say othe
 
 - [ ] The owner's word on §6.
 - [x] The core and the contract (step 1): `Address::first_web_in`, with its table of 38 texts in `wt-core`; `OpenShared`, answered by the code that answers `OpenAddress` and `SearchWords`, with five tests through `FakeShell` (`wt-app/tests/open_shared.rs`). Thirteen mutants of the rule and of the request, each killed by the test meant for it.
-- [ ] Android (step 2).
+- [x] Android (step 2): `SharedTextActivity` in the manifest for a "send" of plain text; the window's `ACTION_OPEN_SHARED`; the model's `openShared`, with what waits for the window. On the JVM, nine tests (`SharedTextTest`) and one through the real core (`ThroughTheCoreTest`); on a device, one (`AppSharedTextTest`). Fifteen mutants of the entry, the window, the model and the manifest, each killed by the test meant for it.
 - [ ] The gate over each step.
 - [ ] 000's W7 paragraph and 001, as each step is built.

@@ -239,6 +239,36 @@ class ThroughTheCoreTest {
         }
 
     /**
+     * Text another app shared (107), through the real core: the window's model hands it on as
+     * it was shared, and the core opens the first address of the web in it in a new tab in
+     * front, as a link from another app, and nothing else of the text; with none, it searches
+     * for the text. Nothing is fetched: the web view here is the test's.
+     */
+    @Test
+    fun sharedTextOpensTheFirstAddressOfTheWebInItOrIsSearchedFor() =
+        runBlocking {
+            val model = BrowserModel(session())
+            onMain { model.open() }
+            await("the window's first snapshot") { model.tab.tab_id != 0L }
+            val first = onMain { model.tab.tab_id }
+
+            onMain { model.openShared("A story worth reading: javascript:alert(1) example.org (https://example.com/story?id=7).") }
+
+            await("the address reaching a web view") { pages.made.size == 1 && pages.made[0].loaded.isNotEmpty() }
+            assertEquals(listOf("https://example.com/story?id=7"), pages.made[0].loaded)
+            await("the new tab in front, saying where it was sent") {
+                model.tabs.size == 2 && model.tab.tab_id != first && model.address.url == "https://example.com/story?id=7"
+            }
+            assertEquals("after the tab that was in front", first, onMain { model.tabs.first().tab_id })
+
+            onMain { model.openShared("  tigers in\nthe wild ") }
+
+            await("the search reaching its web view") { pages.made.size == 2 && pages.made[1].loaded.isNotEmpty() }
+            assertEquals("no address of the web: searched for", listOf("https://duckduckgo.com/?q=tigers+in+the+wild"), pages.made[1].loaded)
+            assertEquals(3, onMain { model.tabs.size })
+        }
+
+    /**
      * A link pressed in another app (031), through the real core: the window's model hands the
      * address on, and the core opens a new tab in front and asks its web view for that
      * address, as it was given. What is no address of the web opens nothing: it is not mended,

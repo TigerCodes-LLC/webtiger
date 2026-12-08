@@ -126,9 +126,9 @@ class MainActivity : ComponentActivity() {
         // whose session has no sharer: a page shared there goes to the session's own clipboard.
         sharer = session.getOrNull()?.sharer?.also { own -> own.starter = { chooser -> startActivity(chooser) } }
         val window = ViewModelProvider(this)[WindowHolder::class.java]
-        // Started with what another app handed over, words to search for (028) or an address
-        // to open (031), or by a shortcut of the launcher (103): the core is asked once the
-        // window is open. Not when the window is being made again from what it was: it was
+        // Started with what another app handed over, words to search for (028), an address
+        // to open (031) or text it shared (107), or by a shortcut of the launcher (103): the
+        // core is asked once the window is open. Not when the window is being made again from what it was: it was
         // asked then.
         if (savedInstanceState == null) {
             session.getOrNull()?.let { running ->
@@ -187,8 +187,8 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = keys.handle(event) || super.dispatchKeyEvent(event)
 
     /**
-     * What another app handed over while the window is there, words (028) or an address (031),
-     * or what a shortcut of the launcher asks (103): the window comes forward, and the core is
+     * What another app handed over while the window is there, words (028), an address (031) or
+     * text it shared (107), or what a shortcut of the launcher asks (103): the window comes forward, and the core is
      * asked. It goes to the app's first window, and never to a private one (037): when a
      * private window is what is shown, the first window is shown again, with what was handed
      * over; the private one stays open behind. A shortcut for a private window shows one.
@@ -338,6 +338,27 @@ class MainActivity : ComponentActivity() {
             intent.getStringExtra(EXTRA_WORDS)?.takeIf { it.isNotBlank() }?.let(model::searchFor)
         }
 
+        /** The text of [ACTION_OPEN_SHARED]. */
+        const val EXTRA_SHARED = "webtiger.shared.text"
+
+        /**
+         * Open what another app shared (107): what [SharedTextActivity] starts the window with.
+         * The text is handed to the core as it was shared: whether there is an address in it to
+         * open, or words to search for, is the core's to say.
+         */
+        const val ACTION_OPEN_SHARED = "com.tigercodes.webtiger.action.OPEN_SHARED"
+
+        /** The text another app shared that an intent carries. Null for any other intent, and for one that carries none. */
+        fun shared(intent: Intent?): String? {
+            if (intent?.action != ACTION_OPEN_SHARED) return null
+            return intent.getStringExtra(EXTRA_SHARED)?.takeIf { it.isNotBlank() }
+        }
+
+        /** Hands the text another app shared to a window's model. An intent that carries none does nothing. */
+        fun openShared(intent: Intent?, model: BrowserModel) {
+            shared(intent)?.let(model::openShared)
+        }
+
         /**
          * How long an address from another app may be to be handed on (031). One that is longer
          * is not handed on at all: a part of an address is another address.
@@ -364,8 +385,8 @@ class MainActivity : ComponentActivity() {
         }
 
         /**
-         * Hands a window's model what an intent carries from another app: words, or an address;
-         * or what a shortcut of the launcher asks of it (103). Not when the system is making the
+         * Hands a window's model what an intent carries from another app: words, an address, or
+         * text it shared; or what a shortcut of the launcher asks of it (103). Not when the system is making the
          * window again from the list of recent apps: the intent it brings then is the one the
          * window was first started with, and what that carried was handed over the first time.
          */
@@ -373,6 +394,7 @@ class MainActivity : ComponentActivity() {
             if (intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
             searchWords(intent, model)
             openAddress(intent, model)
+            openShared(intent, model)
             // What a shortcut of the launcher asks of the first window (103). A private
             // window is the activity's to show.
             val asked = Shortcuts.asked(intent)
@@ -381,9 +403,11 @@ class MainActivity : ComponentActivity() {
                 is ShortcutAsk.ShowSpace -> model.showSpaceFromOutside(asked.id)
                 ShortcutAsk.NewPrivateWindow, null -> Unit
             }
-            // Whether there was anything for the first window: words, an address, or a shortcut's ask.
+            // Whether there was anything for the first window: words, an address, shared text,
+            // or a shortcut's ask.
             return (intent?.action == ACTION_SEARCH_WORDS && !intent.getStringExtra(EXTRA_WORDS).isNullOrBlank()) ||
                 address(intent) != null ||
+                shared(intent) != null ||
                 asked == ShortcutAsk.NewTab ||
                 asked is ShortcutAsk.ShowSpace
         }

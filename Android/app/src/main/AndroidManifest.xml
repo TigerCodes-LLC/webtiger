@@ -113,5 +113,24 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- WebTiger in other apps' share sheet (107), for text that is shared: a page's address,
+             often with words around it, or only words. The activity shows nothing: it hands the
+             text to the app's window, for the core to open the address of the web in it, or to
+             search for the words, and goes. It has no label of its own: the sheet names it as
+             the app, with the app's icon. Its task is no task of the window's, as the item of
+             selected text's is not, and for the same reason. -->
+        <activity
+            android:name=".SharedTextActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
