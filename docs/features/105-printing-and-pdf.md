@@ -145,5 +145,5 @@ Step 1's, built; the rest planned.
 - [x] The core and the contract (step 1): contract 1.90; `print.rs` in `wt-app`, the model's rules, the PDF as a download, the core thread's publishing after an answer; 26 + 3 tests; 50 mutants.
 - [ ] Apple's adapter, the Mac, the iPhone and the iPad (step 2).
 - [ ] Android (step 3).
-- [ ] The gate over each step.
+- [ ] The gate over each step. Step 1's, gate 133, on 2026-12-07 and 2026-12-08: every stage of `Tools/test.sh all` green, and `android-device`: `lint`, `core` (1318, 29 of them new, and the strings tool's 30), `unit` (684 on the Mac), `build`, the Mac's UI suite (112; it ran twice, the first time failing one test whose click on a window landed on the edge of another app's window floating over the screen, which XCUITest named; that test then passed alone, and the whole suite again), `ios` (658 on the iPhone simulator), the iPhone's UI suite (87), `android` (783 and 45 on the JVM) and `android-device` (288 on the emulator).
 - [ ] 000's W7 paragraph and 001, as each step is built (step 1's written).
