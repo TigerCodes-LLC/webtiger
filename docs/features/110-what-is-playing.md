@@ -48,6 +48,8 @@ Paused in the page itself, by its own controls or its own script, a tab plays no
 
 **Play** (`PlaySound`): the core marks the tab asked to play, and asks the engine; the script plays again the players it paused, where they are still in the page. When the page next says what it does, the ask is answered: playing, the row shows it so; playing nothing (a player that is gone, or that the engine would not start again), the row goes. Refused where the tab was not paused from the window (`sound.none`).
 
+The core waits for that word, so the adapter owes it: each frame told to play says what it then plays once its players have started or would not, and the adapter passes it on even where it is what it said before. Where no frame was paused, the adapter says what the page does at once; where a frame told to play says nothing (it went meanwhile), it says what the page does after two seconds.
+
 **An engine that does not** (an adapter that has no way to yet says `host.unsupported`; a web view that is gone, `webview.unknown`): what the person asked is taken back, unless the page has said something of its sound meanwhile, and the request is answered with the engine's refusal. No window says a tab is paused whose page was not.
 
 The page sees its players paused and played, as by their own controls. Nothing of what plays is read: the script says yes or no, as it does for 052.
@@ -115,5 +117,5 @@ Contract 1.94 adds:
 - [ ] Apple's systems (step 3).
 - [ ] The words, in `Localization/strings.json`: `error.sound.none` with step 1; the row's and the commands' with the shells'.
 - [x] 000 §11.1: §6's choices.
-- [ ] The gate over each step.
+- [ ] The gate over each step. Step 1: gate 143, on 2026-12-09, every stage on its first run: `lint`, `core` (1352, 9 of them new, and the strings tool's 34; with the fast path's tests under change made to wait for their threads, after one of them failed once in a run of the core's tests before the commit), `unit` (726 on the Mac), `build`, the Mac's UI suite (121), `ios` (690 on the iPhone simulator), the iPhone's UI suite (89), `android` (820 and 45 on the JVM, run, as the contract they are built from had changed) and `android-device` (296 on the emulator).
 - [ ] 000's W7 paragraph and 001, as each step is built.
