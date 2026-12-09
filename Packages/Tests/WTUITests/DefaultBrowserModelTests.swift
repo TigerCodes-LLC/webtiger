@@ -334,6 +334,15 @@ final class DefaultBrowserModelTests: XCTestCase {
                 // The system's own is not read here: only which it is.
                 XCTAssertTrue(BrowserSession.systemBrowser(fake: false, environment: [:]) is MacBrowser)
                 XCTAssertTrue(BrowserSession.systemBrowser(fake: false, environment: ["WEBTIGER_FAKE_DEFAULT_BROWSER": "no"]) is MacBrowser)
+                // A profile is the app on data of its own: the system's browser is left alone
+                // there too, and a run on one is asked nothing at its first start.
+                let profiled = BrowserSession.systemBrowser(fake: false, environment: ["WEBTIGER_PROFILE": "ui-test-session"])
+                XCTAssertTrue(profiled is StandInBrowser, "a profile never reads the system")
+                XCTAssertEqual(profiled.state(), .isDefault)
+                XCTAssertTrue(
+                    BrowserSession.systemBrowser(fake: false, environment: ["WEBTIGER_PROFILE": "not a name"]) is MacBrowser,
+                    "a name that is no profile's is the usual folder: the app itself"
+                )
             #else
                 for fake in [true, false] {
                     let browser = BrowserSession.systemBrowser(fake: fake, environment: ["WEBTIGER_FAKE_DEFAULT_BROWSER": "no"])

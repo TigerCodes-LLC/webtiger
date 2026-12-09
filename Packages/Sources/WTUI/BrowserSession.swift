@@ -211,11 +211,14 @@ public final class BrowserSession {
 
         /// What the session reads the default browser from (109). On a Mac, the system; in fake
         /// mode a stand-in, which says that WebTiger is the default unless a suite said otherwise
-        /// (`WEBTIGER_FAKE_DEFAULT_BROWSER=no`, §3.8). On an iPhone and an iPad, unavailable, in
-        /// fake mode as for real: nothing of the system's is read there (§3.7).
+        /// (`WEBTIGER_FAKE_DEFAULT_BROWSER=no`, §3.8). On a profile too: the app runs there on
+        /// data of its own, for a test that outlives a quit or to leave one's own data alone,
+        /// and the system's browser is the person's, which a run on a profile neither asks to
+        /// change nor goes by. On an iPhone and an iPad, unavailable, in fake mode as for real:
+        /// nothing of the system's is read there (§3.7).
         static func systemBrowser(fake: Bool, environment: [String: String]) -> any SystemBrowser {
             #if os(macOS)
-                if fake {
+                if fake || profileName(environment["WEBTIGER_PROFILE"]) != nil {
                     return StandInBrowser(saying: StandInBrowser.says(environment: environment))
                 }
                 return MacBrowser()

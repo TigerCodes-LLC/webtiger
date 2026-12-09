@@ -88,6 +88,8 @@ The shell says unavailable, always, until Apple grants the browser entitlement: 
 
 No test may put a dialog of the system's on the screen or start another app. And a suite's run must not depend on which browser the machine has. So **fake mode never reads the system, and never asks it.** A stand-in of the shell's says that WebTiger is the default browser, unless a suite says otherwise (`WEBTIGER_FAKE_DEFAULT_BROWSER=no`; on Android `--es webtiger.fake.default_browser no`). Asked, by either way, the stand-in answers yes at once: the state said becomes the default, and nothing of the system's is shown. An iPhone and an iPad say unavailable in fake mode as for real: their shell reads nothing of the system's to begin with (§3.7).
 
+**A profile** (`WEBTIGER_PROFILE`) is the app itself on data of its own: for a test that must outlive a quit, and for running the app without touching one's own data. The system's choice of browser is the person's own, so a run on a profile has the same stand-in as fake mode, and neither reads the system nor asks it. The Mac's UI suite found this: in gate 142's first run, the four tests that start the app on a fresh profile met this question as a sheet, after the one of where searches go (the copy of the app a suite runs is not the Mac's browser), and could not type where they meant to.
+
 ### 3.9 Words
 
 The question's heading, its sentence and its two buttons, and the command, in `Localization/strings.json`. The two refusals have no words: they are never shown, as a shell offers only what the core says it may.
