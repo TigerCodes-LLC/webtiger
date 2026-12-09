@@ -48,21 +48,32 @@ public final class BrowserSession {
     /// How a window's Share… shares a page (106): the system's own way in the app, and a
     /// clipboard of the app's own in fake mode and in every session a test makes.
     let sharing: PageSharing
+    /// What the session reads the default browser from, and asks the system by (109): on a
+    /// Mac, the system's own in the app; a stand-in in fake mode and in every session a test
+    /// makes, which reads and asks nothing of the system's.
+    let systemBrowser: any SystemBrowser
+    /// The app's becoming active, listened for on a Mac to say again what the system says of
+    /// the default browser (109).
+    var becomingActive: (any NSObjectProtocol)?
 
     /// A session over a core that is already running. Tests pass a `ScriptedCore`. A link is
     /// copied to a clipboard of the app's own unless the session is given the system's (018),
     /// and a page shared goes there too unless it is given the system's sharing (106).
     /// `preview`: what the session's opener of files shows a file in, where it has one (030).
+    /// What the system says of the default browser is a stand-in's unless the session is given
+    /// the system's (109).
     public init(
         core: any CoreClient,
         engine: WebKitEngine,
         clipboard: LinkClipboard = .ownOfTheApp,
         sharing: PageSharing = .ownOfTheApp,
-        preview: FilePreview = FilePreview()
+        preview: FilePreview = FilePreview(),
+        systemBrowser: any SystemBrowser = StandInBrowser()
     ) {
         self.core = core
         self.engine = engine
         self.sharing = sharing
+        self.systemBrowser = systemBrowser
         self.preview = preview
         engine.linkMenu = .words(copyingTo: clipboard, cleanedBy: core)
         // A Site's link to another site opens a Preview over it (100): a panel where the
@@ -144,10 +155,13 @@ public final class BrowserSession {
                 engine: engine,
                 clipboard: fake ? .ownOfTheApp : .system,
                 sharing: fake ? .ownOfTheApp : .system,
-                preview: preview
+                preview: preview,
+                systemBrowser: systemBrowser(fake: fake, environment: environment)
             )
             session.importSource = importSource(fake: fake, environment: environment)
             session.handing = handed(fake: fake, environment: environment)
+            // What the system says of the default browser (109), from now on.
+            session.sayDefaultBrowserFromNowOn()
             if let asks = fakeAsks(fake: fake, environment: environment) {
                 session.askAsFakeModeDoes(asks)
             }
@@ -193,6 +207,21 @@ public final class BrowserSession {
         /// put on the screen; with none given, no file. In the app itself, the picker.
         static func importSource(fake: Bool, environment: [String: String]) -> ImportSource {
             fake ? .given(environment["WEBTIGER_FAKE_IMPORT"].map { Data($0.utf8) }) : .picker
+        }
+
+        /// What the session reads the default browser from (109). On a Mac, the system; in fake
+        /// mode a stand-in, which says that WebTiger is the default unless a suite said otherwise
+        /// (`WEBTIGER_FAKE_DEFAULT_BROWSER=no`, §3.8). On an iPhone and an iPad, unavailable, in
+        /// fake mode as for real: nothing of the system's is read there (§3.7).
+        static func systemBrowser(fake: Bool, environment: [String: String]) -> any SystemBrowser {
+            #if os(macOS)
+                if fake {
+                    return StandInBrowser(saying: StandInBrowser.says(environment: environment))
+                }
+                return MacBrowser()
+            #else
+                return UnavailableBrowser()
+            #endif
         }
 
         /// Addresses fake mode hands the app (101), as the system hands it a link pressed in

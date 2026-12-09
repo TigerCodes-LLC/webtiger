@@ -176,6 +176,9 @@ public struct BrowserWindowView: View {
                 model.keepSearch()
             }
         })) { searchEngines }
+        // The default browser (109): the first run's next question, once where searches go is
+        // answered, where the core says to ask.
+        .modifier(DefaultBrowserSheet(model: model))
         // Another tab came in front. An empty one is given the keyboard in its address field:
         // there is nothing else to do in an empty tab. One with a page keeps the keyboard out
         // of the field. (The window's first snapshot names its first tab, and is no switch.)

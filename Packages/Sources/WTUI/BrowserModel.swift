@@ -30,6 +30,9 @@ public final class BrowserModel {
     /// What the page the window shows would be shared as (106): its address and its title, as
     /// the core says them. `nil` where it may not be shared.
     public private(set) var share: WTShareView?
+    /// What the core says of the default browser (109): whether to ask the first run's question
+    /// now, and whether to offer the command. `nil` where it says neither.
+    public private(set) var defaultBrowser: WTDefaultBrowserView?
     /// The window is wide enough for a sidebar beside a page (043): a Mac's always; an
     /// iPad's when its window is, which the window says by its size class, never by the
     /// device. A phone's is not.
@@ -181,6 +184,9 @@ public final class BrowserModel {
     /// The first run's list was closed with the default kept: it is not shown again while the
     /// core takes the choice down.
     public internal(set) var hasKeptDefaultSearch = false
+    /// The first run's question of the default browser was answered in this window (109): it is
+    /// not shown again while the core takes the answer down.
+    public internal(set) var hasAnsweredDefaultBrowser = false
 
     public init(session: BrowserSession) {
         self.session = session
@@ -542,6 +548,7 @@ public final class BrowserModel {
         layout = snapshot.layout
         printable = snapshot.printable
         share = snapshot.hasShare ? snapshot.share : nil
+        defaultBrowser = snapshot.hasDefaultBrowser ? snapshot.defaultBrowser : nil
         downloadsActive = snapshot.downloadsActive
         spaceID = snapshot.spaceID
         spaceName = snapshot.spaceName

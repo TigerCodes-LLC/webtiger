@@ -41,9 +41,15 @@ class AppTestCase: XCTestCase {
     func launch(
         start: String?, firstRun: Bool = false, icons: Bool = false, clockStep: Int = 0, sleepAfter: Int = 0, liveTabs: Int = 0,
         memoryShortEvery: Int = 0, standardSession: Bool = false, open: [String] = [], openEvery: Int = 0, guardRules: String = "",
-        importFile: String = "", hand: [String] = [], handEvery: Int = 0, ask: [String] = [], askEvery: Int = 0
+        importFile: String = "", hand: [String] = [], handEvery: Int = 0, ask: [String] = [], askEvery: Int = 0,
+        notTheDefaultBrowser: Bool = false
     ) -> XCUIApplication {
         let app = inFakeMode(start: start, firstRun: firstRun)
+        if notTheDefaultBrowser {
+            // Fake mode's stand-in for the system says that WebTiger is not the default browser
+            // (109): the core asks and offers to make it that.
+            app.launchEnvironment["WEBTIGER_FAKE_DEFAULT_BROWSER"] = "no"
+        }
         if !ask.isEmpty {
             // What the app's intents ask from outside it (103), asked by fake mode so many
             // seconds apart, which no test can have the system do.

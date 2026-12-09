@@ -148,6 +148,13 @@ extension BrowserModel {
         if canMakeLinkRules {
             commands.append(BarCommand(name: "links.rules", words: Words.linksCommand) { [weak self] in self?.openLinkRules() })
         }
+        // Make WebTiger the Default Browser (109): where the core says to offer it, whatever was
+        // answered to the first run's question.
+        if offersDefaultBrowser {
+            commands.append(BarCommand(name: "default_browser.make", words: Words.defaultBrowserCommand) { [weak self] in
+                self?.makeDefaultBrowser()
+            })
+        }
         // The page the window shows, shared with another app (106), saved as a PDF or printed
         // (105), as at the foot of the File menu: where the core says it may be.
         if canShare {

@@ -231,6 +231,15 @@ final class CatalogueSnapshotTests: XCTestCase {
         }
     }
 
+    #if os(macOS)
+        /// The first run's question of the default browser (109), as its sheet shows it: of
+        /// Apple's systems, only a Mac's shell asks it.
+        func testTheDefaultBrowserQuestion() async throws {
+            try skipWithoutPictures()
+            await verify(CatalogueDefaultBrowserQuestion(), size: Self.windowSize, named: "default-browser-question")
+        }
+    #endif
+
     func testEveryStateOfTheSpaces() async throws {
         try skipWithoutPictures()
         for state in CatalogueSpaces.allCases {

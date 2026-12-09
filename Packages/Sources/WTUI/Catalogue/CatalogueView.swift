@@ -156,6 +156,18 @@ public struct CatalogueView: View {
                             .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile).strokeBorder(Tokens.Palette.hairline))
                     }
                 }
+                #if os(macOS)
+                    // The first run's question of the default browser (109), which of Apple's
+                    // systems only a Mac's shell asks.
+                    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+                        Text(Words.catalogueStateDefaultBrowserQuestion)
+                            .font(.headline)
+                        CatalogueDefaultBrowserQuestion()
+                            .frame(height: CatalogueWindow.height)
+                            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tile))
+                            .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile).strokeBorder(Tokens.Palette.hairline))
+                    }
+                #endif
                 ForEach(CatalogueSpaces.allCases) { state in
                     VStack(alignment: .leading, spacing: Tokens.Space.s) {
                         Text(state.title)
