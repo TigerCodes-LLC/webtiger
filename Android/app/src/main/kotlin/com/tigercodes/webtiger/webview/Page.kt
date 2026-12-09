@@ -45,6 +45,13 @@ internal interface Page {
     fun zoom(percent: Int)
 
     /**
+     * Pauses what the page plays that can be heard, in every frame, or plays again what was
+     * paused (110). What became of it is said as the page's activity (052): played again, also
+     * where it is what was said before, as the core waits for it.
+     */
+    fun sound(pause: Boolean)
+
+    /**
      * Offers the file at `url` as a download the person chose in a menu (022): what a link
      * leads to, or a picture. Nothing is fetched until the core has said.
      */

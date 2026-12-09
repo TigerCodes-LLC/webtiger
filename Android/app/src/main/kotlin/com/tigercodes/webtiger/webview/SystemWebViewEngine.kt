@@ -276,6 +276,7 @@ class SystemWebViewEngine internal constructor(
         val deleteLoginSet = request.login_set_delete
         val clearLoginSet = request.login_set_clear
         val print = request.show_print
+        val sound = request.web_view_sound
         val response =
             when {
                 // The system's printing for a page (105).
@@ -315,6 +316,16 @@ class SystemWebViewEngine internal constructor(
                 signIn != null -> {
                     signIns.answer(signIn.request_id, signIn.accepted, signIn.name, signIn.password)
                     done
+                }
+                // The person's pause of what a page plays, or play again (110).
+                sound != null -> {
+                    val page = pages[sound.web_view_id]
+                    if (page == null) {
+                        failure("webview.unknown")
+                    } else {
+                        page.sound(sound.pause)
+                        done
+                    }
                 }
                 zoom != null -> {
                     val page = pages[zoom.web_view_id]

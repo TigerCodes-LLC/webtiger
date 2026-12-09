@@ -398,6 +398,21 @@ internal class WebViewPage(
         webView?.settings?.textZoom = zoomPercent
     }
 
+    override fun sound(pause: Boolean) {
+        if (pause) {
+            doing.pause()
+            return
+        }
+        // Each frame told to play says what it then plays. Where none was, or none has said in
+        // a while (a frame that went meanwhile says nothing), the page is told of as it is: the
+        // core waits for a word.
+        if (doing.play()) {
+            turns.postDelayed({ if (webView != null) reportDoing() }, PageDoing.PLAYED_SAID_WITHIN_MS)
+        } else {
+            reportDoing()
+        }
+    }
+
     override fun find(text: String, backwards: Boolean) {
         val view = webView ?: return
         when {
@@ -550,11 +565,11 @@ internal class WebViewPage(
         val can = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
         doing.deaf = !can
         if (!can) return
-        WebViewCompat.addWebMessageListener(view, PageDoing.NAME, setOf("*")) { _, message, _, _, _ ->
+        WebViewCompat.addWebMessageListener(view, PageDoing.NAME, setOf("*")) { _, message, _, _, back ->
             PageDoing.parse(message.data.orEmpty())?.let { said ->
                 inTurn {
                     if (view === webView) {
-                        doing.heard(said)
+                        doing.heard(said) { word -> back.postMessage(word) }
                         reportDoing()
                     }
                 }

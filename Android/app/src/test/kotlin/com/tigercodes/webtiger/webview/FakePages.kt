@@ -98,6 +98,13 @@ internal class FakePage(
         zooms.add(percent)
     }
 
+    /** Every pause (true) and play again (false) of what the page plays, in order (110). */
+    val sounds = ArrayList<Boolean>()
+
+    override fun sound(pause: Boolean) {
+        sounds.add(pause)
+    }
+
     /** The addresses the page was asked to save, in order. */
     val saved = ArrayList<String>()
 

@@ -26,6 +26,18 @@ internal class PageDoing {
     /** What the core was last told. A page that has just committed has none of it, as the core takes it (engine.proto). */
     private var reported = PageActivityChanged()
 
+    /** How to speak to each frame that has said anything, by its name: the WebView's way back to its script (110). */
+    private val frames = HashMap<String, (String) -> Unit>()
+
+    /** The frames whose sound the person paused from a window, until they are asked to play again (110). */
+    private val paused = LinkedHashSet<String>()
+
+    /**
+     * The core waits to hear what the page plays once it was asked to play again (110): the next
+     * word is sent, even where it is what the core was last told.
+     */
+    private var owed = false
+
     /**
      * The adapter cannot listen in this WebView's pages: it is too old to be given a script, or
      * an ear for one. Nothing is then known of typing, and no page is to lose a draft because
@@ -33,8 +45,9 @@ internal class PageDoing {
      */
     var deaf = false
 
-    /** A frame said what it is doing, all of it as it now is. */
-    fun heard(said: Said) {
+    /** A frame said what it is doing, all of it as it now is; `back` speaks to it (110). */
+    fun heard(said: Said, back: (String) -> Unit) {
+        frames[said.frame] = back
         if (said.sound) playing.add(said.frame) else playing.remove(said.frame)
         // What was typed stays typed for as long as the page is the tab's (052 D1).
         typedInto = typedInto || said.typed
@@ -45,18 +58,48 @@ internal class PageDoing {
         captures = true
     }
 
+    /**
+     * The person paused what the page plays, from a window (110): each frame that plays is told
+     * to pause, and kept in mind. Each then says that it plays nothing, as its players stop.
+     */
+    fun pause() {
+        for (frame in playing) {
+            paused += frame
+            frames[frame]?.invoke(PAUSE)
+        }
+    }
+
+    /**
+     * The person asked the page to play again what was paused (110): each frame that was paused
+     * is told to play, and says what it then plays once its players have started or would not.
+     * The core waits for that word, and is sent the next even where it is what it was told
+     * before. False where no frame was told: nobody will say, and the page is to be told of now.
+     */
+    fun play(): Boolean {
+        owed = true
+        val told = paused.mapNotNull { frames[it] }
+        paused.clear()
+        told.forEach { it(PLAY) }
+        return told.isNotEmpty()
+    }
+
     /** Another page has committed: it is doing none of it yet. */
     fun committed() {
         playing.clear()
         typedInto = false
         captures = false
         reported = PageActivityChanged()
+        // Its frames went with it, and what was paused in them, and the core forgets its ask.
+        frames.clear()
+        paused.clear()
+        owed = false
     }
 
-    /** What there is to tell the core now: null when it is what the core was last told. */
+    /** What there is to tell the core now: null when it is what the core was last told, unless the core waits to be told (110). */
     fun news(): PageActivityChanged? {
         val doing = PageActivityChanged(plays_sound = playing.isNotEmpty(), captures = captures, typed_into = typedInto || deaf)
-        if (doing == reported) return null
+        if (doing == reported && !owed) return null
+        owed = false
         reported = doing
         return doing
     }
@@ -67,6 +110,15 @@ internal class PageDoing {
     companion object {
         /** The name the ear is given in a page, for as long as it takes the script to take it away. */
         const val NAME = "webtigerDoing"
+
+        /** What the adapter says to a frame's script (110): pause what it plays. */
+        const val PAUSE = "pause"
+
+        /** And play again what it paused. */
+        const val PLAY = "play"
+
+        /** How long frames told to play again have to say what they then play, before the page is told of as it is (110). */
+        const val PLAYED_SAID_WITHIN_MS = 2_000L
 
         /**
          * What a frame's script says, read: its name, a bar, 0 or 1 for sound, a bar, 0 or 1
@@ -136,6 +188,27 @@ internal class PageDoing {
                 ['play', 'playing', 'pause', 'ended', 'volumechange', 'emptied'].forEach(function (name) {
                     window.addEventListener(name, mind, true);
                 });
+                // The person's pause and play, from a window (110): what this frame plays is
+                // paused, and kept in mind; asked to play again, what of it is still in the page
+                // plays, and the frame says what it then plays, whatever became of it. Only the
+                // app speaks to the ear; and the players' own pause and play are taken now,
+                // before any script of the page's could stand in for them.
+                var pauseIt = HTMLMediaElement.prototype.pause, playIt = HTMLMediaElement.prototype.play;
+                var paused = [];
+                tell.onmessage = function (event) {
+                    if (event.data === '$PAUSE') {
+                        playing.slice().forEach(function (player) {
+                            if (paused.indexOf(player) < 0) { paused.push(player); }
+                            pauseIt.call(player);
+                        });
+                    } else if (event.data === '$PLAY') {
+                        var again = paused.filter(function (player) { return player.isConnected; });
+                        paused = [];
+                        Promise.all(again.map(function (player) {
+                            return Promise.resolve(playIt.call(player)).catch(function () {});
+                        })).then(say);
+                    }
+                };
                 // A frame that goes takes its sound with it.
                 window.addEventListener('pagehide', function () {
                     if (sound) { playing = []; sound = false; say(); }

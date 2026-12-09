@@ -1057,9 +1057,11 @@ public nonisolated struct WTSavePdf: Sendable {
 /// again (110). Paused, the players of the page that play something that can
 /// be heard, in every frame, are paused, and the adapter keeps in mind which
 /// it paused; played again, those of them that are still in the page play.
-/// What it did is said as the page's PageActivityChanged. Answered with Ack,
-/// also where nothing played or nothing had been paused; or
-/// "webview.unknown".
+/// What it did is said as the page's PageActivityChanged: played again, once
+/// the players have started or would not, and even where it is what was said
+/// before, as the core waits for it (where no frame is left to say, the page
+/// is said as it is, in a while). Answered with Ack, also where nothing
+/// played or nothing had been paused; or "webview.unknown".
 public nonisolated struct WTWebViewSound: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

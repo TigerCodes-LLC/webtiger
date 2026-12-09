@@ -149,9 +149,9 @@ internal abstract class AdapterTestCase {
     }
 
     /** Taps an element of a web view's page with a finger, having put the web view on the screen. */
-    protected fun tap(id: Long, element: String) {
+    protected fun tap(id: Long, element: String, frame: String? = null) {
         show(id)
-        PageTouch.tap(checkNotNull(webView(id)), element)
+        PageTouch.tap(checkNotNull(webView(id)), element, frame)
     }
 
     /** Presses and holds an element of a web view's page with a finger, having put the web view on the screen. */

@@ -45,16 +45,22 @@ internal object PageTouch {
      * up and to the left of what it was aimed at: on the page's heading, not its link (seen:
      * about one run in four of a test that loads such a page twice).
      */
-    private fun place(view: WebView, element: String): List<Float>? {
-        // Where the element is in what the view shows of the page, and how much that is.
+    private fun place(view: WebView, element: String, frame: String?): List<Float>? {
+        // Where the element is in what the view shows of the page, and how much that is: in
+        // the frame with the id `frame`, of the page's own site, where there is one.
+        val inFrame = if (frame == null) "null" else "document.getElementById('$frame')"
         val script =
             """
             (() => {
-                const element = document.getElementById('$element');
+                const frame = $inFrame;
+                const inside = frame ? frame.contentDocument : document;
+                const element = inside && inside.getElementById('$element');
                 if (!element) return '';
                 const box = element.getBoundingClientRect();
+                const outer = frame ? frame.getBoundingClientRect() : null;
+                const left = outer ? outer.left + frame.clientLeft : 0, top = outer ? outer.top + frame.clientTop : 0;
                 const shown = window.visualViewport;
-                return [box.left + box.width / 2 - shown.offsetLeft, box.top + box.height / 2 - shown.offsetTop, shown.width, shown.height].join(' ');
+                return [left + box.left + box.width / 2 - shown.offsetLeft, top + box.top + box.height / 2 - shown.offsetTop, shown.width, shown.height].join(' ');
             })()
             """.trimIndent()
         val page = evaluate(view, script).orEmpty().split(' ').mapNotNull { it.toFloatOrNull() }
@@ -75,8 +81,8 @@ internal object PageTouch {
      * aimed at where the element was lands on nothing: one run in several did, straight after
      * the test that turns the device.
      */
-    fun tap(view: WebView, element: String) {
-        val (x, y) = atRest(view, element)
+    fun tap(view: WebView, element: String, frame: String? = null) {
+        val (x, y) = atRest(view, element, frame)
         touch(view, x, y)
     }
 
@@ -94,11 +100,11 @@ internal object PageTouch {
     }
 
     /** The middle of an element, once it is where it was a moment before. */
-    private fun atRest(view: WebView, element: String): Pair<Float, Float> {
+    private fun atRest(view: WebView, element: String, frame: String? = null): Pair<Float, Float> {
         awaitShown(view)
         var before: List<Float>? = null
         repeat(100) {
-            val now = place(view, element)
+            val now = place(view, element, frame)
             if (now != null && now == before) return now[0] to now[1]
             before = now
             Thread.sleep(100)

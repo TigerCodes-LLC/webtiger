@@ -24,6 +24,7 @@ import com.tigercodes.webtiger.core.v1.WebViewCreate
 import com.tigercodes.webtiger.core.v1.WebViewDestroy
 import com.tigercodes.webtiger.core.v1.WebViewFind
 import com.tigercodes.webtiger.core.v1.WebViewSetZoom
+import com.tigercodes.webtiger.core.v1.WebViewSound
 import com.tigercodes.webtiger.core.v1.WebViewLoad
 import com.tigercodes.webtiger.core.v1.WebViewRestore
 import com.tigercodes.webtiger.core.v1.WebViewSaveState
@@ -431,6 +432,21 @@ class SystemWebViewEngineTest {
             assertEquals(listOf(125, 100), pages.made[1].zooms)
             assertTrue("and no other page", pages.made[0].zooms.isEmpty())
             assertRefused("webview.unknown", engine.answer(zoom(9, 125)))
+        }
+
+    @Test
+    fun aPauseAndAPlayReachThePageOfTheWebViewTheCoreNamed() =
+        runTest {
+            engine.answer(create(4))
+            engine.answer(create(5))
+            fun sound(id: Long, pause: Boolean) = HostRequest(web_view_sound = WebViewSound(web_view_id = id, pause = pause))
+
+            assertDone(engine.answer(sound(5, true)))
+            assertDone(engine.answer(sound(5, false)))
+
+            assertEquals(listOf(true, false), pages.made[1].sounds)
+            assertTrue("and no other page", pages.made[0].sounds.isEmpty())
+            assertRefused("webview.unknown", engine.answer(sound(9, true)))
         }
 
     @Test
