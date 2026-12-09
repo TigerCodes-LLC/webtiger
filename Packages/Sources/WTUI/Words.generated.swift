@@ -978,6 +978,11 @@ enum Words {
     /// Button on the failed-page view: reload.
     static let errorRetry = Word(key: "error.retry")
 
+    /// Nothing is playing in that tab.
+    ///
+    /// Said where what a tab plays is paused or played again (the row of what is playing, at the foot of the sidebar, and the commands Pause Playback and Resume Playback) when the tab plays nothing any more and was not paused from the window, or has gone to sleep.
+    static let errorSoundNone = Word(key: "error.sound.none")
+
     /// That colour isn’t one a Space can have.
     ///
     /// Said where a Space is made or edited when the app does not know the colour that was chosen.
@@ -3052,6 +3057,7 @@ extension Word {
         "error.portable.newer",
         "error.portable.wrong_format",
         "error.retry",
+        "error.sound.none",
         "error.space.colour_unknown",
         "error.space.data_kept",
         "error.space.delete_failed",

@@ -63,6 +63,8 @@ message HostRequest {
     // Since 1.90
     ShowPrint show_print = 24;
     SavePdf save_pdf = 25;
+    // Since 1.94
+    WebViewSound web_view_sound = 26;
   }
 }
 
@@ -449,4 +451,17 @@ message SavePdf {
   uint64 download_id = 1;
   uint64 web_view_id = 2;
   string file_name = 3 [(wt.redact) = true];
+}
+
+// Since 1.94. WebViews: pauses what a web view's page plays, or plays it
+// again (110). Paused, the players of the page that play something that can
+// be heard, in every frame, are paused, and the adapter keeps in mind which
+// it paused; played again, those of them that are still in the page play.
+// What it did is said as the page's PageActivityChanged. Answered with Ack,
+// also where nothing played or nothing had been paused; or
+// "webview.unknown".
+message WebViewSound {
+  uint64 web_view_id = 1;
+  // Pause (true), or play again (false).
+  bool pause = 2;
 }

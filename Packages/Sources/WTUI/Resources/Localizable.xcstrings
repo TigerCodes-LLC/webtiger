@@ -2341,6 +2341,18 @@
         }
       }
     },
+    "error.sound.none": {
+      "comment": "Said where what a tab plays is paused or played again (the row of what is playing, at the foot of the sidebar, and the commands Pause Playback and Resume Playback) when the tab plays nothing any more and was not paused from the window, or has gone to sleep.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is playing in that tab."
+          }
+        }
+      }
+    },
     "error.space.colour_unknown": {
       "comment": "Said where a Space is made or edited when the app does not know the colour that was chosen.",
       "extractionState": "manual",

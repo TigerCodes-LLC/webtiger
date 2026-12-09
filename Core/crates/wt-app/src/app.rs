@@ -320,6 +320,8 @@ impl App {
             request::Kind::SayDefaultBrowser(said) => answer(Ok(self.say_default_browser(&said))),
             request::Kind::MakeDefaultBrowser(_) => answer(self.make_default_browser()),
             request::Kind::DeclineDefaultBrowser(_) => answer(Ok(self.decline_default_browser())),
+            request::Kind::PauseSound(pause) => self.pause_sound(&pause),
+            request::Kind::PlaySound(play) => self.play_sound(&play),
             request::Kind::QuerySpaces(_) => answer(Ok(self.query_spaces())),
             request::Kind::CreateSpace(create) => answer(self.create_space(&create)),
             request::Kind::RenameSpace(rename) => answer(self.rename_space(&rename)),

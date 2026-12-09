@@ -614,6 +614,13 @@ pub struct WindowSnapshot {
     /// nothing to ask or offer, and in a Quick window, which is for one link.
     #[prost(message, optional, tag = "23")]
     pub default_browser: ::core::option::Option<DefaultBrowserView>,
+    /// Since 1.94. What is playing among the window's tabs (110): of those in
+    /// any of its rows that play something that can be heard, were paused from
+    /// a window, or were asked to play again and have not said since, the one
+    /// whose sound began last. Absent where none is, and in a Quick window,
+    /// which is for one link.
+    #[prost(message, optional, tag = "24")]
+    pub playing: ::core::option::Option<PlayingView>,
 }
 /// A page as it is shared with another app (106).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -627,6 +634,22 @@ pub struct ShareView {
     /// subject of what is shared. Never anything of the address but its site.
     #[prost(string, tag = "2")]
     pub title: ::prost::alloc::string::String,
+}
+/// Since 1.94. The tab a window says is playing (110).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PlayingView {
+    /// The tab, as a strip shows it.
+    #[prost(message, optional, tag = "1")]
+    pub tab: ::core::option::Option<TabSummary>,
+    /// The Space whose row it is in: the window shows another where this is
+    /// not its Space. A shell that goes to the tab switches to it first.
+    #[prost(uint64, tag = "2")]
+    pub space_id: u64,
+    /// The person paused it from a window (PauseSound), and it has not played
+    /// since: its page plays nothing now, and PlaySound plays again what the
+    /// pause stopped.
+    #[prost(bool, tag = "3")]
+    pub paused: bool,
 }
 /// Since 1.93. What a window says of the default browser (109), where the
 /// shell has said that WebTiger is not the default, and may ask to be.
@@ -1800,6 +1823,28 @@ pub struct MakeDefaultBrowser {}
 /// else changes. Answered with Ack.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DeclineDefaultBrowser {}
+/// Since 1.94. Pauses what a tab's page plays, from a window (110): the tab
+/// is paused at once in every window that says it, and its engine is asked
+/// to pause the players of the page that play something that can be heard
+/// (WebViewSound). Answered with Ack once the engine has said; also for a
+/// tab paused already, which asks nothing more. Refused, changing nothing:
+/// "tab.unknown"; "sound.none" where its page plays nothing and the tab was
+/// not paused, and where it is asleep.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PauseSound {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+}
+/// Since 1.94. Plays again what PauseSound paused in a tab (110): the tab is
+/// asked to play until its page next says what it does, and its engine is
+/// asked to play again the players the pause stopped. Answered with Ack once
+/// the engine has said. Refused, changing nothing: "tab.unknown";
+/// "sound.none" where the tab was not paused from a window.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PlaySound {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+}
 /// Since 1.89. The answer to OpenAddress where the address opened in a
 /// Quick window (101): a window of the core's with one tab, of a Space, in
 /// no row and kept nowhere. The shell opens a window for it and subscribes
@@ -3842,7 +3887,7 @@ pub struct PrintEnded {
 pub struct HostRequest {
     #[prost(
         oneof = "host_request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26"
     )]
     pub kind: ::core::option::Option<host_request::Kind>,
 }
@@ -3917,6 +3962,9 @@ pub mod host_request {
         ShowPrint(super::ShowPrint),
         #[prost(message, tag = "25")]
         SavePdf(super::SavePdf),
+        /// Since 1.94
+        #[prost(message, tag = "26")]
+        WebViewSound(super::WebViewSound),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4378,6 +4426,21 @@ pub struct SavePdf {
     #[prost(string, tag = "3")]
     pub file_name: ::prost::alloc::string::String,
 }
+/// Since 1.94. WebViews: pauses what a web view's page plays, or plays it
+/// again (110). Paused, the players of the page that play something that can
+/// be heard, in every frame, are paused, and the adapter keeps in mind which
+/// it paused; played again, those of them that are still in the page play.
+/// What it did is said as the page's PageActivityChanged. Answered with Ack,
+/// also where nothing played or nothing had been paused; or
+/// "webview.unknown".
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WebViewSound {
+    #[prost(uint64, tag = "1")]
+    pub web_view_id: u64,
+    /// Pause (true), or play again (false).
+    #[prost(bool, tag = "2")]
+    pub pause: bool,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Envelope {
     /// A request's id, chosen by the shell, correlates its response; a request
@@ -4411,7 +4474,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4662,6 +4725,11 @@ pub mod request {
         MakeDefaultBrowser(super::MakeDefaultBrowser),
         #[prost(message, tag = "95")]
         DeclineDefaultBrowser(super::DeclineDefaultBrowser),
+        /// Since 1.94
+        #[prost(message, tag = "96")]
+        PauseSound(super::PauseSound),
+        #[prost(message, tag = "97")]
+        PlaySound(super::PlaySound),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.

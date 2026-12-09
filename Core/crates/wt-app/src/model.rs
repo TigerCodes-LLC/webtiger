@@ -13,8 +13,8 @@ use wt_core::{
 use wt_proto::v1::{
     AddressView, AwakePage, AwakeTab, DialogKind, DialogPrompt, DownloadPrompt, EngineKind,
     FindView, GroupSummary, IconNamed, KeepAwake, Layout, LoadState, NavigationFailed, PagePicture,
-    Pane, PermissionKind, PermissionPrompt, PromptView, ShareView, SignInPrompt, TabSummary,
-    TabView, WindowSnapshot, ZoomView, address_view, engine_event, prompt_view,
+    Pane, PermissionKind, PermissionPrompt, PlayingView, PromptView, ShareView, SignInPrompt,
+    TabSummary, TabView, WindowSnapshot, ZoomView, address_view, engine_event, prompt_view,
 };
 use wt_store::{SavedGroup, SavedTab, Space};
 
@@ -287,6 +287,13 @@ pub(crate) struct Tab {
     /// What the engine's adapter last said the page is doing that would keep
     /// the tab awake (052). Of the page: it goes when another commits.
     activity: PageActivity,
+    /// When its page's sound last began (110), by the state's count of
+    /// beginnings: of the tabs a window says may be playing, the one with the
+    /// most is. Of the page, as `activity` is; 0 where none has begun.
+    sound_began: u64,
+    /// What the person asked of its page's sound from a window (110). Of the
+    /// page, as `activity` is.
+    sound_asked: SoundAsked,
     /// How many of the core's looks the tab has been out of sight for, with
     /// no reason to be awake (053): at so many, it is put to sleep.
     idle: u32,
@@ -454,6 +461,20 @@ struct PageActivity {
     typed: bool,
 }
 
+/// What the person asked of a page's sound from a window (110).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum SoundAsked {
+    /// Nothing, or what they asked has been answered.
+    #[default]
+    Nothing,
+    /// They paused it: the page plays nothing now, and the window still says
+    /// it, paused, for it to be played again.
+    Paused,
+    /// They asked it to play again, and its page has not yet said whether it
+    /// does.
+    Play,
+}
+
 /// What the limit of live tabs goes by (054).
 #[derive(Debug, Default)]
 struct Alive {
@@ -531,6 +552,8 @@ impl Tab {
             prompts: VecDeque::new(),
             refused: Vec::new(),
             activity: PageActivity::default(),
+            sound_began: 0,
+            sound_asked: SoundAsked::Nothing,
             idle: 0,
             out_since: 0,
             sleeping_with: None,
@@ -640,6 +663,20 @@ impl Tab {
     /// the address and the title it had, as a tab that came back at a start
     /// does; a Site, at its home (039). `None` for a tab that shows no page
     /// of the web's: it has nowhere to wake.
+    /// Forgets what was asked of the page's sound, and when it began (110):
+    /// of a page that has gone.
+    fn forget_sound(&mut self) {
+        self.sound_began = 0;
+        self.sound_asked = SoundAsked::Nothing;
+    }
+
+    /// A window may say this tab is what is playing (110): it has a page,
+    /// which plays something that can be heard, was paused from a window, or
+    /// was asked to play again and has not said since.
+    fn may_be_playing(&self) -> bool {
+        self.activity.sound || self.sound_asked != SoundAsked::Nothing
+    }
+
     fn asleep_here(&mut self) -> Option<Tab> {
         if let Some(site) = self.site.clone() {
             return Some(self.asleep_at(&site));
@@ -902,8 +939,10 @@ impl Tab {
                 self.find = None;
                 self.refused.clear();
                 // Nor is the new page doing what the one before was (052): the
-                // adapter says when it is.
+                // adapter says when it is. Nor was it paused, or asked to play
+                // (110).
                 self.activity = PageActivity::default();
+                self.forget_sound();
                 // A page came of what the person asked for: what the page
                 // then starts is the page's.
                 self.own_load = false;
@@ -1017,8 +1056,10 @@ impl Tab {
             }
             Kind::RendererGone(_) => {
                 self.fail("page.renderer_gone");
-                // The page is gone, and what it was doing with it (052).
+                // The page is gone, and what it was doing with it (052), and
+                // what it was asked of its sound (110).
                 self.activity = PageActivity::default();
+                self.forget_sound();
             }
             Kind::PageActivityChanged(changed) => {
                 self.activity = PageActivity {
@@ -1026,6 +1067,12 @@ impl Tab {
                     capture: changed.captures,
                     typed: changed.typed_into,
                 };
+                // What the person asked of its sound is answered (110): a page
+                // that plays is no longer paused, and one asked to play again
+                // has said whether it does.
+                if changed.plays_sound || self.sound_asked == SoundAsked::Play {
+                    self.sound_asked = SoundAsked::Nothing;
+                }
             }
             // About windows, not about this tab's page: `State::apply` has
             // dealt with them. And an address for the system changes nothing
@@ -1761,6 +1808,9 @@ pub(crate) struct State {
     states_to_drop: Vec<i64>,
     /// Which tabs were alive, and which came alive last (054).
     alive: Alive,
+    /// How many times a page's sound has begun (110): the count a tab's
+    /// `sound_began` is taken from.
+    sound_turns: u64,
 }
 
 /// The number of the first private window's row, where a Space's number is
@@ -1796,6 +1846,7 @@ impl State {
             was_front: BTreeMap::new(),
             states_to_drop: Vec::new(),
             alive: Alive::default(),
+            sound_turns: 0,
             spaces,
             start: (start.id, start.login_set),
             engine,
@@ -4743,6 +4794,78 @@ impl State {
         true
     }
 
+    /// The person paused what a tab's page plays, from a window (110): it is
+    /// paused at once. The web view whose engine is to be asked; `None` for
+    /// a tab paused already, of which nothing more is asked.
+    pub(crate) fn pause_sound(&mut self, tab_id: TabId) -> Result<Option<WebViewId>, &'static str> {
+        let tab = self.tabs.get_mut(&tab_id).ok_or("tab.unknown")?;
+        if !tab.may_be_playing() {
+            return Err("sound.none");
+        }
+        if tab.sound_asked == SoundAsked::Paused {
+            return Ok(None);
+        }
+        let web_view = tab.web_view.ok_or("sound.none")?;
+        tab.sound_asked = SoundAsked::Paused;
+        self.dirty.insert(tab.window);
+        Ok(Some(web_view))
+    }
+
+    /// The person asked a tab they paused to play again (110): it is asked
+    /// to, until its page next says what it does. The web view whose engine
+    /// is to be asked.
+    pub(crate) fn play_sound(&mut self, tab_id: TabId) -> Result<WebViewId, &'static str> {
+        let tab = self.tabs.get_mut(&tab_id).ok_or("tab.unknown")?;
+        if tab.sound_asked != SoundAsked::Paused {
+            return Err("sound.none");
+        }
+        let web_view = tab.web_view.ok_or("sound.none")?;
+        tab.sound_asked = SoundAsked::Play;
+        self.dirty.insert(tab.window);
+        Ok(web_view)
+    }
+
+    /// The engine did not pause a tab's page, or play it again (110): what
+    /// the person asked is taken back, unless the page has said something
+    /// of its sound since.
+    pub(crate) fn sound_refused(&mut self, tab_id: TabId, pause: bool) {
+        let Some(tab) = self.tabs.get_mut(&tab_id) else {
+            return;
+        };
+        let (asked, before) = if pause {
+            (SoundAsked::Paused, SoundAsked::Nothing)
+        } else {
+            (SoundAsked::Play, SoundAsked::Paused)
+        };
+        if tab.sound_asked == asked {
+            tab.sound_asked = before;
+            self.dirty.insert(tab.window);
+        }
+    }
+
+    /// What a window says is playing (110): of the tabs in its rows, any of
+    /// its Spaces', that may be, the one whose sound began last. Neither a
+    /// Preview's tab nor a Quick window's is in a row.
+    fn playing_view(&self, window_id: WindowId) -> Option<PlayingView> {
+        let window = self.windows.get(&window_id)?;
+        let (tab_id, tab) = window
+            .rows
+            .values()
+            .flat_map(|row| row.tabs.iter())
+            .filter_map(|id| self.tabs.get(id).map(|tab| (*id, tab)))
+            .filter(|(_, tab)| tab.may_be_playing())
+            .max_by_key(|(_, tab)| tab.sound_began)?;
+        let mut summary = tab.summary(tab_id);
+        summary.icon_id = tab
+            .icon_host()
+            .map_or(0, |host| self.icons.number(tab.login_set, host));
+        Some(PlayingView {
+            tab: Some(summary),
+            space_id: tab.space.get(),
+            paused: tab.sound_asked == SoundAsked::Paused,
+        })
+    }
+
     /// The tab a choice made while typing leaves behind, when it is to go
     /// (038): the tab in front of the row of `chosen`, when that is another
     /// tab and an empty one. Empty as a row's stand-in is (033): it shows no
@@ -6546,6 +6669,11 @@ impl State {
             .and_then(|tab_id| self.tabs.get_mut(tab_id))?;
         let before = tab.clone();
         tab.apply(event);
+        // A sound that begins is the one that began last (110).
+        if tab.activity.sound && !before.activity.sound {
+            self.sound_turns += 1;
+            tab.sound_began = self.sound_turns;
+        }
         // A state is of the page the tab was on when it was asked (051): a
         // tab that has gone on to another page has none, until it is asked
         // again.
@@ -6751,6 +6879,7 @@ impl State {
             share: self.share_view(window_id),
             // What it says of the default browser is the whole app's: the app says it (109).
             default_browser: None,
+            playing: self.playing_view(window_id),
         })
     }
 

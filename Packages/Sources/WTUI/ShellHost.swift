@@ -173,7 +173,7 @@ public final class ShellHost: HostServices {
         case .ping, .webViewCreate, .webViewLoad, .webViewCommand, .webViewDestroy, .webViewFind, .webViewSetZoom, .downloadStart,
              .downloadCancel, .permissionAnswer, .dialogAnswer, .signInAnswer, .webViewTrustCertificate, .webViewFetchIcon,
              .webViewSaveState, .webViewRestore, .webViewSnapshot, .guardRuleList, .fetch, .loginSetDelete, .loginSetClear,
-             .showPrint, .savePdf:
+             .showPrint, .savePdf, .webViewSound:
             return await engine.answer(request)
         }
     }

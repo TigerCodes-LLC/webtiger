@@ -202,6 +202,10 @@ public final class WebKitEngine: HostServices {
             // The System service's, which the shell answers itself (007, 030): opening a
             // link or a file with another app is nothing to do with a web engine.
             return failure("host.unsupported")
+        case .webViewSound:
+            // Pausing a page's sound and playing it again (110): this adapter has no way
+            // to yet, and says so.
+            return failure("host.unsupported")
         case let .showPrint(show): return showPrint(show)
         case let .savePdf(save): return savePDF(save)
         case let .webViewFind(find):

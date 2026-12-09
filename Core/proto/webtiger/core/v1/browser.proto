@@ -421,6 +421,12 @@ message WindowSnapshot {
   // that shows a Space and in a private window. Absent where there is
   // nothing to ask or offer, and in a Quick window, which is for one link.
   DefaultBrowserView default_browser = 23;
+  // Since 1.94. What is playing among the window's tabs (110): of those in
+  // any of its rows that play something that can be heard, were paused from
+  // a window, or were asked to play again and have not said since, the one
+  // whose sound began last. Absent where none is, and in a Quick window,
+  // which is for one link.
+  PlayingView playing = 24;
 }
 
 // A page as it is shared with another app (106).
@@ -432,6 +438,19 @@ message ShareView {
   // The page's title as its tab shows it, or its site where it has none: the
   // subject of what is shared. Never anything of the address but its site.
   string title = 2 [(wt.redact) = true];
+}
+
+// Since 1.94. The tab a window says is playing (110).
+message PlayingView {
+  // The tab, as a strip shows it.
+  TabSummary tab = 1;
+  // The Space whose row it is in: the window shows another where this is
+  // not its Space. A shell that goes to the tab switches to it first.
+  uint64 space_id = 2;
+  // The person paused it from a window (PauseSound), and it has not played
+  // since: its page plays nothing now, and PlaySound plays again what the
+  // pause stopped.
+  bool paused = 3;
 }
 
 // Since 1.93. What a window says of the default browser (109), where the
@@ -1403,6 +1422,26 @@ message MakeDefaultBrowser {}
 // question closed any other way: it is answered, and that is kept. Nothing
 // else changes. Answered with Ack.
 message DeclineDefaultBrowser {}
+
+// Since 1.94. Pauses what a tab's page plays, from a window (110): the tab
+// is paused at once in every window that says it, and its engine is asked
+// to pause the players of the page that play something that can be heard
+// (WebViewSound). Answered with Ack once the engine has said; also for a
+// tab paused already, which asks nothing more. Refused, changing nothing:
+// "tab.unknown"; "sound.none" where its page plays nothing and the tab was
+// not paused, and where it is asleep.
+message PauseSound {
+  uint64 tab_id = 1;
+}
+
+// Since 1.94. Plays again what PauseSound paused in a tab (110): the tab is
+// asked to play until its page next says what it does, and its engine is
+// asked to play again the players the pause stopped. Answered with Ack once
+// the engine has said. Refused, changing nothing: "tab.unknown";
+// "sound.none" where the tab was not paused from a window.
+message PlaySound {
+  uint64 tab_id = 1;
+}
 
 // Since 1.89. The answer to OpenAddress where the address opened in a
 // Quick window (101): a window of the core's with one tab, of a Space, in

@@ -32,6 +32,7 @@ mod lists;
 mod model;
 mod permissions;
 mod pictures;
+mod playing;
 mod preview;
 mod print;
 mod quick_window;

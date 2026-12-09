@@ -391,6 +391,8 @@
     <string name="error_portable_wrong_format">This is not a file that “webtiger import” wrote.</string>
     <!-- Button on the failed-page view: reload. -->
     <string name="error_retry">Try Again</string>
+    <!-- Said where what a tab plays is paused or played again (the row of what is playing, at the foot of the sidebar, and the commands Pause Playback and Resume Playback) when the tab plays nothing any more and was not paused from the window, or has gone to sleep. -->
+    <string name="error_sound_none">Nothing is playing in that tab.</string>
     <!-- Said where a Space is made or edited when the app does not know the colour that was chosen. -->
     <string name="error_space_colour_unknown">That colour isn’t one a Space can have.</string>
     <!-- Said on the page that edits a Space when what its sites kept could not be cleared. -->

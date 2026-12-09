@@ -260,6 +260,15 @@ public nonisolated struct WTHostRequest: Sendable {
     set {kind = .savePdf(newValue)}
   }
 
+  /// Since 1.94
+  public var webViewSound: WTWebViewSound {
+    get {
+      if case .webViewSound(let v)? = kind {return v}
+      return WTWebViewSound()
+    }
+    set {kind = .webViewSound(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -305,6 +314,8 @@ public nonisolated struct WTHostRequest: Sendable {
     /// Since 1.90
     case showPrint(WTShowPrint)
     case savePdf(WTSavePdf)
+    /// Since 1.94
+    case webViewSound(WTWebViewSound)
 
   }
 
@@ -1042,13 +1053,35 @@ public nonisolated struct WTSavePdf: Sendable {
   public init() {}
 }
 
+/// Since 1.94. WebViews: pauses what a web view's page plays, or plays it
+/// again (110). Paused, the players of the page that play something that can
+/// be heard, in every frame, are paused, and the adapter keeps in mind which
+/// it paused; played again, those of them that are still in the page play.
+/// What it did is said as the page's PageActivityChanged. Answered with Ack,
+/// also where nothing played or nothing had been paused; or
+/// "webview.unknown".
+public nonisolated struct WTWebViewSound: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var webViewID: UInt64 = 0
+
+  /// Pause (true), or play again (false).
+  public var pause: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "webtiger.core.v1"
 
 nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0\u{1}fetch\0\u{3}login_set_delete\0\u{3}login_set_clear\0\u{3}show_print\0\u{3}save_pdf\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0\u{1}fetch\0\u{3}login_set_delete\0\u{3}login_set_clear\0\u{3}show_print\0\u{3}save_pdf\0\u{3}web_view_sound\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1381,6 +1414,19 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
           self.kind = .savePdf(v)
         }
       }()
+      case 26: try {
+        var v: WTWebViewSound?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .webViewSound(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .webViewSound(v)
+        }
+      }()
       default: break
       }
     }
@@ -1491,6 +1537,10 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .savePdf?: try {
       guard case .savePdf(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
+    }()
+    case .webViewSound?: try {
+      guard case .webViewSound(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
     }()
     case nil: break
     }
@@ -2689,6 +2739,41 @@ nonisolated extension WTSavePdf: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if lhs.downloadID != rhs.downloadID {return false}
     if lhs.webViewID != rhs.webViewID {return false}
     if lhs.fileName != rhs.fileName {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTWebViewSound: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".WebViewSound"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_view_id\0\u{1}pause\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.webViewID) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.pause) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.webViewID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.webViewID, fieldNumber: 1)
+    }
+    if self.pause != false {
+      try visitor.visitSingularBoolField(value: self.pause, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTWebViewSound, rhs: WTWebViewSound) -> Bool {
+    if lhs.webViewID != rhs.webViewID {return false}
+    if lhs.pause != rhs.pause {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

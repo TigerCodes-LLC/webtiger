@@ -209,6 +209,15 @@ pub struct FakeEngine {
     /// This shell cannot show a print panel: `ShowPrint` is answered with
     /// "print.failed".
     pub cannot_print: bool,
+    /// Every pause and play of a page's sound this shell's engine was asked
+    /// for (110), in order: the web view, and whether it was to pause. The
+    /// page says nothing of it by itself: a test says what it then plays,
+    /// as an adapter would (`page_activity`).
+    pub sounds: Vec<(u64, bool)>,
+    /// This shell's engine cannot pause a page's sound, or play it again:
+    /// `WebViewSound` is answered with "host.unsupported", as an adapter
+    /// that has no way to says.
+    pub cannot_pause: bool,
     /// Every page this shell was asked to save as a PDF (105), in order: its
     /// name for the download, the web view, and the file's name. It saves
     /// nothing: a test says how each download ended, as a shell would.
@@ -261,6 +270,8 @@ impl FakeEngine {
             clears_no_login_set: false,
             prints: Vec::new(),
             cannot_print: false,
+            sounds: Vec::new(),
+            cannot_pause: false,
             pdfs: Vec::new(),
         }
     }
@@ -761,6 +772,17 @@ impl FakeEngine {
                 self.prints.push((show.web_view_id, show.job_name));
                 if self.cannot_print {
                     return (error("print.failed"), Vec::new());
+                }
+                (ack, Vec::new())
+            }
+            // Asked: a test says what the page then plays.
+            Kind::WebViewSound(sound) => {
+                if !self.web_views.contains_key(&sound.web_view_id) {
+                    return (error("webview.unknown"), Vec::new());
+                }
+                self.sounds.push((sound.web_view_id, sound.pause));
+                if self.cannot_pause {
+                    return (error("host.unsupported"), Vec::new());
                 }
                 (ack, Vec::new())
             }

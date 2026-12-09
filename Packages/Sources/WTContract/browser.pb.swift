@@ -1364,6 +1364,20 @@ public nonisolated struct WTWindowSnapshot: @unchecked Sendable {
   /// Clears the value of `defaultBrowser`. Subsequent reads from it will return its default value.
   public mutating func clearDefaultBrowser() {_uniqueStorage()._defaultBrowser = nil}
 
+  /// Since 1.94. What is playing among the window's tabs (110): of those in
+  /// any of its rows that play something that can be heard, were paused from
+  /// a window, or were asked to play again and have not said since, the one
+  /// whose sound began last. Absent where none is, and in a Quick window,
+  /// which is for one link.
+  public var playing: WTPlayingView {
+    get {_storage._playing ?? WTPlayingView()}
+    set {_uniqueStorage()._playing = newValue}
+  }
+  /// Returns true if `playing` has been explicitly set.
+  public var hasPlaying: Bool {_storage._playing != nil}
+  /// Clears the value of `playing`. Subsequent reads from it will return its default value.
+  public mutating func clearPlaying() {_uniqueStorage()._playing = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1389,6 +1403,44 @@ public nonisolated struct WTShareView: Sendable {
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+}
+
+/// Since 1.94. The tab a window says is playing (110).
+public nonisolated struct WTPlayingView: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The tab, as a strip shows it.
+  public var tab: WTTabSummary {
+    get {_storage._tab ?? WTTabSummary()}
+    set {_uniqueStorage()._tab = newValue}
+  }
+  /// Returns true if `tab` has been explicitly set.
+  public var hasTab: Bool {_storage._tab != nil}
+  /// Clears the value of `tab`. Subsequent reads from it will return its default value.
+  public mutating func clearTab() {_uniqueStorage()._tab = nil}
+
+  /// The Space whose row it is in: the window shows another where this is
+  /// not its Space. A shell that goes to the tab switches to it first.
+  public var spaceID: UInt64 {
+    get {_storage._spaceID}
+    set {_uniqueStorage()._spaceID = newValue}
+  }
+
+  /// The person paused it from a window (PauseSound), and it has not played
+  /// since: its page plays nothing now, and PlaySound plays again what the
+  /// pause stopped.
+  public var paused: Bool {
+    get {_storage._paused}
+    set {_uniqueStorage()._paused = newValue}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 /// Since 1.93. What a window says of the default browser (109), where the
@@ -3189,6 +3241,42 @@ public nonisolated struct WTDeclineDefaultBrowser: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.94. Pauses what a tab's page plays, from a window (110): the tab
+/// is paused at once in every window that says it, and its engine is asked
+/// to pause the players of the page that play something that can be heard
+/// (WebViewSound). Answered with Ack once the engine has said; also for a
+/// tab paused already, which asks nothing more. Refused, changing nothing:
+/// "tab.unknown"; "sound.none" where its page plays nothing and the tab was
+/// not paused, and where it is asleep.
+public nonisolated struct WTPauseSound: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.94. Plays again what PauseSound paused in a tab (110): the tab is
+/// asked to play until its page next says what it does, and its engine is
+/// asked to play again the players the pause stopped. Answered with Ack once
+/// the engine has said. Refused, changing nothing: "tab.unknown";
+/// "sound.none" where the tab was not paused from a window.
+public nonisolated struct WTPlaySound: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5546,7 +5634,7 @@ nonisolated extension WTIcon: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".WindowSnapshot"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0\u{1}printable\0\u{1}share\0\u{3}default_browser\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0\u{1}printable\0\u{1}share\0\u{3}default_browser\0\u{1}playing\0")
 
   fileprivate class _StorageClass {
     var _windowID: UInt64 = 0
@@ -5572,6 +5660,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
     var _printable: Bool = false
     var _share: WTShareView? = nil
     var _defaultBrowser: WTDefaultBrowserView? = nil
+    var _playing: WTPlayingView? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5605,6 +5694,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       _printable = source._printable
       _share = source._share
       _defaultBrowser = source._defaultBrowser
+      _playing = source._playing
     }
   }
 
@@ -5646,6 +5736,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._printable) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._share) }()
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._defaultBrowser) }()
+        case 24: try { try decoder.decodeSingularMessageField(value: &_storage._playing) }()
         default: break
         }
       }
@@ -5727,6 +5818,9 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       try { if let v = _storage._defaultBrowser {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
       } }()
+      try { if let v = _storage._playing {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5759,6 +5853,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         if _storage._printable != rhs_storage._printable {return false}
         if _storage._share != rhs_storage._share {return false}
         if _storage._defaultBrowser != rhs_storage._defaultBrowser {return false}
+        if _storage._playing != rhs_storage._playing {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -5798,6 +5893,90 @@ nonisolated extension WTShareView: SwiftProtobuf.Message, SwiftProtobuf._Message
   public static func ==(lhs: WTShareView, rhs: WTShareView) -> Bool {
     if lhs.url != rhs.url {return false}
     if lhs.title != rhs.title {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTPlayingView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PlayingView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}tab\0\u{3}space_id\0\u{1}paused\0")
+
+  fileprivate class _StorageClass {
+    var _tab: WTTabSummary? = nil
+    var _spaceID: UInt64 = 0
+    var _paused: Bool = false
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _tab = source._tab
+      _spaceID = source._spaceID
+      _paused = source._paused
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._tab) }()
+        case 2: try { try decoder.decodeSingularUInt64Field(value: &_storage._spaceID) }()
+        case 3: try { try decoder.decodeSingularBoolField(value: &_storage._paused) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      try { if let v = _storage._tab {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+      } }()
+      if _storage._spaceID != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._spaceID, fieldNumber: 2)
+      }
+      if _storage._paused != false {
+        try visitor.visitSingularBoolField(value: _storage._paused, fieldNumber: 3)
+      }
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTPlayingView, rhs: WTPlayingView) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._tab != rhs_storage._tab {return false}
+        if _storage._spaceID != rhs_storage._spaceID {return false}
+        if _storage._paused != rhs_storage._paused {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8556,6 +8735,66 @@ nonisolated extension WTDeclineDefaultBrowser: SwiftProtobuf.Message, SwiftProto
   }
 
   public static func ==(lhs: WTDeclineDefaultBrowser, rhs: WTDeclineDefaultBrowser) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTPauseSound: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PauseSound"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTPauseSound, rhs: WTPauseSound) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTPlaySound: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PlaySound"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTPlaySound, rhs: WTPlaySound) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

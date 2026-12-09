@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed.** To be built in three steps (§5): the core, Android, Apple's systems. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Step 1 of three built** (§5): the core and the contract (1.94). Android's and Apple's systems' to come; until then their adapters answer `WebViewSound` with `host.unsupported`, and their windows draw nothing of it. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "picture-in-picture and media controls". 000 §3 has "the engines' own picture-in-picture, with controls in the sidebar": this is the controls. Picture in picture is the next document's |
 | **Builds on** | [052](052-what-keeps-a-tab-awake.md): the adapter's script in every page and every frame, which hears that a player of the page plays something that can be heard. [043](043-the-sidebar.md): the sidebar. [024](024-several-spaces.md): a window's Spaces. [048](048-the-command-bar.md): the command bar |
 | **Last updated** | 2026-12-09 |
@@ -47,6 +47,8 @@ Paused in the page itself, by its own controls or its own script, a tab plays no
 **Pause** (`PauseSound`, for a tab): the core marks the tab paused, says so in its window at once, and asks the shell's engine to pause what the page plays (`WebViewSound`). The adapter's script, in each frame that plays something that can be heard, pauses those players, and keeps them in mind. The page then says it plays nothing; the row stays, paused. A tab paused already is answered with Ack, and nothing more is asked; one asked to play again, whose page has not yet said, is paused as one that plays. Refused where the tab plays nothing and was not paused (`sound.none`), and where it is asleep.
 
 **Play** (`PlaySound`): the core marks the tab asked to play, and asks the engine; the script plays again the players it paused, where they are still in the page. When the page next says what it does, the ask is answered: playing, the row shows it so; playing nothing (a player that is gone, or that the engine would not start again), the row goes. Refused where the tab was not paused from the window (`sound.none`).
+
+**An engine that does not** (an adapter that has no way to yet says `host.unsupported`; a web view that is gone, `webview.unknown`): what the person asked is taken back, unless the page has said something of its sound meanwhile, and the request is answered with the engine's refusal. No window says a tab is paused whose page was not.
 
 The page sees its players paused and played, as by their own controls. Nothing of what plays is read: the script says yes or no, as it does for 052.
 
@@ -94,7 +96,7 @@ Contract 1.94 adds:
 
 ## 7. Tests
 
-- **The core** (through `FakeShell`): nothing is playing until a page says so; the tab whose sound began last is the window's, in another Space too, and never another window's; Pause marks it paused at once and asks its engine, and the row stays when the page then says it plays nothing; Play asks the engine and the row shows it playing until the page says otherwise; a pause in the page itself takes the row away; a commit, a renderer gone, a tab asleep or closed forget it; refusals change nothing and ask nothing; a private window's own; a Quick window none.
+- **The core** (through `FakeShell`): nothing is playing until a page says so; the tab whose sound began last is the window's, in another Space too, and never another window's; Pause marks it paused at once and asks its engine, and the row stays when the page then says it plays nothing; a paused tab gives way to one that begins after it, and is the window's again when that one stops; Play asks the engine and the row shows it playing until the page says otherwise; a pause in the page itself takes the row away; a commit, a renderer gone, a tab asleep or closed forget it; refusals change nothing and ask nothing; what an engine does not do is taken back, and what the page said meanwhile stands; a private window's own; a Quick window none.
 - **The adapters** (Android's device suite, Apple's adapter suite on the Mac and the iPhone simulator), against the test site: a page that plays silence again and again is paused by `WebViewSound` and says it plays nothing, and plays again; the same in a frame of the page; a player taken out of the page is not played again.
 - **The window's model, on Apple's systems and on Android** (against a scripted core): the row as the core says; its button and the commands send what §3.2 says; its name sends what §3.3 says.
 - **Pictures:** the row, playing and paused, in the sidebar.
@@ -108,10 +110,10 @@ Contract 1.94 adds:
 
 ## 9. Done checklist
 
-- [ ] The core and the contract (step 1).
+- [x] The core and the contract (step 1): `PauseSound`, `PlaySound`, the host request `WebViewSound` and `WindowSnapshot.playing`, contract 1.94; the scripted engine answers `WebViewSound` and keeps what it was asked; nine tests through `FakeShell` (`wt-app/tests/playing.rs`), §7's first point; 40 mutants of the model, the requests and the host's answer, every one caught. The adapters of Apple's systems and of Android say `host.unsupported` until steps 2 and 3.
 - [ ] Android (step 2).
 - [ ] Apple's systems (step 3).
-- [ ] The words, in `Localization/strings.json`.
+- [ ] The words, in `Localization/strings.json`: `error.sound.none` with step 1; the row's and the commands' with the shells'.
 - [x] 000 §11.1: §6's choices.
 - [ ] The gate over each step.
 - [ ] 000's W7 paragraph and 001, as each step is built.
