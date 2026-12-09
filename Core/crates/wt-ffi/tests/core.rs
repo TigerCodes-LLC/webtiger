@@ -796,55 +796,161 @@ fn a_rule_that_names_where_a_request_goes_stops_no_core_as_it_is_set_or_at_a_sta
     assert_eq!(guard(shell.handle, elsewhere, PAGE, SCRIPT), allowed);
 }
 
+/// How many threads ask the fast path at once, in its tests while what the
+/// core holds changes.
+const ASKERS: usize = 8;
+
+/// Threads that ask the fast path one question again and again while a test
+/// changes what the core holds, each answer counted by its kind. `ask` gives
+/// each thread its own way of asking, which numbers an answer's kind, below
+/// `kinds`, or says `None` for an answer that is wrong (an error, or part of
+/// one answer and part of another). Every thread has asked once by the time
+/// `start` returns, and `see` holds the test until a thread has had an
+/// answer of a kind: nothing counts on a busy machine giving the threads
+/// time. They stop when the test is done with them, or fails.
+struct Askers {
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// One count for each kind, and the last for the answers that are wrong.
+    counts: std::sync::Arc<Vec<std::sync::atomic::AtomicUsize>>,
+    threads: Vec<std::thread::JoinHandle<()>>,
+}
+
+impl Askers {
+    fn start<A, F>(kinds: usize, ask: F) -> Askers
+    where
+        F: Fn() -> A + Send + Sync + 'static,
+        A: FnMut() -> Option<usize>,
+    {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+        let ask = Arc::new(ask);
+        let stop = Arc::new(AtomicBool::new(false));
+        let counts: Arc<Vec<AtomicUsize>> =
+            Arc::new((0..=kinds).map(|_| AtomicUsize::new(0)).collect());
+        let ready = Arc::new(AtomicUsize::new(0));
+        let threads = (0..ASKERS)
+            .map(|_| {
+                let (ask, stop, counts, ready) = (
+                    Arc::clone(&ask),
+                    Arc::clone(&stop),
+                    Arc::clone(&counts),
+                    Arc::clone(&ready),
+                );
+                std::thread::spawn(move || {
+                    let mut ask = ask();
+                    let mut count = || {
+                        let kind = ask().unwrap_or(kinds);
+                        counts[kind].fetch_add(1, Ordering::Relaxed);
+                    };
+                    count();
+                    ready.fetch_add(1, Ordering::Relaxed);
+                    while !stop.load(Ordering::Relaxed) {
+                        count();
+                    }
+                })
+            })
+            .collect();
+        let askers = Askers {
+            stop,
+            counts,
+            threads,
+        };
+        let deadline = std::time::Instant::now() + support::PATIENCE;
+        while ready.load(Ordering::Relaxed) < ASKERS {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the threads did not all ask"
+            );
+            std::thread::yield_now();
+        }
+        askers
+    }
+
+    /// How many answers of a kind there have been.
+    fn count(&self, kind: usize) -> usize {
+        self.counts[kind].load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Holds the test until a thread has had an answer of this kind since
+    /// it was called.
+    fn see(&self, kind: usize) {
+        let before = self.count(kind);
+        let deadline = std::time::Instant::now() + support::PATIENCE;
+        while self.count(kind) == before {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "no thread had an answer of kind {kind}"
+            );
+            std::thread::yield_now();
+        }
+    }
+
+    /// Stops the threads: how many answers of each kind there were, and
+    /// how many were wrong.
+    fn stop(mut self) -> (Vec<usize>, usize) {
+        self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        for thread in std::mem::take(&mut self.threads) {
+            thread.join().unwrap();
+        }
+        let mut counts: Vec<usize> = self
+            .counts
+            .iter()
+            .map(|count| count.load(std::sync::atomic::Ordering::Relaxed))
+            .collect();
+        let wrong = counts.pop().unwrap_or_default();
+        (counts, wrong)
+    }
+}
+
+impl Drop for Askers {
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
 #[test]
 fn guard_is_asked_from_many_threads_while_its_rules_change() {
+    const BLOCKED: usize = 0;
+    const ALLOWED: usize = 1;
     let mut shell = with_rules(RULES);
     let handle = shell.handle;
-    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let threads: Vec<_> = (0..8)
-        .map(|_| {
-            let stop = std::sync::Arc::clone(&stop);
-            std::thread::spawn(move || {
-                // Each answer is the old rules' or the new: never an error, and never
-                // anything else.
-                let (mut blocked, mut allowed, mut wrong) = (0_u32, 0_u32, 0_u32);
-                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
-                    match guard(
-                        handle,
-                        b"https://ads.tracker.example.net/show.js",
-                        PAGE,
-                        SCRIPT,
-                    ) {
-                        (0, WT_VERDICT_BLOCK) => blocked += 1,
-                        (0, WT_VERDICT_ALLOW) => allowed += 1,
-                        _ => wrong += 1,
-                    }
-                    // What no rule ever names is allowed under both.
-                    if guard(handle, b"https://cdn.example.org/app.js", PAGE, SCRIPT)
-                        != (0, WT_VERDICT_ALLOW)
-                    {
-                        wrong += 1;
-                    }
-                }
-                (blocked, allowed, wrong)
-            })
-        })
-        .collect();
-    for _ in 0..150 {
+    // Each answer is the old rules' or the new: never an error, and never
+    // anything else. And what no rule ever names is allowed under both.
+    let askers = Askers::start(2, move || {
+        move || {
+            if guard(handle, b"https://cdn.example.org/app.js", PAGE, SCRIPT)
+                != (0, WT_VERDICT_ALLOW)
+            {
+                return None;
+            }
+            match guard(
+                handle,
+                b"https://ads.tracker.example.net/show.js",
+                PAGE,
+                SCRIPT,
+            ) {
+                (0, WT_VERDICT_BLOCK) => Some(BLOCKED),
+                (0, WT_VERDICT_ALLOW) => Some(ALLOWED),
+                _ => None,
+            }
+        }
+    });
+    for turn in 0..150 {
         set_rules(&mut shell, "");
+        // The first turn each way is held until a thread has seen it.
+        if turn == 0 {
+            askers.see(ALLOWED);
+        }
         set_rules(&mut shell, RULES);
+        if turn == 0 {
+            askers.see(BLOCKED);
+        }
     }
-    stop.store(true, std::sync::atomic::Ordering::Relaxed);
-    let (mut blocked, mut allowed) = (0, 0);
-    for thread in threads {
-        let (was_blocked, was_allowed, wrong) = thread.join().unwrap();
-        assert_eq!(wrong, 0);
-        blocked += was_blocked;
-        allowed += was_allowed;
-    }
+    let (counts, wrong) = askers.stop();
+    assert_eq!(wrong, 0);
     assert!(
-        blocked > 0 && allowed > 0,
-        "both rules were seen: {blocked} blocked, {allowed} allowed"
+        counts[BLOCKED] > 0 && counts[ALLOWED] > 0,
+        "both rules were seen: {counts:?}"
     );
     // The last rules set are the ones in force.
     assert_eq!(
@@ -1286,46 +1392,39 @@ fn guards_switches_are_in_force_after_a_start_with_nothing_asked() {
 fn guard_is_asked_from_many_threads_while_a_switch_is_turned() {
     use wt_proto::v1::GuardSwitch::{Off, On};
     use wt_proto::v1::set_guard::Of;
+    const BLOCKED: usize = 0;
+    const ALLOWED: usize = 1;
     let mut shell = with_rules(RULES);
     let (_, web_view, _) = a_page_in_a_web_view(&mut shell);
     let handle = shell.handle;
-    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let threads: Vec<_> = (0..8)
-        .map(|_| {
-            let stop = std::sync::Arc::clone(&stop);
-            std::thread::spawn(move || {
-                let (mut blocked, mut allowed, mut wrong) = (0_u32, 0_u32, 0_u32);
-                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
-                    match guard_in(
-                        handle,
-                        web_view,
-                        b"https://ads.tracker.example.net/show.js",
-                        PAGE,
-                    ) {
-                        (0, WT_VERDICT_BLOCK) => blocked += 1,
-                        (0, WT_VERDICT_ALLOW) => allowed += 1,
-                        _ => wrong += 1,
-                    }
-                }
-                (blocked, allowed, wrong)
-            })
-        })
-        .collect();
-    for _ in 0..150 {
+    let askers = Askers::start(2, move || {
+        move || match guard_in(
+            handle,
+            web_view,
+            b"https://ads.tracker.example.net/show.js",
+            PAGE,
+        ) {
+            (0, WT_VERDICT_BLOCK) => Some(BLOCKED),
+            (0, WT_VERDICT_ALLOW) => Some(ALLOWED),
+            _ => None,
+        }
+    });
+    for turn in 0..150 {
         set_guard(&mut shell, Of::Everywhere(true), Off);
+        // The first turn each way is held until a thread has seen it.
+        if turn == 0 {
+            askers.see(ALLOWED);
+        }
         set_guard(&mut shell, Of::Everywhere(true), On);
+        if turn == 0 {
+            askers.see(BLOCKED);
+        }
     }
-    stop.store(true, std::sync::atomic::Ordering::Relaxed);
-    let (mut blocked, mut allowed) = (0, 0);
-    for thread in threads {
-        let (was_blocked, was_allowed, wrong) = thread.join().unwrap();
-        assert_eq!(wrong, 0);
-        blocked += was_blocked;
-        allowed += was_allowed;
-    }
+    let (counts, wrong) = askers.stop();
+    assert_eq!(wrong, 0);
     assert!(
-        blocked > 0 && allowed > 0,
-        "{blocked} blocked, {allowed} allowed"
+        counts[BLOCKED] > 0 && counts[ALLOWED] > 0,
+        "both were seen: {counts:?}"
     );
     assert_eq!(
         guard_in(
@@ -1513,39 +1612,35 @@ fn where_guard_is_off_for_the_page_a_frame_has_its_storage_from_the_next_questio
 fn the_storage_question_is_asked_from_many_threads_while_a_switch_is_turned() {
     use wt_proto::v1::GuardSwitch::{Off, On};
     use wt_proto::v1::set_guard::Of;
+    const APART: usize = 0;
+    const OWN: usize = 1;
     let mut shell = TestShell::fake();
     let (_, web_view, _) = a_page_in_a_web_view(&mut shell);
     let handle = shell.handle;
-    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let threads: Vec<_> = (0..8)
-        .map(|_| {
-            let stop = std::sync::Arc::clone(&stop);
-            std::thread::spawn(move || {
-                let (mut apart, mut own, mut wrong) = (0_u32, 0_u32, 0_u32);
-                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
-                    match storage(handle, web_view, TRACKER, TOP, PAGE) {
-                        (0, WT_STORAGE_APART) => apart += 1,
-                        (0, WT_STORAGE_OWN) => own += 1,
-                        _ => wrong += 1,
-                    }
-                }
-                (apart, own, wrong)
-            })
-        })
-        .collect();
-    for _ in 0..150 {
+    let askers = Askers::start(2, move || {
+        move || match storage(handle, web_view, TRACKER, TOP, PAGE) {
+            (0, WT_STORAGE_APART) => Some(APART),
+            (0, WT_STORAGE_OWN) => Some(OWN),
+            _ => None,
+        }
+    });
+    for turn in 0..150 {
         set_guard(&mut shell, Of::Everywhere(true), Off);
+        // The first turn each way is held until a thread has seen it.
+        if turn == 0 {
+            askers.see(OWN);
+        }
         set_guard(&mut shell, Of::Everywhere(true), On);
+        if turn == 0 {
+            askers.see(APART);
+        }
     }
-    stop.store(true, std::sync::atomic::Ordering::Relaxed);
-    let (mut apart, mut own) = (0, 0);
-    for thread in threads {
-        let (was_apart, was_own, wrong) = thread.join().unwrap();
-        assert_eq!(wrong, 0);
-        apart += was_apart;
-        own += was_own;
-    }
-    assert!(apart > 0 && own > 0, "{apart} apart, {own} own");
+    let (counts, wrong) = askers.stop();
+    assert_eq!(wrong, 0);
+    assert!(
+        counts[APART] > 0 && counts[OWN] > 0,
+        "both were seen: {counts:?}"
+    );
     assert_eq!(
         storage(handle, web_view, TRACKER, TOP, PAGE),
         (0, WT_STORAGE_APART),
@@ -2008,50 +2103,45 @@ fn with_too_little_room_nothing_is_written_and_the_length_says_how_much_to_ask_w
 
 #[test]
 fn what_is_hidden_is_asked_from_many_threads_while_the_rules_change() {
+    const FIRST: usize = 0;
+    const SECOND: usize = 1;
+    const NONE: usize = 2;
     let mut shell = TestShell::fake();
     let (_, web_view, _) = a_page_in_a_web_view(&mut shell);
     let handle = shell.handle;
-    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let threads: Vec<_> = (0..8)
-        .map(|_| {
-            let stop = std::sync::Arc::clone(&stop);
-            std::thread::spawn(move || {
-                // Each answer is what one set of rules hides, whole: never an
-                // error, and never part of one and part of another.
-                let (mut first, mut second, mut none, mut wrong) = (0_u32, 0_u32, 0_u32, 0_u32);
-                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
-                    let (status, selectors) = hides(handle, web_view, PAGE);
-                    let selectors: Vec<&str> = selectors.iter().map(String::as_str).collect();
-                    match (status, selectors.as_slice()) {
-                        (0, [".box", ".offer"]) => first += 1,
-                        (0, [".banner"]) => second += 1,
-                        (0, []) => none += 1,
-                        _ => wrong += 1,
-                    }
-                }
-                (first, second, none, wrong)
-            })
-        })
-        .collect();
+    // Each answer is what one set of rules hides, whole: never an error, and
+    // never part of one and part of another.
+    let askers = Askers::start(3, move || {
+        move || {
+            let (status, selectors) = hides(handle, web_view, PAGE);
+            let selectors: Vec<&str> = selectors.iter().map(String::as_str).collect();
+            match (status, selectors.as_slice()) {
+                (0, [".box", ".offer"]) => Some(FIRST),
+                (0, [".banner"]) => Some(SECOND),
+                (0, []) => Some(NONE),
+                _ => None,
+            }
+        }
+    });
     for round in 0..60 {
-        set_rules(
-            &mut shell,
-            match round % 3 {
-                0 => HIDES,
-                1 => "##.banner\n",
-                _ => "",
-            },
-        );
+        let (rules, hidden) = match round % 3 {
+            0 => (HIDES, FIRST),
+            1 => ("##.banner\n", SECOND),
+            _ => ("", NONE),
+        };
+        set_rules(&mut shell, rules);
+        // The first round of each is held until a thread has seen it.
+        if round < 3 {
+            askers.see(hidden);
+        }
     }
     set_rules(&mut shell, HIDES);
-    stop.store(true, std::sync::atomic::Ordering::Relaxed);
-    let mut asked = 0;
-    for thread in threads {
-        let (first, second, none, wrong) = thread.join().unwrap();
-        assert_eq!(wrong, 0);
-        asked += first + second + none;
-    }
-    assert!(asked > 0);
+    let (counts, wrong) = askers.stop();
+    assert_eq!(wrong, 0);
+    assert!(
+        counts.iter().all(|count| *count > 0),
+        "what each set of rules hides was seen: {counts:?}"
+    );
     // The last rules set are the ones in force, to whoever asks now.
     assert_eq!(hides(handle, web_view, PAGE).1, [".box", ".offer"]);
 }
@@ -2233,6 +2323,8 @@ fn the_question_about_a_navigation_in_the_clear_fails_as_written() {
 
 #[test]
 fn the_question_about_a_navigation_is_asked_from_many_threads_while_a_host_is_gone_on_to() {
+    const YES: usize = 0;
+    const NO: usize = 1;
     let mut shell = TestShell::fake();
     let (tab, web_view) = a_tab_that_offers(
         &mut shell,
@@ -2240,42 +2332,30 @@ fn the_question_about_a_navigation_is_asked_from_many_threads_while_a_host_is_go
         "https://old.example.net/",
     );
     let handle = shell.handle;
-    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let threads: Vec<_> = (0..8)
-        .map(|_| {
-            let stop = std::sync::Arc::clone(&stop);
-            std::thread::spawn(move || {
-                // Each answer is yes or no: never an error, and never anything else.
-                // And once it has been no, it is no: a host gone on to stays so.
-                let (mut yes, mut no, mut wrong, mut back) = (0_u32, 0_u32, 0_u32, 0_u32);
-                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
-                    match secure_first(handle, web_view, b"http://old.example.net/page") {
-                        (0, WT_SECURE_FIRST_YES) => {
-                            yes += 1;
-                            if no > 0 {
-                                back += 1;
-                            }
-                        }
-                        (0, WT_SECURE_FIRST_NO) => no += 1,
-                        _ => wrong += 1,
-                    }
-                }
-                (yes, no, wrong, back)
-            })
-        })
-        .collect();
-    std::thread::sleep(Duration::from_millis(20));
+    // Each answer is yes or no: never an error, and never anything else. And
+    // once it has been no, it is no: a host gone on to stays so.
+    let askers = Askers::start(2, move || {
+        let mut said_no = false;
+        move || match secure_first(handle, web_view, b"http://old.example.net/page") {
+            (0, WT_SECURE_FIRST_YES) if !said_no => Some(YES),
+            (0, WT_SECURE_FIRST_NO) => {
+                said_no = true;
+                Some(NO)
+            }
+            _ => None,
+        }
+    });
     let answer = shell.request(request::Kind::LoadInTheClear(
         wt_proto::v1::LoadInTheClear { tab_id: tab },
     ));
     assert!(matches!(answer, response::Kind::Ack(_)), "{answer:?}");
-    std::thread::sleep(Duration::from_millis(20));
-    stop.store(true, std::sync::atomic::Ordering::Relaxed);
-    for thread in threads {
-        let (yes, no, wrong, back) = thread.join().unwrap();
-        assert_eq!((wrong, back), (0, 0));
-        assert!(yes + no > 0);
-    }
+    askers.see(NO);
+    let (counts, wrong) = askers.stop();
+    assert_eq!(wrong, 0, "an answer is whole, and no once it has been no");
+    assert!(
+        counts[YES] >= ASKERS,
+        "each thread asked before the host was gone on to: {counts:?}"
+    );
     assert_eq!(
         secure_first(handle, web_view, b"http://old.example.net/page"),
         (0, WT_SECURE_FIRST_NO)
@@ -3194,41 +3274,34 @@ fn where_guard_is_off_for_the_page_a_pressed_link_is_as_written_from_the_next_qu
 fn a_pressed_link_is_asked_about_from_many_threads_while_a_switch_is_turned() {
     use wt_proto::v1::GuardSwitch::{Off, On};
     use wt_proto::v1::set_guard::Of;
+    const CLEANED: usize = 0;
+    const AS_WRITTEN: usize = 1;
     let mut shell = TestShell::fake();
     let (_, web_view, _) = a_page_in_a_web_view(&mut shell);
     let handle = shell.handle;
-    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let threads: Vec<_> = (0..8)
-        .map(|_| {
-            let stop = std::sync::Arc::clone(&stop);
-            std::thread::spawn(move || {
-                let (mut cleaned, mut as_written, mut wrong) = (0_u32, 0_u32, 0_u32);
-                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
-                    match pressed(handle, web_view, TAILED, PAGE) {
-                        (0, clean) if clean == CLEAN => cleaned += 1,
-                        (0, clean) if clean.is_empty() => as_written += 1,
-                        _ => wrong += 1,
-                    }
-                }
-                (cleaned, as_written, wrong)
-            })
-        })
-        .collect();
-    for _ in 0..150 {
+    let askers = Askers::start(2, move || {
+        move || match pressed(handle, web_view, TAILED, PAGE) {
+            (0, clean) if clean == CLEAN => Some(CLEANED),
+            (0, clean) if clean.is_empty() => Some(AS_WRITTEN),
+            _ => None,
+        }
+    });
+    for turn in 0..150 {
         set_guard(&mut shell, Of::Everywhere(true), Off);
+        // The first turn each way is held until a thread has seen it.
+        if turn == 0 {
+            askers.see(AS_WRITTEN);
+        }
         set_guard(&mut shell, Of::Everywhere(true), On);
+        if turn == 0 {
+            askers.see(CLEANED);
+        }
     }
-    stop.store(true, std::sync::atomic::Ordering::Relaxed);
-    let (mut cleaned, mut as_written) = (0, 0);
-    for thread in threads {
-        let (was_cleaned, was_as_written, wrong) = thread.join().unwrap();
-        assert_eq!(wrong, 0, "an answer is whole, or none");
-        cleaned += was_cleaned;
-        as_written += was_as_written;
-    }
+    let (counts, wrong) = askers.stop();
+    assert_eq!(wrong, 0, "an answer is whole, or none");
     assert!(
-        cleaned > 0 && as_written > 0,
-        "{cleaned} cleaned, {as_written} as written"
+        counts[CLEANED] > 0 && counts[AS_WRITTEN] > 0,
+        "both were seen: {counts:?}"
     );
     assert_eq!(
         pressed(handle, web_view, TAILED, PAGE),
