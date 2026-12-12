@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Status** | **Step 1 of three built** (§5): the core and the contract (1.94). Android's and Apple's systems' to come; until then their adapters answer `WebViewSound` with `host.unsupported`, and their windows draw nothing of it. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Steps 1 and 2 of three built** (§5): the core and the contract (1.94), and Android. Apple's systems' to come; until then their adapter answers `WebViewSound` with `host.unsupported`, and their windows draw nothing of it. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "picture-in-picture and media controls". 000 §3 has "the engines' own picture-in-picture, with controls in the sidebar": this is the controls. Picture in picture is the next document's |
 | **Builds on** | [052](052-what-keeps-a-tab-awake.md): the adapter's script in every page and every frame, which hears that a player of the page plays something that can be heard. [043](043-the-sidebar.md): the sidebar. [024](024-several-spaces.md): a window's Spaces. [048](048-the-command-bar.md): the command bar |
-| **Last updated** | 2026-12-09 |
+| **Last updated** | 2026-12-12 |
 
 ## 1. User story
 
@@ -56,7 +56,7 @@ The page sees its players paused and played, as by their own controls. Nothing o
 
 ### 3.3 Going to the tab
 
-The row's name sends `SwitchSpace` for the tab's Space (answered with Ack where the window shows it already) and then `ActivateTab`: both are there already, and the order is the shell's only part.
+The row's name sends `SwitchSpace` for the tab's Space (answered with Ack where the window shows it already) and then `ActivateTab`: both are there already, and the order is the shell's only part. A private window has no Space to switch (037, which the core refuses): there the name sends `ActivateTab` alone.
 
 ### 3.4 Where it is drawn
 
@@ -109,13 +109,16 @@ Contract 1.94 adds:
 - **A sound that is heard.** What the suites play is silence (052 §8).
 - **A frame of another site** under an engine's site isolation, unless the test site can be given one.
 - **Players a page makes and never puts in the document**, which the script cannot hear (052 §8).
+- **A play the engine refuses** (the System WebView's rule that a player is first started by a touch; a player whose source has gone): the script says what the page then plays as soon as the play is refused, as it does where a player was taken out of the page. No suite makes the WebView refuse a player it started before, and the players of the suites were started by a touch and played again from the window without one: a mutant that took away the script's catch of a refused play was not caught (the adapter's two seconds then say it, later).
+- **Android's row in the gate.** The device suite runs on a phone, which has the command bar's commands only (D4). The row's half of the window's device test ran by hand on the phone emulator at a tablet's width (`wm density 200`), as did the window's accessibility checks over the catalogue's two states of it; the row's model, its drawing and its pictures are tested on the JVM in the gate.
+- **Going to a tab of another Space, on a device.** A device test may not make a Space (the app's device tests share one core, and nothing takes a Space away again): the window's device test goes to the playing tab from another tab of the same Space, and going to another Space's is tested on the JVM, as the requests the model sends in order.
 
 ## 9. Done checklist
 
 - [x] The core and the contract (step 1): `PauseSound`, `PlaySound`, the host request `WebViewSound` and `WindowSnapshot.playing`, contract 1.94; the scripted engine answers `WebViewSound` and keeps what it was asked; nine tests through `FakeShell` (`wt-app/tests/playing.rs`), §7's first point; 40 mutants of the model, the requests and the host's answer, every one caught. The adapters of Apple's systems and of Android say `host.unsupported` until steps 2 and 3.
-- [ ] Android (step 2).
+- [x] Android (step 2), on 2026-12-12. The adapter: a pause and a play reach the page and every frame of it, each frame told through the reply its script was given; after a play, the word the core waits for is said by each frame told to play once its players have started or would not, passed on even where it is what was said before, and said for the page after two seconds where no frame is left to say it; four of its rules and the engine's answer on the JVM, six tests on the emulator. The window: the row at the foot of the sidebar, its button and its name; Pause Playback and Resume Playback in the command bar; two states of the catalogue, at a phone's width and with the sidebar, in both themes; the page `/playing` of the test site; seven tests and two of pictures on the JVM, one test on the emulator (the row's half by hand, §8). Mutants: 28 of the adapter (18 on the JVM, 10 on the emulator), every one caught but one, which took away the script's catch of a refused play (§8); 17 of the window on the JVM, every one caught.
 - [ ] Apple's systems (step 3).
-- [ ] The words, in `Localization/strings.json`: `error.sound.none` with step 1; the row's and the commands' with the shells'.
+- [ ] The words, in `Localization/strings.json`: `error.sound.none` with step 1; the row's, the commands' and the catalogue's two states' with step 2, which Apple's systems are to use too.
 - [x] 000 §11.1: §6's choices.
 - [ ] The gate over each step. Step 1: gate 143, on 2026-12-09, every stage on its first run: `lint`, `core` (1352, 9 of them new, and the strings tool's 34; with the fast path's tests under change made to wait for their threads, after one of them failed once in a run of the core's tests before the commit), `unit` (726 on the Mac), `build`, the Mac's UI suite (121), `ios` (690 on the iPhone simulator), the iPhone's UI suite (89), `android` (820 and 45 on the JVM, run, as the contract they are built from had changed) and `android-device` (296 on the emulator).
 - [ ] 000's W7 paragraph and 001, as each step is built.
