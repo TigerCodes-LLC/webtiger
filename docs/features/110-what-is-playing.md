@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Steps 1 and 2 of three built** (§5): the core and the contract (1.94), and Android. Apple's systems' to come; until then their adapter answers `WebViewSound` with `host.unsupported`, and their windows draw nothing of it. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Steps 1 and 2 of three built, and the adapter of the third** (§5): the core and the contract (1.94), Android, and Apple's adapter, which pauses and plays in every frame of a page. Apple's windows to come: until then they draw nothing of it, and their command bar offers neither command. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "picture-in-picture and media controls". 000 §3 has "the engines' own picture-in-picture, with controls in the sidebar": this is the controls. Picture in picture is the next document's |
 | **Builds on** | [052](052-what-keeps-a-tab-awake.md): the adapter's script in every page and every frame, which hears that a player of the page plays something that can be heard. [043](043-the-sidebar.md): the sidebar. [024](024-several-spaces.md): a window's Spaces. [048](048-the-command-bar.md): the command bar |
 | **Last updated** | 2026-12-12 |

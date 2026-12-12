@@ -24,6 +24,10 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
     private var reportedURL: URL?
     /// What the page is doing that would keep its tab awake (052), as far as is known.
     private var doing = PageDoing()
+    /// The way to each frame of the page that has said what it is doing, by the name it gave
+    /// itself (110): what the adapter tells it to pause or to play again goes there. Of the
+    /// page, as what it is doing is.
+    private var frames: [String: WKFrameInfo] = [:]
     /// A navigation was refused on the core's verdict while a load had started and not yet
     /// committed. If that load now ends as interrupted, the refusal was of where it was
     /// redirected to, and the load's end is the refusal's.
@@ -56,10 +60,47 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     /// A frame of the page said what it is doing (052): that it plays sound, and that it was
-    /// typed into.
-    func heard(frame: String, sound: Bool, typed: Bool) {
+    /// typed into. It is reached again by the way it spoke (110).
+    func heard(frame: String, sound: Bool, typed: Bool, in frameInfo: WKFrameInfo) {
+        frames[frame] = frameInfo
         doing.heard(frame: frame, sound: sound, typed: typed)
         reportDoing()
+    }
+
+    /// The person paused what the page plays, from a window, or asked it to play again (110).
+    /// Each frame told to play says what it then plays. Where none was told, or none has said
+    /// in a while (a frame that went meanwhile says nothing), the page is told of as it is:
+    /// the core waits for a word.
+    func sound(pause: Bool) {
+        if pause {
+            tell(doing.pause(), pause: true)
+            return
+        }
+        guard tell(doing.play(), pause: false) else {
+            reportDoing()
+            return
+        }
+        Task { [weak self] in
+            try? await Task.sleep(for: PageDoing.playedSaidWithin)
+            // Unless the web view has gone meanwhile.
+            guard let self, engine?.webView(for: id) === webView else { return }
+            reportDoing()
+        }
+    }
+
+    /// Tells frames of the page, each by the way it last spoke, to pause what they play or to
+    /// play again what they paused, in the adapter's world (110). True where any was told. One
+    /// that has gone is reached by nothing; one that is another page by now is reached, and
+    /// does nothing, as it is not the frame that was named.
+    @discardableResult
+    private func tell(_ names: [String], pause: Bool) -> Bool {
+        let reached = names.compactMap { name in frames[name].map { (name, $0) } }
+        for (name, frame) in reached {
+            webView.callAsyncJavaScript(
+                ActivityReports.pauseOrPlay, arguments: ["pause": pause, "frame": name], in: frame, in: ActivityReports.world
+            )
+        }
+        return !reached.isEmpty
     }
 
     /// Tells the core what the page is doing, when it is not what the core was last told.
@@ -230,8 +271,10 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
         committed.url = webView.url?.absoluteString ?? ""
         engine?.report(id, .navigationCommitted(committed))
         historyChanged()
-        // The page before's doings went with it (052); a camera this one holds already is said.
+        // The page before's doings went with it (052), and its frames (110); a camera this one
+        // holds already is said.
         doing.committed()
+        frames.removeAll()
         reportDoing()
     }
 

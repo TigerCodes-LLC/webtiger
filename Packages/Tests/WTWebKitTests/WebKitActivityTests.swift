@@ -192,6 +192,238 @@ final class WebKitActivityTests: AdapterTestCase {
         XCTAssertFalse(afterCommit.contains { $0.hasPrefix("doing(sound") }, "after the second commit: \(Array(afterCommit))")
     }
 
+    // MARK: Paused from a window, and played again: the rules (110)
+
+    func testAPauseIsForEachFrameThatPlaysAndForNoOther() {
+        var doing = PageDoing()
+        doing.heard(frame: "a", sound: true, typed: false)
+        doing.heard(frame: "b", sound: false, typed: true)
+        doing.heard(frame: "c", sound: true, typed: false)
+        XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, true)
+        XCTAssertEqual(doing.pause(), ["a", "c"])
+        // The frames say they play nothing now: the page plays nothing.
+        doing.heard(frame: "a", sound: false, typed: false)
+        doing.heard(frame: "c", sound: false, typed: false)
+        let told = doing.news(camera: .none, microphone: .none)
+        XCTAssertEqual(told?.playsSound, false)
+        XCTAssertEqual(told?.typedInto, true)
+        // One plays again by itself, and is paused again: each frame is told to play once.
+        doing.heard(frame: "a", sound: true, typed: false)
+        XCTAssertEqual(doing.pause(), ["a"])
+        XCTAssertEqual(doing.play(), ["a", "c"])
+    }
+
+    func testAPlayIsForEachFrameThatWasPausedOnceAndTheWordAfterItIsSentWhateverItIs() {
+        var doing = PageDoing()
+        doing.heard(frame: "a", sound: true, typed: false)
+        doing.heard(frame: "b", sound: true, typed: false)
+        XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, true)
+        XCTAssertEqual(doing.pause(), ["a", "b"])
+        doing.heard(frame: "a", sound: false, typed: false)
+        doing.heard(frame: "b", sound: false, typed: false)
+        XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, false)
+        XCTAssertEqual(doing.play(), ["a", "b"])
+        // Neither would play: one says it plays nothing, which the core was told before, and
+        // is told again, once.
+        doing.heard(frame: "a", sound: false, typed: false)
+        XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, false)
+        XCTAssertNil(doing.news(camera: .none, microphone: .none))
+        // Played again with nothing paused since: no frame is told, and the page is told of as
+        // it is.
+        XCTAssertEqual(doing.play(), [])
+        XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, false)
+        XCTAssertNil(doing.news(camera: .none, microphone: .none))
+    }
+
+    func testAFrameThatPlaysAgainByItselfIsPlayingAndIsStillToldToPlay() {
+        var doing = PageDoing()
+        doing.heard(frame: "a", sound: true, typed: false)
+        XCTAssertEqual(doing.pause(), ["a"])
+        doing.heard(frame: "a", sound: false, typed: false)
+        doing.heard(frame: "a", sound: true, typed: false)
+        XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, true)
+        // What it plays plays already: told to play, it says so again, and the core is told.
+        XCTAssertEqual(doing.play(), ["a"])
+        doing.heard(frame: "a", sound: true, typed: false)
+        XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, true)
+    }
+
+    func testACommitForgetsWhatWasPausedAndTheWordTheCoreWaitedFor() {
+        var doing = PageDoing()
+        doing.heard(frame: "a", sound: true, typed: false)
+        XCTAssertEqual(doing.pause(), ["a"])
+        doing.committed()
+        XCTAssertEqual(doing.play(), [], "a frame of the page before is not told to play")
+        doing.committed()
+        XCTAssertNil(doing.news(camera: .none, microphone: .none), "and the new page owes the core nothing")
+    }
+
+    // MARK: Paused from a window, and played again (110)
+
+    /// Asks the adapter to pause what a web view's page plays, or to play again what it paused.
+    private func sound(_ id: UInt64, pause: Bool, file: StaticString = #filePath, line: UInt = #line) async {
+        var sound = WTWebViewSound()
+        sound.webViewID = id
+        sound.pause = pause
+        let answer = await engine.answer(.webViewSound(sound))
+        guard case .ack = answer else {
+            return XCTFail("answered \(answer)", file: file, line: line)
+        }
+    }
+
+    /// Asks the adapter to play again, and waits for the page's word: said by its frames, or
+    /// where none was paused by the adapter, before the adapter would have said it by itself.
+    private func playAndAwaitTheWord(_ id: UInt64, _ count: Int, file: StaticString = #filePath, line: UInt = #line) async {
+        let clock = ContinuousClock()
+        let asked = clock.now
+        await sound(id, pause: false, file: file, line: line)
+        await awaitDoings(id, count, file: file, line: line)
+        let took = clock.now - asked
+        XCTAssertLessThan(took, PageDoing.playedSaidWithin, "said after \(took), as the adapter says it by itself", file: file, line: line)
+    }
+
+    /// Whether the page's tune is paused, as the page itself sees it.
+    private func tunePaused(_ id: UInt64 = 1, inFrame: Bool = false) async -> Bool? {
+        let document = inFrame ? "frames[0].document" : "document"
+        return await run("\(document).getElementById('tune').paused", in: id) as? Bool
+    }
+
+    /// Waits for the page in the frame of /doing-in-a-frame to be as `condition` says: by
+    /// default, the page of /doing.
+    private func awaitTheFrame(_ id: UInt64 = 1, where condition: String = "frames[0].document.getElementById('tune')") async {
+        for _ in 0 ..< Patience.steps {
+            if await run("!!(frames[0] && \(condition))", in: id) as? Bool == true {
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        XCTFail("the frame's page did not come: \(condition)")
+    }
+
+    func testASoundPausedFromAWindowStopsAndSaysSoAndPlaysAgain() async {
+        await page()
+        await run("document.getElementById('tune').play()", in: 1)
+        await awaitDoings(1, 1)
+        await sound(1, pause: true)
+        await awaitDoings(1, 2)
+        XCTAssertEqual(doings(1), ["sound", ""])
+        let paused = await tunePaused()
+        XCTAssertEqual(paused, true, "the page sees its player paused")
+        await sound(1, pause: false)
+        await awaitDoings(1, 3)
+        XCTAssertEqual(doings(1), ["sound", "", "sound"])
+        let playing = await tunePaused()
+        XCTAssertEqual(playing, false, "and playing again")
+        await nothingMore(1, than: 3)
+    }
+
+    func testASoundInAFrameIsPausedAndPlaysAgain() async {
+        await page(1, at: "/doing-in-a-frame", titled: "Doing in a frame")
+        await awaitTheFrame()
+        await run("frames[0].document.getElementById('tune').play()", in: 1)
+        await awaitDoings(1, 1)
+        await sound(1, pause: true)
+        await awaitDoings(1, 2)
+        let paused = await tunePaused(inFrame: true)
+        XCTAssertEqual(paused, true)
+        await sound(1, pause: false)
+        await awaitDoings(1, 3)
+        XCTAssertEqual(doings(1), ["sound", "", "sound"])
+        let playing = await tunePaused(inFrame: true)
+        XCTAssertEqual(playing, false)
+    }
+
+    func testAPlayerTakenOutOfThePageIsNotPlayedAgainAndThePageSaysItPlaysNothing() async {
+        await page()
+        await run("document.getElementById('tune').play()", in: 1)
+        await awaitDoings(1, 1)
+        await sound(1, pause: true)
+        await awaitDoings(1, 2)
+        await run("window.kept = document.getElementById('tune'); window.kept.remove(); true", in: 1)
+        // Nothing plays, and the page says so again: the core waits for that word.
+        await playAndAwaitTheWord(1, 3)
+        XCTAssertEqual(doings(1), ["sound", "", ""])
+        let kept = await run("window.kept.paused", in: 1) as? Bool
+        XCTAssertEqual(kept, true)
+    }
+
+    func testOnlyWhatTheLastPausePausedIsPlayedAgain() async {
+        await page()
+        // A second player in the page, as a page would have one.
+        await run(
+            "const other = document.createElement('audio'); other.id = 'other'; other.loop = true; "
+                + "other.src = '/tune.wav'; document.body.append(other); true",
+            in: 1
+        )
+        await run("document.getElementById('tune').play()", in: 1)
+        await awaitDoings(1, 1)
+        await sound(1, pause: true)
+        await awaitDoings(1, 2)
+        await sound(1, pause: false)
+        await awaitDoings(1, 3)
+        // The page stops the tune itself, and plays the other: a pause from a window pauses
+        // the other, and a play after it plays the other again, and not the tune the page
+        // stopped.
+        await run("document.getElementById('tune').pause()", in: 1)
+        await awaitDoings(1, 4)
+        await run("document.getElementById('other').play()", in: 1)
+        await awaitDoings(1, 5)
+        await sound(1, pause: true)
+        await awaitDoings(1, 6)
+        await playAndAwaitTheWord(1, 7)
+        XCTAssertEqual(doings(1), ["sound", "", "sound", "", "sound", "", "sound"])
+        let tune = await tunePaused()
+        XCTAssertEqual(tune, true, "what the page stopped stays stopped")
+        let other = await run("document.getElementById('other').paused", in: 1) as? Bool
+        XCTAssertEqual(other, false)
+    }
+
+    func testAFrameThatWentMeanwhileLeavesThePageToBeToldOfAsItIs() async {
+        await page(1, at: "/doing-in-a-frame", titled: "Doing in a frame")
+        await awaitTheFrame()
+        await run("frames[0].document.getElementById('tune').play()", in: 1)
+        await awaitDoings(1, 1)
+        await sound(1, pause: true)
+        await awaitDoings(1, 2)
+        await run("document.getElementById('inner').remove(); true", in: 1)
+        await sound(1, pause: false)
+        // Nobody is left to say: in a while, the page is told of as it is.
+        await awaitDoings(1, 3)
+        XCTAssertEqual(doings(1), ["sound", "", ""])
+    }
+
+    func testAFrameThatIsAnotherPageByNowIsNotTheFrameThatWasPaused() async {
+        await page(1, at: "/doing-in-a-frame", titled: "Doing in a frame")
+        await awaitTheFrame()
+        await run("frames[0].document.getElementById('tune').play()", in: 1)
+        await awaitDoings(1, 1)
+        await sound(1, pause: true)
+        await awaitDoings(1, 2)
+        // The same frame goes on to another page, which was paused by nobody.
+        await run("document.getElementById('inner').src = '/landed'; true", in: 1)
+        await awaitTheFrame(where: "frames[0].document.title === 'Landed'")
+        await sound(1, pause: false)
+        // Told to play, by the way the frame spoke before, the page there now is not the one
+        // that was named, and says nothing: in a while, the page is told of as it is.
+        await nothingMore(1, than: 2)
+        await awaitDoings(1, 3)
+        XCTAssertEqual(doings(1), ["sound", "", ""])
+    }
+
+    func testAPlayWithNothingPausedSaysWhatThePageDoesAtOnce() async {
+        await page()
+        await playAndAwaitTheWord(1, 1)
+        XCTAssertEqual(doings(1), [""])
+    }
+
+    func testAPauseOrAPlayForAWebViewThatIsNotThereIsRefused() async {
+        var sound = WTWebViewSound()
+        sound.webViewID = 99
+        sound.pause = true
+        guard case let .error(error) = await engine.answer(.webViewSound(sound)) else { return XCTFail("expected a refusal") }
+        XCTAssertEqual(error.code, "webview.unknown")
+    }
+
     // MARK: The camera and the microphone
 
     func testACameraOrAMicrophoneThatIsHeldIsHeldAlsoWhenItIsMuted() {
