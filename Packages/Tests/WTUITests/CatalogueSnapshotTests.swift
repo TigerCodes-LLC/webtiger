@@ -21,6 +21,8 @@ final class CatalogueSnapshotTests: XCTestCase {
     /// page beside it, and tall enough for every row. And for the window that shows two
     /// pages side by side (084): wide enough for two.
     private static let wideWindowSize = CGSize(width: 720, height: 480)
+    /// For what is playing in its row by itself (110): the sidebar's width in the wide window.
+    private static let playingRowSize = CGSize(width: 260, height: 60)
     /// For the window whose two pages share the width otherwise than half and half (092): wide
     /// enough for each page to have its share, and not only the narrowest a page is drawn.
     private static let widerWindowSize = CGSize(width: 1000, height: 480)
@@ -72,6 +74,16 @@ final class CatalogueSnapshotTests: XCTestCase {
             let wide = state == .splitThree ? Self.widestWindowSize : state == .splitShared ? Self.widerWindowSize : Self.wideWindowSize
             let size = state.isWide ? wide : usual
             await verify(CatalogueWindow(state: state), size: size, named: "window-\(state.rawValue)")
+        }
+    }
+
+    /// What is playing, its row by itself (110), playing and paused: in a picture of the whole
+    /// window it is fewer than a hundredth of the pixels, which the comparison lets differ.
+    func testWhatIsPlayingInItsRowByItself() async throws {
+        try skipWithoutPictures()
+        for paused in [false, true] {
+            let name = paused ? "playing-row-paused" : "playing-row"
+            await verify(CataloguePlayingRow(paused: paused), size: Self.playingRowSize, named: name)
         }
     }
 

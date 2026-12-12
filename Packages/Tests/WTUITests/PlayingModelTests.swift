@@ -2,7 +2,13 @@
 // model has what the core says plays; pause and play ask the core for that tab; going to it
 // shows its Space and then the tab, but in a private window, which has no Space to show; the
 // command bar offers Pause Playback while it plays and Resume Playback while it is paused from
-// the window; and the playing tab's icon is asked for, wherever the tab is.
+// the window; the playing tab's icon is asked for, wherever the tab is; and the row's button
+// says and shows the one thing it does.
+#if canImport(AppKit)
+    import AppKit
+#else
+    import UIKit
+#endif
 import WTContract
 import WTCoreClient
 @testable import WTUI
@@ -168,5 +174,23 @@ final class PlayingModelTests: XCTestCase {
         let (model, core) = await opened()
         await tell(model, core, snapshot())
         XCTAssertEqual(iconsAsked(core), [70], "the playing tab's, which is in no row the window shows")
+    }
+
+    func testTheRowsButtonSaysAndShowsPauseWhileItPlaysAndPlayOnceItIsPaused() {
+        XCTAssertEqual(PlayingPress(paused: false), .pause)
+        XCTAssertEqual(PlayingPress(paused: true), .play)
+        for press in [PlayingPress.pause, .play] {
+            #if canImport(AppKit)
+                XCTAssertNotNil(NSImage(systemSymbolName: press.symbol, accessibilityDescription: nil), "\(press.symbol)")
+            #else
+                XCTAssertNotNil(UIImage(systemName: press.symbol), "\(press.symbol)")
+            #endif
+        }
+        // Two bars to pause, a triangle to play, each with its own words.
+        XCTAssertEqual(PlayingPress.pause.symbol, "pause.fill")
+        XCTAssertEqual(PlayingPress.play.symbol, "play.fill")
+        let english = Locale(identifier: "en")
+        XCTAssertEqual(PlayingPress.pause.words.string(english), "Pause")
+        XCTAssertEqual(PlayingPress.play.words.string(english), "Play")
     }
 }

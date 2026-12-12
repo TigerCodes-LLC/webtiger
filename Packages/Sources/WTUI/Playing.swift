@@ -105,21 +105,49 @@ struct PlayingRow: View {
 
     /// Pause while the tab plays; Play while it is paused from the window.
     private func button(paused: Bool) -> some View {
-        let words = paused ? Words.playingPlay : Words.playingPause
+        let press = PlayingPress(paused: paused)
         return Button {
-            if paused {
-                model.playPlaying()
-            } else {
-                model.pausePlaying()
+            switch press {
+            case .pause: model.pausePlaying()
+            case .play: model.playPlaying()
             }
         } label: {
-            Label { Text(words) } icon: { Image(systemName: paused ? "play.fill" : "pause.fill") }
+            Label { Text(press.words) } icon: { Image(systemName: press.symbol) }
                 .labelStyle(.iconOnly)
                 .frame(minWidth: BrowserWindowView.hitSize, minHeight: BrowserWindowView.hitSize)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .help(Text(words))
+        .help(Text(press.words))
         .accessibilityIdentifier("playing-button")
+    }
+}
+
+/// What the row's button does (110): it pauses while the tab plays, and plays again what was
+/// paused from the window. Its words and its picture are chosen here together, so that the one
+/// cannot say Pause while the other shows Play: two pictures differ by too few pixels for the
+/// row's pictures to see it, and the UI suites read the words.
+enum PlayingPress: Equatable {
+    case pause
+    case play
+
+    init(paused: Bool) {
+        self = paused ? .play : .pause
+    }
+
+    /// The system's picture for it: two bars, or a triangle, as every player has.
+    var symbol: String {
+        switch self {
+        case .pause: "pause.fill"
+        case .play: "play.fill"
+        }
+    }
+
+    /// Its words: the button's name to a screen reader, and its help.
+    var words: Word {
+        switch self {
+        case .pause: Words.playingPause
+        case .play: Words.playingPlay
+        }
     }
 }

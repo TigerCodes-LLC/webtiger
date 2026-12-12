@@ -1,6 +1,7 @@
 // What is playing among a window's tabs (110), as the design catalogue shows it: a song, in a
 // tab of another Space, whose title is longer than the row is wide, playing or paused from the
-// window.
+// window; and its row by itself.
+import SwiftUI
 import WTContract
 
 enum CataloguePlaying {
@@ -28,5 +29,25 @@ enum CataloguePlaying {
         playing.spaceID = 2
         playing.paused = paused
         return playing
+    }
+}
+
+/// The row by itself, playing or paused, at the width of the catalogue's sidebar. In a picture
+/// of the whole window it is fewer than a hundredth of the pixels, which the pictures'
+/// comparison lets differ: alone, nothing of it goes unseen.
+struct CataloguePlayingRow: View {
+    @State private var model: BrowserModel
+
+    init(paused: Bool) {
+        _model = State(initialValue: BrowserModel(session: (paused ? CatalogueState.playingPaused : .playing).session()))
+    }
+
+    var body: some View {
+        // Something to appear while the row has nothing to draw, until the model has opened.
+        VStack(spacing: 0) {
+            PlayingRow(model: model)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .task { await model.open() }
     }
 }
