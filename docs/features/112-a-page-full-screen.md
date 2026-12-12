@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; nothing built.** What each engine does once it is let is to be tried first (§3.1), and the design changed by what that finds. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Designed, and tried on every system but Windows (§3.1); nothing built.** Once the engine lets it, WebKit does a page's full screen itself, and the System WebView does it once the shell takes its view of it. The trials changed §2, §3.4, §3.5, §6 (D2) and §7 to §8: on an iPhone and an iPad WebKit draws its own notice of the site, and the Mac and Android have none until the shell draws it. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9, ahead of [111](111-picture-in-picture.md)'s part on Android, which needs it. 000 §5.5 has full screen among what a shell reports to the core; [003](003-android-shell.md) A11 left Android's for later |
 | **Builds on** | [052](052-what-keeps-a-tab-awake.md): the adapter's script in every page and every frame, and what it says of a page (`PageActivityChanged`). [024](024-several-spaces.md): a window's Spaces. [043](043-the-sidebar.md): the sidebar and the window's parts |
-| **Last updated** | 2026-12-12 |
+| **Last updated** | 2026-12-12, after the trials |
 
 ## 1. User story
 
@@ -16,9 +16,9 @@ I press the full-screen button of a video on a page: the video fills the screen,
 In it:
 
 - **The Fullscreen interface for every page:** an element of the page fills the screen when the page asks in answer to a person's gesture (`requestFullscreen()`), and the window comes back when the page leaves it (`exitFullscreen()`), with the page's own events (`fullscreenchange`). Today no page in WebTiger can (§3.1).
-- **A film's own full screen,** as each engine plays one: WebKit's player on Apple's systems, the WebView's view of the page full screen on Android.
-- **Leaving:** Escape on a keyboard, the system's back on Android, the page's own button, and the core's ask when the tab is no longer shown (D3).
-- **A notice** of the site that is full screen and of how to leave, for a few seconds (D2).
+- **A film's own full screen,** as each engine plays one: WebKit's on Apple's systems, the WebView's view of the page full screen on Android.
+- **Leaving:** the page's own button; Escape on a Mac; WebKit's close button and a swipe down on an iPhone and an iPad; the system's back on Android; and the core's ask when the tab is no longer shown (D3).
+- **A notice** of the site that is full screen and of how to leave, for a few seconds, where the engine draws none: on a Mac and on Android. On an iPhone and an iPad, WebKit draws its own (D2).
 - **The core told** (000 §5.5): which tab of a window is full screen. It asks the engine to leave when that tab is no longer shown, and [111](111-picture-in-picture.md)'s part on Android needs to know a film is full screen.
 
 Not in it:
@@ -30,24 +30,27 @@ Not in it:
 
 ## 3. The design
 
-### 3.1 What the engines offer, and what is to be tried first
+### 3.1 What the engines offer, as tried
 
-Found on 2026-12-12, by a test that only read what a page is offered, and by [111](111-picture-in-picture.md)'s trials:
+The four trials asked for before anything was built, made on 2026-12-12:
 
-- **WebKit in WebTiger offers a page no full screen**, on a Mac and on the iPhone simulator alike: `WKPreferences.isElementFullscreenEnabled` is false by default, and the engine leaves it so. `requestFullscreen()` is not defined in a page, nor its older, prefixed form; only a film's own `webkitEnterFullscreen()` is. On an iPhone a film plays full screen in the system's player anyway (111 D7).
-- **The System WebView offers a page no full screen in WebTiger** (Android's emulator): `document.fullscreenEnabled` is false, and `requestFullscreen()` is refused ("Fullscreen is not supported"), whether a finger on the page or a script asks. The shell does not take the WebView's view of a page full screen (`WebChromeClient.onShowCustomView`), and the WebView is reported to offer full screen only to an app that does.
+1. **Apple's simulators,** the iPhone 17's and the iPad Pro 11-inch's (M5), on iOS and iPadOS 27.2: in the app, by a UI test of the trial's own, and in the adapter suite's process; the engine changed for the trial to let element full screen.
+2. **A Mac:** the same, in a UI test of the trial's own. It is the app's window that went full screen, as the UI suite puts it on the screen, and the Mac was left alone while it was tried.
+3. **Android's emulator,** with its System WebView as installed: in the adapter suite's process, with the shell changed for the trial to take the WebView's view of a page full screen and put it over the window.
+4. **A page of the test site's:** `/full-screen`, an orange box with two buttons in its middle, one that asks the box full screen and one that asks back out of it, and lines that say what the engine offers and each thing that happens. Its buttons are in the middle of the box because WebKit's close button covers the screen's top left (below).
 
-What is known from the engines' documents, and not tried here:
+What they found:
 
-- **WebKit, let** (`isElementFullscreenEnabled`), shows the element full screen itself, and says where it is in `WKWebView.fullscreenState` (not in full screen, entering, in it, leaving), which can be watched. On a Mac it is reported to use a window of its own that takes a Space of its own, as Safari's full screen does. `closeAllMediaPresentations` leaves full screen, and picture in picture with it.
-- **The System WebView,** once the app takes `onShowCustomView`, hands the app a view of the page full screen, which the app puts over its window; the page goes back into the WebView when the app calls the callback it was given (`onCustomViewHidden`), or when the page leaves full screen itself (`onHideCustomView`).
+- **WebKit in WebTiger offers a page no full screen today**, on a Mac and on the iPhone simulator alike: `WKPreferences.isElementFullscreenEnabled` is false by default, and the engine leaves it so. `requestFullscreen()` is not defined in a page, nor its older, prefixed form; only a film's own `webkitEnterFullscreen()` is.
+- **Let, WebKit does it all itself, in the app.** With `isElementFullscreenEnabled` set, a page is offered full screen (`document.fullscreenEnabled`, and both ways to ask), and a press on the page's button put its element full screen in a window of WebKit's own: over the app on the iPhone and the iPad, in a Space of its own on a Mac. The page heard `fullscreenchange` as it went and as it came back, each time: four times in one run on each simulator, and three on a Mac.
+- **On an iPhone and an iPad WebKit draws its own notice; on a Mac, none.** On the iPhone and the iPad, WebKit says "“*host*” is in full screen. Swipe down to exit." for a few seconds, and keeps a close button of its own at the screen's top left (named "Done"), over whatever of the page is there. On a Mac nothing was drawn over the page: pictures of the screen every 0.3 seconds, from the press to 3.3 seconds after it, show the page full screen from 0.7 seconds, and nothing over it.
+- **Leaving, on Apple's systems:** the page's own button, everywhere; on the iPhone and the iPad, WebKit's close button and a swipe down; on a Mac, Escape. The Mac's ⌃⌘F, the system's way to leave a window's full screen, did not leave it; an Escape typed by the test did nothing on either simulator, which had no keyboard to type it on. A page that asks again while it is full screen is refused (`InvalidStateError`; a Mac, after its ⌃⌘F).
+- **A script of the adapter's own world may ask WebKit, with no tap,** as for 111's picture in picture: in the adapter suite's process on the iPad simulator, with the web view in a window of the process's own, its ask put the page's element full screen and its `document.exitFullscreen()` brought it back, and the page heard both. But that process is no app: WebKit's own state (`WKWebView.fullscreenState`) stayed "entering" there, a second ask was refused (`InvalidStateError`), and `closeAllMediaPresentations` never returned in ten minutes. There, the adapter suite can see what the page says, and only the app's suites the rest.
+- **The System WebView offers a page no full screen in WebTiger today:** `document.fullscreenEnabled` is false, and `requestFullscreen()` is refused ("Fullscreen is not supported"), whether a finger on the page or a script asks.
+- **With the shell taking its view** (`WebChromeClient.onShowCustomView`), it does. `document.fullscreenEnabled` is true; a finger on the page's button had the WebView hand over a view of the page full screen, which the trial put over the window, and the page heard `fullscreenchange`. The WebView took its view back by itself (`onHideCustomView`), and the page heard it, each time: when the page left (by its own `exitFullscreen()`), when the app called the callback it was given (`onCustomViewHidden`), and when another page was loaded, which was not full screen. Twice in one run.
+- **The WebView wants a person's gesture to go full screen:** an ask by the app's own script was refused ("Permissions check failed", and the page's `fullscreenerror`), for the box and for a film alike, where WebKit takes the adapter's script as a gesture. Leaving needs none: the app's script's `document.exitFullscreen()` was taken.
 
-Tried first, before anything is built, and this document changed by what they find:
-
-1. **Apple's simulators,** the iPhone's and the iPad's: with element full screen let, in the adapter suite's process (its web view in a window, as 111 found a film needs) and in the app; a page's element and a film; what the page and `fullscreenState` say; leaving by Escape on a keyboard, by the page, by `closeAllMediaPresentations`, and by a script in the adapter's world; whether WebKit draws anything of its own that says which site is full screen.
-2. **A Mac:** the same, the app's own window full screen, in a UI test of the trial's own, which serves the test site. It is the app's window, as the UI suite puts on the screen, and the Mac is left alone while it is tried.
-3. **Android's emulator:** the shell taking `onShowCustomView` in a trial's build; whether `document.fullscreenEnabled` is then true; the view over the window; back; the page leaving by itself.
-4. **A page of the test site's** that asks full screen for an element, on a person's press, and says what happened, beside 111's `/film`.
+Not tried: a film full screen by a person's press, on any system (a film's own full screen on an iPhone is the system's player, 111 §3.1); a frame's element; whether the WebView draws anything over the view it hands over (nothing was looked at but the page's word); Escape on an iPad with a keyboard; a device.
 
 ### 3.2 What the core knows
 
@@ -61,12 +64,12 @@ The adapter says one thing more of a page (052's `PageActivityChanged`): that an
 
 ### 3.4 The adapters
 
-- **Apple's** lets WebKit's element full screen (`isElementFullscreenEnabled`). Its script, already in every frame (052), hears the page's `fullscreenchange` and a film's `webkitbeginfullscreen` and `webkitendfullscreen`, and says full screen as it says sound. Leaving is asked of the page by the adapter's script (`document.exitFullscreen()`), or by `closeAllMediaPresentations` where the trial finds the script is not enough.
-- **Android's** takes the WebView's view of a page full screen: the window shows it over everything else, the system's bars hidden (D4), and the system's back gives it back. The adapter says full screen when the view is handed over and when it is taken back, and leaves when the core asks by calling the callback it was given.
+- **Apple's** lets WebKit's element full screen (`isElementFullscreenEnabled`). Its script, already in every frame (052), hears the page's `fullscreenchange` and a film's `webkitbeginfullscreen` and `webkitendfullscreen`, and says full screen as it says sound: the page's word, read in the adapter's own world, where a page cannot change what `document.fullscreenElement` says. It is not WebKit's `fullscreenState`, which the adapter suite's process cannot see whole (§3.1). When the core asks, the script leaves (`document.exitFullscreen()`, in its own world, which WebKit takes). It never waits on `closeAllMediaPresentations`, which did not return in the trial.
+- **Android's** takes the WebView's view of a page full screen (`onShowCustomView`): the window shows it over everything else, the system's bars hidden (D4), and the system's back gives it back. The adapter says full screen when the view is handed over and when the WebView takes it back (`onHideCustomView`), which it does however the page leaves (§3.1): the WebView's own word, which a page cannot fake. When the core asks, and on the system's back, it calls the callback it was given (`onCustomViewHidden`). It does not ask the page's `exitFullscreen()`, which the WebView would take, because there the adapter's script shares the page's world, and a page could change it.
 
 ### 3.5 Where it is drawn
 
-- **The notice** (D2): "*site* is full screen", and how to leave ("Press Esc to leave" with a keyboard; "Go back to leave" on Android's phones and tablets), for three seconds, at the top of the screen, where the shell can draw over what is full screen: on Android's window; on Apple's systems where the trial finds WebKit's full screen leaves the app room for it, or says the site itself.
+- **The notice** (D2): "*site* is full screen", and how to leave ("Press Esc to leave" on a Mac; "Go back to leave" on Android), for three seconds, at the top of the screen, over what is full screen: on Android over the view in the window; on a Mac in a small window of the app's own over WebKit's. None on an iPhone or an iPad, where WebKit's says the same (§3.1).
 - **The window** is as it was when the page leaves: the same tab in front, the sidebar or the strip as they were.
 
 ## 4. The contract
@@ -81,9 +84,9 @@ The next minor version of the contract would add:
 
 Built before 111's steps: every system lacks it, and 111's part on Android needs it.
 
-0. **The trials of §3.1,** and this document changed by them.
+0. **The trials of §3.1,** and this document changed by them: made on 2026-12-12.
 1. **The core and the contract:** §3.2, §3.3, tested headless through `FakeShell`.
-2. **Apple's systems:** element full screen let; the script's word; leaving; the notice; the suites.
+2. **Apple's systems:** element full screen let; the script's word; leaving; the Mac's notice; the suites.
 3. **Android:** the view over the window; the system's bars; back; the notice; the suites.
 
 ## 6. Decisions
@@ -91,7 +94,7 @@ Built before 111's steps: every system lacks it, and 111's part on Android needs
 | # | Question | Recommended | Other choices |
 |---|---|---|---|
 | D1 | Which pages may go full screen | Every page that asks in answer to a gesture, as the engines let it, in every window | Only in a normal window's tabs |
-| D2 | The notice | The site's name and how to leave, for three seconds, where the shell can draw it | None; until the pointer or a finger moves |
+| D2 | The notice | The site's name and how to leave, for three seconds, where the engine draws none (a Mac, Android); an iPhone's and an iPad's are WebKit's own | None where the engine draws none; until the pointer or a finger moves |
 | D3 | A tab that is no longer shown | Leaves full screen: the core asks its engine | Left as the engine leaves it |
 | D4 | Android's system bars while a page is full screen | Hidden (a swipe from the edge shows them for a moment) | Shown |
 | D5 | The screen's orientation while a film is full screen | As the device is held | Turned to the film's, as Chrome turns it |
@@ -99,17 +102,18 @@ Built before 111's steps: every system lacks it, and 111's part on Android needs
 ## 7. Tests
 
 - **The core** (through `FakeShell`): a page that says it is full screen is the window's full-screen tab, and is not once it says it has left; another tab in front, another Space shown, the tab or its window closed, each ask its engine to leave; what the engine does not do changes nothing the page did not say; a commit, a renderer gone, a tab asleep or closed forget it; a private window's tab and a Quick window's as any other's.
-- **The adapters,** against the test site's page of §3.1: a press on its button puts its element full screen and the adapter says so, in the page and in a frame; leaving by the page, by the core's ask, and on Android by the system's back; a film's own full screen.
+- **Apple's adapter,** against real WebKit on the iPhone simulator, with the web view in a window: the adapter's world asks the test site's box full screen, as a press would, and the adapter says so; it says when the page leaves, and when it leaves because the core asks. Whether a second full screen in one process is refused with a new web view, as it was with the same one, is found as it is built. On a Mac the package's suite puts nothing full screen, which would take the screen during `unit`: it sees that the engine lets it and that a page is offered it.
+- **Android's adapter,** on a device: a finger on the box's button hands its view over, and the adapter says so; it says when the WebView takes the view back, as the page leaves, as another page loads, and as the core asks; the page's word, with no finger, puts nothing full screen.
 - **Pictures:** the notice, in both themes, on each system that draws it.
-- **The UI suites, in fake mode:** the test site's page full screen and back, by a press and by Escape where there is a keyboard; the notice; the window as it was.
+- **The UI suites, in fake mode:** the test site's page full screen and back: by a press and by the page's button everywhere; by Escape on a Mac; by WebKit's close button on an iPhone; by the system's back on Android; the notice where the shell draws it; the window as it was.
 
 ## 8. What is not verified
 
-To be filled as it is built. Known now: a Mac's full screen takes a Space of its own, which only the Mac's UI suite and a trial by hand may put on the screen.
+To be filled as it is built. Known now: a Mac's full screen takes a Space of its own, which only the Mac's UI suite and a trial may put on the screen; an iPad's Escape with a keyboard, and every device, are untried; a film full screen by a person's press was not tried on any system, nor a frame's element; whether the WebView draws anything of its own over the view it hands over was not looked at.
 
 ## 9. Done checklist
 
-- [ ] The trials (step 0), and this document changed by them.
+- [x] The trials (step 0), and this document changed by them: on the simulators, a Mac and the emulator, 2026-12-12.
 - [ ] The core and the contract (step 1).
 - [ ] Apple's systems (step 2).
 - [ ] Android (step 3).

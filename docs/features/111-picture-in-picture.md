@@ -84,7 +84,7 @@ On an iPhone the engine allows a film to play in the page where the page asks (`
 
 ## 4. The contract
 
-Contract 1.95 would add:
+The minor version of the contract after 112's, which is built first, would add:
 
 - **`PageActivityChanged.plays_video`** and **`PageActivityChanged.in_picture`**: a video of the page with a picture plays; a video of the page is in picture in picture.
 - **`KEEP_AWAKE_PICTURE`**: its page's video is in picture in picture.
