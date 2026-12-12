@@ -408,6 +408,16 @@ enum Words {
     /// Design catalogue: a state of the window.
     static let catalogueStatePictureMenu = Word(key: "catalogue.state.picture_menu")
 
+    /// A tab playing
+    ///
+    /// Design catalogue: a state of the window, in which a tab of another Space plays something, and the row at the foot of the sidebar says so.
+    static let catalogueStatePlaying = Word(key: "catalogue.state.playing")
+
+    /// A tab paused
+    ///
+    /// Design catalogue: a state of the window, in which what a tab of another Space played is paused from the window.
+    static let catalogueStatePlayingPaused = Word(key: "catalogue.state.playing_paused")
+
     /// A Preview over a Site
     ///
     /// Design catalogue: a state of the window.
@@ -1918,6 +1928,31 @@ enum Words {
     /// Title of the list of sites that were allowed to download, or to use the camera, the microphone or the location, and the name of its part of the switch beside History and Downloads.
     static let permissionsTitle = Word(key: "permissions.title")
 
+    /// Pause Playback
+    ///
+    /// Command in the list under the address field as a command is typed, while a tab of the window plays something that can be heard: pauses it.
+    static let playingCommandPause = Word(key: "playing.command_pause")
+
+    /// Resume Playback
+    ///
+    /// Command in the list under the address field as a command is typed, while what a tab of the window played is paused from the window: plays it again.
+    static let playingCommandResume = Word(key: "playing.command_resume")
+
+    /// Go to the tab that is playing
+    ///
+    /// Said to a screen reader of the tab's name in the row of what is playing, at the foot of the sidebar: what pressing it does (the window shows that tab, in its Space).
+    static let playingGo = Word(key: "playing.go")
+
+    /// Pause
+    ///
+    /// Button at the end of the row of what is playing among the window's tabs, at the foot of the sidebar: pauses what that tab plays. Said to a screen reader as the button's name.
+    static let playingPause = Word(key: "playing.pause")
+
+    /// Play
+    ///
+    /// The same button while what the tab played is paused from the window: plays it again. Said to a screen reader as the button's name.
+    static let playingPlay = Word(key: "playing.play")
+
     /// Close Preview
     ///
     /// Command (Escape, on a Mac and with a keyboard) and button of a Preview (100): the page over the Site is closed, and the Site is as it was. Also what a screen reader says of the dimmed Site behind the panel, which a press closes it by.
@@ -2943,6 +2978,8 @@ extension Word {
         "catalogue.state.permissions_list",
         "catalogue.state.picture_link_menu",
         "catalogue.state.picture_menu",
+        "catalogue.state.playing",
+        "catalogue.state.playing_paused",
         "catalogue.state.preview",
         "catalogue.state.preview_sheet",
         "catalogue.state.prompt",
@@ -3245,6 +3282,11 @@ extension Word {
         "permissions.kind.location",
         "permissions.kind.microphone",
         "permissions.title",
+        "playing.command_pause",
+        "playing.command_resume",
+        "playing.go",
+        "playing.pause",
+        "playing.play",
         "preview.close",
         "preview.keep",
         "preview.label",

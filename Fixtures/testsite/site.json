@@ -617,6 +617,21 @@
       "note": "The page of /doing in a frame of this one, of the same origin: what a frame is doing keeps the tab awake as what the page does."
     },
     {
+      "path": "/playing",
+      "title": "Ready",
+      "body": [
+        "<audio id=\"tune\" loop src=\"/tune.wav\"></audio>",
+        "<button id=\"play\" onclick=\"document.getElementById('tune').play()\">play</button>",
+        "<button id=\"stop\" onclick=\"document.getElementById('tune').pause()\">stop</button>",
+        "<script>",
+        "var tune = document.getElementById('tune');",
+        "tune.addEventListener('playing', function () { document.title = 'Playing'; });",
+        "tune.addEventListener('pause', function () { document.title = 'Paused'; });",
+        "</script>"
+      ],
+      "note": "What is playing among a window's tabs (110): the sound of /doing (silence), played when its button is pressed, and stopped by its other as by the page's own controls; and a title that says whether it plays or is paused, for a suite that can neither hear it nor run a script in it."
+    },
+    {
       "path": "/kinds",
       "title": "Kinds",
       "body": [

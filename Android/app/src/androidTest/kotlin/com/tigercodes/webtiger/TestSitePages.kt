@@ -626,6 +626,16 @@ internal object TestSitePages {
                 authorization = "",
             ),
             TestSitePage(
+                path = "/playing",
+                status = "200 OK",
+                type = "text/html",
+                headers = listOf(listOf(TestSitePiece.Text("Cache-Control: no-store"))),
+                body = listOf(TestSitePiece.Text("<!doctype html><title>Ready</title><h1>Ready</h1><audio id=\"tune\" loop src=\"/tune.wav\"></audio>\n<button id=\"play\" onclick=\"document.getElementById('tune').play()\">play</button>\n<button id=\"stop\" onclick=\"document.getElementById('tune').pause()\">stop</button>\n<script>\nvar tune = document.getElementById('tune');\ntune.addEventListener('playing', function () { document.title = 'Playing'; });\ntune.addEventListener('pause', function () { document.title = 'Paused'; });\n</script>")),
+                bytes = "",
+                delayMilliseconds = 0,
+                authorization = "",
+            ),
+            TestSitePage(
                 path = "/kinds",
                 status = "200 OK",
                 type = "text/html",

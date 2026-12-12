@@ -47,6 +47,9 @@ import com.tigercodes.webtiger.core.v1.OpenAddress
 import com.tigercodes.webtiger.core.v1.OpenShared
 import com.tigercodes.webtiger.core.v1.OpenTab
 import com.tigercodes.webtiger.core.v1.Pane
+import com.tigercodes.webtiger.core.v1.PauseSound
+import com.tigercodes.webtiger.core.v1.PlaySound
+import com.tigercodes.webtiger.core.v1.PlayingView
 import com.tigercodes.webtiger.core.v1.PrintPage
 import com.tigercodes.webtiger.core.v1.ProceedPastCertificate
 import com.tigercodes.webtiger.core.v1.PromptView
@@ -167,6 +170,14 @@ class BrowserModel(
      * core says them; null where it may not be shared.
      */
     var share by mutableStateOf<ShareView?>(null)
+        private set
+
+    /**
+     * What is playing among the window's tabs (110), as the core says it: the tab whose sound
+     * began last, of any of the window's Spaces, and whether the person paused it from the
+     * window. Null where nothing is.
+     */
+    var playing by mutableStateOf<PlayingView?>(null)
         private set
 
     private var fieldText by mutableStateOf(typing.orEmpty())
@@ -402,6 +413,31 @@ class BrowserModel(
         val share = share ?: return
         val sharer = session.sharer
         if (sharer != null) sharer.share(share.url, share.title) else session.clipboard.copy(share.url)
+    }
+
+    /** Pauses what the window's playing tab plays (110 §3.2). The core says when it is paused. */
+    fun pausePlaying() {
+        val playingTab = playing?.tab ?: return
+        session.send(Request(pause_sound = PauseSound(tab_id = playingTab.tab_id)))
+    }
+
+    /** Plays again what the person paused from the window (110 §3.2). */
+    fun playPlaying() {
+        val playingTab = playing?.tab ?: return
+        session.send(Request(play_sound = PlaySound(tab_id = playingTab.tab_id)))
+    }
+
+    /**
+     * Goes to the tab that is playing (110 §3.3): the window is to show its Space, and then the
+     * tab is brought in front. A private window has no Space to switch (037): its tabs are all
+     * in its row.
+     */
+    fun goToPlaying() {
+        val window = windowId ?: return
+        val shown = playing ?: return
+        val playingTab = shown.tab ?: return
+        if (!isPrivate) session.send(Request(switch_space = SwitchSpace(window_id = window, space_id = shown.space_id)))
+        activate(playingTab.tab_id)
     }
 
     /** Whether the page the window's commands for a page act on is loading. */
@@ -1703,7 +1739,7 @@ class BrowserModel(
         // A link's menu is of the page it was pressed in: when the window no longer shows
         // that page, it is put away. (A picture's menu stays in its picture.)
         if (pressedLink?.let { it.webViewId != PICTURED && pagesShown.none { page -> page.webViewId == it.webViewId } } == true) pressedLink = null
-        askForIcons(snapshot.tabs)
+        askForIcons(snapshot.tabs + listOfNotNull(snapshot.playing?.tab))
         groups = snapshot.groups
         favouritesFull = snapshot.favourites_full
         rowTabs = snapshot.row_tabs
@@ -1711,6 +1747,7 @@ class BrowserModel(
         downloadsActive = snapshot.downloads_active
         printable = snapshot.printable
         share = snapshot.share
+        playing = snapshot.playing
         defaultBrowser = snapshot.default_browser
         spaceId = snapshot.space_id
         spaceName = snapshot.space_name

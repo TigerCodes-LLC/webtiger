@@ -83,6 +83,15 @@ internal fun BrowserModel.barCommands(): List<BarCommand> {
     // The page the window shows, printed (105): where the core says it may be now. There is no
     // Save as PDF of the window's own: the system's printing has it among its printers.
     if (canPrint) commands += BarCommand("page.print", R.string.print_print, ::printThePage)
+    // What is playing among the window's tabs (110): paused, or played again, wherever it is.
+    playing?.let { shown ->
+        commands +=
+            if (shown.paused) {
+                BarCommand("playing.resume", R.string.playing_command_resume, ::playPlaying)
+            } else {
+                BarCommand("playing.pause", R.string.playing_command_pause, ::pausePlaying)
+            }
+    }
     // The tab in front among the others: a place along the row, the next and the one before.
     if (front != null) {
         // A Favourite's tile is in a row wherever the tabs are.

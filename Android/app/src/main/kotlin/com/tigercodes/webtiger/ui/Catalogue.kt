@@ -72,6 +72,7 @@ import com.tigercodes.webtiger.core.v1.PermissionKind
 import com.tigercodes.webtiger.core.v1.PermissionPrompt
 import com.tigercodes.webtiger.core.v1.PermissionsPage
 import com.tigercodes.webtiger.core.v1.PicturesPage
+import com.tigercodes.webtiger.core.v1.PlayingView
 import com.tigercodes.webtiger.core.v1.PromptView
 import com.tigercodes.webtiger.core.v1.SearchEngine
 import com.tigercodes.webtiger.core.v1.SearchSettings
@@ -117,6 +118,10 @@ internal enum class CatalogueState(@StringRes val title: Int) {
     FAVOURITES(R.string.catalogue_state_favourites),
     GROUPS(R.string.catalogue_state_groups),
     SIDEBAR(R.string.catalogue_state_sidebar),
+
+    /** What is playing among the window's tabs (110): a row at the sidebar's foot, playing, and paused from the window. */
+    PLAYING(R.string.catalogue_state_playing),
+    PLAYING_PAUSED(R.string.catalogue_state_playing_paused),
     SPLIT(R.string.catalogue_state_split),
     SPLIT_NEW(R.string.catalogue_state_split_new),
     SPLIT_SHARED(R.string.catalogue_state_split_shared),
@@ -314,6 +319,8 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                     // shut, and under the line two tabs. In a window with no room for a sidebar,
                     // the strip.
                     SIDEBAR -> page("https://wiki.example.com/", "wiki.example.com").copy(title = "Wiki", kept = true)
+                    // What is playing (110): a tab of another Space, at the sidebar's foot.
+                    PLAYING, PLAYING_PAUSED -> page("https://wiki.example.com/", "wiki.example.com").copy(title = "Wiki", kept = true)
                     // Groups (041): the tab in front is the Site of an open Group that has a
                     // colour; after it a Group that is shut, and a tab.
                     GROUPS -> page("https://wiki.example.com/", "wiki.example.com").copy(title = "Wiki", kept = true)
@@ -410,6 +417,9 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                         TabSummary(tab_id = 22, title = "News", host = "news.example.com", icon_id = CatalogueIcons.GREEN),
                         TabSummary(tab_id = 26, host = "example.org", loading = true),
                     )
+                } else if (this == PLAYING || this == PLAYING_PAUSED) {
+                    // The Site in front and a tab: what plays is in another Space.
+                    listOf(front, TabSummary(tab_id = 22, title = "News", host = "news.example.com", icon_id = CatalogueIcons.GREEN))
                 } else if (this == GROUPS) {
                     // As a core would list it: the open Group's Site, which is in front;
                     // none of the shut Group's; and a tab.
@@ -449,6 +459,19 @@ internal enum class CatalogueState(@StringRes val title: Int) {
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, space_id = 2, space_name = "Work", space_colour = "blue", row_tabs = rowTabs)
             } else if (this == SIDEBAR) {
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, groups = CatalogueGroups.groups, layout = Layout.LAYOUT_SIDEBAR, row_tabs = rowTabs)
+            } else if (this == PLAYING || this == PLAYING_PAUSED) {
+                // A song of the second Space, with a name longer than the row is wide; paused
+                // from the window, it plays nothing, and is the window's all the same.
+                val song =
+                    TabSummary(
+                        tab_id = 50,
+                        title = "A song whose title is longer than the row is wide",
+                        host = "music.example.com",
+                        icon_id = CatalogueIcons.ORANGE,
+                        keeps_awake = if (this == PLAYING) listOf(KeepAwake.KEEP_AWAKE_SOUND) else emptyList(),
+                    )
+                val playing = PlayingView(tab = song, space_id = 2, paused = this == PLAYING_PAUSED)
+                WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, layout = Layout.LAYOUT_SIDEBAR, row_tabs = rowTabs, playing = playing)
             } else if (this == GROUPS) {
                 WindowSnapshot(window_id = 1, tab = tab, tabs = tabs, groups = CatalogueGroups.groups, row_tabs = rowTabs)
             } else if (this == SPLIT || this == SPLIT_SHARED || this == SPLIT_THREE) {

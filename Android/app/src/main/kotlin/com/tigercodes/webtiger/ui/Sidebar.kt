@@ -68,8 +68,8 @@ internal fun sidebarParts(tabs: List<TabSummary>, groups: List<GroupSummary>): S
 
 /**
  * The sidebar: back, forward and reload with the address field under them; the Favourites; the
- * tree; under a line the other tabs and the button that opens one; and at its foot the Space
- * and the window's buttons.
+ * tree; under a line the other tabs and the button that opens one; at its foot what is playing
+ * among the window's tabs (110), and under it the Space and the window's buttons.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -86,6 +86,7 @@ internal fun Sidebar(
         Row(modifier = Modifier.padding(horizontal = Tokens.Space.xs), verticalAlignment = Alignment.CenterVertically) { NavigationButtons(model) }
         AddressField(model, addressField, onSubmitted, Modifier.fillMaxWidth().padding(horizontal = Tokens.Space.s))
         SidebarRows(model, Modifier.weight(1f))
+        PlayingRow(model)
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = Tokens.Space.xs), verticalAlignment = Alignment.CenterVertically) {
             // The Space the window shows (024), by its name: there is room for it here. A
             // private window says what it is (037).

@@ -973,6 +973,30 @@
         }
       }
     },
+    "catalogue.state.playing": {
+      "comment": "Design catalogue: a state of the window, in which a tab of another Space plays something, and the row at the foot of the sidebar says so.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tab playing"
+          }
+        }
+      }
+    },
+    "catalogue.state.playing_paused": {
+      "comment": "Design catalogue: a state of the window, in which what a tab of another Space played is paused from the window.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tab paused"
+          }
+        }
+      }
+    },
     "catalogue.state.preview": {
       "comment": "Design catalogue: a state of the window.",
       "extractionState": "manual",
@@ -4593,6 +4617,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Permissions"
+          }
+        }
+      }
+    },
+    "playing.command_pause": {
+      "comment": "Command in the list under the address field as a command is typed, while a tab of the window plays something that can be heard: pauses it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause Playback"
+          }
+        }
+      }
+    },
+    "playing.command_resume": {
+      "comment": "Command in the list under the address field as a command is typed, while what a tab of the window played is paused from the window: plays it again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume Playback"
+          }
+        }
+      }
+    },
+    "playing.go": {
+      "comment": "Said to a screen reader of the tab's name in the row of what is playing, at the foot of the sidebar: what pressing it does (the window shows that tab, in its Space).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to the tab that is playing"
+          }
+        }
+      }
+    },
+    "playing.pause": {
+      "comment": "Button at the end of the row of what is playing among the window's tabs, at the foot of the sidebar: pauses what that tab plays. Said to a screen reader as the button's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        }
+      }
+    },
+    "playing.play": {
+      "comment": "The same button while what the tab played is paused from the window: plays it again. Said to a screen reader as the button's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
           }
         }
       }
