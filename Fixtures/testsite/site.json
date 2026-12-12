@@ -633,6 +633,59 @@
       "note": "What is playing among a window's tabs (110): the sound of /doing (silence), played when its button is pressed, and stopped by its other as by the page's own controls; and a title and a heading that say whether it plays or is paused, for a suite that can neither hear it nor run a script in it."
     },
     {
+      "path": "/film.mp4",
+      "type": "video/mp4",
+      "base64": "AAAAHGZ0eXBtcDQyAAAAAWlzb21tcDQxbXA0MgAAAuVtb292AAAAbG12aGQAAAAA50NLYudDS2IAAAJYAAACWAABAAABAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAACcXRyYWsAAABcdGtoZAAAAAHnQ0ti50NLYgAAAAEAAAAAAAACWAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAEAAAAAAoAAAAFoAAAAAACRlZHRzAAAAHGVsc3QAAAAAAAAAAQAAAlgAAAAAAAEAAAAAAeltZGlhAAAAIG1kaGQAAAAA50NLYudDS2IAAAJYAAACWFXEAAAAAAAxaGRscgAAAAAAAAAAdmlkZQAAAAAAAAAAAAAAAENvcmUgTWVkaWEgVmlkZW8AAAABkG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAVBzdGJsAAAAmnN0c2QAAAAAAAAAAQAAAIphdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAKAAWgBIAAAASAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGP//AAAAIGF2Y0MBQgAL/+EACSdCAAurQUb8iAEABCjOPIAAAAAKZmllbAEAAAAACmNocm0AAAAAABhzdHRzAAAAAAAAAAEAAAAKAAAAPAAAABRzdHNzAAAAAAAAAAEAAAABAAAAFnNkdHAAAAAAIBAQEBAQEBAQEAAAABxzdHNjAAAAAAAAAAEAAAABAAAACgAAAAEAAAA8c3RzegAAAAAAAAAAAAAACgAAAI0AAAAiAAAAKgAAACoAAAArAAAALAAAACoAAAAqAAAAKwAAACEAAAAUc3RjbwAAAAAAAAABAAADEQAAAAFtZGF0AAAAAAAAAgoAAAA1BgUtR1ZK3FxMQz+U78URPNFDqAEAAAMAAQMAAAMAAQIAAJxACwAAAwAAAwAAEU4MA5E/AYAAAABQJbggAjiI0UABjgACBjHAAEDiehQABBRjgACBRHAAEDG++++++++rpquuuuuuuurpquuuuuuuurpquuuuuuuurpquuuuuuuurpquuuuuuuvAAAAAeIeEEG+AgPAI7iPn87xHz+d4j5/O8R8/neI+fzvEfAAAAJiHiCBOhHwEDn/1Wfztz/6Sz+duf/SWfztz/6Sz+duf/SWfztz/AAAAAJiHjDHsR8BA5v9VR/O3N/pKj+dub/SVH87c3+kqP525v9JUfztzfAAAAJyHkEHkEfAQOX/VWfzty/6Ss/nbl/0lZ/O3L/pKz+duX/SVn87cvwAAAACgh5RR5RHwEDk/1Uh/O3J/pKQ/nbk/0lIfztyf6SkP525P9JSH87cnwAAAAJiHmGHmEfAQO/9VKfzt3/pKU/nbv/SUp/O3f+kpT+du/9JSn87d/AAAAJiHnHHnEfAQOv9VMfzt1/pKY/nbr/SUx/O3X+kpj+duv9JTH87dfAAAAJyHoIHiBHwED4CA/VTn87f/pKc/nb/9JTn87f/pKc/nb/9JTn87f8AAAAB0h6SR4kR8BA/qog//6qIP/+qiD//qog//6qIP/wA==",
+      "note": "A second of film, 160 by 90, with no sound, in H.264: a grey ground with an orange bar that moves, ten frames a second (111)."
+    },
+    {
+      "path": "/film",
+      "title": "Film",
+      "body": [
+        "<video id=\"film\" loop muted playsinline src=\"/film.mp4\" width=\"320\" height=\"180\"></video>",
+        "<p id=\"offered\"></p>",
+        "<p id=\"events\">Events:</p>",
+        "<button id=\"play\" onclick=\"film.play().then(function () { say('Played'); }, function (e) { say('Play refused: ' + e.name); })\">play</button>",
+        "<button id=\"picture\" onclick=\"film.requestPictureInPicture().then(function () { say('Asked into picture'); }, function (e) { say('Picture refused: ' + e.name); })\">picture</button>",
+        "<button id=\"back\" onclick=\"document.exitPictureInPicture().then(function () { say('Asked back'); }, function (e) { say('Back refused: ' + e.name); })\">back</button>",
+        "<script>",
+        "var film = document.getElementById('film');",
+        "function offer() { document.getElementById('offered').textContent = 'Offered ' + document.pictureInPictureEnabled + ' ' + (typeof film.webkitSupportsPresentationMode === 'function' ? film.webkitSupportsPresentationMode('picture-in-picture') : 'none') + ' ' + film.readyState; }",
+        "function say(words) { document.title = words; document.querySelector('h1').textContent = words; document.getElementById('events').textContent += ' ' + words + ';'; offer(); }",
+        "['playing', 'pause', 'enterpictureinpicture', 'leavepictureinpicture', 'error', 'loadeddata', 'webkitbeginfullscreen', 'webkitendfullscreen', 'webkitpresentationmodechanged'].forEach(function (name) {",
+        "  film.addEventListener(name, function () { say('Event ' + name + (film.webkitPresentationMode ? ' ' + film.webkitPresentationMode : '')); });",
+        "});",
+        "offer();",
+        "</script>"
+      ],
+      "note": "Picture in picture (111): the film, which its first button plays and its other two ask into the system's window and back, as the page's own controls would; a heading that says the last thing that happened to the film, a line under it that says all of them, and a line that says what the engine offers (whether the page may ask for picture in picture, whether the film may go there, and how much of it is loaded), for a suite or a trial that cannot see the system's window."
+    },
+    {
+      "path": "/full-screen",
+      "title": "Full screen",
+      "body": [
+        "<div id=\"box\" style=\"background: #f80; width: 320px; height: 180px; display: flex; align-items: center; justify-content: center; gap: 24px\">",
+        "<button id=\"full\" onclick=\"full()\">full</button>",
+        "<button id=\"leave\" onclick=\"leave()\">leave</button>",
+        "</div>",
+        "<p id=\"offered\"></p>",
+        "<p id=\"events\">Events:</p>",
+        "<script>",
+        "var box = document.getElementById('box');",
+        "function shown() { return document.fullscreenElement ? document.fullscreenElement.id : 'none'; }",
+        "function offer() { document.getElementById('offered').textContent = 'Offered ' + document.fullscreenEnabled + ' ' + typeof box.requestFullscreen + ' ' + typeof box.webkitRequestFullscreen + ' ' + shown(); }",
+        "function say(words) { document.title = words; document.querySelector('h1').textContent = words; document.getElementById('events').textContent += ' ' + words + ';'; offer(); }",
+        "function full() { try { box.requestFullscreen().then(function () { say('Asked full'); }, function (e) { say('Full refused: ' + e.name); }); } catch (e) { say('Full refused: ' + e.name); } }",
+        "function leave() { try { document.exitFullscreen().then(function () { say('Asked to leave'); }, function (e) { say('Leave refused: ' + e.name); }); } catch (e) { say('Leave refused: ' + e.name); } }",
+        "['fullscreenchange', 'fullscreenerror', 'webkitfullscreenchange'].forEach(function (name) {",
+        "  document.addEventListener(name, function () { say('Event ' + name + ' ' + shown()); });",
+        "});",
+        "offer();",
+        "</script>"
+      ],
+      "note": "A page full screen (112): an orange box, which its first button asks full screen, as a person's press would, and its second asks back out of: both in the middle of the box, out of the way of what an engine draws at a corner of the screen; a heading that says the last thing that happened, a line under it that says all of them, and a line that says what the engine offers (whether the page may go full screen, the standard and the older way to ask, and which element is full screen), for a suite or a trial that cannot see the screen."
+    },
+    {
       "path": "/kinds",
       "title": "Kinds",
       "body": [
