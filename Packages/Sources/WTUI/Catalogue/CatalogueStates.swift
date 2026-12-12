@@ -27,6 +27,8 @@ enum CatalogueState: String, CaseIterable, Identifiable {
     case favourites
     case groups
     case sidebar
+    case playing
+    case playingPaused = "playing-paused"
     case split
     case splitNew = "split-new"
     case splitShared = "split-shared"
@@ -68,6 +70,8 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         case .doing: Words.catalogueStateDoing
         case .favourites: Words.catalogueStateFavourites
         case .sidebar: Words.catalogueStateSidebar
+        case .playing: Words.catalogueStatePlaying
+        case .playingPaused: Words.catalogueStatePlayingPaused
         case .split: Words.catalogueStateSplit
         case .splitNew: Words.catalogueStateSplitNew
         case .splitShared: Words.catalogueStateSplitShared
@@ -87,10 +91,11 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The state is of a wide window: one with room for a sidebar (043), for pages side by
-    /// side (084), or for a Preview's panel (100; a phone's sheet is drawn by itself).
+    /// The state is of a wide window: one with room for a sidebar (043, and at its foot what
+    /// is playing, 110), for pages side by side (084), or for a Preview's panel (100; a
+    /// phone's sheet is drawn by itself).
     var isWide: Bool {
-        self == .sidebar || self == .preview || isSplit
+        self == .sidebar || self == .playing || self == .playingPaused || self == .preview || isSplit
     }
 
     /// The Preview the catalogue shows (100): a shop's page for an order, on its way.
@@ -271,6 +276,15 @@ enum CatalogueState: String, CaseIterable, Identifiable {
             window.tab.title = "Wiki"
             window.tab.kept = true
             window.layout = .sidebar
+        case .playing, .playingPaused:
+            // What is playing among the window's tabs (110): a song in a tab of another
+            // Space, whose title is longer than the row is wide, playing, or paused from the
+            // window. At the sidebar's foot; where there is no sidebar to draw, nothing.
+            page(&window, url: "https://wiki.example.com/", display: "wiki.example.com", security: .secure)
+            window.tab.title = "Wiki"
+            window.tab.kept = true
+            window.layout = .sidebar
+            window.playing = CataloguePlaying.song(paused: self == .playingPaused)
         case .split, .splitShared, .splitThree:
             // Two pages side by side (084): the one in use, and one with nothing to draw yet;
             // the same with the line between them moved (092); and three, with a page beside
@@ -361,6 +375,9 @@ enum CatalogueState: String, CaseIterable, Identifiable {
         }
         if self == .favourites {
             window.tabs = CatalogueGroups.favourites(front: front)
+        }
+        if self == .playing || self == .playingPaused {
+            window.tabs = CataloguePlaying.tabs(front: front)
         }
         if self == .sites {
             var away = Self.neighbour(20, title: "A page", host: "wiki.example.com")

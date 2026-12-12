@@ -32,7 +32,8 @@ struct SidebarParts: Equatable {
 }
 
 /// The sidebar: the toolbar and the address field the window gives it, the Favourites, the
-/// tree, the other tabs, and at its foot the Space and the window's buttons.
+/// tree, the other tabs, and at its foot what is playing (110), the Space and the window's
+/// buttons.
 struct Sidebar<Toolbar: View>: View {
     let model: BrowserModel
     var onFind: () -> Void = {}
@@ -63,6 +64,7 @@ struct Sidebar<Toolbar: View>: View {
             }
             rows(parts)
             if showsFoot {
+                PlayingRow(model: model)
                 foot
             }
         }

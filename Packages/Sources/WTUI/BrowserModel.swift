@@ -30,6 +30,8 @@ public final class BrowserModel {
     /// What the page the window shows would be shared as (106): its address and its title, as
     /// the core says them. `nil` where it may not be shared.
     public private(set) var share: WTShareView?
+    /// What is playing among the window's tabs (110), as the core says it: `nil` where nothing is.
+    public private(set) var playing: WTPlayingView?
     /// What the core says of the default browser (109): whether to ask the first run's question
     /// now, and whether to offer the command. `nil` where it says neither.
     public private(set) var defaultBrowser: WTDefaultBrowserView?
@@ -541,13 +543,14 @@ public final class BrowserModel {
         showPicture(of: snapshot.tab)
         tabs = snapshot.tabs
         panes = snapshot.panes
-        askForIcons(snapshot.tabs)
+        askForIcons(snapshot.tabs + (snapshot.hasPlaying ? [snapshot.playing.tab] : []))
         groups = snapshot.groups
         favouritesFull = snapshot.favouritesFull
         rowTabs = Int(snapshot.rowTabs)
         layout = snapshot.layout
         printable = snapshot.printable
         share = snapshot.hasShare ? snapshot.share : nil
+        playing = snapshot.hasPlaying ? snapshot.playing : nil
         defaultBrowser = snapshot.hasDefaultBrowser ? snapshot.defaultBrowser : nil
         downloadsActive = snapshot.downloadsActive
         spaceID = snapshot.spaceID

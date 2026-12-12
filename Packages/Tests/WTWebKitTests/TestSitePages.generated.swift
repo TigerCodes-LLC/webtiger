@@ -628,7 +628,7 @@ enum TestSitePages {
             status: "200 OK",
             type: "text/html",
             headers: [[.text("Cache-Control: no-store")]],
-            body: [.text("<!doctype html><title>Ready</title><h1>Ready</h1><audio id=\"tune\" loop src=\"/tune.wav\"></audio>\n<button id=\"play\" onclick=\"document.getElementById('tune').play()\">play</button>\n<button id=\"stop\" onclick=\"document.getElementById('tune').pause()\">stop</button>\n<script>\nvar tune = document.getElementById('tune');\ntune.addEventListener('playing', function () { document.title = 'Playing'; });\ntune.addEventListener('pause', function () { document.title = 'Paused'; });\n</script>")],
+            body: [.text("<!doctype html><title>Ready</title><h1>Ready</h1><audio id=\"tune\" loop src=\"/tune.wav\"></audio>\n<button id=\"play\" onclick=\"document.getElementById('tune').play()\">play</button>\n<button id=\"stop\" onclick=\"document.getElementById('tune').pause()\">stop</button>\n<script>\nvar tune = document.getElementById('tune');\nfunction say(words) { document.title = words; document.querySelector('h1').textContent = words; }\ntune.addEventListener('playing', function () { say('Playing'); });\ntune.addEventListener('pause', function () { say('Paused'); });\n</script>")],
             bytes: "",
             delayMilliseconds: 0,
             authorization: ""

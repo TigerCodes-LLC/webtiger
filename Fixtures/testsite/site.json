@@ -625,11 +625,12 @@
         "<button id=\"stop\" onclick=\"document.getElementById('tune').pause()\">stop</button>",
         "<script>",
         "var tune = document.getElementById('tune');",
-        "tune.addEventListener('playing', function () { document.title = 'Playing'; });",
-        "tune.addEventListener('pause', function () { document.title = 'Paused'; });",
+        "function say(words) { document.title = words; document.querySelector('h1').textContent = words; }",
+        "tune.addEventListener('playing', function () { say('Playing'); });",
+        "tune.addEventListener('pause', function () { say('Paused'); });",
         "</script>"
       ],
-      "note": "What is playing among a window's tabs (110): the sound of /doing (silence), played when its button is pressed, and stopped by its other as by the page's own controls; and a title that says whether it plays or is paused, for a suite that can neither hear it nor run a script in it."
+      "note": "What is playing among a window's tabs (110): the sound of /doing (silence), played when its button is pressed, and stopped by its other as by the page's own controls; and a title and a heading that say whether it plays or is paused, for a suite that can neither hear it nor run a script in it."
     },
     {
       "path": "/kinds",

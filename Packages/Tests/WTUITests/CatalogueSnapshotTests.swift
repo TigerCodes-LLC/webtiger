@@ -290,6 +290,16 @@ final class CatalogueSnapshotTests: XCTestCase {
             let page = FailedPageView(code: "net.dns") {}.environment(\.dynamicTypeSize, .accessibility5)
             await verify(page, size: CGSize(width: 320, height: 568), named: "failed-largest-text")
         }
+
+        /// What is playing at the sidebar's foot, at the largest text size (110): the tab's name
+        /// takes up to three lines, and a long one is cut after its third. (Apple's audit on the
+        /// iPad's simulator found a short one cut, on one line.) As tall as an iPad's window,
+        /// which leaves the foot the room.
+        func testWhatIsPlayingAtTheLargestTextSize() async throws {
+            try skipWithoutPictures()
+            let window = CatalogueWindow(state: .playing).environment(\.dynamicTypeSize, .accessibility5)
+            await verify(window, size: CGSize(width: 720, height: 834), named: "playing-largest-text")
+        }
     #endif
 
     // MARK: The catalogue's lists, and the comparison itself
