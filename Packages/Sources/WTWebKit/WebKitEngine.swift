@@ -208,6 +208,11 @@ public final class WebKitEngine: HostServices {
             guard let page = pages[sound.webViewID] else { return failure("webview.unknown") }
             page.sound(pause: sound.pause)
             return .ack(WTAck())
+        case let .webViewLeaveFullScreen(leave):
+            // A page full screen (112): WebKit offers none until the engine lets it, which is
+            // 112's next step, so no page here is full screen, and none has anything to leave.
+            guard pages[leave.webViewID] != nil else { return failure("webview.unknown") }
+            return .ack(WTAck())
         case let .showPrint(show): return showPrint(show)
         case let .savePdf(save): return savePDF(save)
         case let .webViewFind(find):

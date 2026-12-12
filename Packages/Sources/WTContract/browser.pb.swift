@@ -1378,6 +1378,20 @@ public nonisolated struct WTWindowSnapshot: @unchecked Sendable {
   /// Clears the value of `playing`. Subsequent reads from it will return its default value.
   public mutating func clearPlaying() {_uniqueStorage()._playing = nil}
 
+  /// Since 1.95. The page the window shows full screen (112): of the window's
+  /// tabs in sight (the one in front of the row it shows, one shown beside it
+  /// or over it, and a Quick window's), the one whose page went full screen
+  /// last and still is. Absent where none is. A shell draws its notice of the
+  /// site from it, where the engine draws none.
+  public var fullScreen: WTFullScreenView {
+    get {_storage._fullScreen ?? WTFullScreenView()}
+    set {_uniqueStorage()._fullScreen = newValue}
+  }
+  /// Returns true if `fullScreen` has been explicitly set.
+  public var hasFullScreen: Bool {_storage._fullScreen != nil}
+  /// Clears the value of `fullScreen`. Subsequent reads from it will return its default value.
+  public mutating func clearFullScreen() {_uniqueStorage()._fullScreen = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1399,6 +1413,24 @@ public nonisolated struct WTShareView: Sendable {
   /// The page's title as its tab shows it, or its site where it has none: the
   /// subject of what is shared. Never anything of the address but its site.
   public var title: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.95. The page a window shows full screen (112).
+public nonisolated struct WTFullScreenView: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Its tab.
+  public var tabID: UInt64 = 0
+
+  /// The host of the page that is full screen, which has committed: what a
+  /// notice names. Never that of an address on its way.
+  public var host: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5634,7 +5666,7 @@ nonisolated extension WTIcon: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".WindowSnapshot"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0\u{1}printable\0\u{1}share\0\u{3}default_browser\0\u{1}playing\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0\u{1}printable\0\u{1}share\0\u{3}default_browser\0\u{1}playing\0\u{3}full_screen\0")
 
   fileprivate class _StorageClass {
     var _windowID: UInt64 = 0
@@ -5661,6 +5693,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
     var _share: WTShareView? = nil
     var _defaultBrowser: WTDefaultBrowserView? = nil
     var _playing: WTPlayingView? = nil
+    var _fullScreen: WTFullScreenView? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5695,6 +5728,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       _share = source._share
       _defaultBrowser = source._defaultBrowser
       _playing = source._playing
+      _fullScreen = source._fullScreen
     }
   }
 
@@ -5737,6 +5771,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._share) }()
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._defaultBrowser) }()
         case 24: try { try decoder.decodeSingularMessageField(value: &_storage._playing) }()
+        case 25: try { try decoder.decodeSingularMessageField(value: &_storage._fullScreen) }()
         default: break
         }
       }
@@ -5821,6 +5856,9 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       try { if let v = _storage._playing {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
       } }()
+      try { if let v = _storage._fullScreen {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5854,6 +5892,7 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         if _storage._share != rhs_storage._share {return false}
         if _storage._defaultBrowser != rhs_storage._defaultBrowser {return false}
         if _storage._playing != rhs_storage._playing {return false}
+        if _storage._fullScreen != rhs_storage._fullScreen {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -5893,6 +5932,41 @@ nonisolated extension WTShareView: SwiftProtobuf.Message, SwiftProtobuf._Message
   public static func ==(lhs: WTShareView, rhs: WTShareView) -> Bool {
     if lhs.url != rhs.url {return false}
     if lhs.title != rhs.title {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTFullScreenView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".FullScreenView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{1}host\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.host) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    if !self.host.isEmpty {
+      try visitor.visitSingularStringField(value: self.host, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTFullScreenView, rhs: WTFullScreenView) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.host != rhs.host {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

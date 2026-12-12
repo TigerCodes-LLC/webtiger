@@ -396,6 +396,12 @@ public nonisolated struct WTPageActivityChanged: Sendable {
   /// The person has typed into the page, and it is still that page.
   public var typedInto: Bool = false
 
+  /// Since 1.95. An element of the page, or a film of its own, is full screen
+  /// (112): the engine shows it over everything else, the window's own parts
+  /// included. Said by the engine's adapter as the engine says it, and never
+  /// taken from what the page's own script could change.
+  public var fullScreen: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1641,7 +1647,7 @@ nonisolated extension WTEngineEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 nonisolated extension WTPageActivityChanged: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PageActivityChanged"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}plays_sound\0\u{1}captures\0\u{3}typed_into\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}plays_sound\0\u{1}captures\0\u{3}typed_into\0\u{3}full_screen\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1652,6 +1658,7 @@ nonisolated extension WTPageActivityChanged: SwiftProtobuf.Message, SwiftProtobu
       case 1: try { try decoder.decodeSingularBoolField(value: &self.playsSound) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.captures) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.typedInto) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.fullScreen) }()
       default: break
       }
     }
@@ -1667,6 +1674,9 @@ nonisolated extension WTPageActivityChanged: SwiftProtobuf.Message, SwiftProtobu
     if self.typedInto != false {
       try visitor.visitSingularBoolField(value: self.typedInto, fieldNumber: 3)
     }
+    if self.fullScreen != false {
+      try visitor.visitSingularBoolField(value: self.fullScreen, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1674,6 +1684,7 @@ nonisolated extension WTPageActivityChanged: SwiftProtobuf.Message, SwiftProtobu
     if lhs.playsSound != rhs.playsSound {return false}
     if lhs.captures != rhs.captures {return false}
     if lhs.typedInto != rhs.typedInto {return false}
+    if lhs.fullScreen != rhs.fullScreen {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

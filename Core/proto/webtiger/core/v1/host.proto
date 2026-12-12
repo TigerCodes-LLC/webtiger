@@ -65,6 +65,8 @@ message HostRequest {
     SavePdf save_pdf = 25;
     // Since 1.94
     WebViewSound web_view_sound = 26;
+    // Since 1.95
+    WebViewLeaveFullScreen web_view_leave_full_screen = 27;
   }
 }
 
@@ -466,4 +468,13 @@ message WebViewSound {
   uint64 web_view_id = 1;
   // Pause (true), or play again (false).
   bool pause = 2;
+}
+
+// Since 1.95. WebViews: has a web view's page leave full screen (112), as the
+// page's own way out would, in a way the page cannot change: the core asks it
+// of a tab whose page is full screen and that is in sight no longer. What
+// came of it is said as the page's PageActivityChanged. Answered with Ack,
+// also where the page was not full screen; or "webview.unknown".
+message WebViewLeaveFullScreen {
+  uint64 web_view_id = 1;
 }

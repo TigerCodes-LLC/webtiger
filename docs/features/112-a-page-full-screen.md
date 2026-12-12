@@ -54,11 +54,11 @@ Not tried: a film full screen by a person's press, on any system (a film's own f
 
 ### 3.2 What the core knows
 
-The adapter says one thing more of a page (052's `PageActivityChanged`): that an element of it, or a film of its own, is full screen. The core keeps it for the tab, and forgets it when the page commits another, its renderer goes, or the tab sleeps or closes. A window's snapshot says which of its tabs is full screen, if one is; the shell draws its notice from that tab's site, which the snapshot already has.
+The adapter says one thing more of a page (052's `PageActivityChanged`): that an element of it, or a film of its own, is full screen. The core keeps it for the tab, and forgets it when the page commits another, its renderer goes, or the tab sleeps or closes. A window's snapshot says which of its tabs in sight is full screen, if one is (where two are, beside each other or one over the other, the one that went full screen last), with the host of its page, which has committed, for the shell's notice: never the host of an address on its way, which a tab's summary shows while it loads.
 
 ### 3.3 What the core decides
 
-- **A tab that is no longer shown leaves full screen** (D3): when another tab is brought in front, another Space shown, the tab closed or its window closed, by whatever asked for it (a shortcut, a link from another app, a command), the core asks the tab's engine to leave (`WebViewLeaveFullScreen`). The page's own full screen is otherwise the page's and the engine's: the core does not decide when a page may go full screen.
+- **A tab that is no longer shown leaves full screen** (D3): when another tab is brought in front, another Space shown, or the tab goes where it is not shown, by whatever asked for it (a shortcut, a link from another app, a command), the core asks the tab's engine to leave (`WebViewLeaveFullScreen`): at once, and once until the page next says what it does. A tab beside the one in front (084), a Preview over it (100) and a Quick window's tab (101) are in sight. A tab or a window that closes takes its page with its web view, and nothing is asked of it. What the engine does not do changes nothing the page has not said: a page asked to leave is full screen until it says otherwise. The page's own full screen is otherwise the page's and the engine's: the core does not decide when a page may go full screen.
 - **111 on Android:** that the tab in front shows a film full screen that plays is what 111's `picture_on_leave` is made of.
 - **A private window's tab, and a Quick window's,** as any other's (D1).
 
@@ -74,11 +74,11 @@ The adapter says one thing more of a page (052's `PageActivityChanged`): that an
 
 ## 4. The contract
 
-The next minor version of the contract would add:
+Contract 1.95 adds:
 
-- **`PageActivityChanged.full_screen`:** an element of the page, or a film of its own, is full screen.
-- **`WindowSnapshot.full_screen_tab_id`:** the window's tab that is full screen; 0 for none.
-- **The host request `WebViewLeaveFullScreen { web_view_id }`:** answered with Ack, or `webview.unknown`.
+- **`PageActivityChanged.full_screen`:** an element of the page, or a film of its own, is full screen, as the engine's adapter says the engine says it, never from what the page's own script could change.
+- **`WindowSnapshot.full_screen`** (`FullScreenView`): the tab, and the host of its page, which has committed. Of the window's tabs in sight, the one that went full screen last; absent where none is.
+- **The host request `WebViewLeaveFullScreen { web_view_id }`:** has the page leave full screen as its own way out would, in a way the page cannot change. Answered with Ack, also where the page was not full screen; or `webview.unknown`.
 
 ## 5. In what order
 
@@ -101,7 +101,7 @@ Built before 111's steps: every system lacks it, and 111's part on Android needs
 
 ## 7. Tests
 
-- **The core** (through `FakeShell`): a page that says it is full screen is the window's full-screen tab, and is not once it says it has left; another tab in front, another Space shown, the tab or its window closed, each ask its engine to leave; what the engine does not do changes nothing the page did not say; a commit, a renderer gone, a tab asleep or closed forget it; a private window's tab and a Quick window's as any other's.
+- **The core** (through `FakeShell`, six tests in `wt-app/tests/full_screen.rs`): a page that says it is full screen is the window's, named by the host of the page that committed, never by that of an address on its way, and is not once it says it has left, by itself, with nothing asked; another tab in front, or another Space shown, has its engine asked to leave, at once and once, until the page says again; what the engine does not do changes nothing the page did not say; a tab beside the one in front, a Preview over it and a Quick window's tab are in sight, and asked nothing; a commit, a renderer gone, a tab asleep, closed or in a window that closes forget it, and nothing is asked; of two in sight, the last to go full screen is the window's; each window says its own, a private window's and a Quick window's as any other's.
 - **Apple's adapter,** against real WebKit on the iPhone simulator, with the web view in a window: the adapter's world asks the test site's box full screen, as a press would, and the adapter says so; it says when the page leaves, and when it leaves because the core asks. Whether a second full screen in one process is refused with a new web view, as it was with the same one, is found as it is built. On a Mac the package's suite puts nothing full screen, which would take the screen during `unit`: it sees that the engine lets it and that a page is offered it.
 - **Android's adapter,** on a device: a finger on the box's button hands its view over, and the adapter says so; it says when the WebView takes the view back, as the page leaves, as another page loads, and as the core asks; the page's word, with no finger, puts nothing full screen.
 - **Pictures:** the notice, in both themes, on each system that draws it.
@@ -109,12 +109,14 @@ Built before 111's steps: every system lacks it, and 111's part on Android needs
 
 ## 8. What is not verified
 
-To be filled as it is built. Known now: a Mac's full screen takes a Space of its own, which only the Mac's UI suite and a trial may put on the screen; an iPad's Escape with a keyboard, and every device, are untried; a film full screen by a person's press was not tried on any system, nor a frame's element; whether the WebView draws anything of its own over the view it hands over was not looked at.
+**The core's mutants (step 1).** Fifteen changes to the core's new code, each run against the full-screen tests through the fake shell after a run unchanged: no ask at a flush, none sent, an ask at every flush, never taken as asked, a page's word that does not set the ask back, tabs in sight asked too, a Preview, a Quick window's tab or a tab beside taken as out of sight, the first to go full screen said and not the last, going full screen not counted, the host of the address on its way, the page's word not kept, and a commit or a renderer gone that keeps the page full screen. All fifteen were caught, each by the tests failing, not by a build that failed.
+
+To be filled as the rest is built. Known now: a Mac's full screen takes a Space of its own, which only the Mac's UI suite and a trial may put on the screen; an iPad's Escape with a keyboard, and every device, are untried; a film full screen by a person's press was not tried on any system, nor a frame's element; whether the WebView draws anything of its own over the view it hands over was not looked at.
 
 ## 9. Done checklist
 
 - [x] The trials (step 0), and this document changed by them: on the simulators, a Mac and the emulator, 2026-12-12.
-- [ ] The core and the contract (step 1).
+- [x] The core and the contract (step 1), 2026-12-12: contract 1.95, the core's six tests and its fifteen mutants (§8); the adapters answer the new host request, Apple's with nothing to leave yet and Android's as one it does not know.
 - [ ] Apple's systems (step 2).
 - [ ] Android (step 3).
 - [ ] The words, in `Localization/strings.json`: the notice.

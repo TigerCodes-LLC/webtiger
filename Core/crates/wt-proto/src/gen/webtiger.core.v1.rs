@@ -621,6 +621,13 @@ pub struct WindowSnapshot {
     /// which is for one link.
     #[prost(message, optional, tag = "24")]
     pub playing: ::core::option::Option<PlayingView>,
+    /// Since 1.95. The page the window shows full screen (112): of the window's
+    /// tabs in sight (the one in front of the row it shows, one shown beside it
+    /// or over it, and a Quick window's), the one whose page went full screen
+    /// last and still is. Absent where none is. A shell draws its notice of the
+    /// site from it, where the engine draws none.
+    #[prost(message, optional, tag = "25")]
+    pub full_screen: ::core::option::Option<FullScreenView>,
 }
 /// A page as it is shared with another app (106).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -634,6 +641,17 @@ pub struct ShareView {
     /// subject of what is shared. Never anything of the address but its site.
     #[prost(string, tag = "2")]
     pub title: ::prost::alloc::string::String,
+}
+/// Since 1.95. The page a window shows full screen (112).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FullScreenView {
+    /// Its tab.
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+    /// The host of the page that is full screen, which has committed: what a
+    /// notice names. Never that of an address on its way.
+    #[prost(string, tag = "2")]
+    pub host: ::prost::alloc::string::String,
 }
 /// Since 1.94. The tab a window says is playing (110).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3433,6 +3451,12 @@ pub struct PageActivityChanged {
     /// The person has typed into the page, and it is still that page.
     #[prost(bool, tag = "3")]
     pub typed_into: bool,
+    /// Since 1.95. An element of the page, or a film of its own, is full screen
+    /// (112): the engine shows it over everything else, the window's own parts
+    /// included. Said by the engine's adapter as the engine says it, and never
+    /// taken from what the page's own script could change.
+    #[prost(bool, tag = "4")]
+    pub full_screen: bool,
 }
 /// A load began. The page it asks for does not own the web view yet.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3887,7 +3911,7 @@ pub struct PrintEnded {
 pub struct HostRequest {
     #[prost(
         oneof = "host_request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27"
     )]
     pub kind: ::core::option::Option<host_request::Kind>,
 }
@@ -3965,6 +3989,9 @@ pub mod host_request {
         /// Since 1.94
         #[prost(message, tag = "26")]
         WebViewSound(super::WebViewSound),
+        /// Since 1.95
+        #[prost(message, tag = "27")]
+        WebViewLeaveFullScreen(super::WebViewLeaveFullScreen),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4442,6 +4469,16 @@ pub struct WebViewSound {
     /// Pause (true), or play again (false).
     #[prost(bool, tag = "2")]
     pub pause: bool,
+}
+/// Since 1.95. WebViews: has a web view's page leave full screen (112), as the
+/// page's own way out would, in a way the page cannot change: the core asks it
+/// of a tab whose page is full screen and that is in sight no longer. What
+/// came of it is said as the page's PageActivityChanged. Answered with Ack,
+/// also where the page was not full screen; or "webview.unknown".
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WebViewLeaveFullScreen {
+    #[prost(uint64, tag = "1")]
+    pub web_view_id: u64,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Envelope {

@@ -12,9 +12,10 @@ use wt_core::{
 };
 use wt_proto::v1::{
     AddressView, AwakePage, AwakeTab, DialogKind, DialogPrompt, DownloadPrompt, EngineKind,
-    FindView, GroupSummary, IconNamed, KeepAwake, Layout, LoadState, NavigationFailed, PagePicture,
-    Pane, PermissionKind, PermissionPrompt, PlayingView, PromptView, ShareView, SignInPrompt,
-    TabSummary, TabView, WindowSnapshot, ZoomView, address_view, engine_event, prompt_view,
+    FindView, FullScreenView, GroupSummary, IconNamed, KeepAwake, Layout, LoadState,
+    NavigationFailed, PagePicture, Pane, PermissionKind, PermissionPrompt, PlayingView, PromptView,
+    ShareView, SignInPrompt, TabSummary, TabView, WindowSnapshot, ZoomView, address_view,
+    engine_event, prompt_view,
 };
 use wt_store::{SavedGroup, SavedTab, Space};
 
@@ -294,6 +295,16 @@ pub(crate) struct Tab {
     /// What the person asked of its page's sound from a window (110). Of the
     /// page, as `activity` is.
     sound_asked: SoundAsked,
+    /// When its page last went full screen (112), by the state's count of
+    /// those: of a window's tabs in sight that are full screen, the one with
+    /// the most is the one it says. Set as the page goes full screen, and of
+    /// no meaning while it is not.
+    full_screen_began: u64,
+    /// Its engine was asked to have the page leave full screen (112 D3), and
+    /// the page has said nothing since: it is not asked again until it has.
+    /// Every word of the page's sets it back, the one that says it went full
+    /// screen too.
+    leave_asked: bool,
     /// How many of the core's looks the tab has been out of sight for, with
     /// no reason to be awake (053): at so many, it is put to sleep.
     idle: u32,
@@ -459,6 +470,8 @@ struct PageActivity {
     capture: bool,
     /// The person typed into the page.
     typed: bool,
+    /// An element of the page, or a film of its own, is full screen (112).
+    full_screen: bool,
 }
 
 /// What the person asked of a page's sound from a window (110).
@@ -554,6 +567,8 @@ impl Tab {
             activity: PageActivity::default(),
             sound_began: 0,
             sound_asked: SoundAsked::Nothing,
+            full_screen_began: 0,
+            leave_asked: false,
             idle: 0,
             out_since: 0,
             sleeping_with: None,
@@ -939,8 +954,8 @@ impl Tab {
                 self.find = None;
                 self.refused.clear();
                 // Nor is the new page doing what the one before was (052): the
-                // adapter says when it is. Nor was it paused, or asked to play
-                // (110).
+                // adapter says when it is; nor is it full screen (112). Nor was
+                // it paused, or asked to play (110).
                 self.activity = PageActivity::default();
                 self.forget_sound();
                 // A page came of what the person asked for: what the page
@@ -1056,8 +1071,9 @@ impl Tab {
             }
             Kind::RendererGone(_) => {
                 self.fail("page.renderer_gone");
-                // The page is gone, and what it was doing with it (052), and
-                // what it was asked of its sound (110).
+                // The page is gone, and what it was doing with it (052), its
+                // full screen too (112), and what it was asked of its sound
+                // (110).
                 self.activity = PageActivity::default();
                 self.forget_sound();
             }
@@ -1066,7 +1082,12 @@ impl Tab {
                     sound: changed.plays_sound,
                     capture: changed.captures,
                     typed: changed.typed_into,
+                    full_screen: changed.full_screen,
                 };
+                // The page has said what it does since its engine was asked to
+                // have it leave full screen (112): where it still is, and
+                // still out of sight, it is asked again.
+                self.leave_asked = false;
                 // What the person asked of its sound is answered (110): a page
                 // that plays is no longer paused, and one asked to play again
                 // has said whether it does.
@@ -1399,6 +1420,20 @@ fn even_shares(count: usize) -> Vec<u32> {
 /// The split a tab is of, in its row.
 fn split_of(row: &Row, id: TabId) -> Option<&Split> {
     row.splits.iter().find(|split| split.tabs.contains(&id))
+}
+
+/// The tabs a window has in sight: the one in front of the row it shows, or
+/// those shown beside it (084), the one over it (100), and a Quick window's
+/// (101).
+fn in_sight_in(window: &Window) -> Vec<TabId> {
+    window
+        .shown()
+        .map(shown_together)
+        .unwrap_or_default()
+        .into_iter()
+        .chain(window.preview.as_ref().map(|preview| preview.tab))
+        .chain(window.quick.as_ref().map(|quick| quick.tab))
+        .collect()
 }
 
 /// The tabs a row shows when its window shows it (084): the tab in front,
@@ -1811,6 +1846,9 @@ pub(crate) struct State {
     /// How many times a page's sound has begun (110): the count a tab's
     /// `sound_began` is taken from.
     sound_turns: u64,
+    /// How many times a page has gone full screen (112): the count a tab's
+    /// `full_screen_began` is taken from.
+    full_screen_turns: u64,
 }
 
 /// The number of the first private window's row, where a Space's number is
@@ -1847,6 +1885,7 @@ impl State {
             states_to_drop: Vec::new(),
             alive: Alive::default(),
             sound_turns: 0,
+            full_screen_turns: 0,
             spaces,
             start: (start.id, start.login_set),
             engine,
@@ -2804,21 +2843,7 @@ impl State {
     /// window shows, or one that is shown beside it (084), or over it
     /// (100); and each Quick window's (101).
     fn in_sight(&self) -> BTreeSet<TabId> {
-        self.windows
-            .values()
-            .filter_map(Window::shown)
-            .flat_map(shown_together)
-            .chain(
-                self.windows
-                    .values()
-                    .filter_map(|window| window.preview.as_ref().map(|preview| preview.tab)),
-            )
-            .chain(
-                self.windows
-                    .values()
-                    .filter_map(|window| window.quick.as_ref().map(|quick| quick.tab)),
-            )
-            .collect()
+        self.windows.values().flat_map(in_sight_in).collect()
     }
 
     /// A look for tabs to put to sleep (053). A tab that is out of sight,
@@ -4866,6 +4891,46 @@ impl State {
         })
     }
 
+    /// What a window says is full screen (112): of its tabs in sight, those
+    /// whose page is, the one that went full screen last; with the host of
+    /// its page, which has committed.
+    fn full_screen_view(&self, window_id: WindowId) -> Option<FullScreenView> {
+        let window = self.windows.get(&window_id)?;
+        let (tab_id, tab) = in_sight_in(window)
+            .into_iter()
+            .filter_map(|id| self.tabs.get(&id).map(|tab| (id, tab)))
+            .filter(|(_, tab)| tab.activity.full_screen)
+            .max_by_key(|(_, tab)| tab.full_screen_began)?;
+        Some(FullScreenView {
+            tab_id: tab_id.get(),
+            host: tab
+                .committed
+                .as_ref()
+                .and_then(Address::host)
+                .unwrap_or_default()
+                .to_owned(),
+        })
+    }
+
+    /// The web views whose pages are to leave full screen now (112 D3): of
+    /// tabs whose page is full screen and that are in sight no longer, and
+    /// not yet asked since the page last said what it does. Each is taken as
+    /// asked.
+    pub(crate) fn full_screen_to_leave(&mut self) -> Vec<WebViewId> {
+        let in_sight = self.in_sight();
+        self.tabs
+            .iter_mut()
+            .filter(|(id, tab)| {
+                tab.activity.full_screen && !tab.leave_asked && !in_sight.contains(*id)
+            })
+            .filter_map(|(_, tab)| {
+                let web_view = tab.web_view?;
+                tab.leave_asked = true;
+                Some(web_view)
+            })
+            .collect()
+    }
+
     /// The tab a choice made while typing leaves behind, when it is to go
     /// (038): the tab in front of the row of `chosen`, when that is another
     /// tab and an empty one. Empty as a row's stand-in is (033): it shows no
@@ -6674,6 +6739,11 @@ impl State {
             self.sound_turns += 1;
             tab.sound_began = self.sound_turns;
         }
+        // And so is a page that goes full screen (112).
+        if tab.activity.full_screen && !before.activity.full_screen {
+            self.full_screen_turns += 1;
+            tab.full_screen_began = self.full_screen_turns;
+        }
         // A state is of the page the tab was on when it was asked (051): a
         // tab that has gone on to another page has none, until it is asked
         // again.
@@ -6880,6 +6950,7 @@ impl State {
             // What it says of the default browser is the whole app's: the app says it (109).
             default_browser: None,
             playing: self.playing_view(window_id),
+            full_screen: self.full_screen_view(window_id),
         })
     }
 
@@ -6921,6 +6992,7 @@ impl State {
                 .page_shown(window_id)
                 .is_some_and(|tab| self.may_print(tab).is_ok()),
             share: self.share_view(window_id),
+            full_screen: self.full_screen_view(window_id),
             ..WindowSnapshot::default()
         })
     }

@@ -21,6 +21,7 @@ mod dispatch;
 mod downloads;
 mod error;
 mod fence;
+mod full_screen;
 mod guard;
 mod host;
 mod https_first;

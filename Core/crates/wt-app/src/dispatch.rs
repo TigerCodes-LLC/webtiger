@@ -520,6 +520,8 @@ impl Dispatcher {
         // A tab that has left the front is asked for its state (051), and a
         // tab that is gone has its state dropped.
         self.app.keep_states();
+        // And a page whose tab is in sight no longer leaves full screen (112).
+        self.app.leave_full_screen_out_of_sight();
         // No more tabs are alive than the device can hold (054): one that
         // has just come alive may have put another to sleep.
         self.app.sleep_over_the_limit();

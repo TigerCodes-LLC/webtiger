@@ -269,6 +269,15 @@ public nonisolated struct WTHostRequest: Sendable {
     set {kind = .webViewSound(newValue)}
   }
 
+  /// Since 1.95
+  public var webViewLeaveFullScreen: WTWebViewLeaveFullScreen {
+    get {
+      if case .webViewLeaveFullScreen(let v)? = kind {return v}
+      return WTWebViewLeaveFullScreen()
+    }
+    set {kind = .webViewLeaveFullScreen(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -316,6 +325,8 @@ public nonisolated struct WTHostRequest: Sendable {
     case savePdf(WTSavePdf)
     /// Since 1.94
     case webViewSound(WTWebViewSound)
+    /// Since 1.95
+    case webViewLeaveFullScreen(WTWebViewLeaveFullScreen)
 
   }
 
@@ -1077,13 +1088,30 @@ public nonisolated struct WTWebViewSound: Sendable {
   public init() {}
 }
 
+/// Since 1.95. WebViews: has a web view's page leave full screen (112), as the
+/// page's own way out would, in a way the page cannot change: the core asks it
+/// of a tab whose page is full screen and that is in sight no longer. What
+/// came of it is said as the page's PageActivityChanged. Answered with Ack,
+/// also where the page was not full screen; or "webview.unknown".
+public nonisolated struct WTWebViewLeaveFullScreen: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var webViewID: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "webtiger.core.v1"
 
 nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0\u{1}fetch\0\u{3}login_set_delete\0\u{3}login_set_clear\0\u{3}show_print\0\u{3}save_pdf\0\u{3}web_view_sound\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0\u{1}fetch\0\u{3}login_set_delete\0\u{3}login_set_clear\0\u{3}show_print\0\u{3}save_pdf\0\u{3}web_view_sound\0\u{3}web_view_leave_full_screen\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1429,6 +1457,19 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
           self.kind = .webViewSound(v)
         }
       }()
+      case 27: try {
+        var v: WTWebViewLeaveFullScreen?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .webViewLeaveFullScreen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .webViewLeaveFullScreen(v)
+        }
+      }()
       default: break
       }
     }
@@ -1543,6 +1584,10 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .webViewSound?: try {
       guard case .webViewSound(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+    }()
+    case .webViewLeaveFullScreen?: try {
+      guard case .webViewLeaveFullScreen(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
     }()
     case nil: break
     }
@@ -2776,6 +2821,36 @@ nonisolated extension WTWebViewSound: SwiftProtobuf.Message, SwiftProtobuf._Mess
   public static func ==(lhs: WTWebViewSound, rhs: WTWebViewSound) -> Bool {
     if lhs.webViewID != rhs.webViewID {return false}
     if lhs.pause != rhs.pause {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTWebViewLeaveFullScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".WebViewLeaveFullScreen"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_view_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.webViewID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.webViewID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.webViewID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTWebViewLeaveFullScreen, rhs: WTWebViewLeaveFullScreen) -> Bool {
+    if lhs.webViewID != rhs.webViewID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

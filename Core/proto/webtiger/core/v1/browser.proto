@@ -427,6 +427,12 @@ message WindowSnapshot {
   // whose sound began last. Absent where none is, and in a Quick window,
   // which is for one link.
   PlayingView playing = 24;
+  // Since 1.95. The page the window shows full screen (112): of the window's
+  // tabs in sight (the one in front of the row it shows, one shown beside it
+  // or over it, and a Quick window's), the one whose page went full screen
+  // last and still is. Absent where none is. A shell draws its notice of the
+  // site from it, where the engine draws none.
+  FullScreenView full_screen = 25;
 }
 
 // A page as it is shared with another app (106).
@@ -438,6 +444,15 @@ message ShareView {
   // The page's title as its tab shows it, or its site where it has none: the
   // subject of what is shared. Never anything of the address but its site.
   string title = 2 [(wt.redact) = true];
+}
+
+// Since 1.95. The page a window shows full screen (112).
+message FullScreenView {
+  // Its tab.
+  uint64 tab_id = 1;
+  // The host of the page that is full screen, which has committed: what a
+  // notice names. Never that of an address on its way.
+  string host = 2 [(wt.redact) = true];
 }
 
 // Since 1.94. The tab a window says is playing (110).

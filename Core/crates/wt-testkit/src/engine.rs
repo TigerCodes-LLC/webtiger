@@ -218,6 +218,10 @@ pub struct FakeEngine {
     /// `WebViewSound` is answered with "host.unsupported", as an adapter
     /// that has no way to says.
     pub cannot_pause: bool,
+    /// Every web view whose page this shell's engine was asked to have leave
+    /// full screen (112), in order. The page says nothing of it by itself: a
+    /// test says it has left, as an adapter would (`full_screen`).
+    pub full_screen_left: Vec<u64>,
     /// Every page this shell was asked to save as a PDF (105), in order: its
     /// name for the download, the web view, and the file's name. It saves
     /// nothing: a test says how each download ended, as a shell would.
@@ -272,6 +276,7 @@ impl FakeEngine {
             cannot_print: false,
             sounds: Vec::new(),
             cannot_pause: false,
+            full_screen_left: Vec::new(),
             pdfs: Vec::new(),
         }
     }
@@ -786,6 +791,14 @@ impl FakeEngine {
                 }
                 (ack, Vec::new())
             }
+            // Asked: a test says when the page has left.
+            Kind::WebViewLeaveFullScreen(leave) => {
+                if !self.web_views.contains_key(&leave.web_view_id) {
+                    return (error("webview.unknown"), Vec::new());
+                }
+                self.full_screen_left.push(leave.web_view_id);
+                (ack, Vec::new())
+            }
             // Begun: this shell saves nothing, and a test says how it ended.
             Kind::SavePdf(save) => {
                 if !self.web_views.contains_key(&save.web_view_id) {
@@ -962,6 +975,20 @@ impl FakeEngine {
                 plays_sound,
                 captures,
                 typed_into,
+                full_screen: false,
+            }),
+        )
+    }
+
+    /// A web view's page goes full screen, or leaves it (112), as its
+    /// adapter says it: with nothing else of what the page does (052).
+    #[must_use]
+    pub fn full_screen(id: u64, full_screen: bool) -> EngineEvent {
+        event(
+            id,
+            engine_event::Kind::PageActivityChanged(PageActivityChanged {
+                full_screen,
+                ..PageActivityChanged::default()
             }),
         )
     }

@@ -97,6 +97,11 @@ message PageActivityChanged {
   bool captures = 2;
   // The person has typed into the page, and it is still that page.
   bool typed_into = 3;
+  // Since 1.95. An element of the page, or a film of its own, is full screen
+  // (112): the engine shows it over everything else, the window's own parts
+  // included. Said by the engine's adapter as the engine says it, and never
+  // taken from what the page's own script could change.
+  bool full_screen = 4;
 }
 
 // A load began. The page it asks for does not own the web view yet.
