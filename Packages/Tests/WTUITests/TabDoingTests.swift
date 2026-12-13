@@ -24,30 +24,34 @@ final class TabDoingTests: XCTestCase {
         return tab
     }
 
-    func testSoundAndTheCameraOrMicrophoneHaveAMarkAndTheOtherReasonsHaveNone() {
+    func testSoundPictureInPictureAndTheCameraOrMicrophoneHaveAMarkAndTheOtherReasonsHaveNone() {
         XCTAssertEqual(TabDoing(of: tab([.sound])), .sound)
         XCTAssertEqual(TabDoing(of: tab([.capture])), .capture)
+        XCTAssertEqual(TabDoing(of: tab([.picture])), .picture)
         XCTAssertNil(TabDoing(of: tab([])))
         for other in [WTKeepAwake.typed, .download, .question, .loading, .unspecified, .UNRECOGNIZED(99)] {
             XCTAssertNil(TabDoing(of: tab([other])), "\(other)")
         }
-        // Every reason the contract has is one of the two, or has no mark: a new one gets a
+        // Every reason the contract has is one of the three, or has no mark: a new one gets a
         // mark only when somebody gives it one.
         for reason in WTKeepAwake.allCases {
-            XCTAssertEqual(TabDoing(of: tab([reason])) != nil, reason == .sound || reason == .capture, "\(reason)")
+            XCTAssertEqual(TabDoing(of: tab([reason])) != nil, [.sound, .capture, .picture].contains(reason), "\(reason)")
         }
     }
 
-    func testATabHasOneMarkAndTheCameraOrMicrophoneComesBeforeSound() {
-        // In the core's order (sound, then the camera), and with others among them.
+    func testATabHasOneMarkTheCameraOrMicrophoneFirstThenPictureInPictureThenSound() {
+        // In the core's order (sound, then the camera, then picture in picture), and with others
+        // among them.
         XCTAssertEqual(TabDoing(of: tab([.sound, .capture])), .capture)
         XCTAssertEqual(TabDoing(of: tab([.capture, .sound])), .capture)
+        XCTAssertEqual(TabDoing(of: tab([.sound, .picture])), .picture)
+        XCTAssertEqual(TabDoing(of: tab([.sound, .capture, .picture])), .capture)
         XCTAssertEqual(TabDoing(of: tab([.sound, .typed, .loading])), .sound)
         XCTAssertEqual(TabDoing(of: tab([.typed, .capture, .question])), .capture)
     }
 
     func testEachMarkIsAPictureTheSystemHasAndHasItsOwnWords() {
-        for doing in [TabDoing.capture, .sound] {
+        for doing in [TabDoing.capture, .picture, .sound] {
             #if canImport(AppKit)
                 XCTAssertNotNil(NSImage(systemSymbolName: doing.symbol, accessibilityDescription: nil), "\(doing.symbol)")
             #else
@@ -55,12 +59,15 @@ final class TabDoingTests: XCTestCase {
             #endif
         }
         // A speaker for sound; a ring round a dot, as a thing that records has, for the camera
-        // or the microphone.
+        // or the microphone; a small picture in the corner of a larger one for a video in
+        // picture in picture.
         XCTAssertEqual(TabDoing.sound.symbol, "speaker.wave.2.fill")
         XCTAssertEqual(TabDoing.capture.symbol, "record.circle")
+        XCTAssertEqual(TabDoing.picture.symbol, "pip")
         let english = Locale(identifier: "en")
         XCTAssertEqual(TabDoing.sound.words.string(english), "Playing sound")
         XCTAssertEqual(TabDoing.capture.words.string(english), "Using the camera or microphone")
+        XCTAssertEqual(TabDoing.picture.words.string(english), "In picture in picture")
     }
 
     /// A tab's own label, drawn alone and small: the mark is a part of it that no comparison
@@ -74,7 +81,7 @@ final class TabDoingTests: XCTestCase {
         return try XCTUnwrap(Snapshot.Stage(view, size: CGSize(width: 110, height: 28), dark: false).picture())
     }
 
-    func testATabsMarkIsDrawnAndTheTwoMarksAreTwoPictures() throws {
+    func testATabsMarkIsDrawnAndTheMarksAreDifferentPictures() throws {
         let none = try label([])
         XCTAssertEqual(try label([]).difference(from: none).share, 0, "the same label is the same picture")
         let sound = try label([.sound])
@@ -82,8 +89,13 @@ final class TabDoingTests: XCTestCase {
         // Each mark is drawn: more of the label differs than a picture's comparison lets pass.
         XCTAssertGreaterThan(sound.difference(from: none).share, Picture.shareTolerance, "a speaker is drawn")
         XCTAssertGreaterThan(capture.difference(from: none).share, Picture.shareTolerance, "a recording mark is drawn")
+        let picture = try label([.picture])
+        XCTAssertGreaterThan(picture.difference(from: none).share, Picture.shareTolerance, "a picture in a picture is drawn")
         // And they are not the same mark.
         XCTAssertGreaterThan(sound.difference(from: capture).share, 0, "the two are two pictures")
+        XCTAssertGreaterThan(picture.difference(from: sound).share, 0, "picture in picture is not sound")
+        XCTAssertGreaterThan(picture.difference(from: capture).share, 0, "nor the camera")
+        XCTAssertEqual(try label([.sound, .picture]).difference(from: picture).share, 0, "with sound, picture in picture's mark")
         // With both, the camera's; and a reason with no mark draws nothing.
         XCTAssertEqual(try label([.sound, .capture]).difference(from: capture).share, 0, "with both, the camera's mark")
         XCTAssertEqual(try label([.typed, .loading]).difference(from: label([.loading])).share, 0, "typed text draws nothing")
@@ -96,6 +108,7 @@ final class TabDoingTests: XCTestCase {
         XCTAssertEqual(said(tab([.sound])), "Playing sound")
         XCTAssertEqual(said(tab([.capture])), "Using the camera or microphone")
         XCTAssertEqual(said(tab([.sound, .capture])), "Using the camera or microphone", "one thing is said, as one mark is shown")
+        XCTAssertEqual(said(tab([.sound, .picture])), "In picture in picture")
         // A reason with no mark is not said in the row: the list of what is awake says it.
         XCTAssertEqual(said(tab([.typed, .loading])), "")
         // After what the tab is, and where.

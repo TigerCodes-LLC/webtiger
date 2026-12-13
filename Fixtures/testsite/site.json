@@ -668,6 +668,21 @@
       "note": "The page of /film in a frame of this one, of the same origin (111): a frame's film goes into picture in picture as the page's does."
     },
     {
+      "path": "/film-heard",
+      "title": "Ready",
+      "body": [
+        "<video id=\"film\" loop muted playsinline src=\"/film.mp4\" width=\"320\" height=\"180\"></video>",
+        "<audio id=\"tune\" loop src=\"/tune.wav\"></audio>",
+        "<button id=\"play\" onclick=\"film.play(); tune.play()\">play</button>",
+        "<script>",
+        "var film = document.getElementById('film'), tune = document.getElementById('tune'), began = {};",
+        "function say(words) { document.title = words; document.querySelector('h1').textContent = words; }",
+        "[film, tune].forEach(function (player) { player.addEventListener('playing', function () { began[player.id] = true; if (began.film && began.tune) { say('Playing'); } }); });",
+        "</script>"
+      ],
+      "note": "Picture in picture (111): the film of /film, which has no sound, and beside it the sound of /playing (silence), both played when its button is pressed: a page whose film plays and is heard, which the core puts in picture in picture as its tab is left, for a suite where nothing may be heard. Its title and its heading say when both play."
+    },
+    {
       "path": "/full-screen",
       "title": "Full screen",
       "body": [

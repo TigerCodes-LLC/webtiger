@@ -140,7 +140,7 @@ enum Words {
 
     /// In picture in picture
     ///
-    /// Why a tab is awake, under its name in the list of tabs that are awake: a video of its page is in picture in picture, the system's small window over everything.
+    /// Why a tab is awake, under its name in the list of tabs that are awake: a video of its page is in picture in picture, the system's small window over everything. Also said of a tab in the row of tabs, to a screen reader, with the tab's name: the tab has a small mark of a picture in a picture after its name.
     static let awakeWhyPicture = Word(key: "awake.why.picture")
 
     /// Asking you something
@@ -1958,6 +1958,16 @@ enum Words {
     /// Title of the list of sites that were allowed to download, or to use the camera, the microphone or the location, and the name of its part of the switch beside History and Downloads.
     static let permissionsTitle = Word(key: "permissions.title")
 
+    /// Picture in Picture
+    ///
+    /// Command in the list under the address field as a command is typed, while the page the window shows plays a video: puts the video in picture in picture, the system's small window that stays over everything.
+    static let pictureInPictureCommandEnter = Word(key: "picture_in_picture.command_enter")
+
+    /// Leave Picture in Picture
+    ///
+    /// Command in the list under the address field as a command is typed, while a video of the page the window shows is in picture in picture: brings it back into its page.
+    static let pictureInPictureCommandLeave = Word(key: "picture_in_picture.command_leave")
+
     /// Pause Playback
     ///
     /// Command in the list under the address field as a command is typed, while a tab of the window plays something that can be heard: pauses it.
@@ -3318,6 +3328,8 @@ extension Word {
         "permissions.kind.location",
         "permissions.kind.microphone",
         "permissions.title",
+        "picture_in_picture.command_enter",
+        "picture_in_picture.command_leave",
         "playing.command_pause",
         "playing.command_resume",
         "playing.go",

@@ -57,7 +57,7 @@ extension BrowserModel {
                 open()
             })
         }
-        commands += siteCommands() + viewCommands() + playingCommands() + tabCommands()
+        commands += siteCommands() + viewCommands() + playingCommands() + pictureCommands() + tabCommands()
         return commands
     }
 

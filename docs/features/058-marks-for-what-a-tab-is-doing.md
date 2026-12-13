@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **Status** | **Built and tested on Apple's systems and Android, on the recommendations of §6.** The owner's word of 2026-11-24 was to use what is suggested where something waits on a choice, and to go on: they are built on, and stay the owner's to change. A tab that plays a sound has a speaker after its name, one whose page holds the camera or the microphone a recording mark, and each says so in words |
+| **Status** | **Built and tested on Apple's systems and Android, on the recommendations of §6.** The owner's word of 2026-11-24 was to use what is suggested where something waits on a choice, and to go on: they are built on, and stay the owner's to change. A tab that plays a sound has a speaker after its name, one whose page holds the camera or the microphone a recording mark, and each says so in words. Since [111](111-picture-in-picture.md), on Apple's systems, a tab whose video is in picture in picture has a third, a picture in a picture |
 | **Phase** | W3 of [000](000-master-plan.md) §9. 000 §5.7: "A tab is kept awake while it plays audio, holds the camera or microphone, … The sidebar shows why." The eighth of W3 |
 | **Contract** | None: a tab's reasons have been in what the core tells a shell since 1.45 ([052](052-what-keeps-a-tab-awake.md)) |
 | **Builds on** | [052](052-what-keeps-a-tab-awake.md): the reasons, and its D5, which left the marks for later and recommended a speaker for sound. [056](056-what-is-awake.md): the list that says every reason in words. [043](043-the-sidebar.md), [047](047-the-phones-switcher.md): the three places a tab is drawn |
-| **Last updated** | 2026-11-24 |
+| **Last updated** | 2026-12-13, with a mark for picture in picture ([111](111-picture-in-picture.md)) |
 
 ## 1. User story
 
@@ -14,7 +14,7 @@ Something is playing, and I have thirty tabs. I want to see which one without op
 
 ## 2. What is in it, and what is not
 
-**In:** a tab that plays a sound has a small speaker after its name; a tab whose page holds the camera or the microphone has a small recording mark there. In the strip, in the sidebar and in a phone's switcher: wherever a tab is drawn by its name. A screen reader is told in words, with the tab's name.
+**In:** a tab that plays a sound has a small speaker after its name; a tab whose page holds the camera or the microphone has a small recording mark there; and since 111, on Apple's systems, a tab whose video is in picture in picture has a small picture in a picture. In the strip, in the sidebar and in a phone's switcher: wherever a tab is drawn by its name. A screen reader is told in words, with the tab's name.
 
 **Not in, each with where it goes:**
 
@@ -27,7 +27,7 @@ Something is playing, and I have thirty tabs. I want to see which one without op
 
 Nothing here is decided by a shell: the core says which reasons a tab has ([052](052-what-keeps-a-tab-awake.md)), in its own order, and a shell draws at most one mark for them.
 
-**Which mark.** The camera or the microphone before sound, when a tab has both: it is the one a person must not miss, and a call is both. One mark, not two: a tab's name is short enough already.
+**Which mark.** The camera or the microphone before sound, when a tab has both: it is the one a person must not miss, and a call is both. One mark, not two: a tab's name is short enough already. Picture in picture (111) comes between them: a video there is heard from the system's window, which is where a person looks for it, so its mark goes before the speaker; a call put there still has the camera's.
 
 **Where.** After the name, before the button at the tab's end. It does not move the name. A tab whose name is as long as a tab's may be is no wider for it on Apple's systems: the name gives up the room, and the mark is never the thing cut short. A tab with a shorter name is wider by the mark.
 
@@ -38,7 +38,7 @@ Nothing here is decided by a shell: the core says which reasons a tab has ([052]
 - **In the sidebar and the phone's switcher** the mark is where it is in the strip: they draw a tab with the same part.
 - **A reason this shell does not know** (a newer core's) has no mark and no words in the row.
 
-**In words.** "Playing sound", or "Using the camera or microphone", said of the tab beside its name, with what else is said of it (that it is a Site, away, a Favourite): the words the list of what is awake uses (056).
+**In words.** "Playing sound", "Using the camera or microphone", or "In picture in picture" (111), said of the tab beside its name, with what else is said of it (that it is a Site, away, a Favourite): the words the list of what is awake uses (056).
 
 ## 4. The contract
 
@@ -56,7 +56,7 @@ None. `TabSummary.keeps_awake` (1.45).
 | # | Recommendation | Why | Other ways |
 |---|---|---|---|
 | D1 | Two marks: a speaker for sound, a recording mark for the camera or the microphone. None for the other reasons | A speaker is what every browser has (052 D5). A page that can see or hear the person is the other thing they must be able to find at a glance. The rest are of no urgency, and have their words in the list (056) | A speaker alone (052 D5's other way). Or a mark for every reason: six small pictures to learn, most of them for things that need nothing done |
-| D2 | One mark to a tab: the camera or the microphone before sound | A call is both, and the one that matters is that it can see and hear | Both, side by side |
+| D2 | One mark to a tab: the camera or the microphone before sound (and since 111, picture in picture between them) | A call is both, and the one that matters is that it can see and hear | Both, side by side |
 | D3 | The mark is after the name, and is never the thing cut short | A long name gives up the room; the mark is what must be seen. (A tab with a short name is wider by the mark, and the row moves by that much when a song starts) | Before the name, where the site's icon is: seen even when the name is cut short, and it moves the name. Or a place kept for the mark in every tab, so that nothing ever moves, and every tab is wider |
 | D4 | A Favourite's tile shows no mark, and says the words | A tile is as small as it can be pressed, and is a picture already | A dot on the tile's corner |
 | D5 | The mark is not a button | Silencing a tab is a command with its own rules (what of a call?), and belongs with the media controls | Pressing the speaker silences the tab |
@@ -65,7 +65,7 @@ None. `TabSummary.keeps_awake` (1.45).
 
 | Where | What |
 |---|---|
-| Apple's marks and words (`TabDoingTests`, 5, on the Mac and the iPhone simulator) | Sound and the camera or the microphone have a mark; typed text, a download, a question, a load, and a reason the shell does not know have none; every reason the contract has is one or the other. A tab has one mark, the camera's before the sound's, whatever the order they are said in and whatever else is among them. Each mark is a picture the system has, by its name, and has its own words. What is said of a tab beside its name: the words of its mark, after what the tab is and where; one thing where it has both; nothing for a reason with no mark; and a sleeping tab says what it did. **The mark is drawn:** a tab's own label, drawn alone and small, differs with a speaker and with a recording mark from the same label with none by more than a picture's comparison lets pass; the two marks are two pictures; with both reasons it is the camera's; and typed text draws nothing |
+| Apple's marks and words (`TabDoingTests`, 5, on the Mac and the iPhone simulator) | Sound and the camera or the microphone have a mark; typed text, a download, a question, a load, and a reason the shell does not know have none; every reason the contract has is one or the other. A tab has one mark, the camera's before the sound's, whatever the order they are said in and whatever else is among them. Each mark is a picture the system has, by its name, and has its own words. What is said of a tab beside its name: the words of its mark, after what the tab is and where; one thing where it has both; nothing for a reason with no mark; and a sleeping tab says what it did. **The mark is drawn:** a tab's own label, drawn alone and small, differs with a speaker and with a recording mark from the same label with none by more than a picture's comparison lets pass; the two marks are two pictures; with both reasons it is the camera's; and typed text draws nothing. Since 111, picture in picture has a mark between the two, with its own words ("In picture in picture"): a tab with the camera too has the camera's, and one with sound too has picture in picture's; drawn, it differs from none, from the speaker and from the recording mark, and with sound it is the one drawn (its mutants are 111's, §8) |
 | Apple's pictures (`CatalogueSnapshotTests`, a state more: two pictures on each system) | The window with tabs that are doing something, in both themes. On the Mac: the tab in front, in a call, with the recording mark; beside it one that plays a sound, whose long name is cut short before its speaker. On the iPhone the strip is narrower: the tab in front with its mark, and the next cut by the strip's end. Every other picture of the window was recorded again and is the one it was, to the last dot |
 | The apps, in fake mode, with the real core and the real engine (`DoingTests`, 1, on the Mac and the iPhone simulator) | The suite's page of fields, whose button starts a sound that is silence: the tab says nothing; the button pressed in the page, it says "Playing sound"; another tab in front, it says so from behind, and the tab in front says nothing; Apple's audit, with that plain page in front; in front again and its sound stopped, it says nothing |
 | Apple's shell broken, a part at a time | 10 parts, 10 caught. The first run caught 9. With the mark not drawn at all, every test passed, the window's pictures among them: a picture's comparison lets a hundredth of it differ, and two small marks in a whole window are less than that. So a tab's own label is now drawn alone, with a mark and without, and the two must differ (above). (The first try at that break was no break for the new test: it left the mark drawn for a tab numbered nought, which the test's tab is) |

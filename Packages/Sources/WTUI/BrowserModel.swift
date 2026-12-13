@@ -38,6 +38,8 @@ public final class BrowserModel {
     /// The tab of the window whose page is full screen, with the host of its page (112), as the
     /// core says it: `nil` where none is. A Mac shows a notice of it.
     public private(set) var fullScreen: WTFullScreenView?
+    /// The video the page the window shows plays, in picture in picture or not (111): `nil` where none.
+    public private(set) var picture: WTPictureView?
     /// The window is wide enough for a sidebar beside a page (043): a Mac's always; an
     /// iPad's when its window is, which the window says by its size class, never by the
     /// device. A phone's is not.
@@ -556,6 +558,7 @@ public final class BrowserModel {
         playing = snapshot.hasPlaying ? snapshot.playing : nil
         defaultBrowser = snapshot.hasDefaultBrowser ? snapshot.defaultBrowser : nil
         fullScreen = snapshot.hasFullScreen ? snapshot.fullScreen : nil
+        picture = snapshot.hasPicture ? snapshot.picture : nil
         downloadsActive = snapshot.downloadsActive
         spaceID = snapshot.spaceID
         spaceName = snapshot.spaceName

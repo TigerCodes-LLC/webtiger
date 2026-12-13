@@ -664,6 +664,16 @@ enum TestSitePages {
             authorization: ""
         ),
         TestSitePage(
+            path: "/film-heard",
+            status: "200 OK",
+            type: "text/html",
+            headers: [[.text("Cache-Control: no-store")]],
+            body: [.text("<!doctype html><title>Ready</title><h1>Ready</h1><video id=\"film\" loop muted playsinline src=\"/film.mp4\" width=\"320\" height=\"180\"></video>\n<audio id=\"tune\" loop src=\"/tune.wav\"></audio>\n<button id=\"play\" onclick=\"film.play(); tune.play()\">play</button>\n<script>\nvar film = document.getElementById('film'), tune = document.getElementById('tune'), began = {};\nfunction say(words) { document.title = words; document.querySelector('h1').textContent = words; }\n[film, tune].forEach(function (player) { player.addEventListener('playing', function () { began[player.id] = true; if (began.film && began.tune) { say('Playing'); } }); });\n</script>")],
+            bytes: "",
+            delayMilliseconds: 0,
+            authorization: ""
+        ),
+        TestSitePage(
             path: "/full-screen",
             status: "200 OK",
             type: "text/html",

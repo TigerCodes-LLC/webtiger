@@ -6,11 +6,14 @@ import WTContract
 import WTDesign
 
 /// What a tab is doing that a person must be able to find at a glance (058): its page holds
-/// the camera or the microphone, or plays a sound. Of the core's reasons a tab is kept awake
-/// (052), the two that have a mark in the row; the others are said in words in the list of what
-/// is awake (056). One mark to a tab: the camera or the microphone before sound.
+/// the camera or the microphone, has a video in picture in picture (111), or plays a sound. Of
+/// the core's reasons a tab is kept awake (052), the three that have a mark in the row; the
+/// others are said in words in the list of what is awake (056). One mark to a tab: the camera
+/// or the microphone first; then picture in picture, whose window is where a sound it plays
+/// comes from; then sound.
 enum TabDoing: Equatable {
     case capture
+    case picture
     case sound
 
     /// The mark a tab has; none for a tab that does neither. The core says the reasons, and
@@ -18,6 +21,8 @@ enum TabDoing: Equatable {
     init?(of tab: WTTabSummary) {
         if tab.keepsAwake.contains(.capture) {
             self = .capture
+        } else if tab.keepsAwake.contains(.picture) {
+            self = .picture
         } else if tab.keepsAwake.contains(.sound) {
             self = .sound
         } else {
@@ -29,6 +34,7 @@ enum TabDoing: Equatable {
     var symbol: String {
         switch self {
         case .capture: "record.circle"
+        case .picture: "pip"
         case .sound: "speaker.wave.2.fill"
         }
     }
@@ -37,6 +43,7 @@ enum TabDoing: Equatable {
     var words: Word {
         switch self {
         case .capture: Words.awakeWhyCapture
+        case .picture: Words.awakeWhyPicture
         case .sound: Words.awakeWhySound
         }
     }

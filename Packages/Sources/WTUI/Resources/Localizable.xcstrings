@@ -326,7 +326,7 @@
       }
     },
     "awake.why.picture": {
-      "comment": "Why a tab is awake, under its name in the list of tabs that are awake: a video of its page is in picture in picture, the system's small window over everything.",
+      "comment": "Why a tab is awake, under its name in the list of tabs that are awake: a video of its page is in picture in picture, the system's small window over everything. Also said of a tab in the row of tabs, to a screen reader, with the tab's name: the tab has a small mark of a picture in a picture after its name.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -4689,6 +4689,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Permissions"
+          }
+        }
+      }
+    },
+    "picture_in_picture.command_enter": {
+      "comment": "Command in the list under the address field as a command is typed, while the page the window shows plays a video: puts the video in picture in picture, the system's small window that stays over everything.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture in Picture"
+          }
+        }
+      }
+    },
+    "picture_in_picture.command_leave": {
+      "comment": "Command in the list under the address field as a command is typed, while a video of the page the window shows is in picture in picture: brings it back into its page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave Picture in Picture"
           }
         }
       }
