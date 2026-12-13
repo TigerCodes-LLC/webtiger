@@ -373,7 +373,7 @@ On both Macs, 2026-11-18 (the time is the first Mac's):
 | A10 | No launcher icon | The brand is not settled (001 F10) |
 | A12 | The device suite's site is in the test's own process, on the device's `127.0.0.1` | Its pages must be a secure context for the Cache API and service workers, which the Mac's address as an emulator sees it is not; and a suite then needs nothing running beside it. Its pages are the one definition every shell's suite serves (`Fixtures/testsite/site.json`, 001 F12) |
 | A13 | The device suite leaves its login sets' profiles behind | The WebView deletes none that was used since the app started (§5.2). They go with the app's data when the runner uninstalls it |
-| A11 | The WebView's activity lifecycle (`onPause`, `onResume`), file choosers, full screen, (permission prompts are arriving, [014](014-permissions.md)) (new windows as tabs have arrived since, [006](006-new-windows.md), opening a letter, a number or a message in the system, [007](007-outside-links.md), and downloads, [013](013-downloads.md)) | Not W0: they arrive with the host services that own them (000 §5.5) |
+| A11 | The WebView's activity lifecycle (`onPause`, `onResume`), file choosers, full screen, (permission prompts are arriving, [014](014-permissions.md)) (new windows as tabs have arrived since, [006](006-new-windows.md), opening a letter, a number or a message in the system, [007](007-outside-links.md), downloads, [013](013-downloads.md), and a page full screen, [112](112-a-page-full-screen.md)) | Not W0: they arrive with the host services that own them (000 §5.5) |
 
 ## 10. Found in the core and the contract, from the Android side
 

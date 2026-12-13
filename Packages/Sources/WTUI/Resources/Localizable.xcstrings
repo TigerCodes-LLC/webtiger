@@ -626,7 +626,7 @@
       }
     },
     "catalogue.state.full_screen_notice": {
-      "comment": "Design catalogue: the notice a Mac shows at the top of the screen as a page goes full screen, drawn by itself.",
+      "comment": "Design catalogue: the notice a Mac and Android show at the top of the screen as a page goes full screen, drawn by itself.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -2709,6 +2709,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Previous Match"
+          }
+        }
+      }
+    },
+    "full_screen.leave_back": {
+      "comment": "Under that notice on Android: the system's Back gesture or button leaves full screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back to leave"
           }
         }
       }

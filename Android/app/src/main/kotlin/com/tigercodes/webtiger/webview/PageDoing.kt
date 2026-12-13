@@ -10,8 +10,9 @@ import com.tigercodes.webtiger.core.v1.PageActivityChanged
 /**
  * What the adapter knows of one page that would keep its tab awake: which of its frames are
  * playing sound, whether it was typed into, whether it was given the camera or the microphone,
- * and what the core was last told. It is of the page: a commit starts it again. It has no
- * Android in it, so its rules are tested on the JVM; [WebViewPage] forwards what it hears.
+ * whether it is full screen (112), and what the core was last told. It is of the page: a
+ * commit starts it again. It has no Android in it, so its rules are tested on the JVM;
+ * [WebViewPage] forwards what it hears.
  */
 internal class PageDoing {
     /** The frames that are playing something that can be heard, by the names they gave themselves. */
@@ -22,6 +23,12 @@ internal class PageDoing {
 
     /** The page was given the camera or the microphone. The WebView does not say when a page lets go of one: it is held until the page goes. */
     private var captures = false
+
+    /**
+     * An element of the page, or a film of its own, is full screen (112): the WebView handed
+     * over its view of it, and has not taken it back. Its own word, which no script makes up.
+     */
+    private var full = false
 
     /** What the core was last told. A page that has just committed has none of it, as the core takes it (engine.proto). */
     private var reported = PageActivityChanged()
@@ -58,6 +65,11 @@ internal class PageDoing {
         captures = true
     }
 
+    /** The WebView handed over its view of the page full screen, or took it back (112). */
+    fun fullScreen(shown: Boolean) {
+        full = shown
+    }
+
     /**
      * The person paused what the page plays, from a window (110): each frame that plays is told
      * to pause, and kept in mind. Each then says that it plays nothing, as its players stop.
@@ -88,6 +100,7 @@ internal class PageDoing {
         playing.clear()
         typedInto = false
         captures = false
+        full = false
         reported = PageActivityChanged()
         // Its frames went with it, and what was paused in them, and the core forgets its ask.
         frames.clear()
@@ -97,7 +110,7 @@ internal class PageDoing {
 
     /** What there is to tell the core now: null when it is what the core was last told, unless the core waits to be told (110). */
     fun news(): PageActivityChanged? {
-        val doing = PageActivityChanged(plays_sound = playing.isNotEmpty(), captures = captures, typed_into = typedInto || deaf)
+        val doing = PageActivityChanged(plays_sound = playing.isNotEmpty(), captures = captures, typed_into = typedInto || deaf, full_screen = full)
         if (doing == reported && !owed) return null
         owed = false
         reported = doing

@@ -265,7 +265,7 @@ enum Words {
 
     /// A page full screen
     ///
-    /// Design catalogue: the notice a Mac shows at the top of the screen as a page goes full screen, drawn by itself.
+    /// Design catalogue: the notice a Mac and Android show at the top of the screen as a page goes full screen, drawn by itself.
     static let catalogueStateFullScreenNotice = Word(key: "catalogue.state.full_screen_notice")
 
     /// Editing a Group, refused
@@ -1132,6 +1132,11 @@ enum Words {
     ///
     /// Button in the find bar: go to the match before.
     static let findPrevious = Word(key: "find.previous")
+
+    /// Go back to leave
+    ///
+    /// Under that notice on Android: the system's Back gesture or button leaves full screen.
+    static let fullScreenLeaveBack = Word(key: "full_screen.leave_back")
 
     /// Press Esc to leave
     ///
@@ -3138,6 +3143,7 @@ extension Word {
         "find.none",
         "find.open",
         "find.previous",
+        "full_screen.leave_back",
         "full_screen.leave_escape",
         "full_screen.notice",
         "group.cancel",

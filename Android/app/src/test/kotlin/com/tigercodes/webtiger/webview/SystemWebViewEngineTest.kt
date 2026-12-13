@@ -25,6 +25,7 @@ import com.tigercodes.webtiger.core.v1.WebViewDestroy
 import com.tigercodes.webtiger.core.v1.WebViewFind
 import com.tigercodes.webtiger.core.v1.WebViewSetZoom
 import com.tigercodes.webtiger.core.v1.WebViewSound
+import com.tigercodes.webtiger.core.v1.WebViewLeaveFullScreen
 import com.tigercodes.webtiger.core.v1.WebViewLoad
 import com.tigercodes.webtiger.core.v1.WebViewRestore
 import com.tigercodes.webtiger.core.v1.WebViewSaveState
@@ -447,6 +448,23 @@ class SystemWebViewEngineTest {
             assertEquals(listOf(true, false), pages.made[1].sounds)
             assertTrue("and no other page", pages.made[0].sounds.isEmpty())
             assertRefused("webview.unknown", engine.answer(sound(9, true)))
+        }
+
+    @Test
+    fun theCoresAskToLeaveFullScreenAndTheSystemsBackReachThePageOfTheWebViewNamed() =
+        runTest {
+            engine.answer(create(4))
+            engine.answer(create(5))
+            fun leave(id: Long) = HostRequest(web_view_leave_full_screen = WebViewLeaveFullScreen(web_view_id = id))
+
+            assertDone(engine.answer(leave(5)))
+            assertEquals(1, pages.made[1].leftFullScreen)
+            assertEquals("and no other page", 0, pages.made[0].leftFullScreen)
+            assertRefused("webview.unknown", engine.answer(leave(9)))
+            // The system's Back asks the same of a page a window shows.
+            engine.leaveFullScreen(4)
+            engine.leaveFullScreen(9)
+            assertEquals(1, pages.made[0].leftFullScreen)
         }
 
     @Test

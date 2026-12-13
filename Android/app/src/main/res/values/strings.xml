@@ -105,7 +105,7 @@
     <string name="catalogue_state_find">Find on the page, with a count</string>
     <!-- Design catalogue: a state of the window. -->
     <string name="catalogue_state_find_none">Find on the page, not found</string>
-    <!-- Design catalogue: the notice a Mac shows at the top of the screen as a page goes full screen, drawn by itself. -->
+    <!-- Design catalogue: the notice a Mac and Android show at the top of the screen as a page goes full screen, drawn by itself. -->
     <string name="catalogue_state_full_screen_notice">A page full screen</string>
     <!-- Design catalogue: a state of the page of a Group. -->
     <string name="catalogue_state_group_edit">Editing a Group, refused</string>
@@ -453,6 +453,8 @@
     <string name="find_open">Find on Page</string>
     <!-- Button in the find bar: go to the match before. -->
     <string name="find_previous">Previous Match</string>
+    <!-- Under that notice on Android: the system's Back gesture or button leaves full screen. -->
+    <string name="full_screen_leave_back">Go back to leave</string>
     <!-- Under that notice on a Mac: the Escape key leaves full screen. -->
     <string name="full_screen_leave_escape">Press Esc to leave</string>
     <!-- Notice at the top of the screen for three seconds as a page goes full screen, where the engine shows none of its own (a Mac; Android). %@ is the host of the page, such as www.example.com. -->

@@ -24,6 +24,7 @@ import com.tigercodes.webtiger.core.v1.DialogKind
 import com.tigercodes.webtiger.core.v1.EndSplit
 import com.tigercodes.webtiger.core.v1.FindInPage
 import com.tigercodes.webtiger.core.v1.ColourGroup
+import com.tigercodes.webtiger.core.v1.FullScreenView
 import com.tigercodes.webtiger.core.v1.GroupSummary
 import com.tigercodes.webtiger.core.v1.GuardSwitch
 import com.tigercodes.webtiger.core.v1.IconSpace
@@ -178,6 +179,13 @@ class BrowserModel(
      * window. Null where nothing is.
      */
     var playing by mutableStateOf<PlayingView?>(null)
+        private set
+
+    /**
+     * The tab of the window whose page is full screen (112), with the host of its page, as the
+     * core says it: null where none is. The notice over the page names it.
+     */
+    var fullScreen by mutableStateOf<FullScreenView?>(null)
         private set
 
     private var fieldText by mutableStateOf(typing.orEmpty())
@@ -1748,6 +1756,7 @@ class BrowserModel(
         printable = snapshot.printable
         share = snapshot.share
         playing = snapshot.playing
+        fullScreen = snapshot.full_screen
         defaultBrowser = snapshot.default_browser
         spaceId = snapshot.space_id
         spaceName = snapshot.space_name

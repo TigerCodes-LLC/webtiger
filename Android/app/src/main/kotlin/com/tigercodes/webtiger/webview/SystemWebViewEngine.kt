@@ -16,6 +16,7 @@ import android.os.Looper
 import android.view.View
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.webkit.WebViewCompat
 import com.tigercodes.webtiger.core.CoreClient
@@ -197,6 +198,13 @@ class SystemWebViewEngine internal constructor(
     var generation by mutableIntStateOf(0)
         private set
 
+    /**
+     * The view of a page full screen (112), as the WebView handed it over, for the window that
+     * shows the page to show over everything else: the last one handed over, and none mostly.
+     */
+    var fullScreen by mutableStateOf<FullScreenShown?>(null)
+        private set
+
     /** Gives the engine the core its reports go to. Called once, after the core has started. */
     fun attach(core: CoreClient) {
         this.core = core
@@ -204,6 +212,14 @@ class SystemWebViewEngine internal constructor(
 
     /** The view of the web view the core named `id`, for a window to show. */
     fun webView(id: Long): View? = pages[id]?.view
+
+    /**
+     * Has the page of the web view `id` leave full screen (112): the system's Back, as the
+     * core's ask does. What comes of it is said as the page's activity.
+     */
+    fun leaveFullScreen(id: Long) {
+        pages[id]?.leaveFullScreen()
+    }
 
     /**
      * What the engine and the adapter said last of the web view the core named `id`, by kind
@@ -277,6 +293,7 @@ class SystemWebViewEngine internal constructor(
         val clearLoginSet = request.login_set_clear
         val print = request.show_print
         val sound = request.web_view_sound
+        val leave = request.web_view_leave_full_screen
         val response =
             when {
                 // The system's printing for a page (105).
@@ -316,6 +333,16 @@ class SystemWebViewEngine internal constructor(
                 signIn != null -> {
                     signIns.answer(signIn.request_id, signIn.accepted, signIn.name, signIn.password)
                     done
+                }
+                // A page out of sight leaves full screen (112).
+                leave != null -> {
+                    val page = pages[leave.web_view_id]
+                    if (page == null) {
+                        failure("webview.unknown")
+                    } else {
+                        page.leaveFullScreen()
+                        done
+                    }
                 }
                 // The person's pause of what a page plays, or play again (110).
                 sound != null -> {
@@ -369,6 +396,8 @@ class SystemWebViewEngine internal constructor(
                     signIns.dropped(destroy.web_view_id)
                     files.dropped(destroy.web_view_id)
                     pages.remove(destroy.web_view_id)?.close()
+                    // A view of its page full screen goes with it (112).
+                    if (fullScreen?.webViewId == destroy.web_view_id) fullScreen = null
                     val loginSet = loginSets.remove(destroy.web_view_id)
                     privacySignalled.remove(destroy.web_view_id)
                     certificates.dropped(destroy.web_view_id)
@@ -618,6 +647,14 @@ class SystemWebViewEngine internal constructor(
             // The core is told, as the person's doing: where the search goes, and whether a
             // tab opens for it, are its to say.
             core?.report(EngineEvent(web_view_id = webViewId, search_requested = SearchRequested(text = words, user_gesture = true)))
+        }
+
+        override fun fullScreen(webViewId: Long, view: View?) {
+            when {
+                view != null -> fullScreen = FullScreenShown(webViewId, view)
+                // Another page's view, shown since, stays.
+                fullScreen?.webViewId == webViewId -> fullScreen = null
+            }
         }
 
         override fun pressed(webViewId: Long, pressed: Pressed) {

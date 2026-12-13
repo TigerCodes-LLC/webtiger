@@ -484,6 +484,18 @@ class CatalogueSnapshotTest {
     @Test @Config(qualifiers = DARK)
     fun startFailedInTheDarkTheme() = startFailed("dark")
 
+    /** A page full screen (112): the notice at the top of the screen, over the page. */
+    private fun fullScreen(theme: String) {
+        show { CatalogueFullScreen(Modifier.fillMaxSize()) }
+        verify("window-full-screen-$theme")
+    }
+
+    @Test @Config(qualifiers = LIGHT)
+    fun aPageFullScreenInTheLightTheme() = fullScreen("light")
+
+    @Test @Config(qualifiers = DARK)
+    fun aPageFullScreenInTheDarkTheme() = fullScreen("dark")
+
     /**
      * The words of a failure at twice the text size, on a screen as narrow as any: they wrap and
      * scroll, and none runs off the screen. (Apple's audit found the same page's words cut short

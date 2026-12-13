@@ -405,6 +405,8 @@ private fun Window(session: BrowserSession, model: BrowserModel, private: Privat
                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
             )
         }
+        // A page of the window full screen (112): over everything else, the system's bars too.
+        FullScreenPage(session.engine, model)
     }
 }
 

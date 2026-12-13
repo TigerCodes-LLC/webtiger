@@ -52,6 +52,13 @@ internal interface Page {
     fun sound(pause: Boolean)
 
     /**
+     * Has the page leave full screen (112), as the core asks of a tab that is no longer shown,
+     * and as the system's Back does: the WebView is told that its view of the page full screen
+     * is put away, and takes it back. Nothing where the page is not full screen.
+     */
+    fun leaveFullScreen()
+
+    /**
      * Offers the file at `url` as a download the person chose in a menu (022): what a link
      * leads to, or a picture. Nothing is fetched until the core has said.
      */
@@ -85,6 +92,9 @@ internal interface Page {
     /** Destroys the web view and releases what it held. */
     fun close()
 }
+
+/** A page's view full screen, as the WebView handed it over (112), and the web view whose page it is. */
+class FullScreenShown(val webViewId: Long, val view: View)
 
 /**
  * What the person pressed and held in a page (018, 022): where the link leads, and the
@@ -198,6 +208,13 @@ internal interface PageHost {
      * they selected in the page of the web view `webViewId` (023).
      */
     fun searchFor(webViewId: Long, words: String)
+
+    /**
+     * The WebView handed over its view of the page of the web view `webViewId` full screen
+     * (112), for a window to show over everything else; or it is no window's to show any
+     * more (`view` null): taken back, or gone with its page.
+     */
+    fun fullScreen(webViewId: Long, view: View?)
 
     /**
      * A page of the web view `webViewId` asks for a file (019). `give` gives the engine what

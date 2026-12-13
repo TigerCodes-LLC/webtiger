@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
@@ -876,6 +877,10 @@ fun CatalogueScreen() {
                 Text(text = stringResource(R.string.catalogue_state_switcher), style = MaterialTheme.typography.titleMedium)
                 CatalogueSwitcher(Modifier.fillMaxWidth().height(CatalogueWindowHeight).framed())
             }
+            Column(verticalArrangement = Arrangement.spacedBy(Tokens.Space.s)) {
+                Text(text = stringResource(R.string.catalogue_state_full_screen_notice), style = MaterialTheme.typography.titleMedium)
+                CatalogueFullScreen(Modifier.fillMaxWidth().height(CatalogueWindowHeight).framed())
+            }
             CatalogueHeading(R.string.catalogue_start_failed)
             Box(modifier = Modifier.fillMaxWidth().height(CatalogueWindowHeight).framed()) { StartFailed("store.open") }
         }
@@ -932,6 +937,15 @@ internal fun CatalogueSwitcher(modifier: Modifier = Modifier) {
     Box(modifier = modifier) {
         CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides nobody) { BrowserWindow(session, model) }
     }
+}
+
+/**
+ * A page full screen (112), with the notice over it of whose page it is and how to leave. The
+ * page is the WebView's: here it is the black that is around a page's element full screen.
+ */
+@Composable
+internal fun CatalogueFullScreen(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.background(Color.Black)) { FullScreenNotice("www.example.com", Modifier.align(Alignment.TopCenter)) }
 }
 
 /**

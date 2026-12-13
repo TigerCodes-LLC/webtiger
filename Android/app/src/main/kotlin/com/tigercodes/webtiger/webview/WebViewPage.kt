@@ -258,6 +258,15 @@ internal class WebViewPage(
      */
     private val doing = PageDoing()
 
+    /** The WebView has handed over its view of the page full screen, and not taken it back (112). */
+    private var fullScreenShown = false
+
+    /**
+     * How the WebView is given back its view of the page full screen (112): the callback it
+     * handed over with the view, until it is used.
+     */
+    private var fullScreenGone: WebChromeClient.CustomViewCallback? = null
+
     /**
      * Whose document the touch that is on the page began in (073), as far as is known. Before
      * the web view, which is given its ear for it as it is made.
@@ -413,6 +422,27 @@ internal class WebViewPage(
         }
     }
 
+    override fun leaveFullScreen() {
+        // The WebView takes its view back, and says so as it does however the page leaves
+        // (112 §3.1). The page's own way out is not asked: a page's script could change it.
+        val gone = fullScreenGone ?: return
+        fullScreenGone = null
+        gone.onCustomViewHidden()
+    }
+
+    /**
+     * The page's view full screen is no window's to show any more: the page is going, or its
+     * renderer went, and the core forgets it with them. Nothing more is said of it, also where
+     * the WebView takes its view back as it is destroyed.
+     */
+    private fun dropFullScreen() {
+        if (!fullScreenShown) return
+        fullScreenShown = false
+        fullScreenGone = null
+        doing.fullScreen(false)
+        host.fullScreen(id, null)
+    }
+
     override fun find(text: String, backwards: Boolean) {
         val view = webView ?: return
         when {
@@ -431,6 +461,7 @@ internal class WebViewPage(
     }
 
     override fun close() {
+        dropFullScreen()
         webView?.let { view ->
             view.stopLoading()
             destroy(view)
@@ -821,6 +852,7 @@ internal class WebViewPage(
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             if (view === webView) {
                 webView = null
+                dropFullScreen()
                 destroy(view)
                 tracker.rendererGone()
             }
@@ -846,6 +878,35 @@ internal class WebViewPage(
             if (view !== webView || icon == null) return
             val png = iconPng(icon) ?: return
             host.report(EngineEvent(web_view_id = id, icon_received = IconReceived(png = png.toByteString(), page_url = view.url.orEmpty())))
+        }
+
+        /**
+         * The page put an element of it, or a film, full screen (112), which the WebView lets
+         * only at a person's touch: it hands over a view of it, to be shown over everything
+         * else. The core is told, and the engine given the view for the window. The WebView
+         * takes it back by itself however the page leaves (onHideCustomView).
+         */
+        override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+            // A page with no web view any more has nothing to show.
+            if (webView == null) {
+                callback.onCustomViewHidden()
+                return
+            }
+            fullScreenShown = true
+            fullScreenGone = callback
+            doing.fullScreen(true)
+            reportDoing()
+            host.fullScreen(id, view)
+        }
+
+        override fun onHideCustomView() {
+            // Nothing where the view was dropped already, with its page or its renderer.
+            if (!fullScreenShown) return
+            fullScreenShown = false
+            fullScreenGone = null
+            doing.fullScreen(false)
+            reportDoing()
+            host.fullScreen(id, null)
         }
 
         /**

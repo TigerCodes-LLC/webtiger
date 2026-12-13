@@ -105,6 +105,13 @@ internal class FakePage(
         sounds.add(pause)
     }
 
+    /** How many times the page was asked to leave full screen (112). */
+    var leftFullScreen = 0
+
+    override fun leaveFullScreen() {
+        leftFullScreen += 1
+    }
+
     /** The addresses the page was asked to save, in order. */
     val saved = ArrayList<String>()
 

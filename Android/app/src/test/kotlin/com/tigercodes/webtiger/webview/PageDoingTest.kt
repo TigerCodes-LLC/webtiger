@@ -72,6 +72,22 @@ class PageDoingTest {
     }
 
     @Test
+    fun aPageIsFullScreenWhileTheWebViewHasHandedItsViewOverAndACommitForgetsIt() {
+        val doing = PageDoing()
+        doing.fullScreen(true)
+        assertEquals(PageActivityChanged(full_screen = true), doing.news())
+        assertNull("said once", doing.news())
+        doing.hears(said("a", sound = true))
+        assertEquals("with all the rest", PageActivityChanged(plays_sound = true, full_screen = true), doing.news())
+        doing.fullScreen(false)
+        assertEquals(PageActivityChanged(plays_sound = true), doing.news())
+        // Another page is not full screen, whatever the page before was.
+        doing.fullScreen(true)
+        doing.committed()
+        assertNull(doing.news())
+    }
+
+    @Test
     fun anAdapterThatCannotListenTakesEveryPageToHaveBeenTypedInto() {
         val doing = PageDoing()
         doing.deaf = true
