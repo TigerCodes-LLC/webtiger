@@ -278,6 +278,15 @@ public nonisolated struct WTHostRequest: Sendable {
     set {kind = .webViewLeaveFullScreen(newValue)}
   }
 
+  /// Since 1.96
+  public var webViewPictureInPicture: WTWebViewPictureInPicture {
+    get {
+      if case .webViewPictureInPicture(let v)? = kind {return v}
+      return WTWebViewPictureInPicture()
+    }
+    set {kind = .webViewPictureInPicture(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -327,6 +336,8 @@ public nonisolated struct WTHostRequest: Sendable {
     case webViewSound(WTWebViewSound)
     /// Since 1.95
     case webViewLeaveFullScreen(WTWebViewLeaveFullScreen)
+    /// Since 1.96
+    case webViewPictureInPicture(WTWebViewPictureInPicture)
 
   }
 
@@ -1105,13 +1116,36 @@ public nonisolated struct WTWebViewLeaveFullScreen: Sendable {
   public init() {}
 }
 
+/// Since 1.96. WebViews: puts the video a web view's page plays in picture in
+/// picture, or brings back the one there (111): the core asks it as a tab is
+/// left and shown again, and as the person asks. The adapter asks the frame
+/// whose video plays with the largest picture, the page's own first; and to
+/// bring one back, the document whose video is there. What came of it is said
+/// as the page's PageActivityChanged. Answered with Ack, also where there was
+/// nothing to put there or bring back; "webview.unknown"; or
+/// "host.unsupported" where the engine has no picture in picture.
+public nonisolated struct WTWebViewPictureInPicture: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var webViewID: UInt64 = 0
+
+  /// Into picture in picture (true), or back into the page (false).
+  public var enter: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "webtiger.core.v1"
 
 nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0\u{1}fetch\0\u{3}login_set_delete\0\u{3}login_set_clear\0\u{3}show_print\0\u{3}save_pdf\0\u{3}web_view_sound\0\u{3}web_view_leave_full_screen\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{3}web_view_create\0\u{3}web_view_load\0\u{3}web_view_command\0\u{3}web_view_destroy\0\u{3}open_outside\0\u{3}web_view_find\0\u{3}web_view_set_zoom\0\u{3}download_start\0\u{3}download_cancel\0\u{3}permission_answer\0\u{3}dialog_answer\0\u{3}sign_in_answer\0\u{3}web_view_trust_certificate\0\u{3}open_file\0\u{3}web_view_fetch_icon\0\u{3}web_view_save_state\0\u{3}web_view_restore\0\u{3}web_view_snapshot\0\u{3}guard_rule_list\0\u{1}fetch\0\u{3}login_set_delete\0\u{3}login_set_clear\0\u{3}show_print\0\u{3}save_pdf\0\u{3}web_view_sound\0\u{3}web_view_leave_full_screen\0\u{3}web_view_picture_in_picture\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1470,6 +1504,19 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
           self.kind = .webViewLeaveFullScreen(v)
         }
       }()
+      case 28: try {
+        var v: WTWebViewPictureInPicture?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .webViewPictureInPicture(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .webViewPictureInPicture(v)
+        }
+      }()
       default: break
       }
     }
@@ -1588,6 +1635,10 @@ nonisolated extension WTHostRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .webViewLeaveFullScreen?: try {
       guard case .webViewLeaveFullScreen(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+    }()
+    case .webViewPictureInPicture?: try {
+      guard case .webViewPictureInPicture(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
     }()
     case nil: break
     }
@@ -2851,6 +2902,41 @@ nonisolated extension WTWebViewLeaveFullScreen: SwiftProtobuf.Message, SwiftProt
 
   public static func ==(lhs: WTWebViewLeaveFullScreen, rhs: WTWebViewLeaveFullScreen) -> Bool {
     if lhs.webViewID != rhs.webViewID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTWebViewPictureInPicture: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".WebViewPictureInPicture"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_view_id\0\u{1}enter\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.webViewID) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.enter) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.webViewID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.webViewID, fieldNumber: 1)
+    }
+    if self.enter != false {
+      try visitor.visitSingularBoolField(value: self.enter, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTWebViewPictureInPicture, rhs: WTWebViewPictureInPicture) -> Bool {
+    if lhs.webViewID != rhs.webViewID {return false}
+    if lhs.enter != rhs.enter {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

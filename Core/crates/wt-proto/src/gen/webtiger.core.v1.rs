@@ -628,6 +628,20 @@ pub struct WindowSnapshot {
     /// site from it, where the engine draws none.
     #[prost(message, optional, tag = "25")]
     pub full_screen: ::core::option::Option<FullScreenView>,
+    /// Since 1.96. The video of the page the window shows (the one in front,
+    /// or a Preview's over it), where the page plays one or has one in picture
+    /// in picture (111 D4): what the command bar offers, Picture in Picture or
+    /// Leave Picture in Picture. Absent where there is none, and in a Quick
+    /// window, whose page the core puts in no picture in picture.
+    #[prost(message, optional, tag = "26")]
+    pub picture: ::core::option::Option<PictureView>,
+    /// Since 1.96. The page the window shows has a video full screen that
+    /// plays (111 D3): a shell whose system puts an app in picture in picture
+    /// as it is left (Android) is to have it do so if the app is left now. Said
+    /// with every change, before the shell would need it; never of a Quick
+    /// window.
+    #[prost(bool, tag = "27")]
+    pub picture_on_leave: bool,
 }
 /// A page as it is shared with another app (106).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -641,6 +655,19 @@ pub struct ShareView {
     /// subject of what is shared. Never anything of the address but its site.
     #[prost(string, tag = "2")]
     pub title: ::prost::alloc::string::String,
+}
+/// Since 1.96. The video of the page a window shows, which picture in
+/// picture can take (111 D4).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PictureView {
+    /// Its tab.
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+    /// The video is in picture in picture: the command bar offers to bring it
+    /// back. Otherwise it plays in the page, and the command bar offers to put
+    /// it there.
+    #[prost(bool, tag = "2")]
+    pub shown: bool,
 }
 /// Since 1.95. The page a window shows full screen (112).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1863,6 +1890,24 @@ pub struct PlaySound {
     #[prost(uint64, tag = "1")]
     pub tab_id: u64,
 }
+/// Since 1.96. The person's ask that the video a tab's page plays go into
+/// picture in picture, or come back into the page (111 D4): from the command
+/// bar, for the page a window shows. Its engine is asked
+/// (WebViewPictureInPicture), and what came of it is said as the page's
+/// activity: nothing is taken as done before. Answered with Ack once the
+/// engine has said; also where the video is there already, which asks
+/// nothing. Refused, changing nothing: "tab.unknown"; "video.none" where the
+/// page plays no video to put there, or has none there to bring back, as for
+/// a tab that is asleep; and the engine's own refusal, such as
+/// "host.unsupported" where it has no picture in picture.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PictureInPicture {
+    #[prost(uint64, tag = "1")]
+    pub tab_id: u64,
+    /// Into picture in picture (true), or back into the page (false).
+    #[prost(bool, tag = "2")]
+    pub enter: bool,
+}
 /// Since 1.89. The answer to OpenAddress where the address opened in a
 /// Quick window (101): a window of the core's with one tab, of a Space, in
 /// no row and kept nowhere. The shell opens a window for it and subscribes
@@ -2804,6 +2849,8 @@ pub enum KeepAwake {
     Question = 5,
     /// It is on its way somewhere.
     Loading = 6,
+    /// Since 1.96. A video of its page is in picture in picture (111).
+    Picture = 7,
 }
 impl KeepAwake {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2819,6 +2866,7 @@ impl KeepAwake {
             Self::Download => "KEEP_AWAKE_DOWNLOAD",
             Self::Question => "KEEP_AWAKE_QUESTION",
             Self::Loading => "KEEP_AWAKE_LOADING",
+            Self::Picture => "KEEP_AWAKE_PICTURE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2831,6 +2879,7 @@ impl KeepAwake {
             "KEEP_AWAKE_DOWNLOAD" => Some(Self::Download),
             "KEEP_AWAKE_QUESTION" => Some(Self::Question),
             "KEEP_AWAKE_LOADING" => Some(Self::Loading),
+            "KEEP_AWAKE_PICTURE" => Some(Self::Picture),
             _ => None,
         }
     }
@@ -3457,6 +3506,17 @@ pub struct PageActivityChanged {
     /// taken from what the page's own script could change.
     #[prost(bool, tag = "4")]
     pub full_screen: bool,
+    /// Since 1.96. A video of the page with a picture is playing (111): one the
+    /// adapter could ask into picture in picture, and not one the page keeps
+    /// from it (`disablePictureInPicture`). Said as the page's players say it,
+    /// in any of its frames. Whether it is heard is `plays_sound`'s.
+    #[prost(bool, tag = "5")]
+    pub plays_video: bool,
+    /// Since 1.96. A video of the page is in picture in picture (111), the
+    /// system's small window over everything, whoever put it there: the page,
+    /// its own controls, or the adapter as the core asked.
+    #[prost(bool, tag = "6")]
+    pub in_picture: bool,
 }
 /// A load began. The page it asks for does not own the web view yet.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3911,7 +3971,7 @@ pub struct PrintEnded {
 pub struct HostRequest {
     #[prost(
         oneof = "host_request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28"
     )]
     pub kind: ::core::option::Option<host_request::Kind>,
 }
@@ -3992,6 +4052,9 @@ pub mod host_request {
         /// Since 1.95
         #[prost(message, tag = "27")]
         WebViewLeaveFullScreen(super::WebViewLeaveFullScreen),
+        /// Since 1.96
+        #[prost(message, tag = "28")]
+        WebViewPictureInPicture(super::WebViewPictureInPicture),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4480,6 +4543,22 @@ pub struct WebViewLeaveFullScreen {
     #[prost(uint64, tag = "1")]
     pub web_view_id: u64,
 }
+/// Since 1.96. WebViews: puts the video a web view's page plays in picture in
+/// picture, or brings back the one there (111): the core asks it as a tab is
+/// left and shown again, and as the person asks. The adapter asks the frame
+/// whose video plays with the largest picture, the page's own first; and to
+/// bring one back, the document whose video is there. What came of it is said
+/// as the page's PageActivityChanged. Answered with Ack, also where there was
+/// nothing to put there or bring back; "webview.unknown"; or
+/// "host.unsupported" where the engine has no picture in picture.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WebViewPictureInPicture {
+    #[prost(uint64, tag = "1")]
+    pub web_view_id: u64,
+    /// Into picture in picture (true), or back into the page (false).
+    #[prost(bool, tag = "2")]
+    pub enter: bool,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Envelope {
     /// A request's id, chosen by the shell, correlates its response; a request
@@ -4513,7 +4592,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4769,6 +4848,9 @@ pub mod request {
         PauseSound(super::PauseSound),
         #[prost(message, tag = "97")]
         PlaySound(super::PlaySound),
+        /// Since 1.96
+        #[prost(message, tag = "98")]
+        PictureInPicture(super::PictureInPicture),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.

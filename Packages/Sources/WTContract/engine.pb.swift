@@ -402,6 +402,17 @@ public nonisolated struct WTPageActivityChanged: Sendable {
   /// taken from what the page's own script could change.
   public var fullScreen: Bool = false
 
+  /// Since 1.96. A video of the page with a picture is playing (111): one the
+  /// adapter could ask into picture in picture, and not one the page keeps
+  /// from it (`disablePictureInPicture`). Said as the page's players say it,
+  /// in any of its frames. Whether it is heard is `plays_sound`'s.
+  public var playsVideo: Bool = false
+
+  /// Since 1.96. A video of the page is in picture in picture (111), the
+  /// system's small window over everything, whoever put it there: the page,
+  /// its own controls, or the adapter as the core asked.
+  public var inPicture: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1647,7 +1658,7 @@ nonisolated extension WTEngineEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 nonisolated extension WTPageActivityChanged: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PageActivityChanged"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}plays_sound\0\u{1}captures\0\u{3}typed_into\0\u{3}full_screen\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}plays_sound\0\u{1}captures\0\u{3}typed_into\0\u{3}full_screen\0\u{3}plays_video\0\u{3}in_picture\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1659,6 +1670,8 @@ nonisolated extension WTPageActivityChanged: SwiftProtobuf.Message, SwiftProtobu
       case 2: try { try decoder.decodeSingularBoolField(value: &self.captures) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.typedInto) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.fullScreen) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.playsVideo) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.inPicture) }()
       default: break
       }
     }
@@ -1677,6 +1690,12 @@ nonisolated extension WTPageActivityChanged: SwiftProtobuf.Message, SwiftProtobu
     if self.fullScreen != false {
       try visitor.visitSingularBoolField(value: self.fullScreen, fieldNumber: 4)
     }
+    if self.playsVideo != false {
+      try visitor.visitSingularBoolField(value: self.playsVideo, fieldNumber: 5)
+    }
+    if self.inPicture != false {
+      try visitor.visitSingularBoolField(value: self.inPicture, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1685,6 +1704,8 @@ nonisolated extension WTPageActivityChanged: SwiftProtobuf.Message, SwiftProtobu
     if lhs.captures != rhs.captures {return false}
     if lhs.typedInto != rhs.typedInto {return false}
     if lhs.fullScreen != rhs.fullScreen {return false}
+    if lhs.playsVideo != rhs.playsVideo {return false}
+    if lhs.inPicture != rhs.inPicture {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

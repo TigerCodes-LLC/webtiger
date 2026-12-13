@@ -102,6 +102,15 @@ message PageActivityChanged {
   // included. Said by the engine's adapter as the engine says it, and never
   // taken from what the page's own script could change.
   bool full_screen = 4;
+  // Since 1.96. A video of the page with a picture is playing (111): one the
+  // adapter could ask into picture in picture, and not one the page keeps
+  // from it (`disablePictureInPicture`). Said as the page's players say it,
+  // in any of its frames. Whether it is heard is `plays_sound`'s.
+  bool plays_video = 5;
+  // Since 1.96. A video of the page is in picture in picture (111), the
+  // system's small window over everything, whoever put it there: the page,
+  // its own controls, or the adapter as the core asked.
+  bool in_picture = 6;
 }
 
 // A load began. The page it asks for does not own the web view yet.

@@ -522,6 +522,9 @@ impl Dispatcher {
         self.app.keep_states();
         // And a page whose tab is in sight no longer leaves full screen (112).
         self.app.leave_full_screen_out_of_sight();
+        // A video goes into picture in picture as its tab is left, and comes
+        // back as it is shown again (111).
+        self.app.ask_pictures();
         // No more tabs are alive than the device can hold (054): one that
         // has just come alive may have put another to sleep.
         self.app.sleep_over_the_limit();

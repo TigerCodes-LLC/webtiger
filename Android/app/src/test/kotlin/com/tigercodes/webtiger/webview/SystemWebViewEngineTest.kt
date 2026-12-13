@@ -27,6 +27,7 @@ import com.tigercodes.webtiger.core.v1.WebViewSetZoom
 import com.tigercodes.webtiger.core.v1.WebViewSound
 import com.tigercodes.webtiger.core.v1.WebViewLeaveFullScreen
 import com.tigercodes.webtiger.core.v1.WebViewLoad
+import com.tigercodes.webtiger.core.v1.WebViewPictureInPicture
 import com.tigercodes.webtiger.core.v1.WebViewRestore
 import com.tigercodes.webtiger.core.v1.WebViewSaveState
 import com.tigercodes.webtiger.core.v1.WebViewSnapshot
@@ -465,6 +466,18 @@ class SystemWebViewEngineTest {
             engine.leaveFullScreen(4)
             engine.leaveFullScreen(9)
             assertEquals(1, pages.made[0].leftFullScreen)
+        }
+
+    @Test
+    fun theWebViewHasNoPictureInPictureOfItsOwn() =
+        runTest {
+            // Nor does its page (111 §3.1): what the core asks is refused, and nothing is done.
+            engine.answer(create(4))
+            fun picture(enter: Boolean) =
+                HostRequest(web_view_picture_in_picture = WebViewPictureInPicture(web_view_id = 4, enter = enter))
+
+            assertRefused("host.unsupported", engine.answer(picture(true)))
+            assertRefused("host.unsupported", engine.answer(picture(false)))
         }
 
     @Test

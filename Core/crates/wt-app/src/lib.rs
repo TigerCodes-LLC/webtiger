@@ -32,6 +32,7 @@ mod link_rules;
 mod lists;
 mod model;
 mod permissions;
+mod picture;
 mod pictures;
 mod playing;
 mod preview;

@@ -13,9 +13,9 @@ use wt_core::{
 use wt_proto::v1::{
     AddressView, AwakePage, AwakeTab, DialogKind, DialogPrompt, DownloadPrompt, EngineKind,
     FindView, FullScreenView, GroupSummary, IconNamed, KeepAwake, Layout, LoadState,
-    NavigationFailed, PagePicture, Pane, PermissionKind, PermissionPrompt, PlayingView, PromptView,
-    ShareView, SignInPrompt, TabSummary, TabView, WindowSnapshot, ZoomView, address_view,
-    engine_event, prompt_view,
+    NavigationFailed, PagePicture, Pane, PermissionKind, PermissionPrompt, PictureView,
+    PlayingView, PromptView, ShareView, SignInPrompt, TabSummary, TabView, WindowSnapshot,
+    ZoomView, address_view, engine_event, prompt_view,
 };
 use wt_store::{SavedGroup, SavedTab, Space};
 
@@ -305,6 +305,20 @@ pub(crate) struct Tab {
     /// Every word of the page's sets it back, the one that says it went full
     /// screen too.
     leave_asked: bool,
+    /// The core asked its engine to put the page's video in picture in
+    /// picture (`Some(true)`), or to bring it back (`Some(false)`) (111), and
+    /// the page has said nothing since: it is not asked again until it has.
+    /// Every word of the page's sets it back.
+    picture_asked: Option<bool>,
+    /// The page's video in picture in picture is there because the core put
+    /// it there as its tab was left (111 D2): the tab shown again brings it
+    /// back. One the page or the person put there is left there. Said each
+    /// time a video goes there, and of no other.
+    picture_by_core: bool,
+    /// The person brought the page's video back from picture in picture
+    /// while its tab was shown (111 D5): the tab's next leaving does not send
+    /// it there again; the one after does.
+    picture_kept_back: bool,
     /// How many of the core's looks the tab has been out of sight for, with
     /// no reason to be awake (053): at so many, it is put to sleep.
     idle: u32,
@@ -472,6 +486,10 @@ struct PageActivity {
     typed: bool,
     /// An element of the page, or a film of its own, is full screen (112).
     full_screen: bool,
+    /// A video of the page with a picture plays (111).
+    video: bool,
+    /// A video of the page is in picture in picture (111).
+    picture: bool,
 }
 
 /// What the person asked of a page's sound from a window (110).
@@ -569,6 +587,9 @@ impl Tab {
             sound_asked: SoundAsked::Nothing,
             full_screen_began: 0,
             leave_asked: false,
+            picture_asked: None,
+            picture_by_core: false,
+            picture_kept_back: false,
             idle: 0,
             out_since: 0,
             sleeping_with: None,
@@ -683,6 +704,15 @@ impl Tab {
     fn forget_sound(&mut self) {
         self.sound_began = 0;
         self.sound_asked = SoundAsked::Nothing;
+    }
+
+    /// Forgets what was asked of the page's video, and that the person
+    /// brought it back (111): of a page that has gone, as another commits.
+    /// (A renderer that goes leaves no page to say anything until another
+    /// commits.)
+    fn forget_picture(&mut self) {
+        self.picture_asked = None;
+        self.picture_kept_back = false;
     }
 
     /// A window may say this tab is what is playing (110): it has a page,
@@ -958,6 +988,7 @@ impl Tab {
                 // it paused, or asked to play (110).
                 self.activity = PageActivity::default();
                 self.forget_sound();
+                self.forget_picture();
                 // A page came of what the person asked for: what the page
                 // then starts is the page's.
                 self.own_load = false;
@@ -1083,11 +1114,15 @@ impl Tab {
                     capture: changed.captures,
                     typed: changed.typed_into,
                     full_screen: changed.full_screen,
+                    video: changed.plays_video,
+                    picture: changed.in_picture,
                 };
                 // The page has said what it does since its engine was asked to
                 // have it leave full screen (112): where it still is, and
-                // still out of sight, it is asked again.
+                // still out of sight, it is asked again. So too what was asked
+                // of its video (111).
                 self.leave_asked = false;
+                self.picture_asked = None;
                 // What the person asked of its sound is answered (110): a page
                 // that plays is no longer paused, and one asked to play again
                 // has said whether it does.
@@ -1241,6 +1276,7 @@ impl Tab {
             (self.downloading, KeepAwake::Download),
             (!self.prompts.is_empty(), KeepAwake::Question),
             (self.load == Load::Loading, KeepAwake::Loading),
+            (self.activity.picture, KeepAwake::Picture),
         ]
         .into_iter()
         .filter_map(|(holds, reason)| holds.then_some(reason as i32))
@@ -1849,6 +1885,10 @@ pub(crate) struct State {
     /// How many times a page has gone full screen (112): the count a tab's
     /// `full_screen_began` is taken from.
     full_screen_turns: u64,
+    /// The tabs the windows showed in their rows when the core last looked
+    /// for videos to put in picture in picture (111): a tab of them that is
+    /// shown no more has been left.
+    was_shown: BTreeSet<TabId>,
 }
 
 /// The number of the first private window's row, where a Space's number is
@@ -1886,6 +1926,7 @@ impl State {
             alive: Alive::default(),
             sound_turns: 0,
             full_screen_turns: 0,
+            was_shown: BTreeSet::new(),
             spaces,
             start: (start.id, start.login_set),
             engine,
@@ -4912,6 +4953,104 @@ impl State {
         })
     }
 
+    /// The tabs the windows show in their rows (111): each one's tab in
+    /// front, and those shown beside it (084). Neither a Preview's tab nor a
+    /// Quick window's is in a row.
+    fn shown_in_rows(&self) -> BTreeSet<TabId> {
+        self.windows
+            .values()
+            .filter_map(Window::shown)
+            .flat_map(shown_together)
+            .collect()
+    }
+
+    /// What a window's command bar offers of picture in picture (111 D4):
+    /// the video of the page it shows, where the page plays one or has one
+    /// there, and whether it has. (A Quick window's snapshot, made apart,
+    /// offers none.)
+    fn picture_view(&self, window_id: WindowId) -> Option<PictureView> {
+        let tab_id = self.page_shown(window_id)?;
+        let tab = self.tabs.get(&tab_id)?;
+        (tab.activity.video || tab.activity.picture).then(|| PictureView {
+            tab_id: tab_id.get(),
+            shown: tab.activity.picture,
+        })
+    }
+
+    /// Whether the system is to put the app in picture in picture if it is
+    /// left now (111 D3, Android): the page a window shows has a video full
+    /// screen that plays. (A Quick window's snapshot, made apart, never says
+    /// so.)
+    fn picture_on_leave(&self, window_id: WindowId) -> bool {
+        self.page_shown(window_id)
+            .and_then(|tab_id| self.tabs.get(&tab_id))
+            .is_some_and(|tab| tab.activity.full_screen && tab.activity.video)
+    }
+
+    /// The asks of picture in picture the core makes by itself now (111),
+    /// each with the web view to ask and whether into picture in picture. Of
+    /// each tab a window showed in a row at the last look and shows no more,
+    /// whose page plays a video that is not there, and is heard: into it
+    /// (D1), unless the person brought it back while the tab was shown (D5),
+    /// which this leaving forgets. (A video that plays without sound, as a
+    /// page's moving background does, is left where it is.) Of each tab a
+    /// window shows in a row whose video the core put there: back (D2). Each
+    /// once until its page next says what it does. Neither a Preview's tab
+    /// nor a Quick window's is in a row: none is asked.
+    pub(crate) fn pictures_to_ask(&mut self) -> Vec<(WebViewId, bool)> {
+        let now = self.shown_in_rows();
+        let before = std::mem::replace(&mut self.was_shown, now.clone());
+        let mut asks = Vec::new();
+        for (id, tab) in &mut self.tabs {
+            let Some(web_view) = tab.web_view else {
+                continue;
+            };
+            if now.contains(id) {
+                if tab.activity.picture && tab.picture_by_core && tab.picture_asked != Some(false) {
+                    tab.picture_asked = Some(false);
+                    asks.push((web_view, false));
+                }
+            } else if before.contains(id) {
+                let kept_back = std::mem::take(&mut tab.picture_kept_back);
+                if tab.activity.video
+                    && tab.activity.sound
+                    && !tab.activity.picture
+                    && !kept_back
+                    && tab.picture_asked.is_none()
+                {
+                    tab.picture_asked = Some(true);
+                    asks.push((web_view, true));
+                }
+            }
+        }
+        asks
+    }
+
+    /// The person asked for the video a tab's page plays to go into picture
+    /// in picture (`enter`), or to come back (111 D4): the web view whose
+    /// engine is to be asked, or `None` for a video there already, of which
+    /// nothing is asked. Nothing is taken as done: the page says what came
+    /// of it.
+    pub(crate) fn picture_asked_by_person(
+        &self,
+        tab_id: TabId,
+        enter: bool,
+    ) -> Result<Option<WebViewId>, &'static str> {
+        let tab = self.tabs.get(&tab_id).ok_or("tab.unknown")?;
+        if enter && tab.activity.picture {
+            return Ok(None);
+        }
+        let can = if enter {
+            tab.activity.video
+        } else {
+            tab.activity.picture
+        };
+        if !can {
+            return Err("video.none");
+        }
+        tab.web_view.map(Some).ok_or("video.none")
+    }
+
     /// The web views whose pages are to leave full screen now (112 D3): of
     /// tabs whose page is full screen and that are in sight no longer, and
     /// not yet asked since the page last said what it does. Each is taken as
@@ -6728,10 +6867,12 @@ impl State {
             _ => {}
         }
         // A web view no tab has: nothing changes, and nothing is destroyed.
-        let tab = self
-            .web_views
-            .get(&web_view)
-            .and_then(|tab_id| self.tabs.get_mut(tab_id))?;
+        let tab_id = *self.web_views.get(&web_view)?;
+        // The page's word of what it does, and whether a window shows its tab
+        // in a row as it says it (111).
+        let said = matches!(event, engine_event::Kind::PageActivityChanged(_));
+        let shown = said && self.shown_in_rows().contains(&tab_id);
+        let tab = self.tabs.get_mut(&tab_id)?;
         let before = tab.clone();
         tab.apply(event);
         // A sound that begins is the one that began last (110).
@@ -6743,6 +6884,22 @@ impl State {
         if tab.activity.full_screen && !before.activity.full_screen {
             self.full_screen_turns += 1;
             tab.full_screen_began = self.full_screen_turns;
+        }
+        // A video that goes into picture in picture while its tab is shown in
+        // no row, or after the core asked and before its page said anything
+        // else, the core put there: the tab shown again brings it back (111
+        // D2), and so does a person who came straight back before it went.
+        // One that goes there while its tab is shown, unasked, is the
+        // person's or the page's. One that comes back while its tab is shown,
+        // and not as the core asked, the person brought back: the tab's next
+        // leaving does not send it there again (D5). (A video that went with
+        // its page, as another commits or its renderer goes, was not shown as
+        // the page said anything: nobody brought it back.)
+        if tab.activity.picture && !before.activity.picture {
+            tab.picture_by_core = !shown || before.picture_asked == Some(true);
+        }
+        if before.activity.picture && !tab.activity.picture {
+            tab.picture_kept_back = shown && before.picture_asked != Some(false);
         }
         // A state is of the page the tab was on when it was asked (051): a
         // tab that has gone on to another page has none, until it is asked
@@ -6951,6 +7108,8 @@ impl State {
             default_browser: None,
             playing: self.playing_view(window_id),
             full_screen: self.full_screen_view(window_id),
+            picture: self.picture_view(window_id),
+            picture_on_leave: self.picture_on_leave(window_id),
         })
     }
 

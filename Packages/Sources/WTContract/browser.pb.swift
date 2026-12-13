@@ -191,6 +191,9 @@ public nonisolated enum WTKeepAwake: SwiftProtobuf.Enum, Swift.CaseIterable {
 
   /// It is on its way somewhere.
   case loading // = 6
+
+  /// Since 1.96. A video of its page is in picture in picture (111).
+  case picture // = 7
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -206,6 +209,7 @@ public nonisolated enum WTKeepAwake: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 4: self = .download
     case 5: self = .question
     case 6: self = .loading
+    case 7: self = .picture
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -219,6 +223,7 @@ public nonisolated enum WTKeepAwake: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .download: return 4
     case .question: return 5
     case .loading: return 6
+    case .picture: return 7
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -232,6 +237,7 @@ public nonisolated enum WTKeepAwake: SwiftProtobuf.Enum, Swift.CaseIterable {
     .download,
     .question,
     .loading,
+    .picture,
   ]
 
 }
@@ -1392,6 +1398,30 @@ public nonisolated struct WTWindowSnapshot: @unchecked Sendable {
   /// Clears the value of `fullScreen`. Subsequent reads from it will return its default value.
   public mutating func clearFullScreen() {_uniqueStorage()._fullScreen = nil}
 
+  /// Since 1.96. The video of the page the window shows (the one in front,
+  /// or a Preview's over it), where the page plays one or has one in picture
+  /// in picture (111 D4): what the command bar offers, Picture in Picture or
+  /// Leave Picture in Picture. Absent where there is none, and in a Quick
+  /// window, whose page the core puts in no picture in picture.
+  public var picture: WTPictureView {
+    get {_storage._picture ?? WTPictureView()}
+    set {_uniqueStorage()._picture = newValue}
+  }
+  /// Returns true if `picture` has been explicitly set.
+  public var hasPicture: Bool {_storage._picture != nil}
+  /// Clears the value of `picture`. Subsequent reads from it will return its default value.
+  public mutating func clearPicture() {_uniqueStorage()._picture = nil}
+
+  /// Since 1.96. The page the window shows has a video full screen that
+  /// plays (111 D3): a shell whose system puts an app in picture in picture
+  /// as it is left (Android) is to have it do so if the app is left now. Said
+  /// with every change, before the shell would need it; never of a Quick
+  /// window.
+  public var pictureOnLeave: Bool {
+    get {_storage._pictureOnLeave}
+    set {_uniqueStorage()._pictureOnLeave = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1413,6 +1443,26 @@ public nonisolated struct WTShareView: Sendable {
   /// The page's title as its tab shows it, or its site where it has none: the
   /// subject of what is shared. Never anything of the address but its site.
   public var title: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Since 1.96. The video of the page a window shows, which picture in
+/// picture can take (111 D4).
+public nonisolated struct WTPictureView: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Its tab.
+  public var tabID: UInt64 = 0
+
+  /// The video is in picture in picture: the command bar offers to bring it
+  /// back. Otherwise it plays in the page, and the command bar offers to put
+  /// it there.
+  public var shown: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3315,6 +3365,31 @@ public nonisolated struct WTPlaySound: Sendable {
   public init() {}
 }
 
+/// Since 1.96. The person's ask that the video a tab's page plays go into
+/// picture in picture, or come back into the page (111 D4): from the command
+/// bar, for the page a window shows. Its engine is asked
+/// (WebViewPictureInPicture), and what came of it is said as the page's
+/// activity: nothing is taken as done before. Answered with Ack once the
+/// engine has said; also where the video is there already, which asks
+/// nothing. Refused, changing nothing: "tab.unknown"; "video.none" where the
+/// page plays no video to put there, or has none there to bring back, as for
+/// a tab that is asleep; and the engine's own refusal, such as
+/// "host.unsupported" where it has no picture in picture.
+public nonisolated struct WTPictureInPicture: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tabID: UInt64 = 0
+
+  /// Into picture in picture (true), or back into the page (false).
+  public var enter: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// Since 1.89. The answer to OpenAddress where the address opened in a
 /// Quick window (101): a window of the core's with one tab, of a Space, in
 /// no row and kept nowhere. The shell opens a window for it and subscribes
@@ -4623,7 +4698,7 @@ nonisolated extension WTRowStep: SwiftProtobuf._ProtoNameProviding {
 }
 
 nonisolated extension WTKeepAwake: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0KEEP_AWAKE_UNSPECIFIED\0\u{1}KEEP_AWAKE_SOUND\0\u{1}KEEP_AWAKE_CAPTURE\0\u{1}KEEP_AWAKE_TYPED\0\u{1}KEEP_AWAKE_DOWNLOAD\0\u{1}KEEP_AWAKE_QUESTION\0\u{1}KEEP_AWAKE_LOADING\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0KEEP_AWAKE_UNSPECIFIED\0\u{1}KEEP_AWAKE_SOUND\0\u{1}KEEP_AWAKE_CAPTURE\0\u{1}KEEP_AWAKE_TYPED\0\u{1}KEEP_AWAKE_DOWNLOAD\0\u{1}KEEP_AWAKE_QUESTION\0\u{1}KEEP_AWAKE_LOADING\0\u{1}KEEP_AWAKE_PICTURE\0")
 }
 
 nonisolated extension WTLoadState: SwiftProtobuf._ProtoNameProviding {
@@ -5666,7 +5741,7 @@ nonisolated extension WTIcon: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".WindowSnapshot"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0\u{1}printable\0\u{1}share\0\u{3}default_browser\0\u{1}playing\0\u{3}full_screen\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_id\0\u{1}tab\0\u{1}tabs\0\u{3}downloads_active\0\u{3}space_id\0\u{3}space_name\0\u{3}space_colour\0\u{1}undo\0\u{3}private_window\0\u{1}groups\0\u{3}favourites_full\0\u{1}layout\0\u{3}undo_arrangement\0\u{3}row_tabs\0\u{3}space_icon\0\u{1}panes\0\u{1}preview\0\u{3}quick_window\0\u{1}closed\0\u{3}opened_windows\0\u{1}printable\0\u{1}share\0\u{3}default_browser\0\u{1}playing\0\u{3}full_screen\0\u{1}picture\0\u{3}picture_on_leave\0")
 
   fileprivate class _StorageClass {
     var _windowID: UInt64 = 0
@@ -5694,6 +5769,8 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
     var _defaultBrowser: WTDefaultBrowserView? = nil
     var _playing: WTPlayingView? = nil
     var _fullScreen: WTFullScreenView? = nil
+    var _picture: WTPictureView? = nil
+    var _pictureOnLeave: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5729,6 +5806,8 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       _defaultBrowser = source._defaultBrowser
       _playing = source._playing
       _fullScreen = source._fullScreen
+      _picture = source._picture
+      _pictureOnLeave = source._pictureOnLeave
     }
   }
 
@@ -5772,6 +5851,8 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._defaultBrowser) }()
         case 24: try { try decoder.decodeSingularMessageField(value: &_storage._playing) }()
         case 25: try { try decoder.decodeSingularMessageField(value: &_storage._fullScreen) }()
+        case 26: try { try decoder.decodeSingularMessageField(value: &_storage._picture) }()
+        case 27: try { try decoder.decodeSingularBoolField(value: &_storage._pictureOnLeave) }()
         default: break
         }
       }
@@ -5859,6 +5940,12 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
       try { if let v = _storage._fullScreen {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
       } }()
+      try { if let v = _storage._picture {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+      } }()
+      if _storage._pictureOnLeave != false {
+        try visitor.visitSingularBoolField(value: _storage._pictureOnLeave, fieldNumber: 27)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5893,6 +5980,8 @@ nonisolated extension WTWindowSnapshot: SwiftProtobuf.Message, SwiftProtobuf._Me
         if _storage._defaultBrowser != rhs_storage._defaultBrowser {return false}
         if _storage._playing != rhs_storage._playing {return false}
         if _storage._fullScreen != rhs_storage._fullScreen {return false}
+        if _storage._picture != rhs_storage._picture {return false}
+        if _storage._pictureOnLeave != rhs_storage._pictureOnLeave {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -5932,6 +6021,41 @@ nonisolated extension WTShareView: SwiftProtobuf.Message, SwiftProtobuf._Message
   public static func ==(lhs: WTShareView, rhs: WTShareView) -> Bool {
     if lhs.url != rhs.url {return false}
     if lhs.title != rhs.title {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTPictureView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PictureView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{1}shown\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.shown) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    if self.shown != false {
+      try visitor.visitSingularBoolField(value: self.shown, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTPictureView, rhs: WTPictureView) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.shown != rhs.shown {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8869,6 +8993,41 @@ nonisolated extension WTPlaySound: SwiftProtobuf.Message, SwiftProtobuf._Message
 
   public static func ==(lhs: WTPlaySound, rhs: WTPlaySound) -> Bool {
     if lhs.tabID != rhs.tabID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension WTPictureInPicture: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PictureInPicture"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}tab_id\0\u{1}enter\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.tabID) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.enter) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.tabID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.tabID, fieldNumber: 1)
+    }
+    if self.enter != false {
+      try visitor.visitSingularBoolField(value: self.enter, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: WTPictureInPicture, rhs: WTPictureInPicture) -> Bool {
+    if lhs.tabID != rhs.tabID {return false}
+    if lhs.enter != rhs.enter {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -138,6 +138,11 @@ enum Words {
     /// Why a tab is awake, under its name in the list of tabs that are awake: its page is still on its way.
     static let awakeWhyLoading = Word(key: "awake.why.loading")
 
+    /// In picture in picture
+    ///
+    /// Why a tab is awake, under its name in the list of tabs that are awake: a video of its page is in picture in picture, the system's small window over everything.
+    static let awakeWhyPicture = Word(key: "awake.why.picture")
+
     /// Asking you something
     ///
     /// Why a tab is awake, under its name in the list of tabs that are awake: its page asked a question that has not been answered, such as whether it may use the camera.
@@ -1082,6 +1087,11 @@ enum Words {
     ///
     /// Heading shown over a page that failed to load.
     static let errorTitle = Word(key: "error.title")
+
+    /// No video is playing in that tab.
+    ///
+    /// Said where the person asks for a tab's video to go into picture in picture, or to come back (the commands Picture in Picture and Leave Picture in Picture), when its page plays no video any more, or has none there to bring back.
+    static let errorVideoNone = Word(key: "error.video.none")
 
     /// Add to Favourites
     ///
@@ -2944,6 +2954,7 @@ extension Word {
         "awake.why.download",
         "awake.why.in_sight",
         "awake.why.loading",
+        "awake.why.picture",
         "awake.why.question",
         "awake.why.sound",
         "awake.why.typed",
@@ -3133,6 +3144,7 @@ extension Word {
         "error.tab.unknown",
         "error.tidy.time_unknown",
         "error.title",
+        "error.video.none",
         "favourites.add",
         "favourites.favourite",
         "favourites.remove",

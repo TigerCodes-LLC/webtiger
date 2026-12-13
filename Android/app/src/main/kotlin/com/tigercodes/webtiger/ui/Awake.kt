@@ -149,6 +149,7 @@ internal fun awakeWord(reason: KeepAwake): Int? =
         KeepAwake.KEEP_AWAKE_DOWNLOAD -> R.string.awake_why_download
         KeepAwake.KEEP_AWAKE_QUESTION -> R.string.awake_why_question
         KeepAwake.KEEP_AWAKE_LOADING -> R.string.awake_why_loading
+        KeepAwake.KEEP_AWAKE_PICTURE -> R.string.awake_why_picture
         KeepAwake.KEEP_AWAKE_UNSPECIFIED -> null
     }
 

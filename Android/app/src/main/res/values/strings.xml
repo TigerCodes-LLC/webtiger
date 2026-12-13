@@ -55,6 +55,8 @@
     <string name="awake_why_in_sight">On screen</string>
     <!-- Why a tab is awake, under its name in the list of tabs that are awake: its page is still on its way. -->
     <string name="awake_why_loading">Loading</string>
+    <!-- Why a tab is awake, under its name in the list of tabs that are awake: a video of its page is in picture in picture, the system's small window over everything. -->
+    <string name="awake_why_picture">In picture in picture</string>
     <!-- Why a tab is awake, under its name in the list of tabs that are awake: its page asked a question that has not been answered, such as whether it may use the camera. -->
     <string name="awake_why_question">Asking you something</string>
     <!-- Why a tab is awake, under its name in the list of tabs that are awake: its page is playing something that can be heard. Also said of a tab in the row of tabs, to a screen reader, with the tab's name: the tab has a small speaker after its name. -->
@@ -433,6 +435,8 @@
     <string name="error_tidy_time_unknown">That isn’t a time tabs can be tidied after.</string>
     <!-- Heading shown over a page that failed to load. -->
     <string name="error_title">This page didn’t load</string>
+    <!-- Said where the person asks for a tab's video to go into picture in picture, or to come back (the commands Picture in Picture and Leave Picture in Picture), when its page plays no video any more, or has none there to bring back. -->
+    <string name="error_video_none">No video is playing in that tab.</string>
     <!-- Command in a tab's own menu (on a Mac in the File menu, for the tab in front): the tab becomes one of the row's Favourites, the small tiles at its beginning. A tab that is no Site is kept as one by it. Grey when the row has as many Favourites as it can. -->
     <string name="favourites_add">Add to Favourites</string>
     <!-- Said of a tab that is a Favourite, to a screen reader, with the tab's name: its tile shows only a letter. -->

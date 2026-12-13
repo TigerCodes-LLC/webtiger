@@ -433,6 +433,18 @@ message WindowSnapshot {
   // last and still is. Absent where none is. A shell draws its notice of the
   // site from it, where the engine draws none.
   FullScreenView full_screen = 25;
+  // Since 1.96. The video of the page the window shows (the one in front,
+  // or a Preview's over it), where the page plays one or has one in picture
+  // in picture (111 D4): what the command bar offers, Picture in Picture or
+  // Leave Picture in Picture. Absent where there is none, and in a Quick
+  // window, whose page the core puts in no picture in picture.
+  PictureView picture = 26;
+  // Since 1.96. The page the window shows has a video full screen that
+  // plays (111 D3): a shell whose system puts an app in picture in picture
+  // as it is left (Android) is to have it do so if the app is left now. Said
+  // with every change, before the shell would need it; never of a Quick
+  // window.
+  bool picture_on_leave = 27;
 }
 
 // A page as it is shared with another app (106).
@@ -444,6 +456,17 @@ message ShareView {
   // The page's title as its tab shows it, or its site where it has none: the
   // subject of what is shared. Never anything of the address but its site.
   string title = 2 [(wt.redact) = true];
+}
+
+// Since 1.96. The video of the page a window shows, which picture in
+// picture can take (111 D4).
+message PictureView {
+  // Its tab.
+  uint64 tab_id = 1;
+  // The video is in picture in picture: the command bar offers to bring it
+  // back. Otherwise it plays in the page, and the command bar offers to put
+  // it there.
+  bool shown = 2;
 }
 
 // Since 1.95. The page a window shows full screen (112).
@@ -582,6 +605,8 @@ enum KeepAwake {
   KEEP_AWAKE_QUESTION = 5;
   // It is on its way somewhere.
   KEEP_AWAKE_LOADING = 6;
+  // Since 1.96. A video of its page is in picture in picture (111).
+  KEEP_AWAKE_PICTURE = 7;
 }
 
 message TabView {
@@ -1456,6 +1481,22 @@ message PauseSound {
 // "sound.none" where the tab was not paused from a window.
 message PlaySound {
   uint64 tab_id = 1;
+}
+
+// Since 1.96. The person's ask that the video a tab's page plays go into
+// picture in picture, or come back into the page (111 D4): from the command
+// bar, for the page a window shows. Its engine is asked
+// (WebViewPictureInPicture), and what came of it is said as the page's
+// activity: nothing is taken as done before. Answered with Ack once the
+// engine has said; also where the video is there already, which asks
+// nothing. Refused, changing nothing: "tab.unknown"; "video.none" where the
+// page plays no video to put there, or has none there to bring back, as for
+// a tab that is asleep; and the engine's own refusal, such as
+// "host.unsupported" where it has no picture in picture.
+message PictureInPicture {
+  uint64 tab_id = 1;
+  // Into picture in picture (true), or back into the page (false).
+  bool enter = 2;
 }
 
 // Since 1.89. The answer to OpenAddress where the address opened in a

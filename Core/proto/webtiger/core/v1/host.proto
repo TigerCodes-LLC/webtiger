@@ -67,6 +67,8 @@ message HostRequest {
     WebViewSound web_view_sound = 26;
     // Since 1.95
     WebViewLeaveFullScreen web_view_leave_full_screen = 27;
+    // Since 1.96
+    WebViewPictureInPicture web_view_picture_in_picture = 28;
   }
 }
 
@@ -477,4 +479,18 @@ message WebViewSound {
 // also where the page was not full screen; or "webview.unknown".
 message WebViewLeaveFullScreen {
   uint64 web_view_id = 1;
+}
+
+// Since 1.96. WebViews: puts the video a web view's page plays in picture in
+// picture, or brings back the one there (111): the core asks it as a tab is
+// left and shown again, and as the person asks. The adapter asks the frame
+// whose video plays with the largest picture, the page's own first; and to
+// bring one back, the document whose video is there. What came of it is said
+// as the page's PageActivityChanged. Answered with Ack, also where there was
+// nothing to put there or bring back; "webview.unknown"; or
+// "host.unsupported" where the engine has no picture in picture.
+message WebViewPictureInPicture {
+  uint64 web_view_id = 1;
+  // Into picture in picture (true), or back into the page (false).
+  bool enter = 2;
 }

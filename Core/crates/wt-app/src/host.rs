@@ -131,7 +131,8 @@ impl Expected {
             | host_request::Kind::ShowPrint(_)
             | host_request::Kind::SavePdf(_)
             | host_request::Kind::WebViewSound(_)
-            | host_request::Kind::WebViewLeaveFullScreen(_) => Expected::Ack,
+            | host_request::Kind::WebViewLeaveFullScreen(_)
+            | host_request::Kind::WebViewPictureInPicture(_) => Expected::Ack,
             host_request::Kind::WebViewSaveState(_) => Expected::State,
             host_request::Kind::WebViewSnapshot(_) => Expected::Picture,
         }

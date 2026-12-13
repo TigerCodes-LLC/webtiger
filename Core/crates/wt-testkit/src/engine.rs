@@ -222,6 +222,15 @@ pub struct FakeEngine {
     /// full screen (112), in order. The page says nothing of it by itself: a
     /// test says it has left, as an adapter would (`full_screen`).
     pub full_screen_left: Vec<u64>,
+    /// Every ask of picture in picture this shell's engine was given (111),
+    /// in order: the web view, and whether into picture in picture. The page
+    /// says nothing of it by itself: a test says what became of it, as an
+    /// adapter would (`video`).
+    pub picture_asks: Vec<(u64, bool)>,
+    /// This shell's engine has no picture in picture:
+    /// `WebViewPictureInPicture` is answered with "host.unsupported", as
+    /// Android's adapter answers it.
+    pub no_picture: bool,
     /// Every page this shell was asked to save as a PDF (105), in order: its
     /// name for the download, the web view, and the file's name. It saves
     /// nothing: a test says how each download ended, as a shell would.
@@ -277,6 +286,8 @@ impl FakeEngine {
             sounds: Vec::new(),
             cannot_pause: false,
             full_screen_left: Vec::new(),
+            picture_asks: Vec::new(),
+            no_picture: false,
             pdfs: Vec::new(),
         }
     }
@@ -799,6 +810,17 @@ impl FakeEngine {
                 self.full_screen_left.push(leave.web_view_id);
                 (ack, Vec::new())
             }
+            // Asked: a test says what became of it.
+            Kind::WebViewPictureInPicture(ask) => {
+                if !self.web_views.contains_key(&ask.web_view_id) {
+                    return (error("webview.unknown"), Vec::new());
+                }
+                self.picture_asks.push((ask.web_view_id, ask.enter));
+                if self.no_picture {
+                    return (error("host.unsupported"), Vec::new());
+                }
+                (ack, Vec::new())
+            }
             // Begun: this shell saves nothing, and a test says how it ended.
             Kind::SavePdf(save) => {
                 if !self.web_views.contains_key(&save.web_view_id) {
@@ -975,7 +997,7 @@ impl FakeEngine {
                 plays_sound,
                 captures,
                 typed_into,
-                full_screen: false,
+                ..PageActivityChanged::default()
             }),
         )
     }
@@ -988,6 +1010,21 @@ impl FakeEngine {
             id,
             engine_event::Kind::PageActivityChanged(PageActivityChanged {
                 full_screen,
+                ..PageActivityChanged::default()
+            }),
+        )
+    }
+
+    /// A web view's page plays a video with a picture, or has one in
+    /// picture in picture (111), as its adapter says it: with nothing else of
+    /// what the page does (052).
+    #[must_use]
+    pub fn video(id: u64, plays_video: bool, in_picture: bool) -> EngineEvent {
+        event(
+            id,
+            engine_event::Kind::PageActivityChanged(PageActivityChanged {
+                plays_video,
+                in_picture,
                 ..PageActivityChanged::default()
             }),
         )

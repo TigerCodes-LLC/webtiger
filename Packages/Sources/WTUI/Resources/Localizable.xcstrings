@@ -325,6 +325,18 @@
         }
       }
     },
+    "awake.why.picture": {
+      "comment": "Why a tab is awake, under its name in the list of tabs that are awake: a video of its page is in picture in picture, the system's small window over everything.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In picture in picture"
+          }
+        }
+      }
+    },
     "awake.why.question": {
       "comment": "Why a tab is awake, under its name in the list of tabs that are awake: its page asked a question that has not been answered, such as whether it may use the camera.",
       "extractionState": "manual",
@@ -2589,6 +2601,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "This page didn’t load"
+          }
+        }
+      }
+    },
+    "error.video.none": {
+      "comment": "Said where the person asks for a tab's video to go into picture in picture, or to come back (the commands Picture in Picture and Leave Picture in Picture), when its page plays no video any more, or has none there to bring back.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No video is playing in that tab."
           }
         }
       }

@@ -185,6 +185,7 @@ public struct AwakeView: View {
         case .download: Words.awakeWhyDownload
         case .question: Words.awakeWhyQuestion
         case .loading: Words.awakeWhyLoading
+        case .picture: Words.awakeWhyPicture
         case .unspecified, .UNRECOGNIZED: nil
         }
     }
