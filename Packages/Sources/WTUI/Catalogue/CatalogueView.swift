@@ -167,6 +167,16 @@ public struct CatalogueView: View {
                             .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tile))
                             .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile).strokeBorder(Tokens.Palette.hairline))
                     }
+                    // The notice of a page full screen (112), which of Apple's systems only a
+                    // Mac's shell draws: an iPhone's and an iPad's is WebKit's own.
+                    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+                        Text(Words.catalogueStateFullScreenNotice)
+                            .font(.headline)
+                        CatalogueFullScreenNotice()
+                            .frame(height: CatalogueWindow.height)
+                            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tile))
+                            .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile).strokeBorder(Tokens.Palette.hairline))
+                    }
                 #endif
                 ForEach(CatalogueSpaces.allCases) { state in
                     VStack(alignment: .leading, spacing: Tokens.Space.s) {

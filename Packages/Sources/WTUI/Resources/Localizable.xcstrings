@@ -625,6 +625,18 @@
         }
       }
     },
+    "catalogue.state.full_screen_notice": {
+      "comment": "Design catalogue: the notice a Mac shows at the top of the screen as a page goes full screen, drawn by itself.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A page full screen"
+          }
+        }
+      }
+    },
     "catalogue.state.group_edit": {
       "comment": "Design catalogue: a state of the page of a Group.",
       "extractionState": "manual",
@@ -2697,6 +2709,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Previous Match"
+          }
+        }
+      }
+    },
+    "full_screen.leave_escape": {
+      "comment": "Under that notice on a Mac: the Escape key leaves full screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Esc to leave"
+          }
+        }
+      }
+    },
+    "full_screen.notice": {
+      "comment": "Notice at the top of the screen for three seconds as a page goes full screen, where the engine shows none of its own (a Mac; Android). %@ is the host of the page, such as www.example.com.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is full screen"
           }
         }
       }

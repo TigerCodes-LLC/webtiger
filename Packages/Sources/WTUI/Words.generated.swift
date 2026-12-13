@@ -263,6 +263,11 @@ enum Words {
     /// Design catalogue: a state of the window.
     static let catalogueStateFindNone = Word(key: "catalogue.state.find_none")
 
+    /// A page full screen
+    ///
+    /// Design catalogue: the notice a Mac shows at the top of the screen as a page goes full screen, drawn by itself.
+    static let catalogueStateFullScreenNotice = Word(key: "catalogue.state.full_screen_notice")
+
     /// Editing a Group, refused
     ///
     /// Design catalogue: a state of the page of a Group.
@@ -1127,6 +1132,16 @@ enum Words {
     ///
     /// Button in the find bar: go to the match before.
     static let findPrevious = Word(key: "find.previous")
+
+    /// Press Esc to leave
+    ///
+    /// Under that notice on a Mac: the Escape key leaves full screen.
+    static let fullScreenLeaveEscape = Word(key: "full_screen.leave_escape")
+
+    /// %@ is full screen
+    ///
+    /// Notice at the top of the screen for three seconds as a page goes full screen, where the engine shows none of its own (a Mac; Android). %@ is the host of the page, such as www.example.com.
+    static let fullScreenNotice = Word(key: "full_screen.notice")
 
     /// Cancel
     ///
@@ -2949,6 +2964,7 @@ extension Word {
         "catalogue.state.favourites",
         "catalogue.state.find",
         "catalogue.state.find_none",
+        "catalogue.state.full_screen_notice",
         "catalogue.state.group_edit",
         "catalogue.state.group_new",
         "catalogue.state.groups",
@@ -3122,6 +3138,8 @@ extension Word {
         "find.none",
         "find.open",
         "find.previous",
+        "full_screen.leave_escape",
+        "full_screen.notice",
         "group.cancel",
         "group.edit",
         "group.edit.title",

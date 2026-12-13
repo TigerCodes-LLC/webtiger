@@ -250,6 +250,13 @@ final class CatalogueSnapshotTests: XCTestCase {
             try skipWithoutPictures()
             await verify(CatalogueDefaultBrowserQuestion(), size: Self.windowSize, named: "default-browser-question")
         }
+
+        /// The notice of a page full screen (112), as a Mac shows it at the top of the screen:
+        /// of Apple's systems, only a Mac's shell draws one.
+        func testTheFullScreenNotice() async throws {
+            try skipWithoutPictures()
+            await verify(CatalogueFullScreenNotice(), size: CGSize(width: 480, height: 140), named: "full-screen-notice")
+        }
     #endif
 
     func testEveryStateOfTheSpaces() async throws {

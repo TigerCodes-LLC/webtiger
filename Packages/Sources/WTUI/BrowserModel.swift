@@ -35,6 +35,9 @@ public final class BrowserModel {
     /// What the core says of the default browser (109): whether to ask the first run's question
     /// now, and whether to offer the command. `nil` where it says neither.
     public private(set) var defaultBrowser: WTDefaultBrowserView?
+    /// The tab of the window whose page is full screen, with the host of its page (112), as the
+    /// core says it: `nil` where none is. A Mac shows a notice of it.
+    public private(set) var fullScreen: WTFullScreenView?
     /// The window is wide enough for a sidebar beside a page (043): a Mac's always; an
     /// iPad's when its window is, which the window says by its size class, never by the
     /// device. A phone's is not.
@@ -552,6 +555,7 @@ public final class BrowserModel {
         share = snapshot.hasShare ? snapshot.share : nil
         playing = snapshot.hasPlaying ? snapshot.playing : nil
         defaultBrowser = snapshot.hasDefaultBrowser ? snapshot.defaultBrowser : nil
+        fullScreen = snapshot.hasFullScreen ? snapshot.fullScreen : nil
         downloadsActive = snapshot.downloadsActive
         spaceID = snapshot.spaceID
         spaceName = snapshot.spaceName
@@ -588,12 +592,5 @@ public final class BrowserModel {
     /// The window's id in the core, once it has opened: what its history is asked by (008).
     public var windowID: UInt64? {
         window?.windowID
-    }
-
-    func send(_ request: WTRequest.OneOf_Kind) {
-        // Sent here and now, so what was done first reaches the core first. The answer is not
-        // waited for: a refusal shows in the next snapshot (a failed load) or changes nothing
-        // (a command for a tab with no page), and there is nothing more to tell the user here.
-        _ = session.core.send(request)
     }
 }

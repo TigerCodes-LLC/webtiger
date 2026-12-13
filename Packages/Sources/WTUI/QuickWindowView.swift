@@ -48,6 +48,8 @@
             .task { await model.open() }
             // What its page opened in a window of its own (101): each a Quick window too.
             .modifier(OpensQuickWindows(model: model))
+            // A page of it full screen: whose it is, and how to leave (112).
+            .modifier(FullScreenNotices(model: model))
             // Moved into its Space, or ended by the core otherwise: the window goes.
             .onChange(of: model.isClosedByTheCore) { _, closed in
                 if closed {

@@ -57,6 +57,7 @@
   <data name="catalogue_state_favourites" xml:space="preserve"><value>Favourites, as tiles</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_find" xml:space="preserve"><value>Find on the page, with a count</value><comment>Design catalogue: a state of the window.</comment></data>
   <data name="catalogue_state_find_none" xml:space="preserve"><value>Find on the page, not found</value><comment>Design catalogue: a state of the window.</comment></data>
+  <data name="catalogue_state_full_screen_notice" xml:space="preserve"><value>A page full screen</value><comment>Design catalogue: the notice a Mac shows at the top of the screen as a page goes full screen, drawn by itself.</comment></data>
   <data name="catalogue_state_group_edit" xml:space="preserve"><value>Editing a Group, refused</value><comment>Design catalogue: a state of the page of a Group.</comment></data>
   <data name="catalogue_state_group_new" xml:space="preserve"><value>Making a Group</value><comment>Design catalogue: a state of the page of a Group.</comment></data>
   <data name="catalogue_state_groups" xml:space="preserve"><value>Groups, open and shut</value><comment>Design catalogue: a state of the window.</comment></data>
@@ -230,6 +231,8 @@
   <data name="find_none" xml:space="preserve"><value>Not found</value><comment>Shown in the find bar when the text is not on the page.</comment></data>
   <data name="find_open" xml:space="preserve"><value>Find on Page</value><comment>Label of the button, beside the tabs, that opens the find bar; and the command (Command-F on a Mac).</comment></data>
   <data name="find_previous" xml:space="preserve"><value>Previous Match</value><comment>Button in the find bar: go to the match before.</comment></data>
+  <data name="full_screen_leave_escape" xml:space="preserve"><value>Press Esc to leave</value><comment>Under that notice on a Mac: the Escape key leaves full screen.</comment></data>
+  <data name="full_screen_notice" xml:space="preserve"><value>{0} is full screen</value><comment>Notice at the top of the screen for three seconds as a page goes full screen, where the engine shows none of its own (a Mac; Android). %@ is the host of the page, such as www.example.com.</comment></data>
   <data name="group_cancel" xml:space="preserve"><value>Cancel</value><comment>Button on the page that makes or edits a Group: back to the window, with nothing made or changed.</comment></data>
   <data name="group_edit" xml:space="preserve"><value>Edit Group…</value><comment>In a Group&apos;s own menu (a long press on its chip; a right-click on a Mac): opens the page that gives it another name or colour.</comment></data>
   <data name="group_edit_title" xml:space="preserve"><value>Edit Group</value><comment>Heading of the page that gives a Group another name or colour.</comment></data>

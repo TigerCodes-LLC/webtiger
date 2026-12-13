@@ -201,6 +201,8 @@ public struct BrowserWindowView: View {
         .modifier(BringsItselfForward(model: model))
         // Asks from outside the app are made of the browser window last in front (103).
         .modifier(ComesInFront(model: model))
+        // A page of the window full screen: whose it is, and how to leave (112).
+        .modifier(FullScreenNotices(model: model))
         #endif
     }
 
