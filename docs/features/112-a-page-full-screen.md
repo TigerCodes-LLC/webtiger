@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Status** | **Designed, and tried on every system but Windows (§3.1); nothing built.** Once the engine lets it, WebKit does a page's full screen itself, and the System WebView does it once the shell takes its view of it. The trials changed §2, §3.4, §3.5, §6 (D2) and §7 to §8: on an iPhone and an iPad WebKit draws its own notice of the site, and the Mac and Android have none until the shell draws it. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Step 1 of three built** (§5): the core and the contract (1.95), which have passed their gate (§9). Apple's systems' and Android's to come; until then WebKit is not let put an element of a page full screen, Apple's adapter answers `WebViewLeaveFullScreen` with nothing to leave and Android's with `host.unsupported`, and no window draws a notice. Tried first on every system but Windows (§3.1): once the engine lets it, WebKit does a page's full screen itself, and the System WebView does it once the shell takes its view of it; on an iPhone and an iPad WebKit draws its own notice of the site, and the Mac and Android have none until the shell draws it. The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9, ahead of [111](111-picture-in-picture.md)'s part on Android, which needs it. 000 §5.5 has full screen among what a shell reports to the core; [003](003-android-shell.md) A11 left Android's for later |
 | **Builds on** | [052](052-what-keeps-a-tab-awake.md): the adapter's script in every page and every frame, and what it says of a page (`PageActivityChanged`). [024](024-several-spaces.md): a window's Spaces. [043](043-the-sidebar.md): the sidebar and the window's parts |
-| **Last updated** | 2026-12-12, after the trials |
+| **Last updated** | 2026-12-12, after step 1's gate |
 
 ## 1. User story
 
@@ -121,5 +121,5 @@ To be filled as the rest is built. Known now: a Mac's full screen takes a Space 
 - [ ] Android (step 3).
 - [ ] The words, in `Localization/strings.json`: the notice.
 - [x] 000 §11.1: §6's choices.
-- [ ] The gate over each step.
+- [ ] The gate over each step. Step 1: gate 146, on 2026-12-12, every stage on its first run: `lint`, `core` (1358, 6 of them new, and the strings tool's 34), `unit` (747 on the Mac), `build`, the Mac's UI suite (122), `ios` (712 on the iPhone simulator), the iPhone's UI suite (90), `android` (834 and 45 on the JVM, run, as the contract they are built from had changed) and `android-device` (303 on the emulator).
 - [ ] 000's W7 paragraph and 001, as each step is built.
