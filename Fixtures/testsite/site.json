@@ -650,6 +650,7 @@
         "<button id=\"back\" onclick=\"document.exitPictureInPicture().then(function () { say('Asked back'); }, function (e) { say('Back refused: ' + e.name); })\">back</button>",
         "<script>",
         "var film = document.getElementById('film');",
+        "if ('{query:inline|yes}' === 'no') { film.removeAttribute('playsinline'); }",
         "function offer() { document.getElementById('offered').textContent = 'Offered ' + document.pictureInPictureEnabled + ' ' + (typeof film.webkitSupportsPresentationMode === 'function' ? film.webkitSupportsPresentationMode('picture-in-picture') : 'none') + ' ' + film.readyState; }",
         "function say(words) { document.title = words; document.querySelector('h1').textContent = words; document.getElementById('events').textContent += ' ' + words + ';'; offer(); }",
         "['playing', 'pause', 'enterpictureinpicture', 'leavepictureinpicture', 'error', 'loadeddata', 'webkitbeginfullscreen', 'webkitendfullscreen', 'webkitpresentationmodechanged'].forEach(function (name) {",
@@ -658,7 +659,13 @@
         "offer();",
         "</script>"
       ],
-      "note": "Picture in picture (111): the film, which its first button plays and its other two ask into the system's window and back, as the page's own controls would; a heading that says the last thing that happened to the film, a line under it that says all of them, and a line that says what the engine offers (whether the page may ask for picture in picture, whether the film may go there, and how much of it is loaded), for a suite or a trial that cannot see the system's window."
+      "note": "Picture in picture (111): the film, which its first button plays and its other two ask into the system's window and back, as the page's own controls would; a heading that says the last thing that happened to the film, a line under it that says all of them, and a line that says what the engine offers (whether the page may ask for picture in picture, whether the film may go there, and how much of it is loaded), for a suite or a trial that cannot see the system's window. With ?inline=no the film does not ask to be played in the page (`playsinline`), which an iPhone then plays full screen."
+    },
+    {
+      "path": "/film-in-a-frame",
+      "title": "Film in a frame",
+      "body": "<iframe id=\"frame\" src=\"/film\" width=\"360\" height=\"340\"></iframe>",
+      "note": "The page of /film in a frame of this one, of the same origin (111): a frame's film goes into picture in picture as the page's does."
     },
     {
       "path": "/full-screen",

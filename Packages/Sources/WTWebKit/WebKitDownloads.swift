@@ -2,7 +2,7 @@
 // cookies, the answer to a form it posted, a file it made itself. The adapter says a download
 // was asked for, waits for the core's word, saves the file under the name the core made, and
 // says how it goes. It decides nothing, and never writes a name a page gave it.
-import Foundation
+public import Foundation
 import WebKit
 import WTContract
 
@@ -270,5 +270,17 @@ final class Downloads: NSObject, WKDownloadDelegate {
         case NSCocoaErrorDomain, NSPOSIXErrorDomain: "download.disk"
         default: "download.failed"
         }
+    }
+}
+
+public extension WebKitEngine {
+    /// The system's place for downloads: the Downloads folder on a Mac; on an iPhone the app's
+    /// own Downloads folder, which the Files app shows.
+    static var systemDownloads: URL? {
+        #if os(macOS)
+            FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        #else
+            FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?.appendingPathComponent("Downloads")
+        #endif
     }
 }

@@ -193,6 +193,12 @@ public final class BrowserSession {
             if !fake {
                 engine.printing = .system
             }
+            // A film goes into the system's picture in picture (111). Not in fake mode, nor on a
+            // profile, which is the real app under a test (as for 109): the adapter's stand-in
+            // answers for the system there, and nothing of the system's is shown.
+            if !fake, profileName(environment["WEBTIGER_PROFILE"]) == nil {
+                engine.pictureInPicture = .system
+            }
         }
 
         /// Whether the system's word that it is short of memory is passed on to the core

@@ -268,6 +268,26 @@ class AdapterTestCase: XCTestCase {
         }
     }
 
+    #if os(iOS)
+        /// Puts a web view in a window, as the app's are, and shows it: WebKit shows nothing
+        /// full screen of a web view in none (112), and loads no film of one (111). The test
+        /// hides it again when it is done.
+        func shown(_ id: UInt64) throws -> UIWindow {
+            let webView = try XCTUnwrap(engine.webView(for: id))
+            // The test's process has no scene to give a window, and UIWindow's own ways to make
+            // one without a scene are deprecated: it is made as any object is.
+            let kind: NSObject.Type = UIWindow.self
+            let window = try XCTUnwrap(kind.init() as? UIWindow)
+            window.frame = CGRect(x: 0, y: 0, width: 400, height: 600)
+            let holder = UIViewController()
+            window.rootViewController = holder
+            webView.frame = holder.view.bounds
+            holder.view.addSubview(webView)
+            window.isHidden = false
+            return window
+        }
+    #endif
+
     #if os(macOS)
 
         // MARK: The mouse

@@ -31,6 +31,26 @@
             XCTAssertEqual(WebKitEngine().deviceAccess, .never, "and an engine nobody made otherwise is a test's")
         }
 
+        func testOnlyTheAppStartedForRealPutsAFilmInTheSystemsPictureInPicture() {
+            // In fake mode, and on a profile, which is the real app under a test, the adapter's
+            // stand-in answers for the system's window (111), which no test may put on the screen.
+            let underTests: [(fake: Bool, environment: [String: String])] = [
+                (true, [:]), (true, ["WEBTIGER_PROFILE": "ui-test-session"]), (false, ["WEBTIGER_PROFILE": "ui-test-session"]),
+            ]
+            for (fake, environment) in underTests {
+                let engine = WebKitEngine()
+                BrowserSession.giveTheSystemsWays(to: engine, fake: fake, environment: environment)
+                XCTAssertEqual(engine.pictureInPicture, .standIn, "fake \(fake), \(environment)")
+            }
+            // A name that is no profile's is no profile: that is the app itself.
+            for environment in [[:], ["WEBTIGER_PROFILE": "not a name"]] {
+                let engine = WebKitEngine()
+                BrowserSession.giveTheSystemsWays(to: engine, fake: false, environment: environment)
+                XCTAssertEqual(engine.pictureInPicture, .system, "\(environment)")
+            }
+            XCTAssertEqual(WebKitEngine().pictureInPicture, .standIn, "and an engine nobody made otherwise stands in")
+        }
+
         func testInFakeModeWhatPagesKeepIsKeptInMemory() {
             // So that nothing of one run of a suite is there in the next (WT-D35).
             XCTAssertEqual(BrowserSession.webData(fake: true), .inMemory)

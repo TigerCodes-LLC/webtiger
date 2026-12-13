@@ -60,8 +60,8 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     /// A frame of the page said what it is doing (052): that it plays sound, that it was
-    /// typed into, and that something of it is full screen (112). It is reached again by the
-    /// way it spoke (110).
+    /// typed into, that something of it is full screen (112), and that a film of it plays or
+    /// is in picture in picture (111). It is reached again by the way it spoke (110).
     func heard(frame: String, saying said: FrameDoing, in frameInfo: WKFrameInfo) {
         frames[frame] = frameInfo
         doing.heard(frame: frame, saying: said)
@@ -76,6 +76,25 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
         for name in doing.fullScreenFrames {
             guard let frame = frames[name] else { continue }
             webView.callAsyncJavaScript(ActivityReports.leave, arguments: ["frame": name], in: frame, in: ActivityReports.world)
+        }
+    }
+
+    /// The core asked that the page's film go into picture in picture, or come back (111). To
+    /// go, the page's own frame is told, where a film of it plays, or else the first frame that
+    /// said one of its does; to come back, each frame that said a film of it is there. Each by
+    /// the way it last spoke, in the adapter's world, and each then says what became of it.
+    /// With the stand-in, nothing of the system's is asked. None that has one, nothing is told.
+    func picture(enter: Bool, standIn: Bool) {
+        let main = frames.first { $0.value.isMainFrame }?.key
+        let names = enter ? doing.filmFrame(main: main).map { [$0] } ?? [] : doing.pictureFrames
+        for name in names {
+            guard let frame = frames[name] else { continue }
+            webView.callAsyncJavaScript(
+                enter ? ActivityReports.pictureIn : ActivityReports.pictureOut,
+                arguments: ["frame": name, "standIn": standIn],
+                in: frame,
+                in: ActivityReports.world
+            )
         }
     }
 

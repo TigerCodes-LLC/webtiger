@@ -91,6 +91,10 @@ public final class WebKitEngine: HostServices {
         self?.printEnded(id, printed: printed)
     }
 
+    /// Whose picture in picture a page's film goes into (111): the adapter's stand-in, which
+    /// shows nothing, unless the app itself gives its engine the system's.
+    public var pictureInPicture = PictureInPicture.standIn
+
     /// How a page's file input is given files (019). Nothing is picked, and nothing of the
     /// system's shown, unless the app itself gives its engine the system's picker.
     public var filePicker = FilePicker.none
@@ -134,16 +138,6 @@ public final class WebKitEngine: HostServices {
         self.deviceAccess = deviceAccess
         self.webData = webData
         guardRules = GuardRules(folder: ruleLists)
-    }
-
-    /// The system's place for downloads: the Downloads folder on a Mac; on an iPhone the app's
-    /// own Downloads folder, which the Files app shows.
-    public static var systemDownloads: URL? {
-        #if os(macOS)
-            FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
-        #else
-            FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?.appendingPathComponent("Downloads")
-        #endif
     }
 
     /// What this engine is, for `CoreConfig.engines`.
@@ -414,6 +408,12 @@ public final class WebKitEngine: HostServices {
         // A page may show an element of its own full screen (112), which WebKit then shows by
         // itself; the adapter's script says so.
         configuration.preferences.isElementFullscreenEnabled = true
+        #if os(iOS)
+            // A film plays in the page where the page asks (`playsinline`), as Safari plays it,
+            // and full screen where it does not (111 D7). WebKit's own on an iPhone is full
+            // screen only.
+            configuration.allowsInlineMediaPlayback = true
+        #endif
         listen(in: configuration.userContentController, tellingPrivacySignal: create.globalPrivacyControl)
         pages[create.webViewID] = Page(
             id: create.webViewID,

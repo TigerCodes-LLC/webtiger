@@ -11,13 +11,15 @@ import XCTest
 
 @MainActor
 final class WebKitFullScreenTests: AdapterTestCase {
-    /// What the adapter has said of whether the page is full screen, in order: one for each
-    /// word of what the page does.
+    /// What the adapter has said of whether the page is full screen, in order, as it changed:
+    /// its word of the rest of what the page does (a film that plays, 111) says nothing new of it.
     private func fullScreens(_ id: UInt64) -> [Bool] {
-        reports(id).compactMap { report in
-            guard case let .pageActivityChanged(doing) = report else { return nil }
-            return doing.fullScreen
+        var said: [Bool] = []
+        for report in reports(id) {
+            guard case let .pageActivityChanged(doing) = report, doing.fullScreen != (said.last ?? false) else { continue }
+            said.append(doing.fullScreen)
         }
+        return said
     }
 
     /// A web view on the page with the orange box.
@@ -107,23 +109,6 @@ final class WebKitFullScreenTests: AdapterTestCase {
     }
 
     #if os(iOS)
-        /// Puts a web view in a window, as the app's are: WebKit shows nothing full screen of a
-        /// web view in none.
-        private func shown(_ id: UInt64) throws -> UIWindow {
-            let webView = try XCTUnwrap(engine.webView(for: id))
-            // The test's process has no scene to give a window, and UIWindow's own ways to make
-            // one without a scene are deprecated: it is made as any object is.
-            let kind: NSObject.Type = UIWindow.self
-            let window = try XCTUnwrap(kind.init() as? UIWindow)
-            window.frame = CGRect(x: 0, y: 0, width: 400, height: 600)
-            let holder = UIViewController()
-            window.rootViewController = holder
-            webView.frame = holder.view.bounds
-            holder.view.addSubview(webView)
-            window.isHidden = false
-            return window
-        }
-
         func testAPageFullScreenIsSaidAndLeavesWhenTheCoreAsks() async throws {
             await page()
             let window = try shown(1)
