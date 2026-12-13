@@ -13,7 +13,7 @@ public import WTCoreClient
 
 @MainActor
 public final class WebKitEngine: HostServices {
-    private var pages: [UInt64: Page] = [:]
+    private(set) var pages: [UInt64: Page] = [:]
     /// How many web views this engine has made: a window watches it, to show one that was
     /// made after the window was told its number.
     public let made = WebViewsMade()
@@ -202,17 +202,7 @@ public final class WebKitEngine: HostServices {
             // The System service's, which the shell answers itself (007, 030): opening a
             // link or a file with another app is nothing to do with a web engine.
             return failure("host.unsupported")
-        case let .webViewSound(sound):
-            // Pausing a page's sound and playing it again (110): the adapter's script does it,
-            // in every frame of the page, and what then plays is said as what the page does.
-            guard let page = pages[sound.webViewID] else { return failure("webview.unknown") }
-            page.sound(pause: sound.pause)
-            return .ack(WTAck())
-        case let .webViewLeaveFullScreen(leave):
-            // A page full screen (112): WebKit offers none until the engine lets it, which is
-            // 112's next step, so no page here is full screen, and none has anything to leave.
-            guard pages[leave.webViewID] != nil else { return failure("webview.unknown") }
-            return .ack(WTAck())
+        case .webViewSound, .webViewLeaveFullScreen: return pageDoing(request)
         case let .showPrint(show): return showPrint(show)
         case let .savePdf(save): return savePDF(save)
         case let .webViewFind(find):
@@ -421,6 +411,9 @@ public final class WebKitEngine: HostServices {
         // A page gets a window when somebody clicked for one, and not by asking as it loads:
         // WebKit's own blocker, which is off by default on a Mac.
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        // A page may show an element of its own full screen (112), which WebKit then shows by
+        // itself; the adapter's script says so.
+        configuration.preferences.isElementFullscreenEnabled = true
         listen(in: configuration.userContentController, tellingPrivacySignal: create.globalPrivacyControl)
         pages[create.webViewID] = Page(
             id: create.webViewID,

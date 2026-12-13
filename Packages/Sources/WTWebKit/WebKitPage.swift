@@ -59,12 +59,24 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
         #endif
     }
 
-    /// A frame of the page said what it is doing (052): that it plays sound, and that it was
-    /// typed into. It is reached again by the way it spoke (110).
-    func heard(frame: String, sound: Bool, typed: Bool, in frameInfo: WKFrameInfo) {
+    /// A frame of the page said what it is doing (052): that it plays sound, that it was
+    /// typed into, and that something of it is full screen (112). It is reached again by the
+    /// way it spoke (110).
+    func heard(frame: String, saying said: FrameDoing, in frameInfo: WKFrameInfo) {
         frames[frame] = frameInfo
-        doing.heard(frame: frame, sound: sound, typed: typed)
+        doing.heard(frame: frame, saying: said)
         reportDoing()
+    }
+
+    /// The core asked that the page leave full screen (112): each frame that said something of
+    /// its own is full screen is told, by the way it last spoke, in the adapter's world, and
+    /// says what then is, as the page's own way out would have it. One that has gone is
+    /// reached by nothing; none that is full screen, nothing is told.
+    func leaveFullScreen() {
+        for name in doing.fullScreenFrames {
+            guard let frame = frames[name] else { continue }
+            webView.callAsyncJavaScript(ActivityReports.leave, arguments: ["frame": name], in: frame, in: ActivityReports.world)
+        }
     }
 
     /// The person paused what the page plays, from a window, or asked it to play again (110).

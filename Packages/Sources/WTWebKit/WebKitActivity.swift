@@ -3,7 +3,8 @@
 // microphone. Of sound and of typing it tells an app nothing, so the adapter hears of them
 // from a script of its own, which says yes or no and never what: not what was played, and
 // nothing of what was typed. The same script pauses what a page plays, and plays it again,
-// when the person asks from a window (110).
+// when the person asks from a window (110); and says that the page is full screen, and has it
+// leave when the core asks (112).
 import WebKit
 import WTContract
 
@@ -24,14 +25,19 @@ final class ActivityReports: NSObject, WKScriptMessageHandler {
     /// What the adapter runs in a frame to call it, with `pause` and the name the frame gave
     /// itself (`frame`): a frame that is another page by now has another name.
     static let pauseOrPlay = "return typeof \(pauseOrPlayName) === 'function' && \(pauseOrPlayName)(pause, frame);"
+    /// The name of the function the script gives its frame, in this world alone (112): the
+    /// adapter calls it to have what is full screen in the frame leave.
+    static let leaveName = "leaveFullScreen"
+    /// What the adapter runs in a frame to call it, with the name the frame gave itself.
+    static let leave = "return typeof \(leaveName) === 'function' && \(leaveName)(frame);"
 
     static let script = """
     (function () {
         'use strict';
         var tell = window.webkit.messageHandlers.\(name);
         var frame = String(Math.random()).slice(2) + String(Date.now());
-        var typed = false, sound = false;
-        function say() { tell.postMessage({ frame: frame, sound: sound, typed: typed }); }
+        var typed = false, sound = false, full = false;
+        function say() { tell.postMessage({ frame: frame, sound: sound, typed: typed, full: full }); }
 
         // Typing: what goes into a line, a larger field, or a part of the page that can be
         // edited. A box that is ticked, a slider and a button are not typing.
@@ -87,9 +93,39 @@ final class ActivityReports: NSObject, WKScriptMessageHandler {
                 return Promise.resolve(player.play()).catch(function () {});
             })).then(function () { say(); return true; });
         };
-        // A frame that goes takes its sound with it.
+        // Full screen (112): an element of this frame's document is, or a film of its own, as
+        // an iPhone shows one. Read in this world, where no script of the page's can change
+        // what the document says of it, nor make an event this world takes for the engine's.
+        var film = null;
+        function mindFull() {
+            var now = !!document.fullscreenElement || film !== null;
+            if (now !== full) { full = now; say(); }
+        }
+        ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (name) {
+            window.addEventListener(name, mindFull, true);
+        });
+        window.addEventListener('webkitbeginfullscreen', function (event) {
+            if (!event.isTrusted || !event.target || event.target.localName !== 'video') { return; }
+            film = event.target;
+            mindFull();
+        }, true);
+        window.addEventListener('webkitendfullscreen', function (event) {
+            if (!event.isTrusted || event.target !== film) { return; }
+            film = null;
+            mindFull();
+        }, true);
+        // The core's word that the page is to leave full screen (112), which the adapter calls
+        // in this world: what is full screen here leaves, as the page's own way out would, and
+        // the frame says so as the document does.
+        window.\(leaveName) = function (name) {
+            if (name !== frame) { return false; }
+            if (document.fullscreenElement) { document.exitFullscreen().catch(function () {}); }
+            if (film) { film.webkitExitFullscreen(); }
+            return true;
+        };
+        // A frame that goes takes its sound with it, and its full screen.
         window.addEventListener('pagehide', function () {
-            if (sound) { playing = []; sound = false; say(); }
+            if (sound || full) { playing = []; sound = false; film = null; full = false; say(); }
         }, true);
     }());
     """
@@ -115,17 +151,29 @@ final class ActivityReports: NSObject, WKScriptMessageHandler {
     func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let webView = message.webView, let body = message.body as? [String: Any], let frame = body["frame"] as? String
         else { return }
-        // The frame is reached again by the way it spoke (110).
-        pages.object(forKey: webView)?.heard(
-            frame: frame, sound: body["sound"] as? Bool ?? false, typed: body["typed"] as? Bool ?? false, in: message.frameInfo
+        let said = FrameDoing(
+            sound: body["sound"] as? Bool ?? false, typed: body["typed"] as? Bool ?? false, full: body["full"] as? Bool ?? false
         )
+        // The frame is reached again by the way it spoke (110).
+        pages.object(forKey: webView)?.heard(frame: frame, saying: said, in: message.frameInfo)
     }
+}
+
+/// What one frame of a page says it is doing, all of it as it now is.
+struct FrameDoing {
+    /// It plays something that can be heard (052).
+    var sound = false
+    /// The person typed into a field of it (052).
+    var typed = false
+    /// An element of it, or a film of its own, is full screen (112).
+    var full = false
 }
 
 /// What the adapter knows of one page that would keep its tab awake: which of its frames are
 /// playing sound, whether it was typed into, and what was last reported of it; and which of
-/// its frames the person paused from a window, and whether the core waits for a word (110).
-/// It is of the page: a commit starts it again.
+/// its frames the person paused from a window, and whether the core waits for a word (110);
+/// and which of its frames have something full screen (112). It is of the page: a commit
+/// starts it again.
 struct PageDoing {
     /// How long frames told to play again have to say what they then play, before the page
     /// is told of as it is (110).
@@ -136,6 +184,8 @@ struct PageDoing {
     private var playing: Set<String> = []
     /// The person typed into a field of the page, in whichever frame.
     private var typedInto = false
+    /// The frames that have something full screen (112), by the names they gave themselves.
+    private var full: Set<String> = []
     /// What the core was last told. A page that has just committed has none of it, as the
     /// core takes it (engine.proto).
     private var reported = WTPageActivityChanged()
@@ -147,14 +197,24 @@ struct PageDoing {
     private var owed = false
 
     /// A frame said what it is doing, all of it as it now is.
-    mutating func heard(frame: String, sound: Bool, typed: Bool) {
-        if sound {
+    mutating func heard(frame: String, saying doing: FrameDoing) {
+        if doing.sound {
             playing.insert(frame)
         } else {
             playing.remove(frame)
         }
         // What was typed stays typed for as long as the page is the tab's (052 D1).
-        typedInto = typedInto || typed
+        typedInto = typedInto || doing.typed
+        if doing.full {
+            full.insert(frame)
+        } else {
+            full.remove(frame)
+        }
+    }
+
+    /// The frames to tell to leave full screen (112): each that has something full screen.
+    var fullScreenFrames: [String] {
+        full.sorted()
     }
 
     /// The person paused what the page plays, from a window (110): the frames to tell, each
@@ -192,6 +252,7 @@ struct PageDoing {
         doing.playsSound = !playing.isEmpty
         doing.captures = Self.captures(camera: camera, microphone: microphone)
         doing.typedInto = typedInto
+        doing.fullScreen = !full.isEmpty
         guard doing != reported || owed else { return nil }
         owed = false
         reported = doing
@@ -202,5 +263,24 @@ struct PageDoing {
     /// held: the page has it still.
     static func captures(camera: WKMediaCaptureState, microphone: WKMediaCaptureState) -> Bool {
         camera != .none || microphone != .none
+    }
+}
+
+extension WebKitEngine {
+    /// What the core asks of what a page does: that its sound pause or play again (110), and
+    /// that it leave full screen (112). The adapter's script does each, in every frame of the
+    /// page it concerns, and what then is is said as what the page does.
+    func pageDoing(_ request: WTHostRequest.OneOf_Kind) -> WTHostResponse.OneOf_Kind {
+        switch request {
+        case let .webViewSound(sound):
+            guard let page = pages[sound.webViewID] else { return failure("webview.unknown") }
+            page.sound(pause: sound.pause)
+        case let .webViewLeaveFullScreen(leave):
+            guard let page = pages[leave.webViewID] else { return failure("webview.unknown") }
+            page.leaveFullScreen()
+        default:
+            return failure("host.unsupported")
+        }
+        return .ack(WTAck())
     }
 }

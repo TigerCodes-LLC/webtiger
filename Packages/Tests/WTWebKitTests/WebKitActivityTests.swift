@@ -196,36 +196,36 @@ final class WebKitActivityTests: AdapterTestCase {
 
     func testAPauseIsForEachFrameThatPlaysAndForNoOther() {
         var doing = PageDoing()
-        doing.heard(frame: "a", sound: true, typed: false)
-        doing.heard(frame: "b", sound: false, typed: true)
-        doing.heard(frame: "c", sound: true, typed: false)
+        doing.heard(frame: "a", saying: FrameDoing(sound: true, typed: false))
+        doing.heard(frame: "b", saying: FrameDoing(sound: false, typed: true))
+        doing.heard(frame: "c", saying: FrameDoing(sound: true, typed: false))
         XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, true)
         XCTAssertEqual(doing.pause(), ["a", "c"])
         // The frames say they play nothing now: the page plays nothing.
-        doing.heard(frame: "a", sound: false, typed: false)
-        doing.heard(frame: "c", sound: false, typed: false)
+        doing.heard(frame: "a", saying: FrameDoing(sound: false, typed: false))
+        doing.heard(frame: "c", saying: FrameDoing(sound: false, typed: false))
         let told = doing.news(camera: .none, microphone: .none)
         XCTAssertEqual(told?.playsSound, false)
         XCTAssertEqual(told?.typedInto, true)
         // One plays again by itself, and is paused again: each frame is told to play once.
-        doing.heard(frame: "a", sound: true, typed: false)
+        doing.heard(frame: "a", saying: FrameDoing(sound: true, typed: false))
         XCTAssertEqual(doing.pause(), ["a"])
         XCTAssertEqual(doing.play(), ["a", "c"])
     }
 
     func testAPlayIsForEachFrameThatWasPausedOnceAndTheWordAfterItIsSentWhateverItIs() {
         var doing = PageDoing()
-        doing.heard(frame: "a", sound: true, typed: false)
-        doing.heard(frame: "b", sound: true, typed: false)
+        doing.heard(frame: "a", saying: FrameDoing(sound: true, typed: false))
+        doing.heard(frame: "b", saying: FrameDoing(sound: true, typed: false))
         XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, true)
         XCTAssertEqual(doing.pause(), ["a", "b"])
-        doing.heard(frame: "a", sound: false, typed: false)
-        doing.heard(frame: "b", sound: false, typed: false)
+        doing.heard(frame: "a", saying: FrameDoing(sound: false, typed: false))
+        doing.heard(frame: "b", saying: FrameDoing(sound: false, typed: false))
         XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, false)
         XCTAssertEqual(doing.play(), ["a", "b"])
         // Neither would play: one says it plays nothing, which the core was told before, and
         // is told again, once.
-        doing.heard(frame: "a", sound: false, typed: false)
+        doing.heard(frame: "a", saying: FrameDoing(sound: false, typed: false))
         XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, false)
         XCTAssertNil(doing.news(camera: .none, microphone: .none))
         // Played again with nothing paused since: no frame is told, and the page is told of as
@@ -237,20 +237,20 @@ final class WebKitActivityTests: AdapterTestCase {
 
     func testAFrameThatPlaysAgainByItselfIsPlayingAndIsStillToldToPlay() {
         var doing = PageDoing()
-        doing.heard(frame: "a", sound: true, typed: false)
+        doing.heard(frame: "a", saying: FrameDoing(sound: true, typed: false))
         XCTAssertEqual(doing.pause(), ["a"])
-        doing.heard(frame: "a", sound: false, typed: false)
-        doing.heard(frame: "a", sound: true, typed: false)
+        doing.heard(frame: "a", saying: FrameDoing(sound: false, typed: false))
+        doing.heard(frame: "a", saying: FrameDoing(sound: true, typed: false))
         XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, true)
         // What it plays plays already: told to play, it says so again, and the core is told.
         XCTAssertEqual(doing.play(), ["a"])
-        doing.heard(frame: "a", sound: true, typed: false)
+        doing.heard(frame: "a", saying: FrameDoing(sound: true, typed: false))
         XCTAssertEqual(doing.news(camera: .none, microphone: .none)?.playsSound, true)
     }
 
     func testACommitForgetsWhatWasPausedAndTheWordTheCoreWaitedFor() {
         var doing = PageDoing()
-        doing.heard(frame: "a", sound: true, typed: false)
+        doing.heard(frame: "a", saying: FrameDoing(sound: true, typed: false))
         XCTAssertEqual(doing.pause(), ["a"])
         doing.committed()
         XCTAssertEqual(doing.play(), [], "a frame of the page before is not told to play")
@@ -440,19 +440,19 @@ final class WebKitActivityTests: AdapterTestCase {
     func testWhatIsToldIsAllThatIsKnownAndOnlyWhenItChanges() {
         var doing = PageDoing()
         XCTAssertNil(doing.news(camera: .none, microphone: .none), "a page that does nothing has nothing to tell")
-        doing.heard(frame: "a", sound: true, typed: false)
+        doing.heard(frame: "a", saying: FrameDoing(sound: true, typed: false))
         var told = doing.news(camera: .none, microphone: .none)
         XCTAssertEqual(told?.playsSound, true)
         XCTAssertEqual(told?.typedInto, false)
         XCTAssertNil(doing.news(camera: .none, microphone: .none), "said once")
         // Another frame plays too, and the first stops: the page plays still.
-        doing.heard(frame: "b", sound: true, typed: true)
+        doing.heard(frame: "b", saying: FrameDoing(sound: true, typed: true))
         told = doing.news(camera: .none, microphone: .none)
         XCTAssertEqual(told?.typedInto, true)
-        doing.heard(frame: "a", sound: false, typed: false)
+        doing.heard(frame: "a", saying: FrameDoing(sound: false, typed: false))
         XCTAssertNil(doing.news(camera: .none, microphone: .none), "one frame's sound is the page's")
         // The last stops: no sound; what was typed is typed still, whichever frame it was in.
-        doing.heard(frame: "b", sound: false, typed: false)
+        doing.heard(frame: "b", saying: FrameDoing(sound: false, typed: false))
         told = doing.news(camera: .none, microphone: .none)
         XCTAssertEqual(told?.playsSound, false)
         XCTAssertEqual(told?.typedInto, true)
