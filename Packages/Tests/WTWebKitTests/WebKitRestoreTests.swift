@@ -14,6 +14,8 @@ final class WebKitRestoreTests: XCTestCase {
         XCTAssertNotEqual(site.port, 0, "the loopback site is listening")
         await WebKitWarmUp.run(loading: site.url("/"), titled: "Home")
         XCTAssertTrue(WebKitWarmUp.started, "WebKit loaded nothing from the loopback site in eight minutes: no test here can pass")
+        // Each test's store is kept on disk: one of the process's login sets (`LoginSetsMade`).
+        LoginSetsMade.one()
     }
 
     override func tearDown() async throws {

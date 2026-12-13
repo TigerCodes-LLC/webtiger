@@ -105,8 +105,18 @@ run_budgets() {
 
 run_unit() {
   ensure_core mac
-  step "unit (macOS)"
-  (cd Packages && swift test 2>&1 | xcbeautify --quiet --renderer terminal)
+  # The adapter suite in three processes, each with a WebKit network process of its own: one
+  # process of it can make only so many login sets (`LoginSetsMade`, in the suite's
+  # AdapterTestCase.swift, says why). The first part has the adapter suite's classes to WebKitM
+  # and the package's other tests. Every part runs, whatever an earlier one's end.
+  local failed=0
+  step "unit (macOS): the package's tests, and the adapter suite's classes to WebKitM"
+  (cd Packages && swift test --skip 'WTWebKitTests\.WebKit[N-Z]' 2>&1 | xcbeautify --quiet --renderer terminal) || failed=1
+  step "unit (macOS): the adapter suite's classes from WebKitN to WebKitR"
+  (cd Packages && swift test --filter 'WTWebKitTests\.WebKit[N-R]' 2>&1 | xcbeautify --quiet --renderer terminal) || failed=1
+  step "unit (macOS): the adapter suite's classes from WebKitS"
+  (cd Packages && swift test --filter 'WTWebKitTests\.WebKit[S-Z]' 2>&1 | xcbeautify --quiet --renderer terminal) || failed=1
+  return "$failed"
 }
 
 run_ios() {

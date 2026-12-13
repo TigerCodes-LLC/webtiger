@@ -6,6 +6,29 @@ import WTCoreClient
 import WTWebKit
 import XCTest
 
+/// How many login sets one process of the adapter suite makes, kept on disk or not. On a Mac,
+/// WebKit's network process, which every web view of a process shares, keeps the rights to a
+/// kept login set's folders for as long as it runs; holding too many, it refuses every store's
+/// folders, and from then on no page can keep a cookie or anything else, and a test of what
+/// pages keep learns nothing. A run of the whole suite in one process came to that at about its
+/// two hundredth (2026-12-13), and its tests of cookies and storage failed. So one process makes
+/// no more than `most`, and `Tools/test.sh unit` runs the suite in parts. The iPhone
+/// simulator's network process refused nothing in a run of the whole suite.
+@MainActor
+enum LoginSetsMade {
+    static let most = 150
+    private(set) static var count = 0
+
+    /// One more made; the test that makes one too many fails, and says why.
+    static func one(file: StaticString = #filePath, line: UInt = #line) {
+        count += 1
+        #if os(macOS)
+            let why = "more login sets in one process than WebKit keeps folders for: run the suite in more parts (Tools/test.sh unit)"
+            XCTAssertLessThanOrEqual(count, most, why, file: file, line: line)
+        #endif
+    }
+}
+
 @MainActor
 class AdapterTestCase: XCTestCase {
     // XCTest makes a new instance of the case for every test, so these are each test's own.
@@ -37,7 +60,14 @@ class AdapterTestCase: XCTestCase {
 
     // MARK: Helpers
 
+    /// A login set kept in memory, of the test's own: there is nothing of it to delete.
+    private func ephemeralLoginSet() -> UUID {
+        LoginSetsMade.one()
+        return UUID()
+    }
+
     func newLoginSet() -> UUID {
+        LoginSetsMade.one()
         let id = UUID()
         loginSets.append(id)
         return id
@@ -56,7 +86,7 @@ class AdapterTestCase: XCTestCase {
         create.engine = kind
         create.globalPrivacyControl = privacySignal
         // A login set a test did not name is one of its own, deleted with the others.
-        let loginSet = loginSet ?? (ephemeral ? UUID() : newLoginSet())
+        let loginSet = loginSet ?? (ephemeral ? ephemeralLoginSet() : newLoginSet())
         create.loginSet.id = loginSet.uuidString.lowercased()
         create.loginSet.ephemeral = ephemeral
         let answer = await engine.answer(.webViewCreate(create))
