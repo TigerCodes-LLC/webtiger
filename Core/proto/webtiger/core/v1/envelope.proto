@@ -1,6 +1,6 @@
 // WebTiger Core ↔ shell contract (docs/features/000-master-plan.md §5.5,
 // docs/features/001-foundations.md §4).
-// Contract version: 1.97 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
+// Contract version: 1.98 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
 //   1.1  Tabs: OpenTab, CloseTab, ActivateTab, TabOpened; WindowSnapshot.tabs.
 //   1.2  A page that asks for a new window: NewWindowRequested, CloseRequested;
 //        web view ids with their top bit set are the shell's.
@@ -230,6 +230,9 @@ message Request {
     PlaySound play_sound = 97;
     // Since 1.96
     PictureInPicture picture_in_picture = 98;
+    // Since 1.98
+    QuerySites query_sites = 99;
+    OpenSite open_site = 100;
   }
 }
 
@@ -286,6 +289,9 @@ message Response {
     // Since 1.89
     QuickWindowOpened quick_window_opened = 29;
     QuickWindowMoved quick_window_moved = 30;
+    // Since 1.98
+    SitesPage sites_page = 31;
+    SiteOpened site_opened = 32;
   }
 }
 

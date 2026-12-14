@@ -10,6 +10,7 @@ use rusqlite::params;
 use wt_core::{LoginSetId, SpaceId, Timestamp, Uuid};
 
 use crate::archive::MAX_ARCHIVED;
+use crate::session::remember_site_key;
 use crate::space_gone::next_space_id;
 use crate::{SavedGroup, SavedTab, Space, Store, StoreError};
 
@@ -133,8 +134,8 @@ impl Store {
                 }
                 let mut tab = transaction
                     .prepare_cached(
-                        "INSERT INTO tab (window, space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place) \
-                         VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                        "INSERT INTO tab (window, space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, site_key) \
+                         VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
                     )
                     .map_err(|_| StoreError::Query)?;
                 for (position, one) in imported.tabs.iter().enumerate() {
@@ -152,9 +153,21 @@ impl Store {
                         one.shown_at,
                         one.state,
                         one.split,
-                        one.split_place
+                        one.split_place,
+                        one.site_key
                     ])
                     .map_err(|_| StoreError::Query)?;
+                }
+                // Its Sites' keys are the core's, given as it planned the
+                // import (113): none is given again.
+                if let Some(largest) = imported
+                    .tabs
+                    .iter()
+                    .map(|one| one.site_key)
+                    .max()
+                    .filter(|key| *key > 0)
+                {
+                    remember_site_key(&transaction, largest).map_err(|_| StoreError::Query)?;
                 }
                 // What its Archive lists (086): the newest an Archive keeps,
                 // the oldest of them first.
@@ -219,6 +232,7 @@ mod tests {
             split: 0,
             split_place: 0,
             split_share: 0,
+            site_key: 0,
         }
     }
 
@@ -244,6 +258,32 @@ mod tests {
             title: title.to_owned(),
             tidied_at: at,
         }
+    }
+
+    #[test]
+    fn an_imported_sites_key_is_kept_with_it_and_none_is_given_again() {
+        let mut store = Store::open_in_memory().unwrap();
+        let mut mail = site("https://mail.example.com/", "Mail", 0, false);
+        mail.site_key = 12;
+        let mut board = site("https://board.example.com/", "Board", 0, false);
+        board.site_key = 11;
+        let made = store
+            .import_spaces(
+                &[imported(
+                    "Work",
+                    ImportedLogins::Own(Uuid::from_bytes([1; 16])),
+                    vec![board.clone(), mail.clone()],
+                )],
+                &[],
+                Timestamp(1_000),
+            )
+            .unwrap();
+
+        assert_eq!(store.saved_tabs(1, made[0].id).unwrap(), [board, mail]);
+        assert_eq!(store.last_site_key().unwrap(), 12);
+        // Gone with its Space, 12 is had still (088).
+        store.delete_space(made[0].id, &[]).unwrap();
+        assert_eq!(store.last_site_key().unwrap(), 12);
     }
 
     #[test]

@@ -350,6 +350,7 @@ mod tests {
             split: 0,
             split_place: 0,
             split_share: 0,
+            site_key: 0,
         };
         store
             .save_tabs(1, made.id, std::slice::from_ref(&kept))

@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use crate::StoreError;
 
 /// The version this build's store is at.
-pub const SCHEMA_VERSION: u32 = 24;
+pub const SCHEMA_VERSION: u32 = 25;
 
 /// The migrations, in order: `MIGRATIONS[n]` takes version `n` to `n + 1`.
 const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
@@ -309,11 +309,32 @@ const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
          SELECT 1, space_id, position, kind, name, colour, shut FROM node;
      DROP TABLE node;
      ALTER TABLE kept_node RENAME TO node;",
+    // 25 (W7, 113): a Site's key. A Site is named outside the app by a
+    // number of the core's that it keeps for as long as it is a Site, and
+    // that no other Site is ever given: each Site there is has one, from
+    // one, in the order of the windows, of their Spaces' numbers and of
+    // their rows, and the setting that remembers the largest a Site has had
+    // has the largest of them. Nought for a tab that is no Site.
+    "ALTER TABLE tab ADD COLUMN site_key INTEGER NOT NULL DEFAULT 0;
+     UPDATE tab SET site_key = (
+         SELECT COUNT(*) FROM tab AS before
+         WHERE before.site_home <> ''
+           AND (before.window, before.space_id, before.position)
+               <= (tab.window, tab.space_id, tab.position))
+     WHERE site_home <> '';
+     INSERT INTO setting (key, value)
+         SELECT 'site.last', CAST(largest AS TEXT)
+         FROM (SELECT MAX(site_key) AS largest FROM tab)
+         WHERE largest > 0
+         ON CONFLICT (key) DO UPDATE SET value =
+             CAST(MAX(CAST(value AS INTEGER), CAST(excluded.value AS INTEGER)) AS TEXT);",
 ];
 
 /// For a test that makes a store of an older version from one of this
 /// version (096): undoes migration 24, whose key on the tabs and Groups
 /// cannot be dropped as a column is. The first window's are what there was.
+/// Migration 25 goes with it: the tabs are made again without a Site's key
+/// (113), and the largest key there has been is forgotten.
 #[cfg(test)]
 pub(crate) fn undo_24(old: &Connection) {
     old.execute_batch(UNDO_24).unwrap();
@@ -353,7 +374,8 @@ const UNDO_24: &str = "CREATE TABLE tab_23 (
      DROP TABLE node;
      ALTER TABLE node_23 RENAME TO node;
      INSERT INTO setting (key, value) SELECT 'session.space', CAST(space_id AS TEXT) FROM kept_window WHERE window = 1 AND space_id <> 0;
-     DROP TABLE kept_window; ";
+     DROP TABLE kept_window;
+     DELETE FROM setting WHERE key = 'site.last'; ";
 
 pub(crate) fn version(connection: &Connection) -> Result<u32, StoreError> {
     connection

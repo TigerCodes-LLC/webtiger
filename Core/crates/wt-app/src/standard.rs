@@ -36,6 +36,7 @@ fn site(space: usize, number: usize, group: u32, favourite: bool) -> SavedTab {
         split: 0,
         split_place: 0,
         split_share: 0,
+        site_key: 0,
         url,
     }
 }
@@ -60,6 +61,7 @@ fn tab(space: usize, number: usize) -> SavedTab {
         split: 0,
         split_place: 0,
         split_share: 0,
+        site_key: 0,
     }
 }
 
@@ -120,8 +122,15 @@ pub(crate) fn make(
             shut: false,
         })
         .collect();
+    // Its Sites' keys (113): from one, in the order they are written, as
+    // the core gives them as they are kept.
+    let mut key = 0_i64;
     for (number, space) in spaces.iter().enumerate() {
         let mut tabs = row(number);
+        for site in tabs.iter_mut().filter(|tab| !tab.home.is_empty()) {
+            key = key.saturating_add(1);
+            site.site_key = key;
+        }
         if number == 0
             && let (Some(front), Some(last)) = (front, tabs.last_mut())
         {

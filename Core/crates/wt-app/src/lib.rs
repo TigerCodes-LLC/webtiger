@@ -40,6 +40,7 @@ mod print;
 mod quick_window;
 mod search;
 mod signin;
+mod sites;
 mod space_data;
 mod space_gone;
 mod spaces;

@@ -3,7 +3,7 @@
 //! window that is not private is kept (096), each by a key that orders the
 //! kept windows and names its tabs and Groups.
 
-use rusqlite::params;
+use rusqlite::{Connection, params};
 use wt_core::SpaceId;
 
 use crate::{Store, StoreError};
@@ -43,6 +43,24 @@ pub struct SavedTab {
     /// a tab of none, and for one kept before a split had shares: an even
     /// share.
     pub split_share: u32,
+    /// The Site's key (113): a number of the core's that names it outside
+    /// the app, kept with it for as long as it is a Site and never given to
+    /// another. Nought for a tab that is no Site.
+    pub site_key: i64,
+}
+
+/// The setting that remembers the largest key a Site has had (113): a key
+/// whose Site is gone is not given again.
+const LAST_SITE_KEY: &str = "site.last";
+
+/// Remembers that a Site has had `key` (113), where it is the largest yet.
+pub(crate) fn remember_site_key(connection: &Connection, key: i64) -> rusqlite::Result<usize> {
+    connection.execute(
+        "INSERT INTO setting (key, value) VALUES (?1, ?2) \
+         ON CONFLICT (key) DO UPDATE SET value = \
+         CAST(MAX(CAST(value AS INTEGER), CAST(excluded.value AS INTEGER)) AS TEXT)",
+        params![LAST_SITE_KEY, key.to_string()],
+    )
 }
 
 /// A Group as it is kept between runs (041).
@@ -160,8 +178,8 @@ impl Store {
         {
             let mut insert = transaction
                 .prepare_cached(
-                    "INSERT INTO tab (window, space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, split_share) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                    "INSERT INTO tab (window, space_id, position, url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, split_share, site_key) \
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
                 )
                 .map_err(|_| StoreError::Query)?;
             for (position, tab) in tabs.iter().enumerate() {
@@ -182,12 +200,40 @@ impl Store {
                         tab.state,
                         tab.split,
                         tab.split_place,
-                        tab.split_share
+                        tab.split_share,
+                        tab.site_key
                     ])
                     .map_err(|_| StoreError::Query)?;
             }
         }
+        // A key written is one no other Site is given (113), whatever
+        // becomes of its own.
+        if let Some(largest) = tabs
+            .iter()
+            .map(|tab| tab.site_key)
+            .max()
+            .filter(|key| *key > 0)
+        {
+            remember_site_key(&transaction, largest).map_err(|_| StoreError::Query)?;
+        }
         transaction.commit().map_err(|_| StoreError::Query)
+    }
+
+    /// The largest key a Site has had (113): of the Sites kept, and of those
+    /// that are gone, which the store remembers. Nought where none has had
+    /// one.
+    ///
+    /// # Errors
+    /// `Query` when the database refuses.
+    pub fn last_site_key(&self) -> Result<i64, StoreError> {
+        self.connection
+            .query_row(
+                "SELECT MAX(COALESCE((SELECT MAX(site_key) FROM tab), 0), \
+                            COALESCE((SELECT CAST(value AS INTEGER) FROM setting WHERE key = ?1), 0))",
+                params![LAST_SITE_KEY],
+                |row| row.get(0),
+            )
+            .map_err(|_| StoreError::Query)
     }
 
     /// The saved tabs a kept window has of a Space, in their order. None
@@ -200,7 +246,7 @@ impl Store {
         let mut statement = self
             .connection
             .prepare_cached(
-                "SELECT url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, split_share FROM tab \
+                "SELECT url, title, front, site_home, site_name, site_group, favourite, shown_at, state_id, split, split_place, split_share, site_key FROM tab \
                  WHERE window = ?1 AND space_id = ?2 ORDER BY position",
             )
             .map_err(|_| StoreError::Query)?;
@@ -219,6 +265,7 @@ impl Store {
                     split: row.get(9)?,
                     split_place: row.get(10)?,
                     split_share: row.get(11)?,
+                    site_key: row.get(12)?,
                 })
             })
             .and_then(Iterator::collect)
@@ -322,6 +369,7 @@ mod tests {
             split: 0,
             split_place: 0,
             split_share: 0,
+            site_key: 0,
         }
     }
 
@@ -331,6 +379,155 @@ mod tests {
             tab("https://example.org/a", "Another Place", true),
             tab("", "", false),
         ]
+    }
+
+    /// The tab made a Site (039), at its own address, with `key` (113).
+    fn site(mut tab: SavedTab, key: i64) -> SavedTab {
+        tab.home.clone_from(&tab.url);
+        tab.name.clone_from(&tab.title);
+        tab.site_key = key;
+        tab
+    }
+
+    #[test]
+    fn a_sites_key_is_kept_with_it_and_the_largest_a_site_has_had_is_remembered() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("webtiger.sqlite");
+        let mut store = Store::open(&path).unwrap();
+        let space = store.default_space(MINE, Timestamp(1)).unwrap().id;
+        // No Site has had one.
+        assert_eq!(store.last_site_key().unwrap(), 0);
+        let mut tabs = three();
+        tabs[0] = site(tabs[0].clone(), 7);
+        tabs[1] = site(tabs[1].clone(), 3);
+        store.save_tabs(1, space, &tabs).unwrap();
+        assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
+        assert_eq!(store.last_site_key().unwrap(), 7);
+        drop(store);
+
+        // After a restart, as they were.
+        let mut store = Store::open(&path).unwrap();
+        assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
+        assert_eq!(store.last_site_key().unwrap(), 7);
+        // The Site of 7 is let go, and the row written without it: 7 has
+        // been had still.
+        tabs[0] = tab(&tabs[0].url, &tabs[0].title, false);
+        store.save_tabs(1, space, &tabs).unwrap();
+        assert_eq!(store.last_site_key().unwrap(), 7);
+        // Another window's Site of 9, and that window forgotten (096): 9 has
+        // been had.
+        store
+            .save_tabs(
+                2,
+                space,
+                &[site(tab("https://example.net/", "Net", true), 9)],
+            )
+            .unwrap();
+        assert_eq!(store.last_site_key().unwrap(), 9);
+        store.forget_window(2).unwrap();
+        assert_eq!(store.saved_tabs(2, space).unwrap(), []);
+        assert_eq!(store.last_site_key().unwrap(), 9);
+        // A row written with smaller keys does not make the largest smaller.
+        store
+            .save_tabs(
+                1,
+                space,
+                &[site(tab("https://example.com/", "Example", true), 2)],
+            )
+            .unwrap();
+        assert_eq!(store.last_site_key().unwrap(), 9);
+        drop(store);
+        let store = Store::open(&path).unwrap();
+        assert_eq!(store.last_site_key().unwrap(), 9);
+    }
+
+    #[test]
+    fn a_store_from_before_keys_gives_each_site_one_in_order_and_remembers_the_largest() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("webtiger.sqlite");
+        let mut store = Store::open(&path).unwrap();
+        let space = store.default_space(MINE, Timestamp(1)).unwrap().id;
+        store
+            .connection
+            .execute(
+                "INSERT INTO space (name, position, login_set_id, created_at) VALUES ('Work', 1, ?1, 1)",
+                params![MINE.as_bytes().as_slice()],
+            )
+            .unwrap();
+        let work = SpaceId(u64::try_from(store.connection.last_insert_rowid()).unwrap());
+        // Two windows (096): the second's Site, the first's of Work, the
+        // first's two of its first Space, written in no order of theirs.
+        let second = [site(tab("https://example.net/", "Net", true), 0)];
+        let work_tabs = [
+            tab("https://work.example.com/a", "A", false),
+            site(tab("https://work.example.com/", "Work", true), 0),
+        ];
+        let mut first = three();
+        first[1] = site(first[1].clone(), 0);
+        first[0] = site(first[0].clone(), 0);
+        store.save_tabs(2, space, &second).unwrap();
+        store.save_tabs(1, work, &work_tabs).unwrap();
+        store.save_tabs(1, space, &first).unwrap();
+        drop(store);
+
+        // The same store put back to version 24, what 096 left.
+        let old = Connection::open(&path).unwrap();
+        old.execute_batch("ALTER TABLE tab DROP COLUMN site_key; PRAGMA user_version = 24;")
+            .unwrap();
+        drop(old);
+        let store = Store::open(&path).unwrap();
+        assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);
+
+        // Each Site has a key, from one, in the order of the windows, their
+        // Spaces and their rows; a tab that is no Site has none.
+        let keys = |window: u32, of: SpaceId| -> Vec<i64> {
+            store
+                .saved_tabs(window, of)
+                .unwrap()
+                .iter()
+                .map(|tab| tab.site_key)
+                .collect()
+        };
+        assert!(space.get() < work.get());
+        assert_eq!(keys(1, space), [1, 2, 0]);
+        assert_eq!(keys(1, work), [0, 3]);
+        assert_eq!(keys(2, space), [4]);
+        assert_eq!(store.last_site_key().unwrap(), 4);
+        // And the largest is remembered, not only counted: the second
+        // window's Site gone, 4 is had still.
+        drop(store);
+        let mut store = Store::open(&path).unwrap();
+        store.forget_window(2).unwrap();
+        assert_eq!(store.last_site_key().unwrap(), 4);
+    }
+
+    #[test]
+    fn a_store_from_before_keys_with_no_site_remembers_none() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("webtiger.sqlite");
+        let mut store = Store::open(&path).unwrap();
+        let space = store.default_space(MINE, Timestamp(1)).unwrap().id;
+        store.save_tabs(1, space, &three()).unwrap();
+        drop(store);
+        let old = Connection::open(&path).unwrap();
+        old.execute_batch("ALTER TABLE tab DROP COLUMN site_key; PRAGMA user_version = 24;")
+            .unwrap();
+        drop(old);
+
+        let store = Store::open(&path).unwrap();
+
+        assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);
+        assert_eq!(store.saved_tabs(1, space).unwrap(), three());
+        assert_eq!(store.last_site_key().unwrap(), 0);
+        let remembered: i64 = store
+            .connection
+            .query_row(
+                "SELECT COUNT(*) FROM setting WHERE key = 'site.last'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(remembered, 0);
     }
 
     #[test]
@@ -694,6 +891,8 @@ mod tests {
 
         assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);
         assert_eq!(store.saved_groups(1, made.id).unwrap(), []);
+        // With the key the store's migration gives a Site (113).
+        tabs[0].site_key = 1;
         assert_eq!(
             store.saved_tabs(1, made.id).unwrap(),
             tabs,
@@ -748,6 +947,9 @@ mod tests {
         let mut store = Store::open(&path).unwrap();
         assert_eq!(store.schema_version().unwrap(), crate::SCHEMA_VERSION);
         tabs[0].favourite = false;
+        // With the keys the store's migration gives the Sites (113).
+        tabs[0].site_key = 1;
+        tabs[1].site_key = 2;
         assert_eq!(store.saved_tabs(1, space).unwrap(), tabs);
         // And one can be kept in it now.
         tabs[1].favourite = true;

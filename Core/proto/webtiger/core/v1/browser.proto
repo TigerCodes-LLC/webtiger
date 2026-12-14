@@ -2190,3 +2190,43 @@ message SavePageAsPdf {
   uint64 tab_id = 1;
   uint64 download_id = 2;
 }
+
+// Sites in the system's search (113). Since 1.98.
+
+// Asks for every Site, for a shell to put in the system's search: of each
+// kept window (096), open or waiting for one, in their order, the Sites of
+// each Space in the Spaces' order, a Space put away (061) among them, each
+// Space's in its row's order. A private window keeps none. Answered with
+// SitesPage.
+message QuerySites {}
+
+message SitesPage {
+  repeated SiteEntry sites = 1;
+}
+
+// A Site, as QuerySites lists it.
+message SiteEntry {
+  // What names it outside the app: given when the tab became a Site, kept
+  // with it wherever it goes and across a quit, and never another Site's.
+  uint64 site_key = 1;
+  // What it is called while it is asleep (039).
+  string name = 2 [(wt.redact) = true];
+  // Its home: where it wakes.
+  string home = 3 [(wt.redact) = true];
+  uint64 space_id = 4;
+}
+
+// Shows a Site by its key, as it is picked in the system's search: the open
+// window whose row holds it shows its Space, as SwitchSpace shows one, and
+// the Site comes in front, as ActivateTab brings a tab (asleep, it wakes at
+// its home). Answered with SiteOpened. Refused, changing nothing:
+// "site.unknown" for a key no Site has, and for one of a kept window that
+// no window is yet.
+message OpenSite {
+  uint64 site_key = 1;
+}
+
+// The window that shows the Site asked for, for the shell to bring forward.
+message SiteOpened {
+  uint64 window_id = 1;
+}

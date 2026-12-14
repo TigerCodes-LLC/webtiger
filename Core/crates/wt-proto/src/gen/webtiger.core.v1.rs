@@ -2730,6 +2730,51 @@ pub struct SavePageAsPdf {
     #[prost(uint64, tag = "2")]
     pub download_id: u64,
 }
+/// Asks for every Site, for a shell to put in the system's search: of each
+/// kept window (096), open or waiting for one, in their order, the Sites of
+/// each Space in the Spaces' order, a Space put away (061) among them, each
+/// Space's in its row's order. A private window keeps none. Answered with
+/// SitesPage.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct QuerySites {}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SitesPage {
+    #[prost(message, repeated, tag = "1")]
+    pub sites: ::prost::alloc::vec::Vec<SiteEntry>,
+}
+/// A Site, as QuerySites lists it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SiteEntry {
+    /// What names it outside the app: given when the tab became a Site, kept
+    /// with it wherever it goes and across a quit, and never another Site's.
+    #[prost(uint64, tag = "1")]
+    pub site_key: u64,
+    /// What it is called while it is asleep (039).
+    #[prost(string, tag = "2")]
+    pub name: ::prost::alloc::string::String,
+    /// Its home: where it wakes.
+    #[prost(string, tag = "3")]
+    pub home: ::prost::alloc::string::String,
+    #[prost(uint64, tag = "4")]
+    pub space_id: u64,
+}
+/// Shows a Site by its key, as it is picked in the system's search: the open
+/// window whose row holds it shows its Space, as SwitchSpace shows one, and
+/// the Site comes in front, as ActivateTab brings a tab (asleep, it wakes at
+/// its home). Answered with SiteOpened. Refused, changing nothing:
+/// "site.unknown" for a key no Site has, and for one of a kept window that
+/// no window is yet.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OpenSite {
+    #[prost(uint64, tag = "1")]
+    pub site_key: u64,
+}
+/// The window that shows the Site asked for, for the shell to bring forward.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SiteOpened {
+    #[prost(uint64, tag = "1")]
+    pub window_id: u64,
+}
 /// The layout of a window (043). Since 1.33.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -4598,7 +4643,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4857,6 +4902,11 @@ pub mod request {
         /// Since 1.96
         #[prost(message, tag = "98")]
         PictureInPicture(super::PictureInPicture),
+        /// Since 1.98
+        #[prost(message, tag = "99")]
+        QuerySites(super::QuerySites),
+        #[prost(message, tag = "100")]
+        OpenSite(super::OpenSite),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.
@@ -4864,7 +4914,7 @@ pub mod request {
 pub struct Response {
     #[prost(
         oneof = "response::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32"
     )]
     pub kind: ::core::option::Option<response::Kind>,
 }
@@ -4952,6 +5002,11 @@ pub mod response {
         QuickWindowOpened(super::QuickWindowOpened),
         #[prost(message, tag = "30")]
         QuickWindowMoved(super::QuickWindowMoved),
+        /// Since 1.98
+        #[prost(message, tag = "31")]
+        SitesPage(super::SitesPage),
+        #[prost(message, tag = "32")]
+        SiteOpened(super::SiteOpened),
     }
 }
 /// Core → shell, unasked.

@@ -261,6 +261,7 @@ fn site(address: String, written: &str) -> SavedTab {
         split: 0,
         split_place: 0,
         split_share: 0,
+        site_key: 0,
     }
 }
 
@@ -387,6 +388,7 @@ fn planned(space: &ImportSpace, now: Timestamp, left_out: &mut LeftOut) -> Plann
             split: 0,
             split_place: 0,
             split_share: 0,
+            site_key: 0,
         });
     }
     // No longer than a row may be (D7): what is past it is left out, the
@@ -415,6 +417,7 @@ fn planned(space: &ImportSpace, now: Timestamp, left_out: &mut LeftOut) -> Plann
         split: 0,
         split_place: 0,
         split_share: 0,
+        site_key: 0,
     });
     let icon = match &space.icon {
         ImportIcon::Emoji(emoji) => space_icon(emoji).unwrap_or(""),
@@ -670,16 +673,19 @@ impl App {
                 .colour
                 .unwrap_or_else(|| next_space_colour(colours.iter().copied()));
             colours.push(colour);
+            // Its Sites are given their keys (113), as a tab kept is.
+            let mut row = space.row.clone();
+            self.state.borrow_mut().give_site_keys(&mut row);
             spaces.push(ImportedSpace {
                 name: space.name.clone(),
                 colour: colour.to_owned(),
                 icon: space.icon.to_owned(),
                 logins,
                 groups: space.groups.clone(),
-                tabs: space.row.clone(),
+                tabs: row.clone(),
                 archive: space.archive.clone(),
             });
-            rows.push((space.row.clone(), space.groups.clone()));
+            rows.push((row, space.groups.clone()));
         }
         let made = self
             .store

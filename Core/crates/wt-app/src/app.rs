@@ -230,6 +230,13 @@ impl App {
         state.https_first_fake_host = options.https_first_fake_host;
         state.picture_engines = options.picture_engines.clone();
         state.layout = crate::layout::kept(&store.borrow());
+        // The Sites' keys go on from the largest one has had (113).
+        state.last_site_key = store
+            .borrow()
+            .last_site_key()
+            .ok()
+            .and_then(|key| u64::try_from(key).ok())
+            .unwrap_or(0);
         for (space, count) in closed {
             state.set_closed_tabs(space, count);
         }
@@ -328,6 +335,8 @@ impl App {
             request::Kind::PauseSound(pause) => self.pause_sound(&pause),
             request::Kind::PlaySound(play) => self.play_sound(&play),
             request::Kind::PictureInPicture(ask) => self.picture_in_picture(&ask),
+            request::Kind::QuerySites(_) => answer(Ok(self.query_sites())),
+            request::Kind::OpenSite(open) => self.open_site(&open),
             request::Kind::QuerySpaces(_) => answer(Ok(self.query_spaces())),
             request::Kind::CreateSpace(create) => answer(self.create_space(&create)),
             request::Kind::RenameSpace(rename) => answer(self.rename_space(&rename)),
@@ -1015,6 +1024,7 @@ impl App {
             split: 0,
             split_place: 0,
             split_share: 0,
+            site_key: 0,
         };
         let reopened = self
             .state

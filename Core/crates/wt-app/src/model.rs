@@ -14,8 +14,8 @@ use wt_proto::v1::{
     AddressView, AwakePage, AwakeTab, DialogKind, DialogPrompt, DownloadPrompt, EngineKind,
     FindView, FullScreenView, GroupSummary, IconNamed, KeepAwake, Layout, LoadState,
     NavigationFailed, PagePicture, Pane, PermissionKind, PermissionPrompt, PictureView,
-    PlayingView, PromptView, ShareView, SignInPrompt, TabSummary, TabView, WindowSnapshot,
-    ZoomView, address_view, engine_event, prompt_view,
+    PlayingView, PromptView, ShareView, SignInPrompt, SiteEntry, TabSummary, TabView,
+    WindowSnapshot, ZoomView, address_view, engine_event, prompt_view,
 };
 use wt_store::{SavedGroup, SavedTab, Space};
 
@@ -535,6 +535,34 @@ pub(crate) struct Sleeper {
 struct Site {
     home: Address,
     name: String,
+    /// Its key (113): what names it outside the app. Given when the tab
+    /// became a Site, kept with it wherever it goes and across a quit, and
+    /// never given to another. Nought only for one a store kept without.
+    key: u64,
+}
+
+/// Whether a kept home is one a Site comes back with (039): an address of
+/// the web's. A home that is none (a store that was meddled with) is no
+/// home, and its tab no Site.
+fn web_home(text: &str) -> bool {
+    Address::parse(text)
+        .ok()
+        .is_some_and(|address| matches!(address.scheme(), "http" | "https"))
+}
+
+/// The Sites of what a window keeps of a Space (113), in its order: each
+/// with a home of the web's and a key.
+fn list_saved(saved: &[SavedTab], space: SpaceId, listed: &mut Vec<SiteEntry>) {
+    for one in saved.iter().filter(|one| web_home(&one.home)) {
+        if let Ok(key @ 1..) = u64::try_from(one.site_key) {
+            listed.push(SiteEntry {
+                site_key: key,
+                name: one.name.clone(),
+                home: one.home.clone(),
+                space_id: space.get(),
+            });
+        }
+    }
 }
 
 /// The visit a tab's page is in the store, and what has been written of it.
@@ -679,6 +707,7 @@ impl Tab {
         tab.site = web(&saved.home).map(|home| Site {
             home,
             name: saved.name.clone(),
+            key: u64::try_from(saved.site_key).unwrap_or(0),
         });
         let Some(address) = web(&saved.url) else {
             // A Site is never an empty tab: with nowhere kept, it is at home.
@@ -803,6 +832,10 @@ impl Tab {
         let (home, name) = self.site.as_ref().map_or_else(Default::default, |site| {
             (site.home.as_str().to_owned(), site.name.clone())
         });
+        let site_key = self
+            .site
+            .as_ref()
+            .map_or(0, |site| i64::try_from(site.key).unwrap_or(0));
         // A Site that is not in front comes back asleep at its home (039):
         // a quit closes it, as closing it does.
         if !front && !home.is_empty() {
@@ -819,6 +852,7 @@ impl Tab {
                 split: 0,
                 split_place: 0,
                 split_share: 0,
+                site_key,
             };
         }
         let url = self
@@ -841,6 +875,7 @@ impl Tab {
                 split: 0,
                 split_place: 0,
                 split_share: 0,
+                site_key,
             };
         }
         let kept = self
@@ -871,6 +906,7 @@ impl Tab {
             split: 0,
             split_place: 0,
             split_share: 0,
+            site_key,
         }
     }
 
@@ -1892,6 +1928,9 @@ pub(crate) struct State {
     /// The engines that put a page's video in picture in picture themselves
     /// (111 D9): a tab of another is offered none of it, and asked nothing.
     pub(crate) picture_engines: Vec<EngineKind>,
+    /// The largest key a Site has had (113): the store's at a start, and
+    /// each given since. The next is one more.
+    pub(crate) last_site_key: u64,
 }
 
 /// The number of the first private window's row, where a Space's number is
@@ -1931,6 +1970,7 @@ impl State {
             full_screen_turns: 0,
             was_shown: BTreeSet::new(),
             picture_engines: Vec::new(),
+            last_site_key: 0,
             spaces,
             start: (start.id, start.login_set),
             engine,
@@ -2081,6 +2121,13 @@ impl State {
         for saved in &kept {
             let id = TabId(self.ids.mint());
             let mut tab = Tab::restored(window, space, self.engine, login_set, saved);
+            // A Site a store kept without a key has one from now (113).
+            if tab.site.as_ref().is_some_and(|site| site.key == 0) {
+                let key = self.give_site_key();
+                if let Some(site) = tab.site.as_mut() {
+                    site.key = key;
+                }
+            }
             // A Site is in the Group it was in, by that Group's place; a place
             // there is no Group at (a store that was meddled with) is none.
             tab.group = usize::try_from(saved.group)
@@ -3883,8 +3930,9 @@ impl State {
             .cloned()
             .ok_or("tab.no_page")?;
         let (window, space, name) = (tab.window, tab.space, tab.title.clone());
+        let key = self.give_site_key();
         if let Some(tab) = self.tabs.get_mut(&tab_id) {
-            tab.site = Some(Site { home, name });
+            tab.site = Some(Site { home, name, key });
             // A Site has no state (051 D4): it sleeps at its home, and the
             // one it had as a tab goes.
             let stale = tab.kept.take();
@@ -4581,6 +4629,148 @@ impl State {
             self.arrange_row(window, space);
         }
         true
+    }
+
+    /// The next key a Site is given (113): one more than the largest a Site
+    /// has had. It saturates rather than wraps: 2^64 Sites outlive the app.
+    fn give_site_key(&mut self) -> u64 {
+        self.last_site_key = self.last_site_key.saturating_add(1);
+        self.last_site_key
+    }
+
+    /// Gives each Site of a row that is to be written a key (113), as a tab
+    /// kept is given one: those of an imported file (085).
+    pub(crate) fn give_site_keys(&mut self, row: &mut [SavedTab]) {
+        for saved in row
+            .iter_mut()
+            .filter(|saved| saved.site_key == 0 && web_home(&saved.home))
+        {
+            saved.site_key = i64::try_from(self.give_site_key()).unwrap_or(0);
+        }
+    }
+
+    /// Every Site (113), as the core lists them for the system's search: of
+    /// each kept window, open or waiting for one (096), in their order, the
+    /// Sites of each Space in the Spaces' order, a Space put away (061)
+    /// among them, each Space's in its row's order. Where nothing is kept
+    /// (fake mode), of each window open, and then of each Space an import
+    /// made that no window has shown (085). A private window keeps nothing,
+    /// and its row is of no Space; a Quick window and a Preview have none.
+    pub(crate) fn sites(&self) -> Vec<SiteEntry> {
+        let mut listed = Vec::new();
+        if let Some(kept) = &self.kept {
+            for one in kept {
+                let open = one.window.and_then(|id| self.windows.get(&id));
+                for space in &self.spaces {
+                    match open.and_then(|window| window.rows.get(&space.id)) {
+                        Some(row) => self.list_row(row, space.id, &mut listed),
+                        None => {
+                            if let Some(saved) = one.rows.get(&space.id) {
+                                list_saved(saved, space.id, &mut listed);
+                            }
+                        }
+                    }
+                }
+            }
+            return listed;
+        }
+        for window in self.windows.values() {
+            for space in &self.spaces {
+                if let Some(row) = window.rows.get(&space.id) {
+                    self.list_row(row, space.id, &mut listed);
+                }
+            }
+        }
+        for space in &self.spaces {
+            if let Some((saved, _)) = self.unshown.get(&space.id) {
+                list_saved(saved, space.id, &mut listed);
+            }
+        }
+        listed
+    }
+
+    /// The Sites of a row the model has, in its order (113).
+    fn list_row(&self, row: &Row, space: SpaceId, listed: &mut Vec<SiteEntry>) {
+        for site in row
+            .tabs
+            .iter()
+            .filter_map(|id| self.tabs.get(id))
+            .filter_map(|tab| tab.site.as_ref())
+            .filter(|site| site.key != 0)
+        {
+            listed.push(SiteEntry {
+                site_key: site.key,
+                name: site.name.clone(),
+                home: site.home.as_str().to_owned(),
+                space_id: space.get(),
+            });
+        }
+    }
+
+    /// Where a Site is (113): the window to show it in, and its Space. In
+    /// the row of a window open; in what an open window keeps of a Space
+    /// put away (061), which that window shows again; or, where nothing is
+    /// kept (fake mode), in a Space an import made that no window has shown
+    /// (085), which the first window open that is neither private nor Quick
+    /// shows. `None` for a key no Site has, and for one of a kept window
+    /// that no window is yet (096).
+    pub(crate) fn place_of_site(&self, key: u64) -> Option<(WindowId, SpaceId)> {
+        if key == 0 {
+            return None;
+        }
+        if let Some(tab) = self.tab_of_site(key).and_then(|id| self.tabs.get(&id)) {
+            return Some((tab.window, tab.space));
+        }
+        let has = |saved: &[SavedTab]| {
+            saved.iter().any(|one| {
+                u64::try_from(one.site_key).is_ok_and(|one_key| one_key == key)
+                    && web_home(&one.home)
+            })
+        };
+        if let Some(kept) = &self.kept {
+            return kept.iter().find_map(|one| {
+                let id = one.window?;
+                let window = self.windows.get(&id)?;
+                one.rows
+                    .iter()
+                    .find(|(space, saved)| {
+                        !window.rows.contains_key(space)
+                            && self.logins_of_space(**space).is_some()
+                            && has(saved)
+                    })
+                    .map(|(space, _)| (id, *space))
+            });
+        }
+        let space = self
+            .unshown
+            .iter()
+            .find(|(_, (saved, _))| has(saved))
+            .map(|(space, _)| *space)?;
+        let window = self
+            .windows
+            .iter()
+            .find(|(_, window)| window.quick.is_none() && !self.is_private_space(window.space))
+            .map(|(id, _)| *id)?;
+        Some((window, space))
+    }
+
+    /// The tab that is a Site (113), in the rows the model has. `None` for a
+    /// key of none, and for nought.
+    pub(crate) fn tab_of_site(&self, key: u64) -> Option<TabId> {
+        if key == 0 {
+            return None;
+        }
+        self.windows
+            .values()
+            .flat_map(|window| window.rows.values())
+            .flat_map(|row| row.tabs.iter())
+            .copied()
+            .find(|id| {
+                self.tabs
+                    .get(id)
+                    .and_then(|tab| tab.site.as_ref())
+                    .is_some_and(|site| site.key == key)
+            })
     }
 
     /// Puts a row's tabs in a row's order again (041), after a tab became a
