@@ -46,12 +46,17 @@
              request reaches the one window, in order, however fast they come (an activity put
              in front of it to carry the address was not always started when several came at
              once: seen on the emulator). Whether an address is one to open is the core's to
-             say: only http and https are, whatever is handed over. -->
+             say: only http and https are, whatever is handed over.
+             supportsPictureInPicture: the system may put the window in its small window as the
+             person leaves the app, which it does only where the core says the page shown has a
+             film full screen that plays (111 §3.5). The configChanges above keep the activity as
+             it is as it goes there and back. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|fontScale|layoutDirection|locale"
             android:exported="true"
             android:launchMode="singleTask"
+            android:supportsPictureInPicture="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

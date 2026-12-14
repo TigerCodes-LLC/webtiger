@@ -1,6 +1,7 @@
 // A page full screen (112): the WebView's view of it over everything the window has, the
 // system's bars hidden, and for a moment a notice of whose page it is and how to leave. The
 // view is the engine's; the notice's site is the core's; the system's Back has the page leave.
+// In the system's small window (picture in picture, 111 §3.5) the page is drawn alone.
 package com.tigercodes.webtiger.ui
 
 import android.app.Activity
@@ -9,6 +10,7 @@ import android.content.ContextWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -42,6 +44,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.app.PictureInPictureModeChangedInfo
+import androidx.core.util.Consumer
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -72,17 +76,34 @@ internal fun FullScreenPage(engine: SystemWebViewEngine, model: BrowserModel) {
             update = { place -> place.holds(shown.view) },
             onRelease = { place -> place.removeAllViews() },
         )
-        FullScreenNotices(model, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing))
+        // Not over the film in the system's small window (111 §3.5): its time goes on there.
+        FullScreenNotices(model, drawn = !inPictureInPicture(), Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing))
     }
+}
+
+/**
+ * Whether the activity the window is drawn in is in picture in picture (111 §3.5): the window is
+ * then the system's small one, over whatever the person went to.
+ */
+@Composable
+private fun inPictureInPicture(): Boolean {
+    val activity = LocalView.current.context.activity() as? ComponentActivity
+    var inPicture by remember(activity) { mutableStateOf(activity?.isInPictureInPictureMode == true) }
+    DisposableEffect(activity) {
+        val heard = Consumer<PictureInPictureModeChangedInfo> { info -> inPicture = info.isInPictureInPictureMode }
+        activity?.addOnPictureInPictureModeChangedListener(heard)
+        onDispose { activity?.removeOnPictureInPictureModeChangedListener(heard) }
+    }
+    return inPicture
 }
 
 /**
  * The notice of the page full screen, as the core names it (112 D2): shown as a page goes full
  * screen, again for another tab's page or another site, for a few seconds each time, and put
- * away as none is.
+ * away as none is. Where it is not [drawn] its time goes on all the same.
  */
 @Composable
-private fun FullScreenNotices(model: BrowserModel, modifier: Modifier = Modifier) {
+private fun FullScreenNotices(model: BrowserModel, drawn: Boolean, modifier: Modifier = Modifier) {
     val full = model.fullScreen ?: return
     // What the notice was shown for its time: the same word again shows it no more.
     var shownFor by remember { mutableStateOf<FullScreenView?>(null) }
@@ -90,7 +111,7 @@ private fun FullScreenNotices(model: BrowserModel, modifier: Modifier = Modifier
         delay(FULL_SCREEN_NOTICE_MS)
         shownFor = full
     }
-    if (shownFor?.tab_id != full.tab_id || shownFor?.host != full.host) FullScreenNotice(full.host, modifier)
+    if (drawn && (shownFor?.tab_id != full.tab_id || shownFor?.host != full.host)) FullScreenNotice(full.host, modifier)
 }
 
 /** The notice itself: the site whose page is full screen, and how to leave. */

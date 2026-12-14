@@ -127,6 +127,17 @@ class LaunchOptionsTest {
             LaunchOptions(),
             MainActivity.launchOptions(Intent(Intent.ACTION_MAIN).putExtra(MainActivity.EXTRA_FAKE_DEFAULT_BROWSER, "no"), debuggable = true),
         )
+        // And the way of Android 10 and 11 to picture in picture as the window is left (111), on
+        // any Android; and none without fake mode.
+        assertEquals(
+            LaunchOptions(fake = true, pictureAsked = true),
+            MainActivity.launchOptions(fake().putExtra(MainActivity.EXTRA_FAKE_PICTURE_ASKED, true), debuggable = true),
+        )
+        assertEquals(
+            "without fake mode the system's way is the system's",
+            LaunchOptions(),
+            MainActivity.launchOptions(Intent(Intent.ACTION_MAIN).putExtra(MainActivity.EXTRA_FAKE_PICTURE_ASKED, true), debuggable = true),
+        )
         // And the device's own limit of live tabs, for a run of the app as it is (063).
         assertEquals(
             LaunchOptions(fake = true, deviceLimits = true),

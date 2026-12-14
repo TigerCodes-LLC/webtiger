@@ -188,6 +188,13 @@ class BrowserModel(
     var fullScreen by mutableStateOf<FullScreenView?>(null)
         private set
 
+    /**
+     * Whether the system is to put the app in its small window if the person leaves it now
+     * (111 D3), as the core says it: the page the window shows has a film full screen that plays.
+     */
+    var pictureOnLeave by mutableStateOf(false)
+        private set
+
     private var fieldText by mutableStateOf(typing.orEmpty())
 
     /**
@@ -1757,6 +1764,7 @@ class BrowserModel(
         share = snapshot.share
         playing = snapshot.playing
         fullScreen = snapshot.full_screen
+        pictureOnLeave = snapshot.picture_on_leave
         defaultBrowser = snapshot.default_browser
         spaceId = snapshot.space_id
         spaceName = snapshot.space_name

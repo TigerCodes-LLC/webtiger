@@ -1,11 +1,15 @@
 // The app's one activity: a window over the process's session. Almost nothing is in it.
 package com.tigercodes.webtiger
 
+import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.print.PrintJob
 import android.print.PrintManager
+import android.util.Rational
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.webkit.MimeTypeMap
@@ -14,6 +18,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +71,12 @@ class MainActivity : ComponentActivity() {
     /** Says to the core what the system says of the default browser (109 §3.6). Null where the core did not start. */
     private var saysDefaultBrowser: (() -> Unit)? = null
 
+    /**
+     * Picture in picture as the app is left (111 §3.5): what the system is told, and when it is
+     * asked. Null for the catalogue, and on a device that has no picture in picture.
+     */
+    private var picture: PictureOnLeave? = null
+
     /** The system's own question for its browser role, which Android starts for a result only. */
     private val asksForTheRole =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -111,6 +122,11 @@ class MainActivity : ComponentActivity() {
         }
         val session = (application as WebTigerApp).session(launch)
         memory = session.getOrNull()?.memory
+        // Picture in picture as the app is left (111 §3.5), where the device has it at all: a
+        // phone short of memory may have none, and the system is then told and asked nothing.
+        if (packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+            picture = PictureOnLeave(PictureOnLeave.byItself(Build.VERSION.SDK_INT, launch.pictureAsked))
+        }
         // A page the core lets use the camera, the microphone or the location gets it when the
         // system lets the app: this window is how the system is asked. Not in fake mode, whose
         // session has nothing to ask with.
@@ -118,7 +134,7 @@ class MainActivity : ComponentActivity() {
             session.getOrNull()?.systemPermissions?.also { own ->
                 own.asker = { names, done ->
                     answered = done
-                    asksTheSystem.launch(names)
+                    ownStart { asksTheSystem.launch(names) }
                 }
             }
         // A page's file input opens the system's picker of documents: this window is how it
@@ -126,7 +142,7 @@ class MainActivity : ComponentActivity() {
         session.getOrNull()?.files?.picker = { asked, done ->
             picked = done
             val types = pickerTypes(asked.kinds, MimeTypeMap.getSingleton()::getMimeTypeFromExtension).toTypedArray()
-            if (asked.several) picksSeveral.launch(types) else picksOne.launch(types)
+            ownStart { if (asked.several) picksSeveral.launch(types) else picksOne.launch(types) }
         }
         // The system's printing (105): this window is how it is started, as Android prints from
         // an activity only, and the print is said closed when the window is in front again. Not
@@ -134,21 +150,21 @@ class MainActivity : ComponentActivity() {
         printer =
             session.getOrNull()?.printer?.also { own ->
                 own.starter = { document, name ->
-                    val job: PrintJob? = getSystemService(PrintManager::class.java)?.print(name, document, null)
+                    val job: PrintJob? = ownStart { getSystemService(PrintManager::class.java)?.print(name, document, null) }
                     job?.let { made -> { AppPrinter.printed(made) } }
                 }
             }
         // The system's share sheet (106): this window is how it is started. Not in fake mode,
         // whose session has no sharer: a page shared there goes to the session's own clipboard.
-        sharer = session.getOrNull()?.sharer?.also { own -> own.starter = { chooser -> startActivity(chooser) } }
+        sharer = session.getOrNull()?.sharer?.also { own -> own.starter = { chooser -> ownStart { startActivity(chooser) } } }
         // The system's browser role (109 §3.6): this window is how it is asked for, by the
         // system's own question or its settings of default apps. Not in fake mode, whose stand-in
         // answers by itself, and says what this launch asked it to: each window a suite starts
         // says for itself, whatever one before it said.
         browserRole =
             (session.getOrNull()?.systemBrowser as? AppDefaultBrowser)?.also { own ->
-                own.questioner = { question -> asksForTheRole.launch(question) }
-                own.starter = { screen -> startActivity(screen) }
+                own.questioner = { question -> ownStart { asksForTheRole.launch(question) } }
+                own.starter = { screen -> ownStart { startActivity(screen) } }
             }
         if (savedInstanceState == null) (session.getOrNull()?.systemBrowser as? StandInBrowser)?.says = standInSays(launch)
         saysDefaultBrowser = session.getOrNull()?.let { running -> running::sayDefaultBrowser }
@@ -185,6 +201,10 @@ class MainActivity : ComponentActivity() {
                                     // it is shown, otherwise the first. Each is a window of its
                                     // own, with its own state: neither is drawn as the other.
                                     val shown = window.shown(running)
+                                    // Picture in picture as the app is left (111 §3.5): as the
+                                    // core says of the window shown, with every change.
+                                    val onLeave = shown.pictureOnLeave
+                                    LaunchedEffect(onLeave) { pictureOnLeave(onLeave) }
                                     key(shown) {
                                         BrowserWindow(
                                             running,
@@ -252,6 +272,57 @@ class MainActivity : ComponentActivity() {
         // What the system says of the default browser (109 §3.6): it may have changed while the
         // window was behind, in the system's settings, by its question, or by another browser's.
         saysDefaultBrowser?.invoke()
+        // In front again: a start of the window's own is over, and the system is told the core's
+        // word again (111 §3.5).
+        picture?.ownStart = false
+        tellTheSystem()
+    }
+
+    /**
+     * The person leaves the window (Home, the list of recent apps, another app): on Android 10
+     * and 11, which cannot be told beforehand, it asks the system for picture in picture where
+     * the core said so (111 §3.5). Not for a start of its own, for which the system says this too.
+     */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (picture?.asksAsItIsLeft == true) enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
+    }
+
+    /** The core's word for the window shown (111 §3.5), handed to the system its way. */
+    private fun pictureOnLeave(said: Boolean) {
+        picture?.said = said
+        tellTheSystem()
+    }
+
+    /**
+     * Tells the system whether to put the window in its small window if the person leaves it
+     * now (111 §3.5), in a window of a film's usual shape: from Android 12, which can be told
+     * beforehand. Before, the window asks as it is left ([onUserLeaveHint]).
+     */
+    private fun tellTheSystem() {
+        val leaving = picture ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && leaving.byItself) {
+            setPictureInPictureParams(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).setAutoEnterEnabled(leaving.toldBeforehand).build())
+        }
+    }
+
+    /**
+     * One of the window's own starts of something of the system's over it (111 §3.5): the
+     * system's question for a permission, its picker, its printing, its share sheet, the browser
+     * role's screens. The person is not leaving the app: picture in picture does not follow it,
+     * until the window is in front again.
+     */
+    internal fun <T> ownStart(start: () -> T): T {
+        picture?.ownStart = true
+        tellTheSystem()
+        try {
+            return start()
+        } catch (failure: RuntimeException) {
+            // Nothing was started: the window is in front still.
+            picture?.ownStart = false
+            tellTheSystem()
+            throw failure
+        }
     }
 
     override fun onDestroy() {
@@ -357,6 +428,14 @@ class MainActivity : ComponentActivity() {
          * the core is told only what the stand-in says.
          */
         const val EXTRA_FAKE_DEFAULT_BROWSER = "webtiger.fake.default_browser"
+
+        /**
+         * `--ez webtiger.fake.picture_asked true`: in fake mode, the window asks the system for
+         * picture in picture as the person leaves it, the way of Android 10 and 11, whatever
+         * Android runs it (111 §3.5): for a suite that must see that way on a newer device. It
+         * is this window's launch's: the core is told nothing of it.
+         */
+        const val EXTRA_FAKE_PICTURE_ASKED = "webtiger.fake.picture_asked"
 
         /**
          * Where a window's import page has its file from: the system's picker in the app
@@ -488,6 +567,7 @@ class MainActivity : ComponentActivity() {
                 guardRules = intent.getStringExtra(EXTRA_FAKE_GUARD).orEmpty(),
                 importFile = intent.getStringExtra(EXTRA_FAKE_IMPORT),
                 notDefaultBrowser = intent.getStringExtra(EXTRA_FAKE_DEFAULT_BROWSER) == "no",
+                pictureAsked = intent.getBooleanExtra(EXTRA_FAKE_PICTURE_ASKED, false),
             )
         }
     }

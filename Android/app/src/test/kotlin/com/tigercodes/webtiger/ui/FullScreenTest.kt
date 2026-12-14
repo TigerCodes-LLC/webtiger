@@ -1,10 +1,13 @@
 // A page full screen in a window (112), drawn by Compose on Robolectric's Android over a scripted
 // core and pages with no WebView behind them: the view the WebView hands over is shown over
 // everything the window has, by the window that shows its page and by no other; the notice
-// names the site the core says, for a few seconds, and again for another page; the system's
-// Back has the page leave; and the view goes as the WebView takes it back, or as its page goes.
+// names the site the core says, for a few seconds, and again for another page, and is not drawn
+// while the activity is in picture in picture (111); the system's Back has the page leave; and
+// the view goes as the WebView takes it back, or as its page goes. And the core's word of
+// picture in picture as the app is left (111).
 package com.tigercodes.webtiger.ui
 
+import android.content.res.Configuration
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
@@ -68,7 +71,7 @@ class FullScreenTest {
     }
 
     /** The window as the core says it: tab 2 in front, its page in web view 4, which can go back where said; full screen as said. */
-    private fun window(full: FullScreenView? = null, canGoBack: Boolean = false): WindowSnapshot =
+    private fun window(full: FullScreenView? = null, canGoBack: Boolean = false, onLeave: Boolean = false): WindowSnapshot =
         WindowSnapshot(
             window_id = 1,
             tab =
@@ -81,6 +84,7 @@ class FullScreenTest {
                     address = AddressView(url = "https://films.example.com/", display = "films.example.com"),
                 ),
             full_screen = full,
+            picture_on_leave = onLeave,
         )
 
     private fun theCoreSays(snapshot: WindowSnapshot) {
@@ -109,6 +113,12 @@ class FullScreenTest {
     private fun shown(): Int = compose.onAllNodesWithTag("full-screen").fetchSemanticsNodes().size
 
     private fun notices(): Int = compose.onAllNodesWithTag("full-screen-notice").fetchSemanticsNodes().size
+
+    /** The system puts the activity in picture in picture, or takes it out, and says so. */
+    private fun inPicture(there: Boolean) {
+        compose.runOnIdle { compose.activity.onPictureInPictureModeChanged(there, Configuration(compose.activity.resources.configuration)) }
+        aFrame()
+    }
 
     /** Time goes by on the window's clock. */
     private fun after(millis: Long) {
@@ -167,6 +177,39 @@ class FullScreenTest {
         assertEquals(0, shown())
         assertEquals(0, notices())
         assertFalse("the view is out of the window", view.isAttachedToWindow)
+    }
+
+    @Test
+    fun theModelHasTheCoresWordOfPictureInPictureAsTheAppIsLeft() {
+        aWindow()
+        theCoreSays(window())
+        assertFalse(model.pictureOnLeave)
+        theCoreSays(window(FullScreenView(tab_id = 2, host = "films.example.com"), onLeave = true))
+        assertTrue(model.pictureOnLeave)
+        theCoreSays(window(FullScreenView(tab_id = 2, host = "films.example.com")))
+        assertFalse("not once the core says no: the film stopped", model.pictureOnLeave)
+    }
+
+    @Test
+    fun theNoticeIsNotDrawnInPictureInPictureAndOutOfItIsDrawnForTheRestOfItsTime() {
+        compose.mainClock.autoAdvance = false
+        aWindow()
+        handed(4, aView())
+        theCoreSays(window(FullScreenView(tab_id = 2, host = "films.example.com"), onLeave = true))
+        assertEquals(1, notices())
+
+        // The system puts the activity in its small window: the film alone is drawn there.
+        inPicture(true)
+        assertEquals(0, notices())
+        assertEquals("the page is full screen still", 1, shown())
+
+        // Out of it within the notice's time, the notice is drawn for the rest of it, not again from the start.
+        after(1_000)
+        inPicture(false)
+        assertEquals(1, notices())
+        after(FULL_SCREEN_NOTICE_MS - 500)
+        assertEquals(0, notices())
+        assertEquals(1, shown())
     }
 
     @Test

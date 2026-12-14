@@ -100,6 +100,12 @@ data class LaunchOptions(
      * asked or offered.
      */
     val notDefaultBrowser: Boolean = false,
+    /**
+     * Fake mode: the window asks the system for picture in picture as the person leaves it, as on
+     * Android 10 and 11, whatever Android runs it (111 §3.5). Otherwise Android 12 and later are
+     * told beforehand, and put it there by themselves.
+     */
+    val pictureAsked: Boolean = false,
 )
 
 /**
