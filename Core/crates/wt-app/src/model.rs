@@ -1889,6 +1889,9 @@ pub(crate) struct State {
     /// for videos to put in picture in picture (111): a tab of them that is
     /// shown no more has been left.
     was_shown: BTreeSet<TabId>,
+    /// The engines that put a page's video in picture in picture themselves
+    /// (111 D9): a tab of another is offered none of it, and asked nothing.
+    pub(crate) picture_engines: Vec<EngineKind>,
 }
 
 /// The number of the first private window's row, where a Space's number is
@@ -1927,6 +1930,7 @@ impl State {
             sound_turns: 0,
             full_screen_turns: 0,
             was_shown: BTreeSet::new(),
+            picture_engines: Vec::new(),
             spaces,
             start: (start.id, start.login_set),
             engine,
@@ -4966,12 +4970,14 @@ impl State {
 
     /// What a window's command bar offers of picture in picture (111 D4):
     /// the video of the page it shows, where the page plays one or has one
-    /// there, and whether it has. (A Quick window's snapshot, made apart,
+    /// there, and whether it has; none where its engine has no picture in
+    /// picture of its own (D9). (A Quick window's snapshot, made apart,
     /// offers none.)
     fn picture_view(&self, window_id: WindowId) -> Option<PictureView> {
         let tab_id = self.page_shown(window_id)?;
         let tab = self.tabs.get(&tab_id)?;
-        (tab.activity.video || tab.activity.picture).then(|| PictureView {
+        let offered = self.picture_engines.contains(&tab.engine);
+        (offered && (tab.activity.video || tab.activity.picture)).then(|| PictureView {
             tab_id: tab_id.get(),
             shown: tab.activity.picture,
         })
@@ -5002,7 +5008,12 @@ impl State {
         let before = std::mem::replace(&mut self.was_shown, now.clone());
         let mut asks = Vec::new();
         for (id, tab) in &mut self.tabs {
-            let Some(web_view) = tab.web_view else {
+            // An engine with no picture in picture of its own is asked
+            // nothing (D9).
+            let Some(web_view) = tab
+                .web_view
+                .filter(|_| self.picture_engines.contains(&tab.engine))
+            else {
                 continue;
             };
             if now.contains(id) {

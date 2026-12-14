@@ -206,6 +206,9 @@ impl FakeShell {
             engines: vec![EngineInfo {
                 kind: engine as i32,
                 version: "fake".to_owned(),
+                // As Apple's shell says of WebKit; Android's of its WebView
+                // says it has none (111 D9).
+                picture_in_picture: engine == EngineKind::Webkit,
             }],
             // What it runs on is not said: a suite that is about the
             // device says it.

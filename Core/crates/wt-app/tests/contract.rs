@@ -74,6 +74,7 @@ fn a_shell_with_no_engine_is_refused() {
     config.engines.push(EngineInfo {
         kind: EngineKind::Unspecified as i32,
         version: String::new(),
+        picture_in_picture: false,
     });
     assert_eq!(start_error(&config), "start.no_engine");
 }

@@ -1,22 +1,28 @@
 // What a page is doing that would keep its tab awake (052): that it plays sound, holds the
-// camera or the microphone, and was typed into. The System WebView tells an app none of it.
-// The adapter knows of the camera and the microphone by having handed them over; of sound and
-// of typing it hears from a script of its own in the page, which says yes or no and never
-// what: not what was played, and nothing of what was typed.
+// camera or the microphone, and was typed into; and that it plays a film (111). The System
+// WebView tells an app none of it. The adapter knows of the camera and the microphone by having
+// handed them over; of sound, of typing and of films it hears from a script of its own in the
+// page, which says yes or no and never what: not what was played, and nothing of what was typed.
 package com.tigercodes.webtiger.webview
 
 import com.tigercodes.webtiger.core.v1.PageActivityChanged
 
 /**
  * What the adapter knows of one page that would keep its tab awake: which of its frames are
- * playing sound, whether it was typed into, whether it was given the camera or the microphone,
- * whether it is full screen (112), and what the core was last told. It is of the page: a
+ * playing sound, which are playing a film (111), whether it was typed into, whether it was given
+ * the camera or the microphone, whether it is full screen (112), and what the core was last told. It is of the page: a
  * commit starts it again. It has no Android in it, so its rules are tested on the JVM;
  * [WebViewPage] forwards what it hears.
  */
 internal class PageDoing {
     /** The frames that are playing something that can be heard, by the names they gave themselves. */
     private val playing = HashSet<String>()
+
+    /**
+     * The frames that are playing a film (111): a video with a picture, which picture in picture
+     * could take, and not one the page keeps from it. By the names they gave themselves.
+     */
+    private val filming = HashSet<String>()
 
     /** The person typed into a field of the page, in whichever frame. */
     private var typedInto = false
@@ -56,6 +62,7 @@ internal class PageDoing {
     fun heard(said: Said, back: (String) -> Unit) {
         frames[said.frame] = back
         if (said.sound) playing.add(said.frame) else playing.remove(said.frame)
+        if (said.video) filming.add(said.frame) else filming.remove(said.frame)
         // What was typed stays typed for as long as the page is the tab's (052 D1).
         typedInto = typedInto || said.typed
     }
@@ -98,6 +105,7 @@ internal class PageDoing {
     /** Another page has committed: it is doing none of it yet. */
     fun committed() {
         playing.clear()
+        filming.clear()
         typedInto = false
         captures = false
         full = false
@@ -110,15 +118,22 @@ internal class PageDoing {
 
     /** What there is to tell the core now: null when it is what the core was last told, unless the core waits to be told (110). */
     fun news(): PageActivityChanged? {
-        val doing = PageActivityChanged(plays_sound = playing.isNotEmpty(), captures = captures, typed_into = typedInto || deaf, full_screen = full)
+        val doing =
+            PageActivityChanged(
+                plays_sound = playing.isNotEmpty(),
+                captures = captures,
+                typed_into = typedInto || deaf,
+                full_screen = full,
+                plays_video = filming.isNotEmpty(),
+            )
         if (doing == reported && !owed) return null
         owed = false
         reported = doing
         return doing
     }
 
-    /** What a frame said: its own name for itself, and whether it plays sound and was typed into. */
-    data class Said(val frame: String, val sound: Boolean, val typed: Boolean)
+    /** What a frame said: its own name for itself, whether it plays sound, was typed into, and plays a film (111). */
+    data class Said(val frame: String, val sound: Boolean, val typed: Boolean, val video: Boolean)
 
     companion object {
         /** The name the ear is given in a page, for as long as it takes the script to take it away. */
@@ -135,16 +150,16 @@ internal class PageDoing {
 
         /**
          * What a frame's script says, read: its name, a bar, 0 or 1 for sound, a bar, 0 or 1
-         * for typing. Null for anything else: the ear is in the page's own world for a moment,
+         * for typing, a bar, 0 or 1 for a film (111). Null for anything else: the ear is in the page's own world for a moment,
          * and what arrives is taken for nothing it is not.
          */
         fun parse(message: String): Said? {
             val parts = message.split('|')
-            if (parts.size != 3) return null
-            val (frame, sound, typed) = parts
+            if (parts.size != 4) return null
+            val (frame, sound, typed, video) = parts
             if (frame.isEmpty() || frame.length > 64 || !frame.all { it.isLetterOrDigit() }) return null
-            if (sound !in FLAGS || typed !in FLAGS) return null
-            return Said(frame, sound == "1", typed == "1")
+            if (sound !in FLAGS || typed !in FLAGS || video !in FLAGS) return null
+            return Said(frame, sound == "1", typed == "1", video == "1")
         }
 
         private val FLAGS = setOf("0", "1")
@@ -154,8 +169,9 @@ internal class PageDoing {
          * ear for itself and takes its name out of the page, before any script of the page's
          * runs: the page cannot see it, call it, or say anything in its name. It hears that a
          * key the person pressed went into a field (an event the engine made, not one a script
-         * did), and that an element of the page began or stopped playing something that can
-         * be heard, and says so: each frame for itself, with all it knows as it now is.
+         * did), that an element of the page began or stopped playing something that can be
+         * heard, and that a film of it began or stopped playing (111), and says so: each frame
+         * for itself, with all it knows as it now is.
          */
         val SCRIPT =
             """
@@ -165,8 +181,8 @@ internal class PageDoing {
                 try { delete window.$NAME; } catch (ignored) {}
                 if (!tell) { return; }
                 var frame = String(Math.random()).slice(2) + String(Date.now());
-                var typed = false, sound = false;
-                function say() { tell.postMessage(frame + '|' + (sound ? 1 : 0) + '|' + (typed ? 1 : 0)); }
+                var typed = false, sound = false, video = false;
+                function say() { tell.postMessage(frame + '|' + (sound ? 1 : 0) + '|' + (typed ? 1 : 0) + '|' + (video ? 1 : 0)); }
 
                 // Typing: what goes into a line, a larger field, or a part of the page that
                 // can be edited. A box that is ticked, a slider and a button are not typing.
@@ -222,9 +238,33 @@ internal class PageDoing {
                         })).then(say);
                     }
                 };
-                // A frame that goes takes its sound with it.
+                // A film (111): this frame's videos that play with a picture, which picture in
+                // picture could take, and not one the page keeps from it. The app goes into
+                // picture in picture with one of them full screen.
+                var films = [];
+                function takes(player) {
+                    return !player.paused && player.videoWidth > 0 && player.videoHeight > 0 && !player.disablePictureInPicture;
+                }
+                function mindFilm(event) {
+                    var player = event.target;
+                    if (!player || player.nodeType !== 1 || player.localName !== 'video') { return; }
+                    var at = films.indexOf(player);
+                    if (takes(player)) {
+                        // Its pause is heard on itself, wherever it is: a film taken out of the
+                        // page stops where the window's events no longer reach.
+                        if (at < 0) { films.push(player); player.addEventListener('pause', mindFilm); }
+                    } else if (at >= 0) {
+                        films.splice(at, 1);
+                    }
+                    var now = films.length > 0;
+                    if (now !== video) { video = now; say(); }
+                }
+                ['play', 'playing', 'ended', 'emptied', 'loadedmetadata', 'resize'].forEach(function (name) {
+                    window.addEventListener(name, mindFilm, true);
+                });
+                // A frame that goes takes its sound with it, and its films.
                 window.addEventListener('pagehide', function () {
-                    if (sound) { playing = []; sound = false; say(); }
+                    if (sound || video) { playing = []; sound = false; films = []; video = false; say(); }
                 }, true);
             }());
             """.trimIndent()

@@ -1,6 +1,7 @@
 // What a page is doing that would keep its tab awake (052), through the adapter, against the
-// device's real WebView and the test site: that it was typed into, and that it plays a sound,
-// each reported when it begins and ends, with all the adapter knows as it now is. What is
+// device's real WebView and the test site: that it was typed into, that it plays a sound, and
+// that it plays a film (111), each reported when it begins and ends, with all the adapter knows
+// as it now is. What is
 // typed here is typed as an editing command, which is what a key press is to the page; what is
 // played is silence, started by a finger on the page's button, as the WebView requires. The
 // Apple suite's WebKitActivityTests.swift, for Android.
@@ -21,12 +22,17 @@ import org.junit.Test
 internal class SystemWebViewActivityTest : AdapterTestCase() {
     /**
      * What the adapter has said the page of a web view is doing, in order: each as "sound",
-     * "capture", "typed" joined by commas, and empty for none of them.
+     * "capture", "typed", "film" joined by commas, and empty for none of them.
      */
     private fun doings(id: Long): List<String> =
         reports(id).mapNotNull { report ->
             report.page_activity_changed?.let { doing ->
-                listOfNotNull("sound".takeIf { doing.plays_sound }, "capture".takeIf { doing.captures }, "typed".takeIf { doing.typed_into }).joinToString(",")
+                listOfNotNull(
+                    "sound".takeIf { doing.plays_sound },
+                    "capture".takeIf { doing.captures },
+                    "typed".takeIf { doing.typed_into },
+                    "film".takeIf { doing.plays_video },
+                ).joinToString(",")
             }
         }
 
@@ -192,6 +198,78 @@ internal class SystemWebViewActivityTest : AdapterTestCase() {
         val reported = reports(1)
         val second = reported.indices.filter { reported[it].navigation_committed != null }[1]
         assertFalse(reported.drop(second).any { it.page_activity_changed?.plays_sound == true })
+    }
+
+    // A film (111)
+
+    /** The film of /film playing, at a finger's press of the page's own button: a film with no sound. */
+    private fun filmPlaying(id: Long = 1) {
+        page(id, "/film", "Film")
+        tap(id, "play")
+        awaitDoings(id, 1)
+        assertEquals("a film with no sound is not heard", listOf("film"), doings(id))
+    }
+
+    @Test
+    fun aFilmThatPlaysIsSaidAndOneThatStopsIsSaidToHave() {
+        filmPlaying()
+        // It plays on, again and again: nothing more is said while it does.
+        nothingMore(1, 1)
+        run(1, "document.getElementById('film').pause(); return true;")
+        awaitDoings(1, 2)
+        assertEquals(listOf("film", ""), doings(1))
+    }
+
+    @Test
+    fun aFilmTakenOutOfThePageIsSaidToPlayNoMore() {
+        filmPlaying()
+        run(1, "document.getElementById('film').remove(); return true;")
+        awaitDoings(1, 2)
+        assertEquals(listOf("film", ""), doings(1))
+    }
+
+    @Test
+    fun aFilmInAFrameIsThePagesAndGoesWithIt() {
+        page(1, "/film-in-a-frame", "Film in a frame")
+        await(1, "the frame's page") { run(1, "return !!(frames[0] && frames[0].document.getElementById('play'));") == "true" }
+        run(1, "frames[0].document.getElementById('play').scrollIntoView(); return true;")
+        tap(1, "play", frame = "frame")
+        awaitDoings(1, 1)
+        assertEquals(listOf("film"), doings(1))
+        // The frame goes, and its film with it.
+        run(1, "document.getElementById('frame').remove(); return true;")
+        awaitDoings(1, 2)
+        assertEquals(listOf("film", ""), doings(1))
+    }
+
+    @Test
+    fun aFilmThePageKeepsFromPictureInPictureAndAVideoWithNoPictureAreNoFilms() {
+        page(1, "/film", "Film")
+        // Kept from picture in picture before it plays: it plays, and is no film of the page's.
+        run(1, "document.getElementById('film').disablePictureInPicture = true; return true;")
+        tap(1, "play")
+        await(1, "the film playing") { hasTitle("Played")(it) }
+        nothingMore(1, 0)
+        // A video of sound alone, played at a finger's press: heard, and no film.
+        run(
+            1,
+            """
+            const tune = document.createElement('video');
+            tune.id = 'tune';
+            tune.loop = true;
+            tune.src = '/tune.wav';
+            const button = document.createElement('button');
+            button.id = 'tune-play';
+            button.textContent = 'tune';
+            button.onclick = function () { tune.play(); };
+            document.body.prepend(button, tune);
+            return true;
+            """.trimIndent(),
+        )
+        tap(1, "tune-play")
+        awaitDoings(1, 1)
+        assertEquals(listOf("sound"), doings(1))
+        nothingMore(1, 1)
     }
 
     // Paused from a window, and played again (110)

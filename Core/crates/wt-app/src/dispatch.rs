@@ -254,6 +254,12 @@ impl Dispatcher {
                 .iter()
                 .any(|engine| engine.kind() == EngineKind::Webkit),
             https_first_fake_host: fake,
+            picture_engines: config
+                .engines
+                .iter()
+                .filter(|engine| engine.picture_in_picture)
+                .map(|engine| engine.kind())
+                .collect(),
             lists_of_this_device_only: fake,
             new_login_set: if fake {
                 // The same ones in the same order every run: each a step

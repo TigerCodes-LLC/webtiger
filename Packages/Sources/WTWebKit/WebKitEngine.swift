@@ -145,6 +145,9 @@ public final class WebKitEngine: HostServices {
         var info = WTEngineInfo()
         info.kind = .webkit
         info.version = Bundle(for: WKWebView.self).infoDictionary?["CFBundleVersion"] as? String ?? ""
+        // WebKit puts a page's film in the system's picture in picture (111 D9), where the device
+        // has it: the iPhone simulator has none, and WebKit refuses there.
+        info.pictureInPicture = true
         return info
     }
 

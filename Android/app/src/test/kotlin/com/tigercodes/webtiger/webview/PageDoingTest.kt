@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PageDoingTest {
-    private fun said(frame: String, sound: Boolean = false, typed: Boolean = false) = PageDoing.Said(frame, sound, typed)
+    private fun said(frame: String, sound: Boolean = false, typed: Boolean = false, video: Boolean = false) = PageDoing.Said(frame, sound, typed, video)
 
     /** Hears a frame that nothing is said back to. */
     private fun PageDoing.hears(said: PageDoing.Said) = heard(said) {}
@@ -55,6 +55,28 @@ class PageDoingTest {
         assertNull("the other frame plays on", doing.news())
         doing.hears(said("b"))
         assertEquals(PageActivityChanged(), doing.news())
+    }
+
+    @Test
+    fun oneFramesFilmIsThePagesTheLastToStopEndsItAndACommitForgetsIt() {
+        val doing = PageDoing()
+        doing.hears(said("a", video = true))
+        assertEquals(PageActivityChanged(plays_video = true), doing.news())
+        // Another frame's film, which is heard: the page plays a film and a sound.
+        doing.hears(said("b", sound = true, video = true))
+        assertEquals(PageActivityChanged(plays_sound = true, plays_video = true), doing.news())
+        doing.hears(said("b", video = true))
+        assertEquals(PageActivityChanged(plays_video = true), doing.news())
+        doing.hears(said("a"))
+        assertNull("the other frame's film plays on", doing.news())
+        doing.hears(said("b"))
+        assertEquals(PageActivityChanged(), doing.news())
+        // Full screen with a film (112): what the core puts the app in picture in picture by.
+        doing.hears(said("a", video = true))
+        doing.fullScreen(true)
+        assertEquals(PageActivityChanged(full_screen = true, plays_video = true), doing.news())
+        doing.committed()
+        assertNull("the next page plays no film, as the core takes it", doing.news())
     }
 
     @Test
@@ -168,10 +190,14 @@ class PageDoingTest {
 
     @Test
     fun whatAFrameSaysIsReadAndAnythingElseIsNothing() {
-        assertEquals(said("4821657382911", sound = true), PageDoing.parse("4821657382911|1|0"))
-        assertEquals(said("7", typed = true), PageDoing.parse("7|0|1"))
-        assertEquals(said("a1"), PageDoing.parse("a1|0|0"))
-        for (other in listOf("", "|1|0", "frame", "frame|1", "frame|1|0|0", "frame|2|0", "frame|yes|no", "fra me|1|0", "frame|1|", "x".repeat(65) + "|1|0", "{\"sound\":true}")) {
+        assertEquals(said("4821657382911", sound = true), PageDoing.parse("4821657382911|1|0|0"))
+        assertEquals(said("7", typed = true), PageDoing.parse("7|0|1|0"))
+        assertEquals(said("f2", video = true), PageDoing.parse("f2|0|0|1"))
+        assertEquals(said("a1"), PageDoing.parse("a1|0|0|0"))
+        for (other in listOf(
+            "", "|1|0|0", "frame", "frame|1", "frame|1|0", "frame|1|0|0|0", "frame|2|0|0", "frame|0|0|2", "frame|yes|no|no",
+            "fra me|1|0|0", "frame|1|0|", "x".repeat(65) + "|1|0|0", "{\"sound\":true}",
+        )) {
             assertNull(other, PageDoing.parse(other))
         }
     }

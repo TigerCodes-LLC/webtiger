@@ -154,6 +154,7 @@ fn a_shell_without_webkit_is_handed_no_list() {
         config.engines.push(wt_proto::v1::EngineInfo {
             kind: EngineKind::Webkit as i32,
             version: "fake".to_owned(),
+            picture_in_picture: true,
         });
         let mut shell = FakeShell::start(&config).unwrap();
         set(&mut shell, RULES).await;

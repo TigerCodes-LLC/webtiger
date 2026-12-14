@@ -3283,6 +3283,12 @@ pub struct EngineInfo {
     /// diagnostics and, later, the minimum-safe-version rule.
     #[prost(string, tag = "2")]
     pub version: ::prost::alloc::string::String,
+    /// Since 1.97. The engine puts a page's video in a window of the system's
+    /// own, picture in picture, when it is asked (111 D9): Apple's WebKit does,
+    /// and Android's System WebView has none. Of a tab whose engine has none,
+    /// the core offers the person nothing of it, and asks nothing by itself.
+    #[prost(bool, tag = "3")]
+    pub picture_in_picture: bool,
 }
 /// What a shell runs on, for the limit of live tabs (054).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]

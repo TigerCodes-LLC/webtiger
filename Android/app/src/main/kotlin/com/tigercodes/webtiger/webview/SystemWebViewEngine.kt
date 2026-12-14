@@ -705,6 +705,9 @@ class SystemWebViewEngine internal constructor(
             EngineInfo(
                 kind = EngineKind.ENGINE_KIND_CHROMIUM,
                 version = WebViewCompat.getCurrentWebViewPackage(context)?.versionName.orEmpty(),
+                // The WebView has no picture in picture of its own (111 §3.1, D9): the app's is
+                // the activity's, with a film full screen (D3).
+                picture_in_picture = false,
             )
 
         /** Whether `text` is a UUID as the contract writes one: lower case, with hyphens. */

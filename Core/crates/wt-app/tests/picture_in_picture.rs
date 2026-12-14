@@ -11,9 +11,9 @@
 )]
 
 use wt_proto::v1::{
-    CreateSpace, EngineEvent, KeepAwake, OpenAddress, PageActivityChanged, PictureInPicture,
-    SleepOthers, SplitTab, Subscribe, SwitchSpace, WindowTopic, engine_event, request, response,
-    subscribe,
+    CreateSpace, EngineEvent, EngineKind, KeepAwake, OpenAddress, PageActivityChanged,
+    PictureInPicture, SleepOthers, SplitTab, Subscribe, SwitchSpace, WindowTopic, engine_event,
+    request, response, subscribe,
 };
 use wt_testkit::{FakeEngine, FakeShell, run};
 
@@ -579,6 +579,59 @@ fn a_private_windows_tab_is_as_any_other_and_a_quick_window_offers_none() {
         assert!(!shell.window(quick).picture_on_leave);
         shell.open_tab(window, NEWS).await;
         assert_eq!(shell.engine.picture_asks, vec![(private_view, true)]);
+    });
+}
+
+#[test]
+fn a_tab_whose_engine_has_no_picture_in_picture_is_offered_none_and_asked_nothing() {
+    run(async {
+        // Android's System WebView, as its shell says (D9); and WebKit, were a
+        // shell to say so of it: what the shell says decides, not the kind.
+        let android = FakeShell::config(EngineKind::Chromium);
+        let mut webkit = FakeShell::config(EngineKind::Webkit);
+        webkit.engines[0].picture_in_picture = false;
+        for config in [android, webkit] {
+            let mut shell = FakeShell::start(&config).expect("fake mode starts");
+            web(&mut shell);
+            let (window, film, view, subscription) = a_film_playing(&mut shell).await;
+            assert_eq!(
+                picture(&shell, subscription),
+                None,
+                "nothing for the command bar"
+            );
+
+            // Left, shown again and left again: nothing is asked of the engine.
+            let news = shell.open_tab(window, NEWS).await;
+            ack(&shell.activate_tab(film).await);
+            ack(&shell.activate_tab(news).await);
+            assert!(
+                shell.engine.picture_asks.is_empty(),
+                "{:?}",
+                shell.engine.picture_asks
+            );
+
+            // A video there all the same (the page's own doing): not offered,
+            // and nothing is asked as its tab is shown again.
+            plays(&mut shell, view, true, true).await;
+            ack(&shell.activate_tab(film).await);
+            assert_eq!(picture(&shell, subscription), None);
+            assert!(shell.engine.picture_asks.is_empty());
+
+            // The window still says when the app is to go into picture in
+            // picture as it is left (D3): a film full screen that plays.
+            shell.report(EngineEvent {
+                web_view_id: view,
+                kind: Some(engine_event::Kind::PageActivityChanged(
+                    PageActivityChanged {
+                        full_screen: true,
+                        plays_video: true,
+                        ..PageActivityChanged::default()
+                    },
+                )),
+            });
+            shell.settle().await;
+            assert!(shell.window(subscription).picture_on_leave);
+        }
     });
 }
 

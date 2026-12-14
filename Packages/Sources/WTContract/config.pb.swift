@@ -351,6 +351,12 @@ public nonisolated struct WTEngineInfo: Sendable {
   /// diagnostics and, later, the minimum-safe-version rule.
   public var version: String = String()
 
+  /// Since 1.97. The engine puts a page's video in a window of the system's
+  /// own, picture in picture, when it is asked (111 D9): Apple's WebKit does,
+  /// and Android's System WebView has none. Of a tab whose engine has none,
+  /// the core offers the person nothing of it, and asks nothing by itself.
+  public var pictureInPicture: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -599,7 +605,7 @@ nonisolated extension WTFakeOptions: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 nonisolated extension WTEngineInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EngineInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}version\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}version\0\u{3}picture_in_picture\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -609,6 +615,7 @@ nonisolated extension WTEngineInfo: SwiftProtobuf.Message, SwiftProtobuf._Messag
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.version) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.pictureInPicture) }()
       default: break
       }
     }
@@ -621,12 +628,16 @@ nonisolated extension WTEngineInfo: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if !self.version.isEmpty {
       try visitor.visitSingularStringField(value: self.version, fieldNumber: 2)
     }
+    if self.pictureInPicture != false {
+      try visitor.visitSingularBoolField(value: self.pictureInPicture, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: WTEngineInfo, rhs: WTEngineInfo) -> Bool {
     if lhs.kind != rhs.kind {return false}
     if lhs.version != rhs.version {return false}
+    if lhs.pictureInPicture != rhs.pictureInPicture {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

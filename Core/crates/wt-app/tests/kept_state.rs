@@ -345,6 +345,7 @@ fn an_engine_that_will_not_take_the_state_loads_the_address_and_another_engines_
         config.engines = vec![EngineInfo {
             kind: EngineKind::Chromium as i32,
             version: "fake".to_owned(),
+            picture_in_picture: false,
         }];
         let mut shell = FakeShell::start(&config).unwrap();
         web(&mut shell);

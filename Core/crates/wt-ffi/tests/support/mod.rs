@@ -57,6 +57,7 @@ pub(crate) fn fake_config() -> CoreConfig {
         engines: vec![EngineInfo {
             kind: EngineKind::Webkit as i32,
             version: "test".to_owned(),
+            picture_in_picture: true,
         }],
         device_kind: 0,
         memory_megabytes: 0,

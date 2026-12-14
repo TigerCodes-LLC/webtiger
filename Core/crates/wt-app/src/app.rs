@@ -104,6 +104,10 @@ pub struct AppOptions {
     /// which is this device, is tried at its secure address first too
     /// (075), for a suite that must see what follows where a site has none.
     pub https_first_fake_host: bool,
+    /// The engines that put a page's video in picture in picture themselves,
+    /// as the shell says of each (111 D9): only a tab of one of them is
+    /// offered it, or asked it by the core.
+    pub picture_engines: Vec<EngineKind>,
 }
 
 /// The models and what changes them.
@@ -224,6 +228,7 @@ impl App {
         let mut state = State::new(kept.spaces, &kept.start, options.engine, kept.windows);
         state.guard = guard;
         state.https_first_fake_host = options.https_first_fake_host;
+        state.picture_engines = options.picture_engines.clone();
         state.layout = crate::layout::kept(&store.borrow());
         for (space, count) in closed {
             state.set_closed_tabs(space, count);
