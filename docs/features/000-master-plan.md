@@ -750,6 +750,8 @@ Preview; the Quick window; link rules; picture-in-picture and media controls; pr
 
 The host and its limits; manifests and permissions; the API; content scripts on every engine; panels; Tweaks and their editor; userscripts; the inspector; `webtiger plugin new`, `dev` and `pack`; the index and block list; six example plugins; the credential-provider interface with TigerPassword. Stretch: web extensions on Apple.
 
+**Where W8 stands (2026-12-14).** The plugin host is designed ([114](114-the-plugin-host.md)): QuickJS in the core, through the `rquickjs` crate, as WT-D11 has it, the owner's choice of 2026-12-14; one runtime for each plugin, on a thread of the plugins' own, with a ceiling on its memory and limits on each event; a plugin a folder with a manifest and a script, which the shell reads from a folder the person picks and the core checks, keeps and runs; its commands in the command bar; and the first of the API, a command's handler, the tab in front and a message to the person. Nothing of it is built: its first step is a trial of the engine on every system the core is built for, as the crate has no bindings of its own for iOS or Android. Whether Apple's review takes a plugin a person loads on an iPhone is the owner's to weigh (§11.1). Nothing else of W8 is begun.
+
 ### W9 — Sync (medium)
 
 Records, keys and pairing; the relay and the folder container; conflict rules; a test that replays two devices' journals in every order.
@@ -800,7 +802,7 @@ W1 to W4 are the critical path. W5 to W9 can be reordered by what is wanted firs
 | **WT-D8** | Licence | **MPL-2.0**, contributions under the DCO, and a trademark policy for the name | GPL-3.0 (conflicts with the App Store unless every contributor signs a CLA); Apache-2.0 (forks may close) |
 | WT-D9 | Spaces and logins | A new Space has its own; it may share another's; many-to-one in the schema | Strictly one each: simpler, and wrong for two work Spaces on one account |
 | WT-D10 | Guard defaults | On. The lists in §5.8. A signed daily bundle built here | Off by default; fetch every list from its origin |
-| **WT-D11** | Plugins | **QuickJS in the core plus content scripts.** Web extensions later, Apple first | WebExtensions as the base: uneven, and nothing on Android |
+| **WT-D11** | Plugins | **QuickJS in the core plus content scripts.** Web extensions later, Apple first. The owner's, 2026-12-14: QuickJS-ng, through the `rquickjs` crate ([114](114-the-plugin-host.md) D1) | WebExtensions as the base: uneven, and nothing on Android |
 | WT-D12 | Sync | No account; encrypted on the device; a self-hostable Go relay first, a folder second; Phase W9 | The user's own cloud storage only: no server, clumsier on phones |
 | WT-D13 | Passwords and passkeys | The platform's service; entitlements requested in W0; no vault of our own; a provider interface with TigerPassword first | Build a vault: a second product |
 | WT-D14 | Distribution | §5.12, with the Mac App Store build WebKit only | Direct only on the Mac |
@@ -1507,6 +1509,18 @@ As built, one thing more is the owner's to look at: the header of Global Privacy
 6. Nothing on Android: its launcher's shortcuts stay 103's four. Not chosen: Sites as dynamic shortcuts, which a launcher's search may find; documents of AppSearch's that the system may show.
 7. Fake mode, a profile and the suites tell a stand-in, never the system's search; nothing is put in the system's search by a test, nor by a trial on a Mac. Not chosen: the system's search in the suites, on the simulators.
 8. The Shortcuts app offers "Open Site", the action the system's search runs for a Site; no phrase for Siri. Not chosen: a phrase too, "Open ‹a Site› in WebTiger".
+
+**The plugin host** ([114](114-the-plugin-host.md) §6, put on 2026-12-14; the first, the engine, is the owner's; nothing is built on the rest yet):
+
+1. **Chosen by the owner on 2026-12-14, and no longer open:** QuickJS-ng, through the `rquickjs` crate. Not chosen: Boa, written in Rust.
+2. A plugin's code runs on a thread of the plugins' own, one for every plugin, started the first time one runs; a plugin's runtime is dropped after 30 seconds without an event. Not chosen: the core's thread; a thread for each plugin.
+3. A runtime has 16 MB and 256 KB of stack; an event may run 250 ms at a stretch, make 100 calls, and last 5 seconds in all; the script has 1 second to run first. Not chosen: no limit on the calls; a time limit on the whole event only.
+4. The shell reads the folder the person picks, and hands the core its files. Not chosen: the core reads it, by a path.
+5. A manifest's key or permission the core does not know is refused. Not chosen: passed over, as browsers' extensions pass it over.
+6. No plugin runs for a private window, and none of their commands is offered there. Not chosen: a switch for each plugin.
+7. A plugin is granted all it asks for when the person says yes to loading it. Not chosen: some asked for when first used.
+8. What a plugin shows is a line at the foot of its window, with its name, for 4 seconds; at most 3 to an event. Not chosen: the system's notifications.
+9. **Not a choice of the design, and the owner's to weigh:** whether to send an iPhone's build with plugins to Apple's review as they are. Apple's guidelines (2.5.2, 4.7) do not ask for WebKit's JavaScript, but bar running code that changes what an app does, and put rules on plug-ins an app offers (114 §8).
 
 **What Guard refused** ([083](083-what-guard-refused.md) §6, put on 2026-11-30; measured first; built on every system; the second is chosen, and the rest wait):
 
