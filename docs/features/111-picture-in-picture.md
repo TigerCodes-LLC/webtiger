@@ -54,7 +54,15 @@ What is known, from the engines' documents and what others report, and not tried
 - **On a Mac** the system draws the window, in a process of its own. A sandboxed app's window is reported not to appear without a temporary exception of the sandbox's for that process; WebTiger's debug builds are not sandboxed, and the sandbox and the entitlements are settled with distribution (001 §9, F9).
 - **On Android** picture in picture is an activity's, the whole window's (`enterPictureInPictureMode`, or by itself from Android 12, `setAutoEnterEnabled`): a view inside the window, as the System WebView is, has none of its own, as trial 2 found. What the window would show is the WebView's own view of a page full screen (`onShowCustomView`), once the shell takes it (112).
 
-Still to try, besides the Mac's: a device, an iPhone (whose simulator has none) and an iPad; and Android's activity in picture in picture with a page full screen, now that 112 is built.
+Still to try, besides the Mac's: a device, an iPhone (whose simulator has none) and an iPad.
+
+**Trial 5, Android's activity in picture in picture with a page's film full screen,** once 112 was built: made on 2026-12-14 on the emulator (Android 16, its WebView 133), in a device test of its own, with the app changed for it, and neither kept. The app's activity allowed picture in picture (`supportsPictureInPicture`) and went there as the system's Home left it while the page was full screen: in one run by itself (`setAutoEnterEnabled`, from Android 12, set as the page went full screen), in the other at the app's ask (`enterPictureInPictureMode` from `onUserLeaveHint`, as Android 10 and 11 must). The page was `/film-full-screen`: `/film`'s film, played at one press and put full screen at another. What it found:
+
+- **Either way the activity went there,** and was not made again; the film played on, and the page was full screen still and, to its scripts, in sight (`visibilityState`).
+- **The system's window drew the film alone:** the window's view of the page full screen, scaled into a window of 16:9 over the home screen. The notice of 112 had gone before Home was pressed; one still up would be drawn there too. The system's own word of how to leave full screen, which Android puts over the app as its bars are hidden, was not.
+- **Back in the app** the activity was out of picture in picture, the page full screen still, and 112's notice not shown again (112 D2).
+- **The WebView pauses the film as it puts it full screen, and plays it again:** the page heard `playing`, `pause`, its ask's answer, `playing`, then `fullscreenchange`. And a film that loops said `playing` each time it began again.
+- **The app's activity went there too as the test ended,** both ways, as the test's own activity was put over it before it was closed: the system takes an activity put behind another of the app's as one the person left.
 
 ### 3.2 What the core knows
 
@@ -104,7 +112,7 @@ Its words: `error.video.none`, and `awake.why.picture` for the list of tabs that
 0. **The trials of §3.1,** and this document changed by them: made on the simulators and the emulator on 2026-12-12; the Mac's to come, with the owner's word.
 1. **The core and the contract:** §3.2, §3.3, tested headless through `FakeShell`.
 2. **Apple's systems,** in two parts. (a) The adapter: the script's word and its ask, in every frame; the stand-in for the system's window (§3.4); an iPhone's film in the page (D7); the adapter suite (§7). (b) The window: the commands; the marks; the UI suites.
-3. **Android,** where a page can go full screen since 112: the activity's picture in picture with a video full screen; the commands; the marks.
+3. **Android,** where a page can go full screen since 112, tried first (trial 5, §3.1): the activity's picture in picture with a video full screen; the commands; the marks.
 
 ## 6. Decisions
 

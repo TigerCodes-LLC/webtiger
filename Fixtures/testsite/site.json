@@ -683,6 +683,24 @@
       "note": "Picture in picture (111): the film of /film, which has no sound, and beside it the sound of /playing (silence), both played when its button is pressed: a page whose film plays and is heard, which the core puts in picture in picture as its tab is left, for a suite where nothing may be heard. Its title and its heading say when both play."
     },
     {
+      "path": "/film-full-screen",
+      "title": "Ready",
+      "body": [
+        "<video id=\"film\" loop muted playsinline src=\"/film.mp4\" width=\"320\" height=\"180\"></video>",
+        "<button id=\"play\" onclick=\"film.play()\">play</button>",
+        "<button id=\"full\" onclick=\"film.requestFullscreen().then(function () { say('Asked full'); }, function (e) { say('Full refused: ' + e.name); })\">full</button>",
+        "<p id=\"events\">Events:</p>",
+        "<script>",
+        "var film = document.getElementById('film');",
+        "function say(words) { document.title = words; document.querySelector('h1').textContent = words; document.getElementById('events').textContent += ' ' + words + ';'; }",
+        "film.addEventListener('playing', function () { say('Playing'); });",
+        "film.addEventListener('pause', function () { say('Paused'); });",
+        "document.addEventListener('fullscreenchange', function () { say('Event fullscreenchange ' + (document.fullscreenElement ? document.fullscreenElement.id : 'none')); });",
+        "</script>"
+      ],
+      "note": "Picture in picture on Android (111 D3): the film of /film, played at one press and put full screen at another, as a person would; its title and heading say the last thing that happened."
+    },
+    {
       "path": "/full-screen",
       "title": "Full screen",
       "body": [
