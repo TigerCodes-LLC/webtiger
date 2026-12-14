@@ -5,6 +5,7 @@ import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.print.PrintJob
@@ -25,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import com.tigercodes.webtiger.design.WebTigerTheme
 import com.tigercodes.webtiger.ui.AppDefaultBrowser
@@ -76,6 +78,9 @@ class MainActivity : ComponentActivity() {
      * asked. Null for the catalogue, and on a device that has no picture in picture.
      */
     private var picture: PictureOnLeave? = null
+
+    /** Pauses the sound of the tab whose page the system's small window showed, as the person closes it (111 D10). Null where the core did not start. */
+    private var closesPicture: ((Long) -> Unit)? = null
 
     /** The system's own question for its browser role, which Android starts for a result only. */
     private val asksForTheRole =
@@ -169,6 +174,9 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) (session.getOrNull()?.systemBrowser as? StandInBrowser)?.says = standInSays(launch)
         saysDefaultBrowser = session.getOrNull()?.let { running -> running::sayDefaultBrowser }
         val window = ViewModelProvider(this)[WindowHolder::class.java]
+        // The system's small window closed by the person (111 D10): the window shown asks the
+        // core to pause the sound of the tab whose page it showed there.
+        closesPicture = session.getOrNull()?.let { running -> { tab -> window.shown(running).pictureClosed(tab) } }
         // Started with what another app handed over, words to search for (028), an address
         // to open (031) or text it shared (107), or by a shortcut of the launcher (103): the
         // core is asked once the window is open. Not when the window is being made again from what it was: it was
@@ -202,9 +210,12 @@ class MainActivity : ComponentActivity() {
                                     // own, with its own state: neither is drawn as the other.
                                     val shown = window.shown(running)
                                     // Picture in picture as the app is left (111 §3.5): as the
-                                    // core says of the window shown, with every change.
+                                    // core says of the window shown, with every change; and the
+                                    // tab whose page is full screen, whose sound the system's
+                                    // window closed pauses (D10).
                                     val onLeave = shown.pictureOnLeave
-                                    LaunchedEffect(onLeave) { pictureOnLeave(onLeave) }
+                                    val fullScreenTab = shown.fullScreen?.tab_id
+                                    LaunchedEffect(onLeave, fullScreenTab) { pictureOnLeave(onLeave, fullScreenTab) }
                                     key(shown) {
                                         BrowserWindow(
                                             running,
@@ -261,6 +272,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         memory?.inFront(false)
+        // Stopped after it was told it is out of the system's small window, before it was in
+        // front: the person closed it (111 D10).
+        picture?.stopped()?.let { tab -> closesPicture?.invoke(tab) }
         super.onStop()
     }
 
@@ -273,9 +287,27 @@ class MainActivity : ComponentActivity() {
         // window was behind, in the system's settings, by its question, or by another browser's.
         saysDefaultBrowser?.invoke()
         // In front again: a start of the window's own is over, and the system is told the core's
-        // word again (111 §3.5).
+        // word again (111 §3.5); and out of the system's small window, nothing was closed.
         picture?.ownStart = false
+        picture?.resumed()
         tellTheSystem()
+    }
+
+    /**
+     * In the system's small window, or out of it (111 §3.5): out of it while it is stopped, the
+     * person closed it, and the sound of the tab whose page it showed is paused (D10).
+     */
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration,
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        val leaving = picture ?: return
+        if (isInPictureInPictureMode) {
+            leaving.entered()
+        } else {
+            leaving.left(stopped = !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))?.let { tab -> closesPicture?.invoke(tab) }
+        }
     }
 
     /**
@@ -288,9 +320,13 @@ class MainActivity : ComponentActivity() {
         if (picture?.asksAsItIsLeft == true) enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
     }
 
-    /** The core's word for the window shown (111 §3.5), handed to the system its way. */
-    private fun pictureOnLeave(said: Boolean) {
+    /** The core's word for the window shown (111 §3.5), handed to the system its way, and the tab whose page is full screen (D10). */
+    private fun pictureOnLeave(
+        said: Boolean,
+        fullScreenTab: Long?,
+    ) {
         picture?.said = said
+        picture?.fullScreenTab = fullScreenTab
         tellTheSystem()
     }
 

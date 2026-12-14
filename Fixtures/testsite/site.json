@@ -687,18 +687,19 @@
       "title": "Ready",
       "body": [
         "<video id=\"film\" loop muted playsinline src=\"/film.mp4\" width=\"320\" height=\"180\"></video>",
-        "<button id=\"play\" onclick=\"film.play()\">play</button>",
+        "<audio id=\"tune\" loop src=\"/tune.wav\"></audio>",
+        "<button id=\"play\" onclick=\"film.play(); if ('{query:heard|no}' === 'yes') { tune.play(); }\">play</button>",
         "<button id=\"full\" onclick=\"film.requestFullscreen().then(function () { say('Asked full'); }, function (e) { say('Full refused: ' + e.name); })\">full</button>",
         "<p id=\"events\">Events:</p>",
         "<script>",
-        "var film = document.getElementById('film');",
+        "var film = document.getElementById('film'), tune = document.getElementById('tune');",
         "function say(words) { document.title = words; document.querySelector('h1').textContent = words; document.getElementById('events').textContent += ' ' + words + ';'; }",
         "film.addEventListener('playing', function () { say('Playing'); });",
         "film.addEventListener('pause', function () { say('Paused'); });",
         "document.addEventListener('fullscreenchange', function () { say('Event fullscreenchange ' + (document.fullscreenElement ? document.fullscreenElement.id : 'none')); });",
         "</script>"
       ],
-      "note": "Picture in picture on Android (111 D3): the film of /film, played at one press and put full screen at another, as a person would; its title and heading say the last thing that happened."
+      "note": "Picture in picture on Android (111 D3): the film of /film, played at one press and put full screen at another, as a person would; its title and heading say the last thing that happened to the film. With ?heard=yes the first press plays the sound of /playing (silence) beside it too: a film that is heard, whose sound the system's window closed pauses (111 D10)."
     },
     {
       "path": "/full-screen",

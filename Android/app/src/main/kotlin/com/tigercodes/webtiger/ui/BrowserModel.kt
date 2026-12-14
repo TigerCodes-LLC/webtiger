@@ -436,6 +436,15 @@ class BrowserModel(
         session.send(Request(pause_sound = PauseSound(tab_id = playingTab.tab_id)))
     }
 
+    /**
+     * The person closed the system's small window, which showed [tab]'s page full screen (111
+     * D10): what it plays that can be heard is paused, as the playing row's pause pauses it (110).
+     * The core says when it is paused.
+     */
+    fun pictureClosed(tab: Long) {
+        session.send(Request(pause_sound = PauseSound(tab_id = tab)))
+    }
+
     /** Plays again what the person paused from the window (110 §3.2). */
     fun playPlaying() {
         val playingTab = playing?.tab ?: return

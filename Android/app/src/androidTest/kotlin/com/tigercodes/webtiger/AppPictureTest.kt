@@ -6,15 +6,22 @@
 // as it is left (Android 10 and 11, fake mode's knob); started again, as its icon starts it, the
 // window is out of it, the page full screen still. A film full screen that does not play is not
 // taken there. A start of the window's own, of something over it in a task of its own, is not a
-// leaving, either way; and Home after it is. Home shows the device's home screen, and the
-// system's small window over it: on the emulator's screen.
+// leaving, either way; and Home after it is. The system's small window closed, as accessibility
+// closes it, pauses the sound of the tab whose page it showed (D10), and the core no longer says
+// the tab plays: paused, or playing nothing where the page's word from before the pause reached
+// it after (111 §8); and the page is full screen still. Brought back from the system's window,
+// as accessibility asks, nothing is paused, nor when the app is left afterwards with no picture
+// in picture. Home shows the device's home screen, and the system's small window over it: on the
+// emulator's screen.
 package com.tigercodes.webtiger
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -35,6 +42,7 @@ import com.tigercodes.webtiger.ui.LaunchOptions
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,8 +82,14 @@ internal class AppPictureTest {
             awaitCount("full-screen", 0)
         }
         until("the core never said the film was no longer to go there") { !saysOnLeave() }
+        // A page that was heard is left: the tab keeps no sound, nor a pause, for the tests after
+        // this one, whose core is this one's.
+        if (heard) go("/", "Home")
         scenario.close()
     }
+
+    /** The page was played with its sound. */
+    private var heard = false
 
     /** Waits for a condition, asked every tenth of a second: what is asked must not need Compose, which sees no window in picture in picture. */
     private fun until(
@@ -138,9 +152,13 @@ internal class AppPictureTest {
     /** What the page heard, in order: the WebView pauses a film and plays it again as it puts it full screen (trial 5). */
     private fun events(): String = asked("document.getElementById('events').textContent")
 
-    /** The film of `/film-full-screen`, played where asked, and put full screen: as a person's presses do. */
-    private fun aFilmFullScreen(play: Boolean) {
-        go("/film-full-screen", "Ready")
+    /** The film of `/film-full-screen`, played where asked (with its sound where asked), and put full screen: as a person's presses do. */
+    private fun aFilmFullScreen(
+        play: Boolean,
+        heard: Boolean = false,
+    ) {
+        this.heard = heard
+        go(if (heard) "/film-full-screen?heard=yes" else "/film-full-screen", "Ready")
         PageTouch.awaitShown(page())
         if (play) {
             PageTouch.tap(page(), "play")
@@ -194,8 +212,20 @@ internal class AppPictureTest {
     /** The app started again, as its icon starts it: the window comes forward, out of the system's small window. */
     private fun bringBack() {
         context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        until("the window never came forward") { scenario.state == Lifecycle.State.RESUMED && !inPicture() }
+        until("the window never came forward") { scenario.state == Lifecycle.State.RESUMED && !inPicture() && seen() }
     }
+
+    /**
+     * Compose sees the window: it finds none of its hierarchies while the activity is in picture
+     * in picture, nor, once, just after it was resumed out of it.
+     */
+    private fun seen(): Boolean =
+        try {
+            compose.onAllNodesWithTag("address-field").fetchSemanticsNodes()
+            true
+        } catch (_: IllegalStateException) {
+            false
+        }
 
     /** Home with the film playing full screen: the system's small window, the film playing there; and back. */
     private fun leftAndBroughtBack() {
@@ -286,5 +316,72 @@ internal class AppPictureTest {
     fun norInTheWayOfAndroidTenAndEleven() {
         launch(asked = true)
         aStartOfItsOwnIsNoLeaving()
+    }
+
+    /**
+     * One of the system's own actions of its small window, asked as accessibility asks it (111
+     * §3.1, trial 6): its close, or its way back to the app. What accessibility retrieves is as it
+     * was afterwards.
+     */
+    private fun theSystemsWindow(action: AccessibilityNodeInfo.AccessibilityAction) {
+        val automation = instrumentation.uiAutomation
+        val flags = automation.serviceInfo.flags
+        automation.serviceInfo = automation.serviceInfo.apply { this.flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+        try {
+            until("the system's window never took <${action.id}>") {
+                automation.windows.firstOrNull { it.isInPictureInPictureMode }?.root?.performAction(action.id) == true
+            }
+        } finally {
+            automation.serviceInfo = automation.serviceInfo.apply { this.flags = flags }
+        }
+    }
+
+    /** Home with the film and its sound playing full screen: the system's small window, both playing there. */
+    private fun heardAndLeft() {
+        aFilmFullScreen(play = true, heard = true)
+        until("the core never said the tab played") { model().playing?.paused == false }
+        until("the core never said the window was to go there") { saysOnLeave() }
+        home()
+        until("the system never put the window in picture in picture") { inPicture() }
+        settled()
+        assertEquals("the sound plays there", "false", asked("tune.paused"))
+    }
+
+    @Test
+    fun theSystemsWindowClosedPausesTheSoundOfItsTab() {
+        launch(asked = false)
+        heardAndLeft()
+        theSystemsWindow(AccessibilityNodeInfo.AccessibilityAction.ACTION_DISMISS)
+        until("the window was never left behind the home screen") { scenario.state == Lifecycle.State.CREATED && !inPicture() }
+        until("the page's sound was never paused") { asked("tune.paused") == "true" }
+        until("the core said the tab played still") { model().playing?.paused != false }
+        assertEquals("the page is full screen still", "film", asked("document.fullscreenElement ? document.fullscreenElement.id : 'none'"))
+
+        // Back in the app: the page full screen, and its sound paused still.
+        bringBack()
+        awaitCount("full-screen", 1)
+        assertEquals("true", asked("tune.paused"))
+        assertTrue("the core does not say the tab plays", model().playing?.paused != false)
+    }
+
+    @Test
+    fun broughtBackFromTheSystemsWindowNothingIsPaused() {
+        launch(asked = false)
+        heardAndLeft()
+        theSystemsWindow(AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND)
+        until("the window never came forward") { scenario.state == Lifecycle.State.RESUMED && !inPicture() && seen() }
+        awaitCount("full-screen", 1)
+        assertEquals("the sound plays still", "false", asked("tune.paused"))
+        assertEquals("the tab plays still", false, model().playing?.paused)
+
+        // Out of full screen, and the app left: no picture in picture, and nothing paused either.
+        scenario.onActivity { activity -> activity.onBackPressedDispatcher.onBackPressed() }
+        awaitCount("full-screen", 0)
+        until("the core never said the film was no longer to go there") { !saysOnLeave() }
+        home()
+        until("the window was never left") { scenario.state == Lifecycle.State.CREATED }
+        assertFalse(inPicture())
+        assertEquals("the sound plays on", "false", asked("tune.paused"))
+        assertEquals("the tab plays on", false, model().playing?.paused)
     }
 }

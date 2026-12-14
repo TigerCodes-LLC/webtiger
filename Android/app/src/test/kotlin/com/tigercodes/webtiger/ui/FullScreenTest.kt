@@ -180,6 +180,12 @@ class FullScreenTest {
     }
 
     @Test
+    fun theSystemsWindowClosedAsksTheCoreToPauseTheTabWhosePageItShowed() {
+        model.pictureClosed(5)
+        assertEquals(listOf(5L), core.requests.mapNotNull { request -> request.pause_sound?.tab_id })
+    }
+
+    @Test
     fun theModelHasTheCoresWordOfPictureInPictureAsTheAppIsLeft() {
         aWindow()
         theCoreSays(window())
