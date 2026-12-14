@@ -81,8 +81,14 @@ abstract class CargoAndroidTask : DefaultTask() {
                 os.contains("mac") -> "darwin-x86_64"
                 else -> "linux-x86_64"
             }
-        val bin = ndkDir.get().asFile.resolve("toolchains/llvm/prebuilt/$prebuilt/bin")
+        val toolchain = ndkDir.get().asFile.resolve("toolchains/llvm/prebuilt/$prebuilt")
+        val bin = toolchain.resolve("bin")
         if (!bin.isDirectory) throw GradleException("The NDK's toolchain is not at $bin")
+        // The plugins' engine (QuickJS, 114) has its bindings made as it is built for Android,
+        // by bindgen: with the NDK's own libclang where it has one, and the NDK's headers.
+        val libclang = toolchain.resolve("lib").takeIf { lib ->
+            lib.listFiles()?.any { it.name.startsWith("libclang.") } == true
+        }
         val core = coreDir.get().asFile
         for ((abi, target) in targets.get()) {
             val clang = bin.resolve("$target${api.get()}-clang${if (windows) ".cmd" else ""}").path
@@ -98,6 +104,8 @@ abstract class CargoAndroidTask : DefaultTask() {
                 // The C the core's crates compile (SQLite) is built by the same clang.
                 environment("CC_$ccName", clang)
                 environment("AR_$ccName", bin.resolve("llvm-ar${if (windows) ".exe" else ""}").path)
+                environment("BINDGEN_EXTRA_CLANG_ARGS_$ccName", "--sysroot=${toolchain.resolve("sysroot").path}")
+                if (libclang != null) environment("LIBCLANG_PATH", libclang.path)
                 // 16 KB pages (Android 15 and later).
                 environment("CARGO_TARGET_${cargoName}_RUSTFLAGS", "-C link-arg=-Wl,-z,max-page-size=16384")
             }

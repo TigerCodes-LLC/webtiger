@@ -10,7 +10,7 @@
 
 /// WebTiger Core ↔ shell contract (docs/features/000-master-plan.md §5.5,
 /// docs/features/001-foundations.md §4).
-/// Contract version: 1.98 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
+/// Contract version: 1.99 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
 ///   1.1  Tabs: OpenTab, CloseTab, ActivateTab, TabOpened; WindowSnapshot.tabs.
 ///   1.2  A page that asks for a new window: NewWindowRequested, CloseRequested;
 ///        web view ids with their top bit set are the shell's.
@@ -1005,6 +1005,55 @@ public nonisolated struct WTRequest: Sendable {
     set {kind = .openSite(newValue)}
   }
 
+  /// Since 1.99
+  public var readPlugin: WTReadPlugin {
+    get {
+      if case .readPlugin(let v)? = kind {return v}
+      return WTReadPlugin()
+    }
+    set {kind = .readPlugin(newValue)}
+  }
+
+  public var installPlugin: WTInstallPlugin {
+    get {
+      if case .installPlugin(let v)? = kind {return v}
+      return WTInstallPlugin()
+    }
+    set {kind = .installPlugin(newValue)}
+  }
+
+  public var queryPlugins: WTQueryPlugins {
+    get {
+      if case .queryPlugins(let v)? = kind {return v}
+      return WTQueryPlugins()
+    }
+    set {kind = .queryPlugins(newValue)}
+  }
+
+  public var setPluginOn: WTSetPluginOn {
+    get {
+      if case .setPluginOn(let v)? = kind {return v}
+      return WTSetPluginOn()
+    }
+    set {kind = .setPluginOn(newValue)}
+  }
+
+  public var removePlugin: WTRemovePlugin {
+    get {
+      if case .removePlugin(let v)? = kind {return v}
+      return WTRemovePlugin()
+    }
+    set {kind = .removePlugin(newValue)}
+  }
+
+  public var runPluginCommand: WTRunPluginCommand {
+    get {
+      if case .runPluginCommand(let v)? = kind {return v}
+      return WTRunPluginCommand()
+    }
+    set {kind = .runPluginCommand(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -1164,6 +1213,13 @@ public nonisolated struct WTRequest: Sendable {
     /// Since 1.98
     case querySites(WTQuerySites)
     case openSite(WTOpenSite)
+    /// Since 1.99
+    case readPlugin(WTReadPlugin)
+    case installPlugin(WTInstallPlugin)
+    case queryPlugins(WTQueryPlugins)
+    case setPluginOn(WTSetPluginOn)
+    case removePlugin(WTRemovePlugin)
+    case runPluginCommand(WTRunPluginCommand)
 
   }
 
@@ -1455,6 +1511,31 @@ public nonisolated struct WTResponse: Sendable {
     set {kind = .siteOpened(newValue)}
   }
 
+  /// Since 1.99
+  public var pluginRead: WTPluginRead {
+    get {
+      if case .pluginRead(let v)? = kind {return v}
+      return WTPluginRead()
+    }
+    set {kind = .pluginRead(newValue)}
+  }
+
+  public var pluginInstalled: WTPluginInstalled {
+    get {
+      if case .pluginInstalled(let v)? = kind {return v}
+      return WTPluginInstalled()
+    }
+    set {kind = .pluginInstalled(newValue)}
+  }
+
+  public var pluginsPage: WTPluginsPage {
+    get {
+      if case .pluginsPage(let v)? = kind {return v}
+      return WTPluginsPage()
+    }
+    set {kind = .pluginsPage(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -1511,6 +1592,10 @@ public nonisolated struct WTResponse: Sendable {
     /// Since 1.98
     case sitesPage(WTSitesPage)
     case siteOpened(WTSiteOpened)
+    /// Since 1.99
+    case pluginRead(WTPluginRead)
+    case pluginInstalled(WTPluginInstalled)
+    case pluginsPage(WTPluginsPage)
 
   }
 
@@ -1541,11 +1626,22 @@ public nonisolated struct WTEvent: Sendable {
     set {kind = .snapshot(newValue)}
   }
 
+  /// Since 1.99. What a plugin shows, for a window (114).
+  public var pluginToast: WTPluginToast {
+    get {
+      if case .pluginToast(let v)? = kind {return v}
+      return WTPluginToast()
+    }
+    set {kind = .pluginToast(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
     case status(WTCoreStatus)
     case snapshot(WTSnapshot)
+    /// Since 1.99. What a plugin shows, for a window (114).
+    case pluginToast(WTPluginToast)
 
   }
 
@@ -1871,7 +1967,7 @@ nonisolated extension WTEnvelope: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 nonisolated extension WTRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{1}subscribe\0\u{1}unsubscribe\0\u{3}open_window\0\u{3}close_window\0\u{3}submit_address\0\u{3}tab_command\0\u{3}engine_event\0\u{3}open_tab\0\u{3}close_tab\0\u{3}activate_tab\0\u{3}query_history\0\u{3}forget_history\0\u{3}find_in_page\0\u{3}suggest_addresses\0\u{3}zoom_page\0\u{3}query_downloads\0\u{3}cancel_download\0\u{3}forget_downloads\0\u{3}answer_prompt\0\u{3}query_permissions\0\u{3}forget_permissions\0\u{3}query_search\0\u{3}choose_search_engine\0\u{3}query_spaces\0\u{3}create_space\0\u{3}rename_space\0\u{3}switch_space\0\u{3}colour_space\0\u{3}proceed_past_certificate\0\u{3}search_words\0\u{3}open_download\0\u{3}open_address\0\u{1}undo\0\u{3}step_tab\0\u{3}keep_tab\0\u{3}let_go_site\0\u{3}send_site_home\0\u{3}make_group\0\u{3}rename_group\0\u{3}colour_group\0\u{3}shut_group\0\u{3}remove_group\0\u{3}move_to_group\0\u{3}set_favourite\0\u{3}set_layout\0\u{3}undo_arrangement\0\u{3}move_tab\0\u{3}move_group\0\u{3}query_icons\0\u{3}set_space_tidying\0\u{3}query_archive\0\u{3}restore_archived\0\u{3}forget_archived\0\u{3}icon_space\0\u{3}memory_short\0\u{3}query_awake\0\u{3}sleep_others\0\u{3}query_pictures\0\u{3}set_guard_rules\0\u{3}query_guard_rules\0\u{3}set_guard\0\u{3}clean_link\0\u{3}load_in_the_clear\0\u{3}query_guard_lists\0\u{3}add_guard_list\0\u{3}remove_guard_list\0\u{3}set_guard_list_on\0\u{3}refresh_guard_lists\0\u{1}fetched\0\u{3}query_guard_refused\0\u{3}split_tab\0\u{3}end_split\0\u{3}read_import\0\u{3}apply_import\0\u{3}forget_import\0\u{3}query_link_rules\0\u{3}add_link_rule\0\u{3}remove_link_rule\0\u{3}delete_space\0\u{3}forget_space_data\0\u{3}move_tab_to_space\0\u{3}move_space\0\u{3}set_split_shares\0\u{3}put_beside\0\u{3}move_tab_to_window\0\u{3}keep_preview\0\u{3}close_preview\0\u{3}move_quick_window\0\u{3}print_page\0\u{3}save_page_as_pdf\0\u{3}open_shared\0\u{3}say_default_browser\0\u{3}make_default_browser\0\u{3}decline_default_browser\0\u{3}pause_sound\0\u{3}play_sound\0\u{3}picture_in_picture\0\u{3}query_sites\0\u{3}open_site\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{1}subscribe\0\u{1}unsubscribe\0\u{3}open_window\0\u{3}close_window\0\u{3}submit_address\0\u{3}tab_command\0\u{3}engine_event\0\u{3}open_tab\0\u{3}close_tab\0\u{3}activate_tab\0\u{3}query_history\0\u{3}forget_history\0\u{3}find_in_page\0\u{3}suggest_addresses\0\u{3}zoom_page\0\u{3}query_downloads\0\u{3}cancel_download\0\u{3}forget_downloads\0\u{3}answer_prompt\0\u{3}query_permissions\0\u{3}forget_permissions\0\u{3}query_search\0\u{3}choose_search_engine\0\u{3}query_spaces\0\u{3}create_space\0\u{3}rename_space\0\u{3}switch_space\0\u{3}colour_space\0\u{3}proceed_past_certificate\0\u{3}search_words\0\u{3}open_download\0\u{3}open_address\0\u{1}undo\0\u{3}step_tab\0\u{3}keep_tab\0\u{3}let_go_site\0\u{3}send_site_home\0\u{3}make_group\0\u{3}rename_group\0\u{3}colour_group\0\u{3}shut_group\0\u{3}remove_group\0\u{3}move_to_group\0\u{3}set_favourite\0\u{3}set_layout\0\u{3}undo_arrangement\0\u{3}move_tab\0\u{3}move_group\0\u{3}query_icons\0\u{3}set_space_tidying\0\u{3}query_archive\0\u{3}restore_archived\0\u{3}forget_archived\0\u{3}icon_space\0\u{3}memory_short\0\u{3}query_awake\0\u{3}sleep_others\0\u{3}query_pictures\0\u{3}set_guard_rules\0\u{3}query_guard_rules\0\u{3}set_guard\0\u{3}clean_link\0\u{3}load_in_the_clear\0\u{3}query_guard_lists\0\u{3}add_guard_list\0\u{3}remove_guard_list\0\u{3}set_guard_list_on\0\u{3}refresh_guard_lists\0\u{1}fetched\0\u{3}query_guard_refused\0\u{3}split_tab\0\u{3}end_split\0\u{3}read_import\0\u{3}apply_import\0\u{3}forget_import\0\u{3}query_link_rules\0\u{3}add_link_rule\0\u{3}remove_link_rule\0\u{3}delete_space\0\u{3}forget_space_data\0\u{3}move_tab_to_space\0\u{3}move_space\0\u{3}set_split_shares\0\u{3}put_beside\0\u{3}move_tab_to_window\0\u{3}keep_preview\0\u{3}close_preview\0\u{3}move_quick_window\0\u{3}print_page\0\u{3}save_page_as_pdf\0\u{3}open_shared\0\u{3}say_default_browser\0\u{3}make_default_browser\0\u{3}decline_default_browser\0\u{3}pause_sound\0\u{3}play_sound\0\u{3}picture_in_picture\0\u{3}query_sites\0\u{3}open_site\0\u{3}read_plugin\0\u{3}install_plugin\0\u{3}query_plugins\0\u{3}set_plugin_on\0\u{3}remove_plugin\0\u{3}run_plugin_command\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3179,6 +3275,84 @@ nonisolated extension WTRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
           self.kind = .openSite(v)
         }
       }()
+      case 101: try {
+        var v: WTReadPlugin?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .readPlugin(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .readPlugin(v)
+        }
+      }()
+      case 102: try {
+        var v: WTInstallPlugin?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .installPlugin(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .installPlugin(v)
+        }
+      }()
+      case 103: try {
+        var v: WTQueryPlugins?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .queryPlugins(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .queryPlugins(v)
+        }
+      }()
+      case 104: try {
+        var v: WTSetPluginOn?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .setPluginOn(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .setPluginOn(v)
+        }
+      }()
+      case 105: try {
+        var v: WTRemovePlugin?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .removePlugin(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .removePlugin(v)
+        }
+      }()
+      case 106: try {
+        var v: WTRunPluginCommand?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .runPluginCommand(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .runPluginCommand(v)
+        }
+      }()
       default: break
       }
     }
@@ -3590,6 +3764,30 @@ nonisolated extension WTRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       guard case .openSite(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 100)
     }()
+    case .readPlugin?: try {
+      guard case .readPlugin(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 101)
+    }()
+    case .installPlugin?: try {
+      guard case .installPlugin(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 102)
+    }()
+    case .queryPlugins?: try {
+      guard case .queryPlugins(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 103)
+    }()
+    case .setPluginOn?: try {
+      guard case .setPluginOn(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 104)
+    }()
+    case .removePlugin?: try {
+      guard case .removePlugin(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 105)
+    }()
+    case .runPluginCommand?: try {
+      guard case .runPluginCommand(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 106)
+    }()
     case nil: break
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -3604,7 +3802,7 @@ nonisolated extension WTRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 nonisolated extension WTResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}error\0\u{1}ack\0\u{1}pong\0\u{1}subscribed\0\u{3}window_opened\0\u{3}tab_opened\0\u{3}history_page\0\u{3}address_suggestions\0\u{3}downloads_page\0\u{3}permissions_page\0\u{3}search_settings\0\u{3}spaces_page\0\u{3}space_created\0\u{3}group_made\0\u{3}icons_page\0\u{3}archive_page\0\u{3}awake_page\0\u{3}pictures_page\0\u{3}guard_rules\0\u{3}cleaned_link\0\u{3}guard_lists\0\u{3}guard_list_added\0\u{3}guard_refused\0\u{3}split_made\0\u{3}import_read\0\u{3}import_applied\0\u{3}link_rules\0\u{3}link_rule_added\0\u{3}quick_window_opened\0\u{3}quick_window_moved\0\u{3}sites_page\0\u{3}site_opened\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}error\0\u{1}ack\0\u{1}pong\0\u{1}subscribed\0\u{3}window_opened\0\u{3}tab_opened\0\u{3}history_page\0\u{3}address_suggestions\0\u{3}downloads_page\0\u{3}permissions_page\0\u{3}search_settings\0\u{3}spaces_page\0\u{3}space_created\0\u{3}group_made\0\u{3}icons_page\0\u{3}archive_page\0\u{3}awake_page\0\u{3}pictures_page\0\u{3}guard_rules\0\u{3}cleaned_link\0\u{3}guard_lists\0\u{3}guard_list_added\0\u{3}guard_refused\0\u{3}split_made\0\u{3}import_read\0\u{3}import_applied\0\u{3}link_rules\0\u{3}link_rule_added\0\u{3}quick_window_opened\0\u{3}quick_window_moved\0\u{3}sites_page\0\u{3}site_opened\0\u{3}plugin_read\0\u{3}plugin_installed\0\u{3}plugins_page\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4028,6 +4226,45 @@ nonisolated extension WTResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageI
           self.kind = .siteOpened(v)
         }
       }()
+      case 33: try {
+        var v: WTPluginRead?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .pluginRead(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .pluginRead(v)
+        }
+      }()
+      case 34: try {
+        var v: WTPluginInstalled?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .pluginInstalled(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .pluginInstalled(v)
+        }
+      }()
+      case 35: try {
+        var v: WTPluginsPage?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .pluginsPage(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .pluginsPage(v)
+        }
+      }()
       default: break
       }
     }
@@ -4167,6 +4404,18 @@ nonisolated extension WTResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       guard case .siteOpened(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
     }()
+    case .pluginRead?: try {
+      guard case .pluginRead(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
+    }()
+    case .pluginInstalled?: try {
+      guard case .pluginInstalled(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
+    }()
+    case .pluginsPage?: try {
+      guard case .pluginsPage(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
+    }()
     case nil: break
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -4181,7 +4430,7 @@ nonisolated extension WTResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 nonisolated extension WTEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Event"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0\u{1}snapshot\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0\u{1}snapshot\0\u{3}plugin_toast\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4215,6 +4464,19 @@ nonisolated extension WTEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
           self.kind = .snapshot(v)
         }
       }()
+      case 3: try {
+        var v: WTPluginToast?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .pluginToast(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .pluginToast(v)
+        }
+      }()
       default: break
       }
     }
@@ -4233,6 +4495,10 @@ nonisolated extension WTEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     case .snapshot?: try {
       guard case .snapshot(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .pluginToast?: try {
+      guard case .pluginToast(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
     }()
     case nil: break
     }

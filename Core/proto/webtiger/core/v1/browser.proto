@@ -833,6 +833,11 @@ message SuggestAddresses {
   // window shows, a Space with no name of its own, or any to a private
   // window.
   bool spaces = 5;
+  // Since 1.99. The shell shows a plugin's command among what is offered
+  // (114): those of the plugins that are on whose titles, or whose plugins'
+  // names, have every word typed are, after the window's own commands and
+  // within their share of the rows; never to a private window.
+  bool plugin_commands = 6;
 }
 
 // A command a shell can do now (048). Since 1.40.
@@ -871,6 +876,10 @@ message AddressSuggestion {
   // Choosing it does it, in the shell. What is typed is never done as a
   // command: only a row that is chosen is.
   string command = 6;
+  // Since 1.99. Set: a plugin's command (114), with `title` its title; it
+  // has no address. Choosing it runs it (RunPluginCommand). As a command
+  // is, it is done only when its row is chosen.
+  PluginCommandRef plugin_command = 7;
 }
 
 // Zoom (012). Since 1.8.
@@ -2229,4 +2238,139 @@ message OpenSite {
 // The window that shows the Site asked for, for the shell to bring forward.
 message SiteOpened {
   uint64 window_id = 1;
+}
+
+// Plugins (114). Since 1.99.
+//
+// A plugin is a folder: a manifest, `manifest.json`, and the script it
+// names. The shell reads the folder the person picked and hands the core its
+// files; the core never reads a path. Its code runs in the core, on a thread
+// of the plugins' own, within limits of the core's; what it asks of the API
+// the core answers from its models, by the permissions the person granted
+// when they loaded it. No plugin runs for a private window.
+
+// A file of a plugin's folder, as the shell read it: `manifest.json`, and
+// each `.js` file at the folder's top. At most 32 files, each at most 1 MiB,
+// 2 MiB in all, the manifest at most 64 KiB: more is "plugin.too_big".
+message PluginFile {
+  // Its name in the folder: "manifest.json", "main.js".
+  string name = 1;
+  bytes content = 2;
+}
+
+// Reads a plugin's files, as InstallPlugin would load them, and loads
+// nothing: for the shell to show the person what the plugin may do before
+// they say whether to load it. Answered with PluginRead. Refused with what
+// is wrong first: "plugin.too_big"; "plugin.manifest" (no manifest, or one
+// that is not JSON, not an object, or has a field of the wrong kind);
+// "plugin.manifest_key" (a key the core does not know, in the manifest or
+// in a command); "plugin.id", "plugin.name", "plugin.version",
+// "plugin.description", "plugin.main" (no script, or one the files do not
+// have, or not text); "plugin.permission_unknown"; "plugin.command".
+message ReadPlugin {
+  repeated PluginFile files = 1;
+}
+
+// What ReadPlugin read: the plugin as the page would list it, on.
+message PluginRead {
+  PluginEntry plugin = 1;
+}
+
+// Loads a plugin, on, with every permission it asks for granted: the person
+// has said yes to what PluginRead showed them. Checked again: what is loaded
+// is what is sent now. A plugin whose id is loaded already takes its place,
+// with what it asks for now, and what went wrong with it is forgotten; its
+// code that was running is stopped. Answered with PluginInstalled. Refused
+// as ReadPlugin is, loading nothing; "plugin.not_kept" where the store
+// would not keep it.
+message InstallPlugin {
+  repeated PluginFile files = 1;
+}
+
+message PluginInstalled {
+  PluginEntry plugin = 1;
+}
+
+// Asks for the plugins loaded. Answered with PluginsPage.
+message QueryPlugins {}
+
+// Switches a plugin on, or off: a plugin that is off runs nothing, and its
+// commands are offered nowhere; its code that was running is stopped.
+// Answered with PluginsPage. Refused: "plugin.unknown".
+message SetPluginOn {
+  string id = 1;
+  bool on = 2;
+}
+
+// Takes a plugin away, with what was kept of it; its code that was running
+// is stopped. Answered with PluginsPage. Refused: "plugin.unknown".
+message RemovePlugin {
+  string id = 1;
+}
+
+// The plugins loaded, by their names, as a person reads them (and, for the
+// same name, by their ids).
+message PluginsPage {
+  repeated PluginEntry plugins = 1;
+}
+
+// A plugin, as the page lists it.
+message PluginEntry {
+  // Its manifest's: two or more parts joined by dots.
+  string id = 1;
+  // The author's words, in the author's language, as are its description
+  // and its commands' titles.
+  string name = 2;
+  string version = 3;
+  // Empty where the manifest has none.
+  string description = 4;
+  // The permissions it was granted (asks for, in PluginRead), each as the
+  // core names it: "tabs", to be told the tab in front's title and
+  // address. A shell says each in words.
+  repeated string permissions = 5;
+  repeated PluginCommand commands = 6;
+  bool on = 7;
+  // What went wrong the last time a command of its ran, as a code:
+  // "plugin.script" (it threw, and nothing caught), "plugin.memory" (more
+  // memory than its ceiling), "plugin.too_long" (too long at a stretch, or
+  // in all), "plugin.too_many_calls" (too many calls of the API at once).
+  // Empty when nothing did, or when a command has gone right since.
+  string went_wrong = 8;
+}
+
+message PluginCommand {
+  string id = 1;
+  string title = 2;
+}
+
+// Runs a plugin's command for a window: a row of the command bar's that was
+// chosen. Answered with Ack once the command has been handed to the plugins'
+// thread; what the plugin shows follows (PluginToast). Refused, running
+// nothing: "plugin.unknown", "plugin.off", "plugin.command_unknown",
+// "window.unknown", "plugin.private" for a private window, and
+// "plugin.unavailable" where the plugins' thread could not be started.
+message RunPluginCommand {
+  string plugin = 1;
+  string command = 2;
+  uint64 window_id = 3;
+}
+
+// A plugin's command, as the command bar offers it (AddressSuggestion).
+message PluginCommandRef {
+  string plugin = 1;
+  string command = 2;
+  // The plugin's name, which a row says at its end.
+  string plugin_name = 3;
+}
+
+// What a plugin shows the person, for the window its command was run for
+// (an Event): a shell shows it at the foot of the window, with the plugin's
+// name, for a few seconds, and reads it out as it appears. At most three to
+// a command, each at most 200 characters.
+message PluginToast {
+  uint64 window_id = 1;
+  string plugin = 2;
+  string plugin_name = 3;
+  // It may hold a page's title or address.
+  string text = 4 [(wt.redact) = true];
 }

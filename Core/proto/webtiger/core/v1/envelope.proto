@@ -1,6 +1,6 @@
 // WebTiger Core ↔ shell contract (docs/features/000-master-plan.md §5.5,
 // docs/features/001-foundations.md §4).
-// Contract version: 1.98 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
+// Contract version: 1.99 (WT_CONTRACT_MAJOR / WT_CONTRACT_MINOR in webtiger_core.h)
 //   1.1  Tabs: OpenTab, CloseTab, ActivateTab, TabOpened; WindowSnapshot.tabs.
 //   1.2  A page that asks for a new window: NewWindowRequested, CloseRequested;
 //        web view ids with their top bit set are the shell's.
@@ -233,6 +233,13 @@ message Request {
     // Since 1.98
     QuerySites query_sites = 99;
     OpenSite open_site = 100;
+    // Since 1.99
+    ReadPlugin read_plugin = 101;
+    InstallPlugin install_plugin = 102;
+    QueryPlugins query_plugins = 103;
+    SetPluginOn set_plugin_on = 104;
+    RemovePlugin remove_plugin = 105;
+    RunPluginCommand run_plugin_command = 106;
   }
 }
 
@@ -292,6 +299,10 @@ message Response {
     // Since 1.98
     SitesPage sites_page = 31;
     SiteOpened site_opened = 32;
+    // Since 1.99
+    PluginRead plugin_read = 33;
+    PluginInstalled plugin_installed = 34;
+    PluginsPage plugins_page = 35;
   }
 }
 
@@ -300,6 +311,8 @@ message Event {
   oneof kind {
     CoreStatus status = 1;
     Snapshot snapshot = 2;
+    // Since 1.99. What a plugin shows, for a window (114).
+    PluginToast plugin_toast = 3;
   }
 }
 

@@ -35,6 +35,7 @@ Core/crates/wt-core      ids, addresses (fix-up, registrable domain), navigation
 Core/crates/wt-store     SQLite: schema and migrations
 Core/crates/wt-app       the models shells subscribe to, and the contract's dispatcher
 Core/crates/wt-guard     Guard: whether a page may fetch a thing. The blocker is inside it, and nothing of the blocker is in what it offers
+Core/crates/wt-plugins   the plugin host: QuickJS, a runtime for each plugin within its limits, on a thread of the plugins' own; a plugin's manifest
 Core/crates/wt-ffi       the C ABI, the core's thread, the fast path. The only crate with unsafe
 Core/crates/wt-proto     the contract as prost types (generated)
 Core/crates/wt-import    importers and the portable file format

@@ -142,6 +142,8 @@ pub struct App {
     pub(crate) importing: Rc<RefCell<crate::import::Importing>>,
     /// Who reads such a file; none until somebody says.
     pub(crate) import_reader: Rc<RefCell<Option<crate::import::ImportReader>>>,
+    /// The plugins a person loaded (114), and the host their code runs in.
+    pub(crate) plugins: Rc<RefCell<crate::plugins::Plugins>>,
     /// Who is told Guard's switches and which web view is whose (067), and
     /// what it was last told.
     pub(crate) guard_switches_sink: Rc<RefCell<Option<crate::guard::SwitchesSink>>>,
@@ -215,6 +217,8 @@ impl App {
         };
         // The lists a person added (081), as the store has kept them.
         let lists = crate::lists::Lists::kept(&store.borrow());
+        // And the plugins a person loaded (114), but for their scripts.
+        let plugins = crate::plugins::Plugins::kept(&store.borrow());
         // What the journal has of each Space's closed tabs (033): what was
         // closed before the app was, can be brought back after.
         let closed: Vec<_> = kept
@@ -257,6 +261,7 @@ impl App {
             lists_of_this_device_only: options.lists_of_this_device_only,
             importing: Rc::new(RefCell::new(crate::import::Importing::default())),
             import_reader: Rc::new(RefCell::new(None)),
+            plugins: Rc::new(RefCell::new(plugins)),
             guard_switches_sink: Rc::new(RefCell::new(None)),
             guard_switches_told: Rc::new(RefCell::new(None)),
             fake_start: options.fake_start.map(Into::into),
@@ -336,6 +341,12 @@ impl App {
             request::Kind::PlaySound(play) => self.play_sound(&play),
             request::Kind::PictureInPicture(ask) => self.picture_in_picture(&ask),
             request::Kind::QuerySites(_) => answer(Ok(self.query_sites())),
+            request::Kind::ReadPlugin(read) => answer(self.read_plugin(&read)),
+            request::Kind::InstallPlugin(install) => answer(self.install_plugin(&install)),
+            request::Kind::QueryPlugins(_) => answer(Ok(self.query_plugins())),
+            request::Kind::SetPluginOn(set) => answer(self.set_plugin_on(&set)),
+            request::Kind::RemovePlugin(remove) => answer(self.remove_plugin(&remove)),
+            request::Kind::RunPluginCommand(run) => self.run_plugin_command(&run),
             request::Kind::OpenSite(open) => self.open_site(&open),
             request::Kind::QuerySpaces(_) => answer(Ok(self.query_spaces())),
             request::Kind::CreateSpace(create) => answer(self.create_space(&create)),
@@ -663,7 +674,12 @@ impl App {
         } else {
             Vec::new()
         };
-        let commands = commands_offered(&suggest.commands, &suggest.text);
+        // A plugin's commands follow the window's own, and share their rows
+        // (114 §3.5).
+        let mut commands = commands_offered(&suggest.commands, &suggest.text);
+        if suggest.plugin_commands {
+            commands.extend(self.plugin_commands_offered(window, &suggest.text));
+        }
         let places: Vec<AddressSuggestion> = places
             .into_iter()
             .filter(|place| !open.contains(&place.url))

@@ -35,6 +35,7 @@ mod permissions;
 mod picture;
 mod pictures;
 mod playing;
+mod plugins;
 mod preview;
 mod print;
 mod quick_window;

@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use crate::StoreError;
 
 /// The version this build's store is at.
-pub const SCHEMA_VERSION: u32 = 25;
+pub const SCHEMA_VERSION: u32 = 26;
 
 /// The migrations, in order: `MIGRATIONS[n]` takes version `n` to `n + 1`.
 const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
@@ -328,16 +328,51 @@ const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
          WHERE largest > 0
          ON CONFLICT (key) DO UPDATE SET value =
              CAST(MAX(CAST(value AS INTEGER), CAST(excluded.value AS INTEGER)) AS TEXT);",
+    // 26 (W8, 114): the plugins a person has loaded, each by its manifest's
+    // id: the manifest and the script as they were loaded, what was read
+    // from the manifest (so that the core reads no JSON as it starts), the
+    // permissions granted, by a space, whether it is on, and what went
+    // wrong last, as a code ('' for nothing). A script is up to a megabyte:
+    // the table keeps its rowid. Each plugin's commands, in the manifest's
+    // order, go with it.
+    "CREATE TABLE plugin (
+         id TEXT PRIMARY KEY NOT NULL,
+         name TEXT NOT NULL,
+         version TEXT NOT NULL,
+         description TEXT NOT NULL,
+         manifest TEXT NOT NULL,
+         script TEXT NOT NULL,
+         granted TEXT NOT NULL,
+         switched_on INTEGER NOT NULL CHECK (switched_on IN (0, 1)),
+         loaded_at INTEGER NOT NULL,
+         went_wrong TEXT NOT NULL
+     ) STRICT;
+     CREATE TABLE plugin_command (
+         plugin_id TEXT NOT NULL REFERENCES plugin (id) ON DELETE CASCADE,
+         position INTEGER NOT NULL CHECK (position >= 0),
+         id TEXT NOT NULL,
+         title TEXT NOT NULL,
+         PRIMARY KEY (plugin_id, id)
+     ) STRICT, WITHOUT ROWID;",
 ];
 
 /// For a test that makes a store of an older version from one of this
 /// version (096): undoes migration 24, whose key on the tabs and Groups
 /// cannot be dropped as a column is. The first window's are what there was.
 /// Migration 25 goes with it: the tabs are made again without a Site's key
-/// (113), and the largest key there has been is forgotten.
+/// (113), and the largest key there has been is forgotten. And migration 26:
+/// the plugins' tables go (114).
 #[cfg(test)]
 pub(crate) fn undo_24(old: &Connection) {
     old.execute_batch(UNDO_24).unwrap();
+}
+
+/// For a test that makes a store of version 25 or older from one of this
+/// version: undoes migration 26, whose tables of plugins (114) go.
+#[cfg(test)]
+pub(crate) fn undo_26(old: &Connection) {
+    old.execute_batch("DROP TABLE plugin_command; DROP TABLE plugin;")
+        .unwrap();
 }
 
 #[cfg(test)]
@@ -375,7 +410,9 @@ const UNDO_24: &str = "CREATE TABLE tab_23 (
      ALTER TABLE node_23 RENAME TO node;
      INSERT INTO setting (key, value) SELECT 'session.space', CAST(space_id AS TEXT) FROM kept_window WHERE window = 1 AND space_id <> 0;
      DROP TABLE kept_window;
-     DELETE FROM setting WHERE key = 'site.last'; ";
+     DELETE FROM setting WHERE key = 'site.last';
+     DROP TABLE plugin_command;
+     DROP TABLE plugin; ";
 
 pub(crate) fn version(connection: &Connection) -> Result<u32, StoreError> {
     connection

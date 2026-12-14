@@ -383,6 +383,14 @@ impl Dispatcher {
         self.app.on_import_read(reader);
     }
 
+    /// Has plugins run on the core's thread, as the dispatcher flushes,
+    /// where `in_line`; on a thread of their own otherwise, as in the app
+    /// (114 §3.3). For the core's tests, which see what a plugin does
+    /// settled as everything else is. Said before any plugin's command runs.
+    pub fn run_plugins_in_line(&self, in_line: bool) {
+        self.app.run_plugins_in_line(in_line);
+    }
+
     /// Has `sink` told Guard's switches, and which web view is whose (067):
     /// now, and each time either changes. A switch that is set is told
     /// before its request is answered; a web view that is to be made, before
@@ -518,6 +526,12 @@ impl Dispatcher {
     /// Publishes a snapshot of every subscribed model that changed since the
     /// last call. Changes that arrived together leave as one snapshot.
     pub fn flush(&self) {
+        // What waits for plugins that run on the core's thread runs now
+        // (114 §3.3), and what they show is said before what they changed is
+        // published.
+        for event in self.app.run_plugins_here() {
+            self.send_event(event);
+        }
         // A Preview that is a look no longer closes (100): its tab left the
         // front, slept, closed, or was sent somewhere.
         self.app.settle_previews();
@@ -609,6 +623,9 @@ impl Dispatcher {
                 .unwrap_or_else(|_| Err(AppError::new("core.panic")));
             this.respond(id, result);
             this.flush();
+            // A plugin's command may have started the plugins' thread (114):
+            // what it says is listened to from now on.
+            this.listen_to_plugins();
             // A Space may have been given a time, or the store have had one
             // from the start (049): a shell's first request sets the look
             // going.
@@ -644,6 +661,29 @@ impl Dispatcher {
                     break;
                 }
                 core.app.fetch_due_lists();
+                core.flush();
+            }
+        });
+    }
+
+    /// Listens to the plugins' thread (114), once it has been started: what
+    /// a plugin says is taken by the app on the core's thread, as it comes,
+    /// and what follows is published. With nothing said, nothing wakes. It
+    /// stops with the core.
+    fn listen_to_plugins(self: &Rc<Self>) {
+        let Some(mut said) = self.app.take_plugins_said() else {
+            return;
+        };
+        let core = Rc::downgrade(self);
+        tokio::task::spawn_local(async move {
+            while let Some(one) = said.recv().await {
+                let Some(core) = core.upgrade() else {
+                    break;
+                };
+                core.woken();
+                for event in core.app.plugin_said(one) {
+                    core.send_event(event);
+                }
                 core.flush();
             }
         });

@@ -2449,6 +2449,29 @@ impl State {
         printing
     }
 
+    /// There is such a window.
+    pub(crate) fn has_window(&self, window: WindowId) -> bool {
+        self.windows.contains_key(&window)
+    }
+
+    /// The tab in front of a window as a plugin is told of it (114 §3.4):
+    /// its id, its title, and the address of the page that committed in it,
+    /// never one on its way, which may be what the person typed. `None`
+    /// where there is no such window.
+    pub(crate) fn front_told_to_plugins(
+        &self,
+        window: WindowId,
+    ) -> Option<(TabId, String, String)> {
+        let id = self.front_tab(window)?;
+        let tab = self.tabs.get(&id)?;
+        let address = tab
+            .committed
+            .as_ref()
+            .map(|address| address.as_str().to_owned())
+            .unwrap_or_default();
+        Some((id, tab.title.clone(), address))
+    }
+
     /// The window is a private one (037).
     pub(crate) fn is_private_window(&self, window: WindowId) -> bool {
         self.windows

@@ -291,6 +291,9 @@ impl FakeShell {
         // Stands where the maker of Guard's rule list stands (076).
         dispatcher.on_guard_rule_list(Rc::new(rule_lists_of));
         dispatcher.on_guard_rules_counted(Rc::new(rule_count_of));
+        // A plugin's code runs as the core flushes (114 §3.3): what it does
+        // is settled as everything else is.
+        dispatcher.run_plugins_in_line(true);
         let engines = config.engines.iter().map(EngineInfo::kind).collect();
         Ok(FakeShell {
             dispatcher,
@@ -324,6 +327,14 @@ impl FakeShell {
         reader: impl Fn(&[u8]) -> Result<wt_app::ImportFile, &'static str> + 'static,
     ) {
         self.dispatcher.on_import_read(Rc::new(reader));
+    }
+
+    /// Has plugins run on a thread of their own, as in the app, and not as
+    /// the core flushes (114): for a test of that thread. Said before any
+    /// plugin's command runs. What they say arrives as the thread says it:
+    /// [`FakeShell::settle`] does not wait for it.
+    pub fn plugins_on_their_thread(&mut self) {
+        self.dispatcher.run_plugins_in_line(false);
     }
 
     /// Sends a request without waiting for its answer. Its id.

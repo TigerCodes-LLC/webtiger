@@ -1133,6 +1133,12 @@ pub struct SuggestAddresses {
     /// window.
     #[prost(bool, tag = "5")]
     pub spaces: bool,
+    /// Since 1.99. The shell shows a plugin's command among what is offered
+    /// (114): those of the plugins that are on whose titles, or whose plugins'
+    /// names, have every word typed are, after the window's own commands and
+    /// within their share of the rows; never to a private window.
+    #[prost(bool, tag = "6")]
+    pub plugin_commands: bool,
 }
 /// A command a shell can do now (048). Since 1.40.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1180,6 +1186,11 @@ pub struct AddressSuggestion {
     /// command: only a row that is chosen is.
     #[prost(string, tag = "6")]
     pub command: ::prost::alloc::string::String,
+    /// Since 1.99. Set: a plugin's command (114), with `title` its title; it
+    /// has no address. Choosing it runs it (RunPluginCommand). As a command
+    /// is, it is done only when its row is chosen.
+    #[prost(message, optional, tag = "7")]
+    pub plugin_command: ::core::option::Option<PluginCommandRef>,
 }
 /// Makes the page of a tab bigger or smaller, or puts it back to actual size.
 /// The level is its site's, in the tab's login set: every tab that shows the
@@ -2774,6 +2785,162 @@ pub struct OpenSite {
 pub struct SiteOpened {
     #[prost(uint64, tag = "1")]
     pub window_id: u64,
+}
+/// A file of a plugin's folder, as the shell read it: `manifest.json`, and
+/// each `.js` file at the folder's top. At most 32 files, each at most 1 MiB,
+/// 2 MiB in all, the manifest at most 64 KiB: more is "plugin.too_big".
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PluginFile {
+    /// Its name in the folder: "manifest.json", "main.js".
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(bytes = "vec", tag = "2")]
+    pub content: ::prost::alloc::vec::Vec<u8>,
+}
+/// Reads a plugin's files, as InstallPlugin would load them, and loads
+/// nothing: for the shell to show the person what the plugin may do before
+/// they say whether to load it. Answered with PluginRead. Refused with what
+/// is wrong first: "plugin.too_big"; "plugin.manifest" (no manifest, or one
+/// that is not JSON, not an object, or has a field of the wrong kind);
+/// "plugin.manifest_key" (a key the core does not know, in the manifest or
+/// in a command); "plugin.id", "plugin.name", "plugin.version",
+/// "plugin.description", "plugin.main" (no script, or one the files do not
+/// have, or not text); "plugin.permission_unknown"; "plugin.command".
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReadPlugin {
+    #[prost(message, repeated, tag = "1")]
+    pub files: ::prost::alloc::vec::Vec<PluginFile>,
+}
+/// What ReadPlugin read: the plugin as the page would list it, on.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PluginRead {
+    #[prost(message, optional, tag = "1")]
+    pub plugin: ::core::option::Option<PluginEntry>,
+}
+/// Loads a plugin, on, with every permission it asks for granted: the person
+/// has said yes to what PluginRead showed them. Checked again: what is loaded
+/// is what is sent now. A plugin whose id is loaded already takes its place,
+/// with what it asks for now, and what went wrong with it is forgotten; its
+/// code that was running is stopped. Answered with PluginInstalled. Refused
+/// as ReadPlugin is, loading nothing; "plugin.not_kept" where the store
+/// would not keep it.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct InstallPlugin {
+    #[prost(message, repeated, tag = "1")]
+    pub files: ::prost::alloc::vec::Vec<PluginFile>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PluginInstalled {
+    #[prost(message, optional, tag = "1")]
+    pub plugin: ::core::option::Option<PluginEntry>,
+}
+/// Asks for the plugins loaded. Answered with PluginsPage.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct QueryPlugins {}
+/// Switches a plugin on, or off: a plugin that is off runs nothing, and its
+/// commands are offered nowhere; its code that was running is stopped.
+/// Answered with PluginsPage. Refused: "plugin.unknown".
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetPluginOn {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(bool, tag = "2")]
+    pub on: bool,
+}
+/// Takes a plugin away, with what was kept of it; its code that was running
+/// is stopped. Answered with PluginsPage. Refused: "plugin.unknown".
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RemovePlugin {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+}
+/// The plugins loaded, by their names, as a person reads them (and, for the
+/// same name, by their ids).
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PluginsPage {
+    #[prost(message, repeated, tag = "1")]
+    pub plugins: ::prost::alloc::vec::Vec<PluginEntry>,
+}
+/// A plugin, as the page lists it.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PluginEntry {
+    /// Its manifest's: two or more parts joined by dots.
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    /// The author's words, in the author's language, as are its description
+    /// and its commands' titles.
+    #[prost(string, tag = "2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub version: ::prost::alloc::string::String,
+    /// Empty where the manifest has none.
+    #[prost(string, tag = "4")]
+    pub description: ::prost::alloc::string::String,
+    /// The permissions it was granted (asks for, in PluginRead), each as the
+    /// core names it: "tabs", to be told the tab in front's title and
+    /// address. A shell says each in words.
+    #[prost(string, repeated, tag = "5")]
+    pub permissions: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag = "6")]
+    pub commands: ::prost::alloc::vec::Vec<PluginCommand>,
+    #[prost(bool, tag = "7")]
+    pub on: bool,
+    /// What went wrong the last time a command of its ran, as a code:
+    /// "plugin.script" (it threw, and nothing caught), "plugin.memory" (more
+    /// memory than its ceiling), "plugin.too_long" (too long at a stretch, or
+    /// in all), "plugin.too_many_calls" (too many calls of the API at once).
+    /// Empty when nothing did, or when a command has gone right since.
+    #[prost(string, tag = "8")]
+    pub went_wrong: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PluginCommand {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub title: ::prost::alloc::string::String,
+}
+/// Runs a plugin's command for a window: a row of the command bar's that was
+/// chosen. Answered with Ack once the command has been handed to the plugins'
+/// thread; what the plugin shows follows (PluginToast). Refused, running
+/// nothing: "plugin.unknown", "plugin.off", "plugin.command_unknown",
+/// "window.unknown", "plugin.private" for a private window, and
+/// "plugin.unavailable" where the plugins' thread could not be started.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RunPluginCommand {
+    #[prost(string, tag = "1")]
+    pub plugin: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub command: ::prost::alloc::string::String,
+    #[prost(uint64, tag = "3")]
+    pub window_id: u64,
+}
+/// A plugin's command, as the command bar offers it (AddressSuggestion).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PluginCommandRef {
+    #[prost(string, tag = "1")]
+    pub plugin: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub command: ::prost::alloc::string::String,
+    /// The plugin's name, which a row says at its end.
+    #[prost(string, tag = "3")]
+    pub plugin_name: ::prost::alloc::string::String,
+}
+/// What a plugin shows the person, for the window its command was run for
+/// (an Event): a shell shows it at the foot of the window, with the plugin's
+/// name, for a few seconds, and reads it out as it appears. At most three to
+/// a command, each at most 200 characters.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PluginToast {
+    #[prost(uint64, tag = "1")]
+    pub window_id: u64,
+    #[prost(string, tag = "2")]
+    pub plugin: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub plugin_name: ::prost::alloc::string::String,
+    /// It may hold a page's title or address.
+    #[prost(string, tag = "4")]
+    pub text: ::prost::alloc::string::String,
 }
 /// The layout of a window (043). Since 1.33.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -4643,7 +4810,7 @@ pub mod envelope {
 pub struct Request {
     #[prost(
         oneof = "request::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106"
     )]
     pub kind: ::core::option::Option<request::Kind>,
 }
@@ -4907,6 +5074,19 @@ pub mod request {
         QuerySites(super::QuerySites),
         #[prost(message, tag = "100")]
         OpenSite(super::OpenSite),
+        /// Since 1.99
+        #[prost(message, tag = "101")]
+        ReadPlugin(super::ReadPlugin),
+        #[prost(message, tag = "102")]
+        InstallPlugin(super::InstallPlugin),
+        #[prost(message, tag = "103")]
+        QueryPlugins(super::QueryPlugins),
+        #[prost(message, tag = "104")]
+        SetPluginOn(super::SetPluginOn),
+        #[prost(message, tag = "105")]
+        RemovePlugin(super::RemovePlugin),
+        #[prost(message, tag = "106")]
+        RunPluginCommand(super::RunPluginCommand),
     }
 }
 /// Core → shell: the answer to the Request with the envelope's id.
@@ -4914,7 +5094,7 @@ pub mod request {
 pub struct Response {
     #[prost(
         oneof = "response::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35"
     )]
     pub kind: ::core::option::Option<response::Kind>,
 }
@@ -5007,12 +5187,19 @@ pub mod response {
         SitesPage(super::SitesPage),
         #[prost(message, tag = "32")]
         SiteOpened(super::SiteOpened),
+        /// Since 1.99
+        #[prost(message, tag = "33")]
+        PluginRead(super::PluginRead),
+        #[prost(message, tag = "34")]
+        PluginInstalled(super::PluginInstalled),
+        #[prost(message, tag = "35")]
+        PluginsPage(super::PluginsPage),
     }
 }
 /// Core → shell, unasked.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof = "event::Kind", tags = "1, 2")]
+    #[prost(oneof = "event::Kind", tags = "1, 2, 3")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -5023,6 +5210,9 @@ pub mod event {
         Status(super::CoreStatus),
         #[prost(message, tag = "2")]
         Snapshot(super::Snapshot),
+        /// Since 1.99. What a plugin shows, for a window (114).
+        #[prost(message, tag = "3")]
+        PluginToast(super::PluginToast),
     }
 }
 /// The contract's health check.

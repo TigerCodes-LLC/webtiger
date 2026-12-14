@@ -46,6 +46,13 @@ case "$MODE" in
   all) TARGETS=(aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim) ;;
   --mac) TARGETS=(aarch64-apple-darwin x86_64-apple-darwin) ;;
 esac
+if [[ "$MODE" == all ]]; then
+  # The plugins' engine (QuickJS, 114) has its bindings made as it is built for iOS, by bindgen
+  # with Xcode's libclang, against the SDK's headers. The Mac's come with the crate.
+  BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios="-isysroot $(xcrun --sdk iphoneos --show-sdk-path)"
+  BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios_sim="-isysroot $(xcrun --sdk iphonesimulator --show-sdk-path)"
+  export BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios_sim
+fi
 
 cd "$ROOT/Core"
 installed="$(rustup target list --installed)"

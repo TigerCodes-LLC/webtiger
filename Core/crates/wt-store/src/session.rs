@@ -472,6 +472,7 @@ mod tests {
 
         // The same store put back to version 24, what 096 left.
         let old = Connection::open(&path).unwrap();
+        crate::schema::undo_26(&old);
         old.execute_batch("ALTER TABLE tab DROP COLUMN site_key; PRAGMA user_version = 24;")
             .unwrap();
         drop(old);
@@ -510,6 +511,7 @@ mod tests {
         store.save_tabs(1, space, &three()).unwrap();
         drop(store);
         let old = Connection::open(&path).unwrap();
+        crate::schema::undo_26(&old);
         old.execute_batch("ALTER TABLE tab DROP COLUMN site_key; PRAGMA user_version = 24;")
             .unwrap();
         drop(old);

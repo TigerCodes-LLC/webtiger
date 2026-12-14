@@ -60,6 +60,7 @@ async fn ask(
             limit,
             commands: commands(offered),
             spaces,
+            plugin_commands: false,
         }))
         .await;
     match answer {

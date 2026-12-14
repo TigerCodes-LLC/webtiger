@@ -12,6 +12,8 @@ publish.workspace = true
 # request that waits on the shell runs as.
 tokio = { workspace = true, features = ["rt", "sync", "time"] }
 wt-core.workspace = true
+# The plugin host (114): plugins' manifests, and their code's runtimes.
+wt-plugins.workspace = true
 wt-proto.workspace = true
 wt-store.workspace = true
 
