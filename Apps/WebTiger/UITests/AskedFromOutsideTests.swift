@@ -2,10 +2,10 @@
 // engine: what the app's intents ask, asked by fake mode as they ask it, so many seconds after
 // the app starts, which no test can have the system do. On a Mac: a private window opened, and
 // a new tab in the browser window, which comes forward from behind it; a Space shown; with every
-// window closed, a window opened, which has the ask. On a phone: a private window shown in the
-// first window's place; then a new tab, which shows the first window again with the new tab,
-// and keeps the private window behind it. Which window an ask is made of is the app's; what each
-// asks is the core's.
+// window closed, a window opened, which has the ask; a Site shown in its Space, in front (113).
+// On a phone: a private window shown in the first window's place; then a new tab, which shows
+// the first window again with the new tab, and keeps the private window behind it. Which window
+// an ask is made of is the app's; what each asks is the core's.
 import XCTest
 
 @MainActor
@@ -93,6 +93,31 @@ final class AskedFromOutsideTests: AppTestCase {
             XCTAssertTrue(chipSays("Work", in: app), "the Space made, shown")
 
             XCTAssertTrue(chipSays("Home", in: app, within: 45), "the Space asked for, shown")
+        }
+
+        /// A Site asked for, as the system's search picks one (113): the first tab kept as a Site,
+        /// an empty tab opened in front of it, and the window shown a Space made, the window shows
+        /// the Site's Space again, with the Site in front.
+        func testASiteAskedForIsShownInItsSpaceInFront() {
+            let app = launch(start: site.url("/landed"), ask: ["site:1"], askEvery: 30)
+            XCTAssertTrue(pageShows("Landed", in: app), "the first tab's page loaded")
+            let first = app.buttons.matching(identifier: "tab").element(boundBy: 0)
+            choose("Keep as Site", for: first, in: app)
+            app.typeKey("t", modifierFlags: .command)
+            expectTabsByWindow([2], in: app, "an empty tab, in front of the Site")
+            press(app.buttons["space-chip"])
+            XCTAssertTrue(app.buttons["spaces-new"].waitForExistence(timeout: 30), "the list of Spaces")
+            press(app.buttons["spaces-new"])
+            let field = app.textFields["space-name"]
+            XCTAssertTrue(field.waitForExistence(timeout: 30), "the page that makes a Space")
+            press(field)
+            field.typeText("Work")
+            press(app.buttons["space-make"])
+            XCTAssertTrue(chipSays("Work", in: app), "the Space made, shown")
+
+            XCTAssertTrue(chipSays("Home", in: app, within: 60), "the Site's Space, shown")
+            XCTAssertTrue(pageShows("Landed", in: app), "the Site, in front")
+            expectTabsByWindow([2], in: app, "its row as it was")
         }
 
         /// With every window closed, a window is opened for an ask, as New Window opens one, and

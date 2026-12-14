@@ -998,6 +998,11 @@ enum Words {
     /// Button on the failed-page view: reload.
     static let errorRetry = Word(key: "error.retry")
 
+    /// That Site isn’t there any more.
+    ///
+    /// Said by the system's search, or the Shortcuts app, when a Site of WebTiger's picked there is a Site no longer: the person stopped keeping it, or deleted its Space.
+    static let errorSiteUnknown = Word(key: "error.site.unknown")
+
     /// Nothing is playing in that tab.
     ///
     /// Said where what a tab plays is paused or played again (the row of what is playing, at the foot of the sidebar, and the commands Pause Playback and Resume Playback) when the tab plays nothing any more and was not paused from the window, or has gone to sleep.
@@ -1672,6 +1677,21 @@ enum Words {
     ///
     /// On Apple's systems, the name of WebTiger's action that opens a private window, in the Shortcuts app and Spotlight. Also the short title of its App Shortcut on the iPhone and the iPad.
     static let intentsPrivateWindow = Word(key: "intents.private_window")
+
+    /// Open Site
+    ///
+    /// On Apple's systems, the name of WebTiger's action that shows one of the person's Sites in its window, in the Shortcuts app; the system's search runs it for a Site picked there. A Site is a tab the person keeps, such as their mail.
+    static let intentsSite = Word(key: "intents.site")
+
+    /// Site
+    ///
+    /// On Apple's systems, what a Site is called where the system lists WebTiger's things: the Shortcuts app's list of Sites to choose from, and the system's search.
+    static let intentsSiteKind = Word(key: "intents.site.kind")
+
+    /// Site
+    ///
+    /// On Apple's systems, the label of the Site that the action 'Open Site' shows, where the Shortcuts app asks which.
+    static let intentsSiteParameter = Word(key: "intents.site.parameter")
 
     /// Open Space
     ///
@@ -3136,6 +3156,7 @@ extension Word {
         "error.portable.newer",
         "error.portable.wrong_format",
         "error.retry",
+        "error.site.unknown",
         "error.sound.none",
         "error.space.colour_unknown",
         "error.space.data_kept",
@@ -3271,6 +3292,9 @@ extension Word {
         "intents.failed",
         "intents.new_tab",
         "intents.private_window",
+        "intents.site",
+        "intents.site.kind",
+        "intents.site.parameter",
         "intents.space",
         "intents.space.kind",
         "intents.space.parameter",

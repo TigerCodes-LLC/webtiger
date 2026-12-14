@@ -2389,6 +2389,18 @@
         }
       }
     },
+    "error.site.unknown": {
+      "comment": "Said by the system's search, or the Shortcuts app, when a Site of WebTiger's picked there is a Site no longer: the person stopped keeping it, or deleted its Space.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That Site isn’t there any more."
+          }
+        }
+      }
+    },
     "error.sound.none": {
       "comment": "Said where what a tab plays is paused or played again (the row of what is playing, at the foot of the sidebar, and the commands Pause Playback and Resume Playback) when the tab plays nothing any more and was not paused from the window, or has gone to sleep.",
       "extractionState": "manual",
@@ -4005,6 +4017,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "New Private Window"
+          }
+        }
+      }
+    },
+    "intents.site": {
+      "comment": "On Apple's systems, the name of WebTiger's action that shows one of the person's Sites in its window, in the Shortcuts app; the system's search runs it for a Site picked there. A Site is a tab the person keeps, such as their mail.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Site"
+          }
+        }
+      }
+    },
+    "intents.site.kind": {
+      "comment": "On Apple's systems, what a Site is called where the system lists WebTiger's things: the Shortcuts app's list of Sites to choose from, and the system's search.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Site"
+          }
+        }
+      }
+    },
+    "intents.site.parameter": {
+      "comment": "On Apple's systems, the label of the Site that the action 'Open Site' shows, where the Shortcuts app asks which.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Site"
           }
         }
       }

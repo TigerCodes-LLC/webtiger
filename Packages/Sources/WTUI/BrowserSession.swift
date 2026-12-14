@@ -27,6 +27,12 @@ public final class BrowserSession {
     /// How many kept windows wait, as the core said it last, as a window opened: each window
     /// the system put back has one as it opens.
     private var keptWaiting = 0
+    /// The same, not taken by the first window: none once every kept window has its window.
+    /// An ask for a Site waits for that (113 §3.3).
+    private var keptWindowsWaiting = 0
+    /// The asks for a Site that wait for the kept windows, by numbers of their own.
+    private var keptWaits: [Int: CheckedContinuation<Void, Never>] = [:]
+    private var lastKeptWait = 0
     /// The tab the next window opened is to have, moved to it from the window it is in (097).
     private var tabForTheNextWindow: UInt64?
     /// How each browser window that is drawn is brought forward (101), by the window of the
@@ -52,6 +58,14 @@ public final class BrowserSession {
     /// Mac, the system's own in the app; a stand-in in fake mode and in every session a test
     /// makes, which reads and asks nothing of the system's.
     let systemBrowser: any SystemBrowser
+    /// Where the session tells the Sites (113): the system's search in the app; a stand-in in
+    /// fake mode, on a profile and in every session a test makes, which tells the system nothing.
+    let siteIndex: any SiteIndex
+    /// The app's going behind, listened for to tell the system's search the Sites again (113).
+    var goingBehind: (any NSObjectProtocol)?
+    /// The Sites the system's search was told last, in this run (113): what is told again only
+    /// where it changed, as a Mac's app goes behind each time another app comes in front.
+    var sitesTold: [SiteEntity]?
     /// The app's becoming active, listened for on a Mac to say again what the system says of
     /// the default browser (109).
     var becomingActive: (any NSObjectProtocol)?
@@ -61,19 +75,22 @@ public final class BrowserSession {
     /// and a page shared goes there too unless it is given the system's sharing (106).
     /// `preview`: what the session's opener of files shows a file in, where it has one (030).
     /// What the system says of the default browser is a stand-in's unless the session is given
-    /// the system's (109).
+    /// the system's (109), and the Sites are told a stand-in unless it is given the system's
+    /// search (113).
     public init(
         core: any CoreClient,
         engine: WebKitEngine,
         clipboard: LinkClipboard = .ownOfTheApp,
         sharing: PageSharing = .ownOfTheApp,
         preview: FilePreview = FilePreview(),
-        systemBrowser: any SystemBrowser = StandInBrowser()
+        systemBrowser: any SystemBrowser = StandInBrowser(),
+        siteIndex: any SiteIndex = StandInSiteIndex()
     ) {
         self.core = core
         self.engine = engine
         self.sharing = sharing
         self.systemBrowser = systemBrowser
+        self.siteIndex = siteIndex
         self.preview = preview
         engine.linkMenu = .words(copyingTo: clipboard, cleanedBy: core)
         // A Site's link to another site opens a Preview over it (100): a panel where the
@@ -156,12 +173,14 @@ public final class BrowserSession {
                 clipboard: fake ? .ownOfTheApp : .system,
                 sharing: fake ? .ownOfTheApp : .system,
                 preview: preview,
-                systemBrowser: systemBrowser(fake: fake, environment: environment)
+                systemBrowser: systemBrowser(fake: fake, environment: environment),
+                siteIndex: siteIndex(fake: fake, environment: environment)
             )
             session.importSource = importSource(fake: fake, environment: environment)
             session.handing = handed(fake: fake, environment: environment)
-            // What the system says of the default browser (109), from now on.
-            session.sayDefaultBrowserFromNowOn()
+            // What the system says of the default browser (109), and the Sites in its search
+            // (113), from now on.
+            session.keepUpWithTheSystemFromNowOn()
             if let asks = fakeAsks(fake: fake, environment: environment) {
                 session.askAsFakeModeDoes(asks)
             }
@@ -231,6 +250,16 @@ public final class BrowserSession {
             #else
                 return UnavailableBrowser()
             #endif
+        }
+
+        /// Where the session tells the Sites (113 §3.5): the system's search in the app; in fake
+        /// mode and on a profile, which is the real app under a test (as for 109 and 111), a
+        /// stand-in, which tells the system nothing.
+        static func siteIndex(fake: Bool, environment: [String: String]) -> any SiteIndex {
+            if fake || profileName(environment["WEBTIGER_PROFILE"]) != nil {
+                return StandInSiteIndex()
+            }
+            return SystemSiteIndex()
         }
 
         /// Addresses fake mode hands the app (101), as the system hands it a link pressed in
@@ -394,6 +423,14 @@ public final class BrowserSession {
         var keptToOpen = 0
         if !asPrivate {
             keptWaiting = Int(opened.keptWaiting)
+            keptWindowsWaiting = keptWaiting
+            if keptWindowsWaiting == 0 {
+                let waits = keptWaits
+                keptWaits = [:]
+                for (_, wait) in waits.sorted(by: { $0.key < $1.key }) {
+                    wait.resume()
+                }
+            }
             if !keptAskedFor {
                 keptAskedFor = true
                 keptToOpen = keptWaiting
@@ -444,6 +481,22 @@ public final class BrowserSession {
     func keptStillWaiting() -> Int {
         defer { keptWaiting = 0 }
         return keptWaiting
+    }
+
+    /// Waits until every kept window has its window (096), as an ask for a Site does (113 §3.3):
+    /// on a Mac, those the first window opens a moment after itself, where the system put back
+    /// none. At most `patience`.
+    func untilNoKeptWindowWaits(patience: Duration) async {
+        guard keptWindowsWaiting > 0 else { return }
+        lastKeptWait += 1
+        let number = lastKeptWait
+        await withCheckedContinuation { continuation in
+            keptWaits[number] = continuation
+            Task { [weak self] in
+                try? await Task.sleep(for: patience)
+                self?.keptWaits.removeValue(forKey: number)?.resume()
+            }
+        }
     }
 
     /// What fake mode hands the app (101), for the window that asks first; nothing after it.

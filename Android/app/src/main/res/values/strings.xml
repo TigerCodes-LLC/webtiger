@@ -399,6 +399,8 @@
     <string name="error_portable_wrong_format">This is not a file that “webtiger import” wrote.</string>
     <!-- Button on the failed-page view: reload. -->
     <string name="error_retry">Try Again</string>
+    <!-- Said by the system's search, or the Shortcuts app, when a Site of WebTiger's picked there is a Site no longer: the person stopped keeping it, or deleted its Space. -->
+    <string name="error_site_unknown">That Site isn’t there any more.</string>
     <!-- Said where what a tab plays is paused or played again (the row of what is playing, at the foot of the sidebar, and the commands Pause Playback and Resume Playback) when the tab plays nothing any more and was not paused from the window, or has gone to sleep. -->
     <string name="error_sound_none">Nothing is playing in that tab.</string>
     <!-- Said where a Space is made or edited when the app does not know the colour that was chosen. -->
@@ -669,6 +671,12 @@
     <string name="intents_new_tab">New Tab</string>
     <!-- On Apple's systems, the name of WebTiger's action that opens a private window, in the Shortcuts app and Spotlight. Also the short title of its App Shortcut on the iPhone and the iPad. -->
     <string name="intents_private_window">New Private Window</string>
+    <!-- On Apple's systems, the name of WebTiger's action that shows one of the person's Sites in its window, in the Shortcuts app; the system's search runs it for a Site picked there. A Site is a tab the person keeps, such as their mail. -->
+    <string name="intents_site">Open Site</string>
+    <!-- On Apple's systems, what a Site is called where the system lists WebTiger's things: the Shortcuts app's list of Sites to choose from, and the system's search. -->
+    <string name="intents_site_kind">Site</string>
+    <!-- On Apple's systems, the label of the Site that the action 'Open Site' shows, where the Shortcuts app asks which. -->
+    <string name="intents_site_parameter">Site</string>
     <!-- On Apple's systems, the name of WebTiger's action that shows a Space in its window, in the Shortcuts app and Spotlight. Also the short title of its App Shortcut on the iPhone and the iPad. A Space is a set of tabs kept apart from the others, such as home and work. -->
     <string name="intents_space">Open Space</string>
     <!-- On Apple's systems, what a Space is called where the system lists the things of WebTiger's that an action can be given, such as the Shortcuts app's list of Spaces to choose from. -->

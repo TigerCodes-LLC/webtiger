@@ -26,6 +26,9 @@ public enum OutsideAsk: Equatable, Sendable {
     /// Words another app's selection gave, by the Mac's "Search With WebTiger" (108): searched
     /// for, as another app's words are (028).
     case words(String)
+    /// A Site, by the core's key for it, as the system's search picks one (113): shown in the
+    /// window whose row holds it, which comes forward.
+    case site(UInt64)
 }
 
 /// What became of an ask from outside (103).
@@ -189,6 +192,10 @@ public extension BrowserSession {
             return .done
         }
         guard let taker = await outside.taker() else { return .failed }
+        // A Site is in one window's row: on a Mac, every kept window is let open first (113 §3.3).
+        if case .site = ask {
+            await untilNoKeptWindowWaits(patience: outside.patience)
+        }
         if ask == .privateWindow {
             taker.showPrivateWindow()
             return .done
@@ -215,13 +222,22 @@ public extension BrowserSession {
             search.windowID = windowID
             search.text = words
             answer = core.send(.searchWords(search))
+        case let .site(key):
+            var open = WTOpenSite()
+            open.siteKey = key
+            answer = core.send(.openSite(open))
         case .privateWindow:
             answer = nil
         }
         guard let answer else { return .failed }
         do {
-            if case let .error(refused) = try await answer.value {
+            let answered = try await answer.value
+            if case let .error(refused) = answered {
                 return .refused(refused.code)
+            }
+            // The window that shows a Site comes forward (113 §3.3).
+            if case let .siteOpened(opened) = answered, opened.windowID != windowID {
+                bringForward(opened.windowID)
             }
             return .done
         } catch let CoreError.refused(code, _) {
@@ -241,8 +257,9 @@ struct FakeAsks: Equatable {
 
 extension OutsideAsk {
     /// An ask as fake mode's knob writes it: `new-tab`, `private-window`, `space:<number>`,
-    /// `address:<address>`, and the Mac's services' `shared:<text>` and `words:<text>` (108),
-    /// whose text is written as in an address (`%20` for a space). Nothing for anything else.
+    /// `address:<address>`, `site:<key>` (113), and the Mac's services' `shared:<text>` and
+    /// `words:<text>` (108), whose text is written as in an address (`%20` for a space). Nothing
+    /// for anything else.
     init?(fake word: String) {
         switch word {
         case "new-tab":
@@ -252,6 +269,8 @@ extension OutsideAsk {
         default:
             if word.hasPrefix("space:"), let space = UInt64(word.dropFirst("space:".count)), space > 0 {
                 self = .showSpace(space)
+            } else if word.hasPrefix("site:"), let key = UInt64(word.dropFirst("site:".count)), key > 0 {
+                self = .site(key)
             } else if word.hasPrefix("address:"), word.count > "address:".count {
                 self = .address(String(word.dropFirst("address:".count)))
             } else if let text = Self.text(of: word, after: "shared:") {

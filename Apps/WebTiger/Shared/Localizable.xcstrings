@@ -61,6 +61,42 @@
         }
       }
     },
+    "intents.site": {
+      "comment": "On Apple's systems, the name of WebTiger's action that shows one of the person's Sites in its window, in the Shortcuts app; the system's search runs it for a Site picked there. A Site is a tab the person keeps, such as their mail.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Site"
+          }
+        }
+      }
+    },
+    "intents.site.kind": {
+      "comment": "On Apple's systems, what a Site is called where the system lists WebTiger's things: the Shortcuts app's list of Sites to choose from, and the system's search.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Site"
+          }
+        }
+      }
+    },
+    "intents.site.parameter": {
+      "comment": "On Apple's systems, the label of the Site that the action 'Open Site' shows, where the Shortcuts app asks which.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Site"
+          }
+        }
+      }
+    },
     "intents.space": {
       "comment": "On Apple's systems, the name of WebTiger's action that shows a Space in its window, in the Shortcuts app and Spotlight. Also the short title of its App Shortcut on the iPhone and the iPad. A Space is a set of tabs kept apart from the others, such as home and work.",
       "extractionState": "manual",
