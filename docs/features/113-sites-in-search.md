@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed, and built in the core and on Apple's systems (steps 1 and 2, 2026-12-14), whose gate is to come; the trial by hand on the iPhone simulator (step 3) is to come.** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Designed, and built in the core and on Apple's systems (steps 1 and 2, 2026-12-14), gated (gate 155); the trial by hand on the iPhone simulator (step 3) is to come.** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "Spotlight for Sites" |
 | **Contract** | 1.98 (§4) |
 | **Store** | 25: a Site's key (§5) |
@@ -123,5 +123,5 @@ Version 25: a saved tab has a `site_key`, nought for a tab that is no Site. The 
 - [x] The core, the store and the contract (step 1): the key, `QuerySites` and `OpenSite`, the migration; through `FakeShell` (`wt-app/tests/site_keys.rs`, 8) and in the store (4); Android's client names the two answers.
 - [x] Apple's systems (step 2): the entity, its query, the intent, the index and its stand-in, the session telling it, an ask for a Site and its wait; the package's tests (`SitesInSearchTests`, 8) and the Mac's UI suite (`AskedFromOutsideTests`, 1).
 - [ ] The trial by hand on the iPhone simulator (step 3).
-- [ ] The gate over steps 1 and 2.
+- [x] The gate over steps 1 and 2: gate 155, on 2026-12-14, every stage on its first run: `lint`, `core` (1380, and the strings tool's 34), `unit` (779 on the Mac, with no login set's store refused in the system's log and nothing asked of the person's contacts), `build`, the Mac's UI suite (127), `ios` (747 on the iPhone simulator), the iPhone's UI suite (93), `android` (856 and 45 on the JVM, run, as the contract they are built from had changed) and `android-device` (322 on the emulator). The core's builds in it were without incremental files (§8).
 - [x] 000's W7 paragraph and §11.1, and 001.
