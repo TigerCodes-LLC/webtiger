@@ -59,6 +59,20 @@ final class WebKitPictureInPictureTests: AdapterTestCase {
         await run("document.getElementById('events').textContent", in: id) as? String ?? ""
     }
 
+    /// Every event the page heard of its film, once it has heard these words so many times, or
+    /// a minute has gone (`Patience`).
+    private func heard(_ words: String, times: Int = 1, _ id: UInt64 = 1) async -> String {
+        var all = ""
+        for _ in 0 ..< Patience.steps {
+            all = await events(id)
+            if all.components(separatedBy: words).count - 1 >= times {
+                break
+            }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return all
+    }
+
     // MARK: What the adapter knows
 
     func testTheFramesThatPlayAFilmOrHaveOneThereMakeThePagesWord() throws {
@@ -275,7 +289,9 @@ final class WebKitPictureInPictureTests: AdapterTestCase {
 
         /// The system's own picture in picture is asked of the page's film. The iPhone simulator
         /// has none, and WebKit refuses the ask: nothing comes of it. Run by hand on the iPad
-        /// simulator (D8), the film goes into the system's window and comes back.
+        /// simulator (D8), the film goes into the system's window and comes back; asked back on
+        /// its way there, it comes back once it is there; and asked there as its web view leaves
+        /// its window, it goes there and plays.
         func testTheSystemsPictureInPictureIsAskedOfThePagesFilm() async throws {
             engine.pictureInPicture = .system
             let done = try await filmPage()
@@ -299,14 +315,37 @@ final class WebKitPictureInPictureTests: AdapterTestCase {
             try? await Task.sleep(for: .milliseconds(600))
             guard case .ack = await picture(1, enter: true) else { return XCTFail("not answered") }
             await wait(1, "the film said to be there") { _ in self.films(1).last?.hasSuffix(" there") == true }
-            let there = await events()
+            // WebKit says it is going there before it is: the page's event says when it is.
+            let there = await heard("Event enterpictureinpicture")
             XCTAssertTrue(there.contains("Event enterpictureinpicture"), there)
             let which = await run("document.pictureInPictureElement === film", in: 1) as? Bool
             XCTAssertEqual(which, true, "the larger film")
             guard case .ack = await picture(1, enter: false) else { return XCTFail("not answered") }
             await wait(1, "the film said to be back") { _ in self.films(1).last?.hasSuffix(" there") == false }
-            let back = await events()
+            let back = await heard("Event leavepictureinpicture")
             XCTAssertTrue(back.contains("Event leavepictureinpicture"), back)
+            // Asked back as soon as it is said to be going there, before it is: it comes back
+            // once it is there.
+            guard case .ack = await picture(1, enter: true) else { return XCTFail("not answered") }
+            await wait(1, "the film said to be there again") { _ in self.films(1).last?.hasSuffix(" there") == true }
+            guard case .ack = await picture(1, enter: false) else { return XCTFail("not answered") }
+            await wait(1, "the film said to be back again") { _ in self.films(1).last?.hasSuffix(" there") == false }
+            let again = await heard("Event leavepictureinpicture", times: 2)
+            XCTAssertEqual(again.components(separatedBy: "Event leavepictureinpicture").count - 1, 2, again)
+            // Out of its window and asked there in one turn, as a tab's is when the tab is left:
+            // WebKit pauses a silent film of a page out of sight, but not one asked there first.
+            let webView = try XCTUnwrap(engine.webView(for: 1))
+            let holder = try XCTUnwrap(webView.superview)
+            webView.removeFromSuperview()
+            guard case .ack = await picture(1, enter: true) else { return XCTFail("not answered") }
+            await wait(1, "the film said to be there out of its window") { _ in self.films(1).last == "plays there" }
+            let third = await heard("Event enterpictureinpicture", times: 3)
+            XCTAssertEqual(third.components(separatedBy: "Event enterpictureinpicture").count - 1, 3, third)
+            let paused = await run("film.paused", in: 1) as? Bool
+            XCTAssertEqual(paused, false, "it plays there")
+            holder.addSubview(webView)
+            guard case .ack = await picture(1, enter: false) else { return XCTFail("not answered") }
+            await wait(1, "the film said to be back in its window") { _ in self.films(1).last == "plays" }
         }
     #endif
 }

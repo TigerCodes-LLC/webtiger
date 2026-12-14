@@ -139,7 +139,10 @@ final class ActivityReports: NSObject, WKScriptMessageHandler {
         // up. Where the app gives the engine no picture in picture of the system's, a stand-in
         // plays its part: the film the adapter asks there is said to be there, and back when it
         // is asked back, and nothing of the system's is shown, nor anything of the page's changed.
-        var films = [], inPicture = null, standInFilm = null;
+        // WebKit says a film is going into the system's window before it is there: its
+        // presentation mode changes first, and the document names it only once it is there,
+        // with the page's event. One asked back on its way there comes back once it is there.
+        var films = [], inPicture = null, standInFilm = null, backOnceThere = null;
         function takes(player) {
             return !player.paused && player.videoWidth > 0 && player.videoHeight > 0 && !player.disablePictureInPicture;
         }
@@ -165,6 +168,12 @@ final class ActivityReports: NSObject, WKScriptMessageHandler {
                 inPicture = player;
             } else if (inPicture === player) {
                 inPicture = null;
+            }
+            if (backOnceThere === player && document.pictureInPictureElement === player) {
+                backOnceThere = null;
+                document.exitPictureInPicture().catch(function () {});
+            } else if (backOnceThere === player && !there(player)) {
+                backOnceThere = null;
             }
             tellFilms();
         }
@@ -200,14 +209,18 @@ final class ActivityReports: NSObject, WKScriptMessageHandler {
                 tellFilms();
                 return true;
             }
-            if (!document.pictureInPictureElement) { return false; }
-            return document.exitPictureInPicture().then(function () { return true; }, function () { return false; });
+            if (document.pictureInPictureElement) {
+                return document.exitPictureInPicture().then(function () { return true; }, function () { return false; });
+            }
+            if (inPicture === null) { return false; }
+            backOnceThere = inPicture;
+            return true;
         };
         // A frame that goes takes its sound with it, its full screen, and its films.
         window.addEventListener('pagehide', function () {
             if (sound || full || video || picture) {
                 playing = []; sound = false; film = null; full = false;
-                films = []; inPicture = null; standInFilm = null; video = false; picture = false;
+                films = []; inPicture = null; standInFilm = null; backOnceThere = null; video = false; picture = false;
                 say();
             }
         }, true);
