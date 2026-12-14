@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed (2026-12-14); nothing is built.** Step 1 is a trial of the engine on every system the core is built for; the core (step 2), Apple's systems (step 3) and Android (step 4) follow. The engine is the owner's choice (D1); the other recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Designed, and the engine tried on every system the core is built for (step 1, 2026-12-14, §8); nothing of the host is built.** The core (step 2), Apple's systems (step 3) and Android (step 4) follow. The engine is the owner's choice (D1); the other recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W8 of [000](000-master-plan.md) §9: "The host and its limits; manifests and permissions; the API". 000 §5.10: a plugin's logic runs in a QuickJS runtime inside the core |
 | **Contract** | 1.99 (§4) |
 | **Store** | 26: the plugins a person has loaded (§5) |
@@ -226,12 +226,24 @@ What was read from the manifest is kept beside it, so that the core reads no JSO
 ## 8. What is not verified
 
 - **Whether Apple's App Review takes a plugin a person loads on an iPhone or iPad.** Its guidelines (as last updated on 16 October 2026) do not ask for WebKit's JavaScript to run software of this kind. Two of them bear on it. 2.5.2 says an app may not "download, install, or execute code which introduces or changes features or functionality of the app". 4.7 lets apps offer "plug-ins" not in the binary, and asks of software offered in an app an index with universal links, a way to report it, an age limit, and the person's consent each time data is shared with it (4.7.3). A plugin the person loads from their own files is not offered by the app; whether a reviewer reads 2.5.2 so is not known before a review. The public index, later in W8, would be software offered, under every rule of 4.7. The owner's to weigh before the iPhone's build is sent for review (000 §11.1).
+- **Linux and an Intel Mac, run.** The engine was built for an Intel Mac and not run (this Mac has no Rosetta); Linux's build, from the crate's own bindings, is CI's.
+- **Android's build on Linux.** CI builds Android's core on Linux, where Clang's library is to come from the NDK, as it did in the trial on a Mac; not tried there.
 - To be written as it is built.
+
+**Found in the trial (step 1, 2026-12-14).** In a program of the trial's own, outside the repository, built as the core is (release, fat LTO):
+
+- **Built** for `aarch64-apple-darwin`, `x86_64-apple-darwin`, `aarch64-apple-ios`, `aarch64-apple-ios-sim`, `aarch64-linux-android` and `x86_64-linux-android`: `rquickjs` 0.15.0, with QuickJS-ng 0.18.0 (MIT both).
+- **The bindings.** The crate has its own for the Macs, Linux and Windows, and none for iOS or Android: there they are made as it is built, from the engine's header, by `bindgen` and Clang's library, with the system's headers named for each target (`BINDGEN_EXTRA_CLANG_ARGS_<target>`: the iOS SDK's; the NDK's sysroot). Xcode's library made iOS's. For Android the NDK has a library of its own, for both of a Mac's processors, which `LIBCLANG_PATH` names, so that Android's build needs nothing outside the NDK; the bindings made with it were the same. The bindings made were line for line the crate's own for the same processor: iOS's those of the Mac's arm64, and Android's those of Linux, but for the numbers `bindgen` gives enums without names.
+- **Run** on the Mac (arm64), in the iPhone 17 simulator (iOS 26) and on the Android emulator (arm64, Android 16), with the same twelve checks, which passed on each: a manifest read by `JSON.parse`, and one refused; a runtime made, and the script run in it, in 0.1 to 0.3 ms, using 110 to 117 KB by QuickJS's count; a command's handler run, its ask answered later, and what it showed then; an endless loop stopped at 250 ms, and nothing a script catches; memory past the ceiling refused, as a JavaScript error (`out of memory`); recursion past the stack refused; a command the manifest does not name refused; and every runtime freed.
+- **What the engine adds** to a program built as the core is, against an empty one: 879 KB on a Mac, 854 KB on iOS, 1,078 KB on Android (symbols kept).
+- **A function the host gives a plugin takes its context as a parameter, and never keeps one.** One of the trial's kept its context, which kept the context alive for ever; QuickJS's own check then stopped the program as the runtime was freed. The host is to be written so (step 2).
+- **The jobs a promise leaves** are run by `rquickjs` 0.15 only through a promise (`Promise::finish`): the host runs them all by waiting on one that nothing settles, until the engine says there is nothing left to do.
 
 ## 9. Done checklist
 
 - [ ] The owner's word on §6, but for D1 (put to them in 000 §11.1 on 2026-12-14).
-- [ ] The trial of the engine (step 1); the dependency's reason in `Core/Cargo.toml`; `cargo deny` passing.
+- [x] The trial of the engine (step 1), on 2026-12-14: built for every target the core is built for, and run on a Mac, in the iPhone simulator and on Android's emulator (§8).
+- [ ] The dependency's reason in `Core/Cargo.toml`, and `cargo deny` passing (step 2).
 - [ ] The core, the store and the contract (step 2).
 - [ ] Apple's systems (step 3).
 - [ ] Android (step 4).

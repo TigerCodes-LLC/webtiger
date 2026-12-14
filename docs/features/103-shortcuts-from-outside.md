@@ -135,6 +135,7 @@ Nothing is added. What a shortcut relies on is 088's: a Space's number is never 
 - **The words of a disabled shortcut on the screen.** The system holds them, as the app gave them (read back from it); a press of the disabled shortcut started nothing, and no words were seen (a picture of the screen just after the press showed none).
 - **Pinning, on a device, in a test.** A device test could pin a shortcut only by the launcher's drag or by a dialog of the system's. What becomes of a pinned shortcut is tested on the JVM, as a function and as what the system is told, and was seen on the launcher by hand.
 - **A phone.** An emulator.
+- **Found in 113's trial (2026-12-14), on the iPhone simulator:** built with signing off, as the iPhone's UI suite builds it, the app said in the system's log that the system found no App Shortcuts provider in its bundle, though the bundle's metadata names one (`autoShortcutProviderMangledName`); signed to run locally, it said nothing of the kind, and the system's search took the app's Sites (113 §8). Whether the system then offers the App Shortcuts was not looked at.
 
 ## 9. Done checklist
 

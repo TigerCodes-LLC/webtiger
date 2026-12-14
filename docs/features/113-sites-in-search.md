@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Designed, and built in the core and on Apple's systems (steps 1 and 2, 2026-12-14), gated (gate 155); the trial by hand on the iPhone simulator (step 3) is to come.** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Designed, and built in the core and on Apple's systems (steps 1 and 2, 2026-12-14), gated (gate 155), and tried by hand on the iPhone simulator (step 3, 2026-12-14): the system's search found a Site kept, and the app showed it in front when it was picked (§8).** The recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W7 of [000](000-master-plan.md) §9: "Spotlight for Sites" |
 | **Contract** | 1.98 (§4) |
 | **Store** | 25: a Site's key (§5) |
@@ -101,16 +101,17 @@ Version 25: a saved tab has a `site_key`, nought for a tab that is no Site. The 
 - **Apple's package:** the entity of a Site from the core's list (its title, subtitle and word), its query, the intent asking the session for the Site and saying its answer; the session telling the stand-in every Site as it starts and as the app goes behind, and that the stand-in is what fake mode and a profile tell; fake mode's `site:<key>`.
 - **The Mac's UI suite:** in fake mode, the test site's page kept as a Site, an empty tab opened in front of it, and a second Space made and shown; fake mode then asks for the Site (`site:1`): the window shows the Site's Space again, with the Site in front. Not on the standard session: its Sites' homes are of the public web, and a Site shown wakes at its home.
 - **Android's JVM:** the client names the new answers (`hasKind`), which its test checks.
-- **By hand, on the iPhone simulator** (D7: not on a Mac): the app on the simulator's own data, Sites kept, Spotlight searched, a Site picked.
+- **By hand, on the iPhone simulator** (D7: not on a Mac): a Site kept, the system's search searched, the Site picked. Done in fake mode, with a change of the trial's own that had fake mode tell the system's index, and a test of the trial's own to type and press; neither was kept (§8).
 
 ## 8. What is not verified
 
-- **That the system's search keeps the Sites, finds one, and runs the intent when one is picked.** No test tells the system's search anything (D7): the suites see what the session tells a stand-in, and run the intent and its query as the system runs them. Step 3 is to see it by hand, on the iPhone simulator; on a Mac it is not to be seen without the owner's word (D7).
-- **That the Shortcuts app offers "Open Site", with the Sites to choose from.** Not seen; the action is the intent the package's tests run.
+- **That the system's search keeps the Sites, finds one, and runs the intent when one is picked: seen once, by hand, on the iPhone simulator, and nowhere else.** No test tells the system's search anything (D7): the suites see what the session tells a stand-in, and run the intent and its query as the system runs them. The trial (step 3), on 2026-12-14, on the iPhone 17 simulator (iOS 26): the test site's page kept as a Site, an empty tab opened in front of it, and the app sent to the home screen, the session told the system's search the Site; the system's search, given "Landed", listed it under "WebTiger", between the system's suggestions of the web and its dictionary; pressed, it brought the app forward with the Site in front of the empty tab. What is typed in the system's search there is sent to Apple, which answers with suggestions of the web's; the owner allowed it for this trial. On a Mac it is not to be seen without the owner's word (D7).
+- **Found by the trial: the system's search takes nothing from an app that is not signed.** Built with signing off, as the gate builds the iPhone's UI suite, the app's Site reached the system's indexer under the name of the app's process ("WebTiger") instead of the app's identifier, the system refused what the app gave it (`CSIndexErrorDomain` −1000: "Failed to request donation", its connection to `com.apple.SetStoreUpdateService` invalidated), and its search showed nothing of WebTiger's. Signed to run locally, as Xcode signs the simulator's app when nothing says otherwise, the indexer had it under `com.tigercodes.webtiger`, took it, and the search showed it. An app a person runs is signed: this bears on the suites and on trials, and none of the suites looks at the system's search, signed or not (D7).
+- **That the Shortcuts app offers "Open Site", with the Sites to choose from.** Not seen: the trial did not open the Shortcuts app, which the owner's word for it did not name. The action is the intent the package's tests run, and the one the system's search ran in the trial.
 - **A Mac's app started by a Site picked in the system's search, with windows kept that wait for theirs.** The wait (§3.3) is tested in the package against a scripted core that says windows wait; the app has not been started that way.
 - **A store of a person's from before, migrated.** The store's tests make a store of version 24 from one of this build, and see its Sites given keys, as for every migration; no store kept by a person has been migrated.
 - **How long the system's search takes to be told two hundred Sites,** as the standard session has: not measured.
-- **The iPad**: the iPhone's code, run on neither by hand yet. **Android and Windows**: nothing of it (D6; the Windows shell).
+- **The iPad**: the iPhone's code, not tried by hand. **Android and Windows**: nothing of it (D6; the Windows shell).
 
 **Found as it was built:**
 
@@ -122,6 +123,6 @@ Version 25: a saved tab has a `site_key`, nought for a tab that is no Site. The 
 - [ ] The owner's word on §6 (put to them in 000 §11.1 on 2026-12-14).
 - [x] The core, the store and the contract (step 1): the key, `QuerySites` and `OpenSite`, the migration; through `FakeShell` (`wt-app/tests/site_keys.rs`, 8) and in the store (4); Android's client names the two answers.
 - [x] Apple's systems (step 2): the entity, its query, the intent, the index and its stand-in, the session telling it, an ask for a Site and its wait; the package's tests (`SitesInSearchTests`, 8) and the Mac's UI suite (`AskedFromOutsideTests`, 1).
-- [ ] The trial by hand on the iPhone simulator (step 3).
+- [x] The trial by hand on the iPhone simulator (step 3), on 2026-12-14: the system's search found the Site, and the app showed it in front when it was picked, with the app signed to run locally (§8).
 - [x] The gate over steps 1 and 2: gate 155, on 2026-12-14, every stage on its first run: `lint`, `core` (1380, and the strings tool's 34), `unit` (779 on the Mac, with no login set's store refused in the system's log and nothing asked of the person's contacts), `build`, the Mac's UI suite (127), `ios` (747 on the iPhone simulator), the iPhone's UI suite (93), `android` (856 and 45 on the JVM, run, as the contract they are built from had changed) and `android-device` (322 on the emulator). The core's builds in it were without incremental files (§8).
 - [x] 000's W7 paragraph and §11.1, and 001.
