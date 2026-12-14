@@ -1,0 +1,22 @@
+[package]
+name = "wt-plugins"
+description = "The plugin host: a plugin's manifest and script, its QuickJS runtime and its limits, on a thread of the plugins' own"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rquickjs.workspace = true
+
+# iOS and Android: rquickjs has no bindings of its own for them. They are made
+# as it is built, from the engine's header, by bindgen and Clang's library
+# (114 §8): Xcode's for iOS, whose SDK's headers Tools/apple/xcframework.sh
+# names; the NDK's for Android, which Android/core-engine's build names with
+# its headers. Every other target uses the crate's own.
+[target.'cfg(any(target_os = "ios", target_os = "android"))'.dependencies]
+rquickjs = { workspace = true, features = ["bindgen"] }
+
+[lints]
+workspace = true

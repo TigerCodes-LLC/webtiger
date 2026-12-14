@@ -19,6 +19,7 @@ wt-core = { path = "crates/wt-core" }
 wt-ffi = { path = "crates/wt-ffi" }
 wt-guard = { path = "crates/wt-guard" }
 wt-import = { path = "crates/wt-import" }
+wt-plugins = { path = "crates/wt-plugins" }
 wt-proto = { path = "crates/wt-proto" }
 wt-store = { path = "crates/wt-store" }
 wt-testkit = { path = "crates/wt-testkit" }
@@ -64,6 +65,14 @@ adblock = { version = "=0.13.6", default-features = false, features = ["full-reg
 # WebKit reads them, to put the corpus to the list (076). Already in the
 # build, as the blocker's own.
 regex = "1.13"
+# wt-plugins: the engine plugins run in (000 §5.10, WT-D11, the owner's choice of
+# 2026-12-14; 114): QuickJS-ng, through rquickjs, which builds the engine's C
+# with `cc` and keeps every unsafe call to it inside its own crates. Without the
+# engine's library of the system's, which rquickjs never builds: a plugin has no
+# files, no network and no timers but what the API gives it. One exact version:
+# a new one is a new engine, and on iOS and Android its bindings are made as it
+# is built (wt-plugins' Cargo.toml).
+rquickjs = { version = "=0.15.0", default-features = false, features = ["std"] }
 # wt-ffi's Android glue: the JNI exports Kotlin's NativeCore calls (the `jni`
 # feature).
 jni = "0.22.4"
