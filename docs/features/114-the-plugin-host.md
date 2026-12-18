@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | **Designed; the engine tried on every system the core is built for (step 1, 2026-12-14, §8); the host, the core's side of plugins, the store and the contract built (step 2, 2026-12-14).** No shell shows a plugin yet: Apple's systems (step 3) and Android (step 4) follow. The engine is the owner's choice (D1); the other recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
+| **Status** | **Designed; the engine tried on every system the core is built for (step 1, 2026-12-14, §8); the host, the core's side of plugins, the store and the contract built (step 2, 2026-12-14), and gated (gate 156).** No shell shows a plugin yet: Apple's systems (step 3) and Android (step 4) follow. The engine is the owner's choice (D1); the other recommendations of §6 are put to the owner in 000 §11.1, and built on until they say otherwise |
 | **Phase** | W8 of [000](000-master-plan.md) §9: "The host and its limits; manifests and permissions; the API". 000 §5.10: a plugin's logic runs in a QuickJS runtime inside the core |
 | **Contract** | 1.99 (§4) |
 | **Store** | 26: the plugins a person has loaded (§5) |
 | **Builds on** | [048](048-the-command-bar.md): the command bar, where the window's commands are offered by their words. [079](079-the-page-of-your-rules.md): a page of the app's own, reached by the command bar. [085](085-an-imported-file-becomes-spaces.md): a file the person picks, read by the shell and handed to the core, and fake mode's stand-in for the system's picker |
-| **Last updated** | 2026-12-14 |
+| **Last updated** | 2026-12-18 |
 
 ## 1. User story
 
@@ -101,6 +101,7 @@ webtiger.commands.on("hello", async () => {
 - **`webtiger.ui.toast(text)`:** shows `text`, at most 200 characters (more are cut), to the person, in the window the event came from, with the plugin's name. At most 3 to an event; more are dropped. It needs nothing.
 - **`console.log`, `info`, `warn`, `error`, `debug`:** there, and what they are given is dropped (§2).
 - **`webtiger` cannot be replaced or deleted,** and it and its parts are frozen: a plugin cannot take the API from itself, or put another in its place. Beyond it there is the language and nothing else: no `require`, `process`, `setTimeout` or `fetch`.
+- **A plugin's script is strict code,** as if it began with `"use strict"`: `rquickjs` runs a script so unless told otherwise, and the host does not tell it otherwise. Writing to a name never declared throws a `ReferenceError`, and writing to what cannot be written (`webtiger` itself) a `TypeError`, where loose JavaScript would pass over both.
 
 **Every call is answered on the core's thread.** The permission is checked there against what the person granted when they loaded the plugin, as the store has it, and the answer is made from the models. The core's thread is where a plugin's question becomes the person's data, and nothing a plugin's runtime says of itself is taken for its permission.
 
@@ -122,6 +123,8 @@ Each plugin is kept in the store (§5): its manifest as it was loaded and what w
 
 - **The page, "Plugins",** reached by the command bar ("Plugins"), and on a Mac from the app's menu: each plugin with its name, version and description; what it may do, in plain words; its commands; a switch; and Remove. "Load from Folder…" at its top.
 - **"Load from Folder…"** opens the system's picker of folders. The shell reads the files from the address the picker gives (§3.1), asks the core to read them, and asks the person: "Load “Hello”?", with what it may do ("See your tabs’ titles and addresses"), or that it asks for nothing; "Load" or "Cancel". What the core refuses is said in words (`error.plugin.*`).
+- **The question is the page's own** (step 3, 2026-12-14): the plugin as it would be listed, with what it may do, in the place of the list while it is asked, as the import page shows what a file holds before its Spaces are added (085). No dialog of the system's, so that it has its pictures as the page's other states do.
+- **The shell reads no more than a plugin may have:** a folder with more files than that, or a file larger, is said to be too big (`plugin.too_big`, as the core would say) by the sizes the system gives, without being read. A folder the shell cannot read is `plugin.not_read`, a code of the shell's own, as the import page has `import.not_read`.
 - **A plugin's command** among the address field's rows, as §3.5 says.
 - **What a plugin shows** (`PluginToast`): a line at the foot of the window, with the plugin's name, for 4 seconds, which VoiceOver reads as it appears.
 - **Fake mode** has no picker: no test puts a dialog of the system's on the screen. `WEBTIGER_FAKE_PLUGIN='{"manifest.json": "…", "main.js": "…"}'` is the folder chosen when "Load from Folder…" is pressed, as its files' names and text, in the picker's place, as `WEBTIGER_FAKE_IMPORT` is the import's file (085). Without it, fake mode has no folder to choose, and shows no picker. The suites' plugin is kept in `Fixtures/plugins/hello`.
@@ -251,7 +254,8 @@ What was read from the manifest is kept beside it, so that the core reads no JSO
 - [x] The trial of the engine (step 1), on 2026-12-14: built for every target the core is built for, and run on a Mac, in the iPhone simulator and on Android's emulator (§8).
 - [x] The dependency's reason in `Core/Cargo.toml`, and `cargo deny` passing (step 2).
 - [x] The core, the store and the contract (step 2), on 2026-12-14: the host in a crate of its own (`wt-plugins`), and the core's side of it in `wt-app`.
-- [ ] Apple's systems (step 3).
+- [x] The gate over steps 1 and 2: gate 156, on 2026-12-14: `lint`, `core` (1429, and the strings tool's 34), `unit` (779 on the Mac), `build`, the Mac's UI suite (127), `ios` (747 on the iPhone simulator), the iPhone's UI suite (93) and `android` (856 and 45 on the JVM, run, as the contract they are built from had changed), each on its first run; and `android-device` (322 on the emulator), on its second. On the first, two of its tests failed that touch no plugin: one of the adapter's, which said that a load begun at once after another had failed (`net.cancelled`), and one that waited for the WebView to say a Site's link to a screen reader. Each then passed alone three times, and the whole stage passed when it was run again on 2026-12-18, on the same code. Neither had been seen to fail before.
+- [ ] Apple's systems (step 3), in two parts: (3a) the page, "Plugins", reached by the command bar and the Mac's app menu, with the question before loading, fake mode's folder, the suites' plugin, its pictures and a UI test that loads it; (3b) a plugin's commands among the command bar's rows, run when chosen, and what a plugin shows at the foot of its window, with their pictures and a UI test that runs the suites' plugin's command.
 - [ ] Android (step 4).
 - [ ] 000's W8 paragraph and §11.1, and 001.
 - [ ] `Tools/test.sh all` green.
